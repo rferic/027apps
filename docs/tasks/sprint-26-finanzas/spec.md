@@ -1151,8 +1151,12 @@ y da una caducidad explícita.
 **Paso 2 — revisión.** El cliente agrupa las filas por **concepto normalizado + dirección**
 (debe y haber separados para que un abono no herede la categoría de un cargo) y las revisa con
 tarjetas por concepto: texto real del concepto, número de movimientos, total seleccionado,
-resumen de confianza y si se aprenderá o actualizará una regla; «Ver movimientos» despliega la
-lista de solo lectura con selección por fila, aviso de idénticas y quitar. La revisión tiene pasos
+resumen de confianza y si se aprenderá o actualizará una regla; «Ver movimientos» abre un **modal
+encima de la revisión** (diálogo en panel/PWA, diálogo a pantalla completa o de ancho acotado en
+Android que conserva el concepto abierto con `rememberSaveable`) con la cabecera del concepto
+(nombre, dirección, número de movimientos y total) y la misma lista de solo lectura con selección
+por fila, aviso de idénticas y quitar. Escape/Atrás, Cerrar y el fondo cierran el modal sin tocar
+la revisión ni su posición de scroll; ya no hay despliegue en línea bajo las tarjetas. La revisión tiene pasos
 adaptativos. El **paso 1 — bloqueantes** muestra solo los conceptos bloqueantes (sin categoría o
 sin atributos, o con propuestas mixtas) y el acuse de checksum; una tarjeta resuelve todas las
 apariciones de su concepto, y un concepto mixto bloquea hasta aplicar una clasificación a todas
@@ -1181,7 +1185,14 @@ las de `banca.*` llevan una pastilla propia («no es gasto») y las de `trabajo.
 trabajo. Las tarjetas muestran además el chip de categoría con icono y color de grupo (o el aviso
 «Sin categoría») y chips etiquetados por atributo con icono y valor, y el editor abre el selector
 de categoría buscable descrito en §5.2; las filas de suscripción nunca muestran una combinación
-contradictoria. La lista no se escribe en el servidor en ningún momento.
+contradictoria. En Android las listas de conceptos de los pasos 1, 2 y 3 se componen de forma
+perezosa con `LazyColumn` (solo las tarjetas visibles) y los tres clientes memorizan el estado
+derivado de la revisión (estados, grupos de concepto, bloqueantes, resumen y total de pasos) una
+vez por instantánea inmutable, de modo que Volver y el cambio de paso responden al instante incluso
+con extractos de 375 filas. Al confirmar se activa primero el estado de envío bloqueante (sin
+permitir dobles envíos) antes de construir el payload: Android lo construye fuera del hilo principal
+y panel/PWA muestran el overlay de progreso antes de preparar la petición. La lista no se escribe
+en el servidor en ningún momento.
 
 ### 6.3 Confirmar: una transacción, deduplicación explícita
 

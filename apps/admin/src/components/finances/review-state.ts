@@ -350,11 +350,19 @@ function matchesFilters(row: ReviewRowDraft, filters: ReviewFilters): boolean {
 }
 
 export function visibleRows(state: ReviewState): ReviewRowDraft[] {
-  return state.rows.filter((row) => matchesFilters(row, state.filters));
+  const derived = stateDerived(state);
+  if (!derived.visibleRows) {
+    derived.visibleRows = state.rows.filter((row) => matchesFilters(row, state.filters));
+  }
+  return derived.visibleRows;
 }
 
 export function selectedRows(state: ReviewState): ReviewRowDraft[] {
-  return state.rows.filter((row) => row.selected);
+  const derived = stateDerived(state);
+  if (!derived.selectedRows) {
+    derived.selectedRows = state.rows.filter((row) => row.selected);
+  }
+  return derived.selectedRows;
 }
 
 interface ConceptStatus {
@@ -405,7 +413,24 @@ function conceptStatus(
   };
 }
 
-function conceptStatusMap(state: ReviewState): Map<string, ConceptStatus> {
+interface RowDerived {
+  individualConcepts: readonly string[];
+  statuses: Map<string, ConceptStatus>;
+  groups: ReviewConceptGroup[] | null;
+}
+
+const rowDerivedCache = new WeakMap<ReviewRowDraft[], RowDerived>();
+
+function sameConceptSelection(a: readonly string[], b: readonly string[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return false;
+  }
+  return true;
+}
+
+function buildConceptStatusMap(state: ReviewState): Map<string, ConceptStatus> {
   const grouped = new Map<string, ReviewRowDraft[]>();
   for (const row of state.rows) {
     const key = conceptGroupKey(row);
@@ -418,6 +443,24 @@ function conceptStatusMap(state: ReviewState): Map<string, ConceptStatus> {
     statuses.set(key, conceptStatus(key, rows, state.individualConcepts));
   }
   return statuses;
+}
+
+function rowDerived(state: ReviewState): RowDerived {
+  const cached = rowDerivedCache.get(state.rows);
+  if (cached && sameConceptSelection(cached.individualConcepts, state.individualConcepts)) {
+    return cached;
+  }
+  const entry: RowDerived = {
+    individualConcepts: state.individualConcepts,
+    statuses: buildConceptStatusMap(state),
+    groups: null,
+  };
+  rowDerivedCache.set(state.rows, entry);
+  return entry;
+}
+
+function conceptStatusMap(state: ReviewState): Map<string, ConceptStatus> {
+  return rowDerived(state).statuses;
 }
 
 function representativeConcept(rows: readonly ReviewRowDraft[]): string {
@@ -456,17 +499,10 @@ function pickRepresentative(status: ConceptStatus): ReviewRowDraft | null {
   );
 }
 
-/**
- * Concept groups in first-appearance order. `rowFilter` narrows the rows shown
- * in each group (filters only hide rows: blockers and actions still apply to
- * the whole concept in the review).
- */
-export function reviewConceptGroups(
-  state: ReviewState,
-  rowFilter?: (row: ReviewRowDraft) => boolean,
+function buildConceptGroups(
+  visible: readonly ReviewRowDraft[],
+  statuses: Map<string, ConceptStatus>,
 ): ReviewConceptGroup[] {
-  const statuses = conceptStatusMap(state);
-  const visible = rowFilter ? state.rows.filter(rowFilter) : state.rows;
   const grouped = new Map<string, ReviewRowDraft[]>();
   for (const row of visible) {
     const key = conceptGroupKey(row);
@@ -513,9 +549,57 @@ export function reviewConceptGroups(
   return groups;
 }
 
+/**
+ * Concept groups in first-appearance order. `rowFilter` narrows the rows shown
+ * in each group (filters only hide rows: blockers and actions still apply to
+ * the whole concept in the review). The unfiltered grouping is cached by the
+ * immutable rows snapshot so step changes and submitting states reuse it.
+ */
+export function reviewConceptGroups(
+  state: ReviewState,
+  rowFilter?: (row: ReviewRowDraft) => boolean,
+): ReviewConceptGroup[] {
+  const derived = rowDerived(state);
+  if (rowFilter) {
+    return buildConceptGroups(state.rows.filter(rowFilter), derived.statuses);
+  }
+  if (!derived.groups) {
+    derived.groups = buildConceptGroups(state.rows, derived.statuses);
+  }
+  return derived.groups;
+}
+
+interface StateDerived {
+  blocking?: ReviewConceptGroup[];
+  confirmable?: ReviewConceptGroup[];
+  selectedRows?: ReviewRowDraft[];
+  visibleRows?: ReviewRowDraft[];
+  blockingRows?: ReviewRowDraft[];
+  nonBlockingRows?: ReviewRowDraft[];
+  individualRows?: ReviewRowDraft[];
+  invalidRows?: ReviewRowDraft[];
+  blockers?: ReviewBlocker[];
+  confirmBlockers?: ConfirmBlockers;
+  summary?: ReviewSummary;
+}
+
+const stateDerivedCache = new WeakMap<ReviewState, StateDerived>();
+
+function stateDerived(state: ReviewState): StateDerived {
+  const cached = stateDerivedCache.get(state);
+  if (cached) return cached;
+  const created: StateDerived = {};
+  stateDerivedCache.set(state, created);
+  return created;
+}
+
 /** Concept groups that still block confirmation in step 1. */
 export function blockingConceptGroups(state: ReviewState): ReviewConceptGroup[] {
-  return reviewConceptGroups(state).filter((group) => group.blocking);
+  const derived = stateDerived(state);
+  if (!derived.blocking) {
+    derived.blocking = reviewConceptGroups(state).filter((group) => group.blocking);
+  }
+  return derived.blocking;
 }
 
 /** Concept groups ready for the step 2 confirmation cards. */
@@ -523,22 +607,41 @@ export function confirmableConceptGroups(
   state: ReviewState,
   rowFilter?: (row: ReviewRowDraft) => boolean,
 ): ReviewConceptGroup[] {
-  return reviewConceptGroups(state, rowFilter).filter(
-    (group) => !group.inIndividualStep && !group.blocking,
-  );
+  if (rowFilter) {
+    return reviewConceptGroups(state, rowFilter).filter(
+      (group) => !group.inIndividualStep && !group.blocking,
+    );
+  }
+  const derived = stateDerived(state);
+  if (!derived.confirmable) {
+    derived.confirmable = reviewConceptGroups(state).filter(
+      (group) => !group.inIndividualStep && !group.blocking,
+    );
+  }
+  return derived.confirmable;
 }
 
 /** Selected movements resolved individually in step 3, in review order. */
 export function individualStepRows(state: ReviewState): ReviewRowDraft[] {
-  const statuses = conceptStatusMap(state);
-  return selectedRows(state).filter(
-    (row) => statuses.get(conceptGroupKey(row))?.inIndividualStep === true,
-  );
+  const derived = stateDerived(state);
+  if (!derived.individualRows) {
+    const statuses = conceptStatusMap(state);
+    derived.individualRows = selectedRows(state).filter(
+      (row) => statuses.get(conceptGroupKey(row))?.inIndividualStep === true,
+    );
+  }
+  return derived.individualRows;
 }
 
 /** Selected movements that still need a valid classification in step 3. */
 export function invalidIndividualRows(state: ReviewState): ReviewRowDraft[] {
-  return individualStepRows(state).filter((row) => !hasCompleteClassification(row));
+  const derived = stateDerived(state);
+  if (!derived.invalidRows) {
+    derived.invalidRows = individualStepRows(state).filter(
+      (row) => !hasCompleteClassification(row),
+    );
+  }
+  return derived.invalidRows;
 }
 
 /** True when at least one selected movement must be reviewed individually. */
@@ -553,12 +656,20 @@ export function reviewStepTotal(state: ReviewState): 2 | 3 {
 
 /** Rows that block confirmation: selected rows without a category or attributes. */
 export function blockingRows(state: ReviewState): ReviewRowDraft[] {
-  return state.rows.filter(isBlockingRow);
+  const derived = stateDerived(state);
+  if (!derived.blockingRows) {
+    derived.blockingRows = state.rows.filter(isBlockingRow);
+  }
+  return derived.blockingRows;
 }
 
 /** Every row that confirmation can show and import (non-blocking rows). */
 export function nonBlockingRows(state: ReviewState): ReviewRowDraft[] {
-  return state.rows.filter((row) => !isBlockingRow(row));
+  const derived = stateDerived(state);
+  if (!derived.nonBlockingRows) {
+    derived.nonBlockingRows = state.rows.filter((row) => !isBlockingRow(row));
+  }
+  return derived.nonBlockingRows;
 }
 
 /** Non-blocking rows narrowed by the review filters. */
@@ -567,10 +678,12 @@ export function visibleNonBlockingRows(state: ReviewState): ReviewRowDraft[] {
 }
 
 export function confirmBlockers(state: ReviewState): ConfirmBlockers {
+  const derived = stateDerived(state);
+  if (derived.confirmBlockers) return derived.confirmBlockers;
   const selected = selectedRows(state);
   const ackRequired =
     state.source.checksum_ack_required || state.source.checksum.status !== "ok";
-  return {
+  derived.confirmBlockers = {
     ackRequired,
     ackMissing: ackRequired && !state.acknowledged,
     noSelection: selected.length === 0,
@@ -578,6 +691,7 @@ export function confirmBlockers(state: ReviewState): ConfirmBlockers {
     missingAttributes: selected.filter(missingRequiredAttributes).length,
     selectedCount: selected.length,
   };
+  return derived.confirmBlockers;
 }
 
 /**
@@ -604,6 +718,8 @@ function countConceptBlockers(statuses: Map<string, ConceptStatus>): {
 }
 
 export function reviewBlockers(state: ReviewState): ReviewBlocker[] {
+  const derived = stateDerived(state);
+  if (derived.blockers) return derived.blockers;
   const { missingCategory, missingAttributes, mixedProposal } = countConceptBlockers(
     conceptStatusMap(state),
   );
@@ -615,7 +731,8 @@ export function reviewBlockers(state: ReviewState): ReviewBlocker[] {
   if (missingAttributes > 0) list.push({ kind: "missingAttributes", count: missingAttributes });
   if (mixedProposal > 0) list.push({ kind: "mixedProposal", count: mixedProposal });
   if (ackRequired && !state.acknowledged) list.push({ kind: "checksumAck" });
-  return list;
+  derived.blockers = list;
+  return derived.blockers;
 }
 
 export function hasReviewBlockers(state: ReviewState): boolean {
@@ -641,6 +758,8 @@ export function canContinueToIndividual(state: ReviewState): boolean {
 }
 
 export function reviewSummary(state: ReviewState): ReviewSummary {
+  const derived = stateDerived(state);
+  if (derived.summary) return derived.summary;
   const selected = selectedRows(state);
   const totalCount = state.source.row_count;
   const excluded = Math.max(0, totalCount - selected.length);
@@ -657,7 +776,7 @@ export function reviewSummary(state: ReviewState): ReviewSummary {
     else if (status.learnRule) learnRuleCount += 1;
   }
   const selectedTotalMinor = selected.reduce((sum, row) => sum + row.amount_minor, 0);
-  return {
+  derived.summary = {
     selectedCount: selected.length,
     totalCount,
     omittedCount: excluded + Math.max(0, state.source.dropped_rows),
@@ -677,6 +796,7 @@ export function reviewSummary(state: ReviewState): ReviewSummary {
     individualCount: individualStepRows(state).length,
     individualConceptCount,
   };
+  return derived.summary;
 }
 
 /** Server reasons that mean the user must fix a blocking issue before confirming. */

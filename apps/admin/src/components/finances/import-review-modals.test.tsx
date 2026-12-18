@@ -9,6 +9,17 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
 }));
 
+const apiMocks = vi.hoisted(() => ({
+  requestExtractStatement: vi.fn(),
+  requestConfirmImport: vi.fn(),
+  freshIdempotencyKey: vi.fn(() => "key-1"),
+}));
+
+vi.mock("@/lib/finances-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/finances-client")>();
+  return { ...actual, ...apiMocks };
+});
+
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type {
@@ -17,7 +28,7 @@ import type {
   StatementReview,
 } from "@027apps/finances/extraction/types.js";
 import type { ImportOptions } from "@027apps/finances/movements.js";
-import { ReviewStep, UploadStep } from "./import-review";
+import { FinancesImportReview, ReviewStep, UploadStep } from "./import-review";
 import {
   createReviewState,
   reviewReducer,
@@ -183,6 +194,10 @@ beforeAll(() => {
 
 beforeEach(() => {
   document.body.style.overflow = "";
+  apiMocks.requestExtractStatement.mockReset();
+  apiMocks.requestConfirmImport.mockReset();
+  apiMocks.freshIdempotencyKey.mockReset();
+  apiMocks.freshIdempotencyKey.mockReturnValue("key-1");
 });
 
 afterEach(() => {
@@ -406,6 +421,171 @@ describe("Finances concept and movement edit modals (panel)", () => {
     expect(latest.rows[0]!.beneficiary).toBe("children");
     expect(latest.rows[1]!.beneficiary).toBe("household");
     expect(document.body.style.overflow).toBe("");
+  });
+});
+
+describe("Finances concept movements modal (panel)", () => {
+  it("opens movements in a dialog, keeps selection and drop controls and closes with button, Escape or backdrop", () => {
+    const first = row({
+      row_id: "55555555-5555-4555-8555-555555555551",
+      occurred_on: "2026-11-03",
+      amount_minor: -4250,
+    });
+    const second = row({
+      row_id: "55555555-5555-4555-8555-555555555552",
+      occurred_on: "2026-11-04",
+      amount_minor: -1500,
+    });
+    let latest = reviewReducer(createReviewState(review([first, second])), {
+      type: "setStep",
+      step: 2,
+    });
+    render(<Harness initial={latest} onState={(state) => { latest = state; }} />);
+
+    const card = byTestId("finances-concept-card-debit:compra mercadona")!;
+    expect(card.querySelector("details")).toBeNull();
+    expect(card.querySelector('[data-testid^="review-row-"]')).toBeNull();
+    expect(card.textContent).toContain("Ver movimientos");
+
+    click(card.querySelector('[data-testid="finances-concept-movements-debit:compra mercadona"]'));
+    const modal = byTestId("finances-concept-movements-dialog")!;
+    expect(modal).not.toBeNull();
+    const dialog = dialogOf(modal);
+    expect(dialog.open).toBe(true);
+    expect(dialog.getAttribute("role")).toBe("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(modal.textContent).toContain("COMPRA MERCADONA");
+    expect(modal.textContent).toContain("Movimientos: 2");
+    expect(modal.textContent).toContain("Salida");
+    expect(modal.textContent).toContain("Total");
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.activeElement).toBe(byTestId("finances-movements-close"));
+
+    const firstRow = modal.querySelector<HTMLElement>(`[data-testid="review-row-${first.row_id}"]`)!;
+    const secondRow = modal.querySelector<HTMLElement>(`[data-testid="review-row-${second.row_id}"]`)!;
+    expect(dialogOf(firstRow).open).toBe(true);
+    expect(secondRow).not.toBeNull();
+    expect(firstRow.textContent).toContain("42,50");
+    expect(firstRow.querySelector('[data-testid^="finances-confidence-"]')).not.toBeNull();
+
+    click(firstRow.querySelector('input[type="checkbox"]'));
+    expect(latest.rows.find((entry) => entry.row_id === first.row_id)?.selected).toBe(false);
+
+    click(modal.querySelector(`[data-testid="finances-drop-${second.row_id}"]`));
+    expect(latest.rows.map((entry) => entry.row_id)).toEqual([first.row_id]);
+    expect(modal.querySelector(`[data-testid="review-row-${second.row_id}"]`)).toBeNull();
+    expect(byTestId("finances-concept-movements-dialog")).not.toBeNull();
+
+    click(byTestId("finances-movements-close"));
+    expect(byTestId("finances-concept-movements-dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+    expect(card.querySelector('[data-testid^="review-row-"]')).toBeNull();
+
+    click(card.querySelector('[data-testid="finances-concept-movements-debit:compra mercadona"]'));
+    act(() => {
+      dialogOf(byTestId("finances-concept-movements-dialog")).dispatchEvent(
+        new Event("cancel", { bubbles: true, cancelable: true }),
+      );
+    });
+    expect(byTestId("finances-concept-movements-dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+
+    click(card.querySelector('[data-testid="finances-concept-movements-debit:compra mercadona"]'));
+    click(dialogOf(byTestId("finances-concept-movements-dialog")));
+    expect(byTestId("finances-concept-movements-dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+  });
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+type MockResult =
+  | { ok: true; value: unknown }
+  | { ok: false; failure: { code: string; reason: string | null; requestId: string | null } };
+
+describe("Finances import confirm progress (panel)", () => {
+  it("shows the blocking progress before building the payload for a large review and never double submits", async () => {
+    const rows = Array.from({ length: 375 }, (_, index) =>
+      row({
+        row_id: `55555555-5555-4555-8555-555555${String(index).padStart(6, "0")}`,
+        concept: `MERCHANT ${index % 125}`,
+        normalized_concept: `merchant ${index % 125}`,
+        occurred_on: `2026-11-${String((index % 28) + 1).padStart(2, "0")}`,
+        amount_minor: -1000 - index,
+        identical_in_batch: false,
+      }),
+    );
+    const extractPending = deferred<MockResult>();
+    apiMocks.requestExtractStatement.mockReturnValue(extractPending.promise);
+    render(
+      <FinancesImportReview
+        options={options}
+        catalogue={catalogue}
+        messages={messages}
+        locale="es"
+      />,
+    );
+    const fileInput = container?.querySelector<HTMLInputElement>("#finances-file") ?? null;
+    expect(fileInput).not.toBeNull();
+    Object.defineProperty(fileInput!, "files", {
+      configurable: true,
+      value: [new File(["statement"], "extracto.csv", { type: "text/csv" })],
+    });
+    act(() => {
+      fileInput!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
+      byTestId("finances-extract")!.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true }),
+      );
+    });
+    await act(async () => {
+      extractPending.resolve({ ok: true, value: review(rows) });
+      await extractPending.promise;
+    });
+    click(byTestId("finances-review-continue"));
+    expect(byTestId("finances-import-confirm")).not.toBeNull();
+
+    let capturedPayload: { rows: unknown[] } | null = null;
+    let progressAtRequest = false;
+    const confirmPending = deferred<MockResult>();
+    apiMocks.requestConfirmImport.mockImplementation((payload: { rows: unknown[] }) => {
+      capturedPayload = payload;
+      progressAtRequest = byTestId("finances-confirm-progress") !== null;
+      return confirmPending.promise;
+    });
+    await act(async () => {
+      byTestId("finances-import-confirm")!.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(byTestId("finances-confirm-progress")).not.toBeNull();
+    expect(apiMocks.requestConfirmImport).toHaveBeenCalledTimes(1);
+    expect(progressAtRequest).toBe(true);
+    expect(capturedPayload!.rows).toHaveLength(375);
+    expect(byTestId("finances-import-confirm")!.textContent).toContain("Confirmando…");
+    expect((byTestId("finances-import-confirm") as HTMLButtonElement).disabled).toBe(true);
+
+    click(byTestId("finances-import-confirm"));
+    expect(apiMocks.requestConfirmImport).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      confirmPending.resolve({
+        ok: false,
+        failure: { code: "conflict", reason: "review_expired", requestId: null },
+      });
+      await confirmPending.promise;
+    });
+    expect(byTestId("finances-confirm-progress")).toBeNull();
+    expect(container!.textContent).toContain("La revisión ha caducado. Vuelve a subir el extracto.");
   });
 });
 

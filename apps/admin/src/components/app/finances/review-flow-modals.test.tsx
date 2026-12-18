@@ -595,6 +595,174 @@ describe("Finances PWA concept and movement edit modals", () => {
   });
 });
 
+describe("Finances PWA concept movements modal", () => {
+  it("opens movements in a modal, keeps selection and identical controls and closes with button, Escape or backdrop", () => {
+    const first = row({
+      row_id: "55555555-5555-4555-8555-555555555551",
+      occurred_on: "2026-11-04",
+      amount_minor: -4250,
+      identical_in_batch: true,
+    });
+    const second = row({
+      row_id: "55555555-5555-4555-8555-555555555552",
+      occurred_on: "2026-11-04",
+      amount_minor: -4250,
+      identical_in_batch: true,
+    });
+    let latest = reviewReducer(createReviewState(review([first, second])), {
+      type: "setStep",
+      step: 2,
+    });
+    render(<Harness initial={latest} onState={(state) => { latest = state; }} />);
+
+    const card = byTestId("finances-concept-card-debit:compra mercadona")!;
+    expect(card.querySelector("details")).toBeNull();
+    expect(card.querySelector('[data-testid^="review-row-"]')).toBeNull();
+    expect(card.textContent).toContain(labels.seeMovements);
+
+    click(card.querySelector('[data-testid="finances-concept-movements-debit:compra mercadona"]'));
+    const modal = byTestId("finances-concept-movements-dialog")!;
+    expect(modal).not.toBeNull();
+    expect(modal.getAttribute("role")).toBe("dialog");
+    expect(modal.getAttribute("aria-modal")).toBe("true");
+    expect(modal.textContent).toContain("COMPRA MERCADONA");
+    expect(modal.textContent).toContain("Movements: 2");
+    expect(modal.textContent).toContain("Out");
+    expect(modal.textContent).toContain("Total");
+    expect(document.activeElement).toBe(byTestId("finances-movements-close"));
+    expect(document.body.style.overflow).toBe("hidden");
+
+    const firstRow = modal.querySelector<HTMLElement>(`[data-testid="review-row-${first.row_id}"]`)!;
+    expect(firstRow).not.toBeNull();
+    expect(firstRow.textContent).toContain(labels.identicalWarning);
+    expect(firstRow.querySelector(".app-fin-badge")?.textContent).toContain(labels.medium);
+
+    click(firstRow.querySelector('input[type="checkbox"]'));
+    expect(latest.rows.find((entry) => entry.row_id === first.row_id)?.selected).toBe(false);
+
+    const dropOne = Array.from(firstRow.querySelectorAll("button")).find(
+      (button) => button.textContent === labels.dropOne,
+    );
+    click(dropOne ?? null);
+    expect(latest.rows.map((entry) => entry.row_id)).toEqual([first.row_id]);
+    expect(latest.rows[0]!.identical_in_batch).toBe(false);
+    expect(modal.querySelector(`[data-testid="review-row-${second.row_id}"]`)).toBeNull();
+    expect(byTestId("finances-concept-movements-dialog")).not.toBeNull();
+
+    click(byTestId("finances-movements-close"));
+    expect(byTestId("finances-concept-movements-dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+    expect(card.querySelector('[data-testid^="review-row-"]')).toBeNull();
+
+    click(card.querySelector('[data-testid="finances-concept-movements-debit:compra mercadona"]'));
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(byTestId("finances-concept-movements-dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+
+    click(card.querySelector('[data-testid="finances-concept-movements-debit:compra mercadona"]'));
+    click(container!.querySelector(".app-fin-edit-scrim"));
+    expect(byTestId("finances-concept-movements-dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("opens movements from a blocking concept card as a modal", () => {
+    const missing = row({
+      row_id: "55555555-5555-4555-8555-555555555551",
+      category_key: null,
+    });
+    render(
+      <Harness
+        initial={createReviewState(review([missing]))}
+        onState={() => {}}
+      />,
+    );
+    const card = byTestId("finances-concept-card-debit:compra mercadona")!;
+    expect(card.querySelector("details")).toBeNull();
+    click(card.querySelector('[data-testid="finances-concept-movements-debit:compra mercadona"]'));
+    expect(byTestId("finances-concept-movements-dialog")).not.toBeNull();
+  });
+});
+
+describe("Finances PWA confirm progress", () => {
+  it("shows the blocking overlay before building the payload for a large review and never double submits", async () => {
+    const rows = Array.from({ length: 375 }, (_, index) =>
+      row({
+        row_id: `55555555-5555-4555-8555-555555${String(index).padStart(6, "0")}`,
+        concept: `MERCHANT ${index % 125}`,
+        normalized_concept: `merchant ${index % 125}`,
+        occurred_on: `2026-11-${String((index % 28) + 1).padStart(2, "0")}`,
+        amount_minor: -1000 - index,
+        identical_in_batch: false,
+      }),
+    );
+    const extractPending = deferred<MockResult>();
+    apiMocks.requestExtractStatement.mockReturnValue(extractPending.promise);
+    render(
+      <FinancesImportFlow
+        options={OPTIONS}
+        catalogue={catalogue}
+        locale="en"
+        labels={labels}
+        homeLabels={homeLabels}
+        currencies={["EUR"]}
+        failureMessages={failureMessages}
+        createAccountAction={noopAction}
+        createBankAccountAction={noopAction}
+      />,
+    );
+    chooseFile(
+      container?.querySelector<HTMLInputElement>("#finances-file") ?? null,
+      new File(["statement"], "extracto.pdf", { type: "application/pdf" }),
+    );
+    await act(async () => {
+      extractButton()!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await act(async () => {
+      extractPending.resolve({ ok: true, value: review(rows) });
+      await extractPending.promise;
+    });
+    click(byTestId("finances-review-continue"));
+    expect(byTestId("finances-import-confirm")).not.toBeNull();
+
+    let capturedPayload: { rows: unknown[] } | null = null;
+    let progressAtRequest = false;
+    const confirmPending = deferred<MockResult>();
+    apiMocks.requestConfirmImport.mockImplementation((payload: { rows: unknown[] }) => {
+      capturedPayload = payload;
+      progressAtRequest = byTestId("finances-confirm-progress") !== null;
+      return confirmPending.promise;
+    });
+    await act(async () => {
+      confirmButton()!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(byTestId("finances-confirm-progress")).not.toBeNull();
+    expect(apiMocks.requestConfirmImport).toHaveBeenCalledTimes(1);
+    expect(progressAtRequest).toBe(true);
+    expect(capturedPayload!.rows).toHaveLength(375);
+    expect(confirmButton()!.disabled).toBe(true);
+    expect(confirmButton()!.textContent).toContain(labels.confirming);
+
+    click(confirmButton());
+    expect(apiMocks.requestConfirmImport).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      confirmPending.resolve({
+        ok: false,
+        failure: { code: "conflict", reason: "review_expired", requestId: null },
+      });
+      await confirmPending.promise;
+    });
+    expect(byTestId("finances-confirm-progress")).toBeNull();
+    expect(container!.textContent).toContain("The review expired. Upload the statement again.");
+  });
+});
+
 function typeInto(input: HTMLInputElement | null, value: string) {
   expect(input, "search input").not.toBeNull();
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;

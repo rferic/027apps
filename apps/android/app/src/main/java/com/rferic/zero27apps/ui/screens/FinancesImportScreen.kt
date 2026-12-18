@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -745,7 +749,7 @@ private fun FinancesReviewContent(
 ) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
-    var expandedMovements by remember { mutableStateOf(emptySet<String>()) }
+    var movementGroupKey by rememberSaveable { mutableStateOf<String?>(null) }
     var picker by remember { mutableStateOf<FinancesReviewPicker?>(null) }
     var edit by remember { mutableStateOf<FinancesReviewEdit?>(null) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -762,6 +766,7 @@ private fun FinancesReviewContent(
         else -> FINANCES_REVIEW_STEP_BLOCKERS
     }
     val totalSteps = state.reviewStepTotal()
+    val reviewListState = remember(step) { LazyListState() }
 
     fun applyCategory(value: String) {
         if (picker == null) return
@@ -815,19 +820,23 @@ private fun FinancesReviewContent(
     }
 
     fun confirm() {
-        if (state.hasBlockers()) {
+        val current = vm.review ?: return
+        if (current.hasBlockers()) {
             vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
             return
         }
-        if (!state.canConfirm()) return
-        vm.setReviewSubmitting()
+        if (!current.canConfirm()) return
+        if (!vm.setReviewSubmitting()) return
         vm.error = null
         scope.launch {
-            runCatching { api.financesConfirm(buildConfirmBody(state), state.idempotencyKey) }
+            runCatching {
+                val body = withContext(Dispatchers.Default) { buildConfirmBody(current) }
+                api.financesConfirm(body, current.idempotencyKey)
+            }
                 .onSuccess { result ->
                     vm.reviewConfirmed(result)
-                    runCatching { api.financesImports(state.accountId) }.onSuccess { vm.imports = it }
-                    runCatching { api.financesMembers(state.accountId) }.onSuccess { vm.members = it }
+                    runCatching { api.financesImports(current.accountId) }.onSuccess { vm.imports = it }
+                    runCatching { api.financesMembers(current.accountId) }.onSuccess { vm.members = it }
                 }
                 .onFailure { failure ->
                     val reason = (failure as? ApiException)?.let { it.reason ?: it.detailsCode }
@@ -906,51 +915,66 @@ private fun FinancesReviewContent(
         }
         when (step) {
             FINANCES_REVIEW_STEP_BLOCKERS -> {
-                Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp),
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .testTag("finances-review-list"),
+                    state = reviewListState,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FinancesCompactNote(
-                        strings.financesMemoryWarning,
-                        modifier = Modifier.testTag("finances-memory-note"),
-                    )
-                    if (state.alreadyImportedCount > 0) {
+                    item(key = "memory-note") {
                         FinancesCompactNote(
-                            strings.financesAlreadyImportedSkipped.replace(
-                                "{count}",
-                                state.alreadyImportedCount.toString(),
-                            ),
-                            color = palette.warning,
-                            modifier = Modifier.testTag("finances-already-imported-note"),
+                            strings.financesMemoryWarning,
+                            modifier = Modifier.testTag("finances-memory-note"),
                         )
                     }
-                    ChecksumCard(
-                        state = state,
-                        strings = strings,
-                        locale = locale,
-                        expanded = checksumExpanded,
-                        onToggleExpanded = { checksumExpanded = !checksumExpanded },
-                    ) { checked ->
-                        vm.updateReview { it.withAcknowledged(checked) }
+                    if (state.alreadyImportedCount > 0) {
+                        item(key = "already-imported-note") {
+                            FinancesCompactNote(
+                                strings.financesAlreadyImportedSkipped.replace(
+                                    "{count}",
+                                    state.alreadyImportedCount.toString(),
+                                ),
+                                color = palette.warning,
+                                modifier = Modifier.testTag("finances-already-imported-note"),
+                            )
+                        }
+                    }
+                    item(key = "checksum") {
+                        ChecksumCard(
+                            state = state,
+                            strings = strings,
+                            locale = locale,
+                            expanded = checksumExpanded,
+                            onToggleExpanded = { checksumExpanded = !checksumExpanded },
+                        ) { checked ->
+                            vm.updateReview { it.withAcknowledged(checked) }
+                        }
                     }
                     if (state.blockedNotice) {
-                        Text(
-                            strings.financesReviewBlockedNotice,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.destructive,
-                            modifier = Modifier.testTag("finances-blocked-notice"),
-                        )
+                        item(key = "blocked-notice") {
+                            Text(
+                                strings.financesReviewBlockedNotice,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.destructive,
+                                modifier = Modifier.testTag("finances-blocked-notice"),
+                            )
+                        }
                     }
                     val blocking = state.blockingConcepts()
                     if (blocking.isNotEmpty()) {
-                        Text(
-                            "${strings.financesReviewBlockingConcepts}: ${blocking.size}",
-                            fontSize = 11.sp,
-                            color = palette.mutedForeground,
-                            modifier = Modifier.testTag("finances-blocking-summary"),
-                        )
-                        for (group in blocking) {
+                        item(key = "blocking-summary") {
+                            Text(
+                                "${strings.financesReviewBlockingConcepts}: ${blocking.size}",
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                                modifier = Modifier.testTag("finances-blocking-summary"),
+                            )
+                        }
+                        items(blocking, key = { "blocking-${it.key}" }) { group ->
                             FinancesConceptCard(
                                 group = group,
                                 mode = "blocking",
@@ -958,26 +982,21 @@ private fun FinancesReviewContent(
                                 vm = vm,
                                 strings = strings,
                                 locale = locale,
-                                showMovements = group.key in expandedMovements,
                                 onEdit = { openConceptEdit(group) },
-                                onToggleMovements = {
-                                    expandedMovements = if (group.key in expandedMovements) {
-                                        expandedMovements - group.key
-                                    } else {
-                                        expandedMovements + group.key
-                                    }
-                                },
+                                onShowMovements = { movementGroupKey = group.key },
                             )
                         }
                     } else if (!state.blockedNotice) {
-                        Text(
-                            strings.financesReviewNoBlockers,
-                            fontSize = 11.sp,
-                            color = palette.mutedForeground,
-                            modifier = Modifier.testTag("finances-no-blockers-note"),
-                        )
+                        item(key = "no-blockers-note") {
+                            Text(
+                                strings.financesReviewNoBlockers,
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                                modifier = Modifier.testTag("finances-no-blockers-note"),
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    item(key = "bottom-space") { Spacer(Modifier.height(8.dp)) }
                 }
                 Column(
                     modifier = Modifier
@@ -1017,45 +1036,60 @@ private fun FinancesReviewContent(
                 }
             }
             FINANCES_REVIEW_STEP_CONFIRM -> {
-                Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp),
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .testTag("finances-review-list"),
+                    state = reviewListState,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FinancesCompactNote(
-                        strings.financesMemoryWarning,
-                        modifier = Modifier.testTag("finances-memory-note"),
-                    )
-                    if (state.alreadyImportedCount > 0) {
+                    item(key = "memory-note") {
                         FinancesCompactNote(
-                            strings.financesAlreadyImportedSkipped.replace(
-                                "{count}",
-                                state.alreadyImportedCount.toString(),
-                            ),
-                            color = palette.warning,
-                            modifier = Modifier.testTag("finances-already-imported-note"),
+                            strings.financesMemoryWarning,
+                            modifier = Modifier.testTag("finances-memory-note"),
                         )
                     }
-                    ReviewSummaryCard(
-                        state = state,
-                        strings = strings,
-                        locale = locale,
-                        expanded = summaryExpanded,
-                        onToggleExpanded = { summaryExpanded = !summaryExpanded },
-                    )
+                    if (state.alreadyImportedCount > 0) {
+                        item(key = "already-imported-note") {
+                            FinancesCompactNote(
+                                strings.financesAlreadyImportedSkipped.replace(
+                                    "{count}",
+                                    state.alreadyImportedCount.toString(),
+                                ),
+                                color = palette.warning,
+                                modifier = Modifier.testTag("finances-already-imported-note"),
+                            )
+                        }
+                    }
+                    item(key = "summary") {
+                        ReviewSummaryCard(
+                            state = state,
+                            strings = strings,
+                            locale = locale,
+                            expanded = summaryExpanded,
+                            onToggleExpanded = { summaryExpanded = !summaryExpanded },
+                        )
+                    }
                     val groups = state.confirmableConcepts()
                     if (groups.isEmpty()) {
-                        Text(
-                            strings.financesReviewNoRowsToConfirm,
-                            fontSize = 12.sp,
-                            color = palette.mutedForeground,
-                        )
+                        item(key = "no-rows") {
+                            Text(
+                                strings.financesReviewNoRowsToConfirm,
+                                fontSize = 12.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
                     } else {
-                        Text(
-                            "${strings.financesReviewConceptsToConfirm}: ${groups.size}",
-                            fontSize = 11.sp,
-                            color = palette.mutedForeground,
-                        )
-                        for (group in groups) {
+                        item(key = "groups-title") {
+                            Text(
+                                "${strings.financesReviewConceptsToConfirm}: ${groups.size}",
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                        items(groups, key = { "confirm-${it.key}" }) { group ->
                             FinancesConceptCard(
                                 group = group,
                                 mode = "confirm",
@@ -1063,19 +1097,12 @@ private fun FinancesReviewContent(
                                 vm = vm,
                                 strings = strings,
                                 locale = locale,
-                                showMovements = group.key in expandedMovements,
                                 onEdit = { openConceptEdit(group) },
-                                onToggleMovements = {
-                                    expandedMovements = if (group.key in expandedMovements) {
-                                        expandedMovements - group.key
-                                    } else {
-                                        expandedMovements + group.key
-                                    }
-                                },
+                                onShowMovements = { movementGroupKey = group.key },
                             )
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    item(key = "bottom-space") { Spacer(Modifier.height(8.dp)) }
                 }
                 Column(
                     modifier = Modifier
@@ -1116,7 +1143,10 @@ private fun FinancesReviewContent(
                         Button(
                             onClick = ::confirm,
                             enabled = state.canConfirm(),
-                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .testTag("finances-confirm-button"),
                         ) {
                             Text(
                                 if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
@@ -1128,32 +1158,42 @@ private fun FinancesReviewContent(
                 }
             }
             else -> {
-                Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp),
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .testTag("finances-review-list"),
+                    state = reviewListState,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FinancesCompactNote(
-                        strings.financesMemoryWarning,
-                        modifier = Modifier.testTag("finances-memory-note"),
-                    )
-                    if (state.alreadyImportedCount > 0) {
+                    item(key = "memory-note") {
                         FinancesCompactNote(
-                            strings.financesAlreadyImportedSkipped.replace(
-                                "{count}",
-                                state.alreadyImportedCount.toString(),
-                            ),
-                            color = palette.warning,
-                            modifier = Modifier.testTag("finances-already-imported-note"),
+                            strings.financesMemoryWarning,
+                            modifier = Modifier.testTag("finances-memory-note"),
                         )
                     }
-                    Text(
-                        strings.financesReviewIndividualNote,
-                        fontSize = 11.sp,
-                        color = palette.mutedForeground,
-                    )
-                    val groups = state.conceptGroups { it.selected }
-                        .filter { it.inIndividualStep && it.rows.isNotEmpty() }
-                    for (group in groups) {
+                    if (state.alreadyImportedCount > 0) {
+                        item(key = "already-imported-note") {
+                            FinancesCompactNote(
+                                strings.financesAlreadyImportedSkipped.replace(
+                                    "{count}",
+                                    state.alreadyImportedCount.toString(),
+                                ),
+                                color = palette.warning,
+                                modifier = Modifier.testTag("finances-already-imported-note"),
+                            )
+                        }
+                    }
+                    item(key = "individual-note") {
+                        Text(
+                            strings.financesReviewIndividualNote,
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    val groups = state.individualStepGroups()
+                    items(groups, key = { "individual-${it.key}" }) { group ->
                         FinancesCard(Modifier.testTag("finances-individual-group-${group.key}")) {
                             Text(group.concept, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Row(
@@ -1242,9 +1282,11 @@ private fun FinancesReviewContent(
                         }
                     }
                     if (state.invalidIndividualRows().isNotEmpty()) {
-                        FinancesErrorBanner(strings.financesReviewResolveIndividual)
+                        item(key = "invalid-individual") {
+                            FinancesErrorBanner(strings.financesReviewResolveIndividual)
+                        }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    item(key = "bottom-space") { Spacer(Modifier.height(8.dp)) }
                 }
                 Column(
                     modifier = Modifier
@@ -1264,7 +1306,10 @@ private fun FinancesReviewContent(
                     Button(
                         onClick = ::confirm,
                         enabled = state.canConfirm(),
-                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .testTag("finances-confirm-button"),
                     ) {
                         Text(
                             if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
@@ -1408,11 +1453,147 @@ private fun FinancesReviewContent(
         )
     }
 
+    val activeMovementKey = movementGroupKey
+    if (activeMovementKey != null) {
+        val movementGroup = state.conceptGroups().firstOrNull { it.key == activeMovementKey }
+        if (movementGroup != null) {
+            FinancesMovementsDialog(
+                group = movementGroup,
+                state = state,
+                vm = vm,
+                strings = strings,
+                locale = locale,
+                onDismiss = { movementGroupKey = null },
+            )
+        } else {
+            LaunchedEffect(activeMovementKey) { movementGroupKey = null }
+        }
+    }
+
     if (state.submitting) {
         FinancesFullScreenProgressDialog(
             title = strings.financesConfirming,
             testTag = "finances-confirm-progress",
         )
+    }
+}
+
+@Composable
+private fun FinancesMovementsDialog(
+    group: FinancesReviewConceptGroup,
+    state: FinancesReviewState,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.background)
+                .safeDrawingPadding()
+                .imePadding()
+                .testTag("finances-movements-dialog"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .background(palette.surface)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            strings.financesMovementsTitle,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.accent,
+                        )
+                        Text(
+                            group.concept,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.foreground,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            "${if (group.direction == "debit") strings.financesOut else strings.financesIn} · " +
+                                strings.financesMovementsCount.replace("{count}", group.count.toString()) +
+                                if (group.selectedCount != group.count) {
+                                    " · ${group.selectedCount} / ${group.count}"
+                                } else {
+                                    ""
+                                },
+                            fontSize = 12.sp,
+                            color = palette.mutedForeground,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                "${strings.financesTotal}: ",
+                                fontSize = 12.sp,
+                                color = palette.mutedForeground,
+                            )
+                            FinancesAmount(
+                                amountMinor = group.totalMinor,
+                                currency = state.currency,
+                                locale = locale,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("finances-movements-close"),
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = strings.close,
+                            tint = palette.foreground,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .testTag("finances-movements-list"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FinancesConceptMovementList(group, state, vm, strings, locale)
+                }
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .testTag("finances-movements-close-button"),
+                ) {
+                    Text(strings.close, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }
 
@@ -1509,9 +1690,8 @@ private fun FinancesConceptCard(
     vm: FinancesViewModel,
     strings: Strings,
     locale: String,
-    showMovements: Boolean,
     onEdit: () -> Unit,
-    onToggleMovements: () -> Unit,
+    onShowMovements: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
@@ -1637,15 +1817,17 @@ private fun FinancesConceptCard(
                 color = palette.accent,
             )
         }
-        TextButton(onClick = onToggleMovements, modifier = Modifier.fillMaxWidth()) {
+        TextButton(
+            onClick = onShowMovements,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("finances-concept-movements-${group.key}"),
+        ) {
             Text(
-                if (showMovements) strings.financesReviewCollapse else strings.financesReviewSeeMovements,
+                strings.financesReviewSeeMovements,
                 fontSize = 12.sp,
                 color = palette.accent,
             )
-        }
-        if (showMovements) {
-            FinancesConceptMovementList(group, state, vm, strings, locale)
         }
     }
 }

@@ -14,20 +14,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.FinancesAccountDto
@@ -60,6 +67,7 @@ import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Before
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -1043,6 +1051,8 @@ class FinancesImportScreenTest {
         compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
         compose.onNodeWithText("${strings.financesReviewConceptsToConfirm}: 2").assertExists()
         compose.onNodeWithText("SIN CATEGORIA").assertExists()
+        compose.onNodeWithTag("finances-review-list").performScrollToNode(hasText("COMPLETA"))
+        compose.waitForIdle()
         compose.onNodeWithText("COMPLETA").assertExists()
         compose.onNodeWithText(strings.financesConfirmImport).assertIsEnabled()
     }
@@ -1063,6 +1073,8 @@ class FinancesImportScreenTest {
         compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
         compose.onNodeWithText("${strings.financesReviewConceptsToConfirm}: 2").assertExists()
         compose.onNodeWithText("UNO").assertExists()
+        compose.onNodeWithTag("finances-review-list").performScrollToNode(hasText("DOS"))
+        compose.waitForIdle()
         compose.onNodeWithText("DOS").assertExists()
 
         compose.runOnIdle {
@@ -1444,6 +1456,185 @@ class FinancesImportScreenTest {
         waitForMain { vm.error != null }
         compose.onNodeWithTag("finances-confirm-progress").assertDoesNotExist()
         assertNotNull(vm.error)
+    }
+
+    private fun largeRows(
+        conceptCount: Int,
+        totalRows: Int,
+        categoryVariable: Boolean = false,
+    ): List<FinancesReviewRowDto> = (0 until totalRows).map { index ->
+        val conceptIndex = index % conceptCount
+        rowDto(
+            id = "r-$index",
+            concept = "CONCEPTO $conceptIndex",
+            categoryKey = "food.groceries",
+        ).copy(
+            occurredOn = "2026-11-${((index % 28) + 1).toString().padStart(2, '0')}",
+            amountMinor = -1000L - index,
+            categoryVariable = categoryVariable,
+        )
+    }
+
+    private fun conceptCardCount(): Int = compose.onAllNodes(
+        SemanticsMatcher("concept card tag") { node ->
+            node.config.getOrNull(SemanticsProperties.TestTag)
+                ?.startsWith("finances-concept-card-") == true
+        },
+        useUnmergedTree = true,
+    ).fetchSemanticsNodes().size
+
+    private fun individualGroupCount(): Int = compose.onAllNodes(
+        SemanticsMatcher("individual group tag") { node ->
+            node.config.getOrNull(SemanticsProperties.TestTag)
+                ?.startsWith("finances-individual-group-") == true
+        },
+        useUnmergedTree = true,
+    ).fetchSemanticsNodes().size
+
+    @Test
+    fun seeMovementsOpensModalWithoutInlineExpansionAndCloses() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    rowDto("r1", "COMPRA MERCADONA"),
+                    rowDto("r2", "COMPRA MERCADONA"),
+                ),
+            ),
+            "key-1",
+        )
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        setContent(vm)
+        val key = financesConceptKey(vm.review!!.rows.first())
+
+        compose.onNodeWithTag("finances-movements-dialog").assertDoesNotExist()
+        compose.onNodeWithTag("review-row-r1").assertDoesNotExist()
+        compose.onNodeWithTag("finances-concept-movements-$key").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("finances-movements-dialog").assertExists()
+        compose.onNode(hasTestTag("review-row-r1") and hasAnyAncestor(isDialog())).assertExists()
+        compose.onAllNodes(hasText("COMPRA MERCADONA") and hasAnyAncestor(isDialog()))
+            .onFirst()
+            .assertExists()
+        compose.onNode(
+            hasText(strings.financesMovementsCount.replace("{count}", "2"), substring = true) and
+                hasAnyAncestor(isDialog()),
+        ).assertExists()
+
+        compose.onAllNodes(isToggleable() and hasAnyAncestor(isDialog())).onFirst().performClick()
+        compose.waitForIdle()
+        assertTrue(vm.review!!.rows.any { !it.selected })
+        compose.onNodeWithTag("finances-movements-dialog").assertExists()
+
+        compose.onNodeWithTag("finances-movements-close").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-movements-dialog").assertDoesNotExist()
+        compose.onNodeWithTag("review-row-r1").assertDoesNotExist()
+
+        compose.onNodeWithTag("finances-concept-movements-$key").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-movements-dialog").assertExists()
+        compose.onNodeWithTag("finances-movements-close-button").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-movements-dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun largeReviewRendersConceptCardsLazilyAndVolverReactsImmediately() {
+        val vm = viewModel()
+        vm.openReview(okChecksumReview(largeRows(conceptCount = 150, totalRows = 375)), "key-1")
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        setContent(vm)
+
+        compose.onNodeWithText(strings.financesReviewStepConfirm).assertExists()
+        val shown = conceptCardCount()
+        assertTrue("lazy list composes only visible cards, not $shown", shown in 1 until 150)
+        compose.onNodeWithTag("finances-review-list")
+            .performScrollToNode(hasTestTag("finances-concept-card-debit:concepto 149"))
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-concept-card-debit:concepto 149").assertExists()
+        assertTrue("lazy list still composes only visible cards", conceptCardCount() < 150)
+
+        compose.onNodeWithText(strings.financesReviewBack).performClick()
+        compose.waitForIdle()
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, vm.review?.step)
+        compose.onNodeWithText(strings.financesReviewStepBlockers).assertExists()
+        compose.onNodeWithTag("finances-no-blockers-note").assertExists()
+        assertEquals(0, conceptCardCount())
+    }
+
+    @Test
+    fun largeReviewVolverFromStepThreeReturnsToStepTwo() {
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(
+                largeRows(conceptCount = 80, totalRows = 240, categoryVariable = true),
+            ),
+            "key-1",
+        )
+        vm.updateReview {
+            it.withStep(FINANCES_REVIEW_STEP_CONFIRM).withStep(FINANCES_REVIEW_STEP_INDIVIDUAL)
+        }
+        setContent(vm)
+
+        compose.onNodeWithText(strings.financesReviewStepIndividual3).assertExists()
+        val shown = individualGroupCount()
+        assertTrue("step 3 renders only visible individual groups, not $shown", shown in 1 until 80)
+        compose.onNodeWithText(strings.financesReviewBack).performClick()
+        compose.waitForIdle()
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, vm.review?.step)
+        compose.onNodeWithText(strings.financesReviewStepConfirm3).assertExists()
+    }
+
+    @Test
+    fun confirmShowsProgressImmediatelyBuildsTheBodyAndNeverSubmitsTwice() {
+        val gate = CompletableDeferred<Unit>()
+        var confirmCalls = 0
+        var confirmBody: String? = null
+        val engine = MockEngine { request ->
+            when {
+                request.method == HttpMethod.Post &&
+                    request.url.encodedPath == "/api/v1/finances/imports" -> {
+                    confirmCalls += 1
+                    confirmBody = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+                    gate.await()
+                    reply("""{"import_id":"imp-1","created":2,"skipped":[]}""")
+                }
+                request.url.encodedPath == "/api/v1/finances/imports" -> reply("""{"imports":[]}""")
+                else -> reply("{}")
+            }
+        }
+        val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = viewModel()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    rowDto("r1", "COMPRA MERCADONA"),
+                    rowDto("r2", "CAFE"),
+                ),
+            ),
+            "key-1",
+        )
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        setContent(vm, client)
+
+        compose.onNodeWithText(strings.financesConfirmImport).performClick()
+        compose.onNodeWithTag("finances-confirm-progress").assertExists()
+        assertTrue(vm.review?.submitting == true)
+        compose.onNodeWithTag("finances-confirm-button").assertIsNotEnabled()
+        assertFalse(vm.setReviewSubmitting())
+
+        waitForMain { confirmCalls == 1 && confirmBody != null }
+        assertNotNull(confirmBody)
+        assertTrue(confirmBody!!.contains("\"r1\""))
+        assertTrue(confirmBody!!.contains("\"r2\""))
+        assertEquals(1, confirmCalls)
+
+        gate.complete(Unit)
+        waitForMain { vm.review?.result != null }
+        compose.onNodeWithTag("finances-confirm-progress").assertDoesNotExist()
+        assertEquals(1, confirmCalls)
     }
 
 }
