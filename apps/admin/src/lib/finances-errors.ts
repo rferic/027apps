@@ -22,7 +22,7 @@ const REASON_LABELS: Record<string, string> = {
   review_expired: "The review expired. Upload the statement again.",
   forbidden: "You do not have permission to do that.",
   uncategorised_movements: "Some selected rows have no category.",
-  checksum_ack_required: "Review and acknowledge the statement checksum first.",
+  checksum_ack_required: "Review the statement check first.",
   invalid_rows: "Some rows are not valid. Check their category and attributes.",
   review_token_unavailable: "The review signing key is not configured.",
   extraction_token_invalid: "The extraction session is no longer valid. Analyze the statement again.",

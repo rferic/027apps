@@ -350,9 +350,9 @@ describe("Finances PWA review flow", () => {
     const html = renderReview(state);
     expect(html).toContain("Step 1 of 2 · Blocking issues");
     expect(html).toContain("This review lives in memory.");
-    expect(html).toContain("The statement does not add up.");
+    expect(html).toContain("Does not add up");
     expect(html).toContain("I have reviewed the difference");
-    expect(html).toContain("Acknowledge the statement checksum before confirming.");
+    expect(html).toContain("Review the statement check before confirming.");
     expect(html).not.toContain('data-testid="review-row-');
     expect(html).not.toContain("Filters");
     expect(html).toMatch(/data-testid="finances-review-continue"[^>]*disabled/);
@@ -657,7 +657,7 @@ describe("Finances PWA review flow", () => {
     expect(html).toContain("Warnings");
     expect(html).toContain("The AI could not interpret the statement; the deterministic parser was used instead.");
     expect(html).toContain("The AI returned 2 rows that could not be used and were dropped.");
-    expect(html).toContain("Checksum OK");
+    expect(html).toContain("Adds up");
     expect(html).toContain("Concepts to confirm");
     expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555551"');
     expect(html).toContain('data-testid="review-row-55555555-5555-4555-8555-555555555552"');
@@ -722,7 +722,7 @@ describe("Finances PWA review flow", () => {
     expect(state.status).toBe("error");
     const html = renderReview(state);
     expect(html).toContain("Resolve the blocking issues before confirming.");
-    expect(html).toContain("Review and acknowledge the statement checksum first.");
+    expect(html).toContain("Review the statement check first.");
     expect(html).not.toContain('data-testid="finances-import-confirm"');
   });
 
@@ -773,7 +773,7 @@ describe("Finances PWA review flow", () => {
     expect(okHtml).toContain('data-testid="finances-checksum-ok"');
     expect(okHtml).toMatch(/<details[^>]*data-testid="finances-checksum-ok"[^>]*>/);
     expect(okHtml).not.toMatch(/<details[^>]*data-testid="finances-checksum-ok"[^>]*open/);
-    expect(okHtml).toContain("Statement checksum: Checksum OK");
+    expect(okHtml).toContain("Statement check: Adds up");
     expect(okHtml).not.toContain('data-testid="finances-acknowledge-checksum"');
 
     const mismatchHtml = renderReview(reviewState());

@@ -431,7 +431,7 @@ describe("Finances import review", () => {
     expect(html).toContain('data-testid="finances-checksum-ok"');
     expect(html).toMatch(/<details[^>]*data-testid="finances-checksum-ok"[^>]*>/);
     expect(html).not.toMatch(/<details[^>]*data-testid="finances-checksum-ok"[^>]*open/);
-    expect(html).toContain("Checksum del extracto: Checksum correcto");
+    expect(html).toContain("Comprobación del extracto: Cuadra");
     expect(html).not.toContain('data-testid="finances-checksum-full"');
     expect(html).not.toContain('data-testid="finances-acknowledge-checksum"');
     expect(html).toContain("Variación de saldo");
@@ -475,11 +475,11 @@ describe("Finances import review", () => {
     expect(blocked.step).toBe(1);
     const blockedHtml = renderReview(blocked);
     expect(blockedHtml).toContain("Paso 1 de 2 · Bloqueantes");
-    expect(blockedHtml).toContain("El extracto no cuadra.");
-    expect(blockedHtml).toContain("Dice el extracto");
-    expect(blockedHtml).toContain("Da la suma");
+    expect(blockedHtml).toContain("No cuadra");
+    expect(blockedHtml).toContain("El extracto dice");
+    expect(blockedHtml).toContain("La suma da");
     expect(blockedHtml).toContain("He revisado la diferencia");
-    expect(blockedHtml).toContain("Acepta el checksum del extracto antes de confirmar.");
+    expect(blockedHtml).toContain("Revisa la comprobación del extracto antes de confirmar.");
     expect(isDisabled(continueTag(blockedHtml))).toBe(true);
     expect(blockedHtml).not.toContain('data-testid="finances-import-confirm"');
     expect(canConfirm(blocked)).toBe(false);
@@ -525,7 +525,7 @@ describe("Finances import review", () => {
     });
     const state = createReviewState(unverifiable);
     const html = renderReview(state);
-    expect(html).toContain("El extracto no se puede verificar.");
+    expect(html).toContain("No se puede comprobar");
     expect(html).toContain("El extracto no da saldos ni totales.");
     expect(html).toContain("El banco no permite verificar");
     expect(isDisabled(continueTag(html))).toBe(true);
@@ -938,7 +938,7 @@ describe("Finances import review", () => {
     expect(html).toContain("La IA no pudo interpretar el extracto; se usó el analizador determinista en su lugar.");
     expect(html).toContain("La IA devolvió 2 filas que no se pudieron usar y se omitieron.");
     expect(html).toContain("model note");
-    expect(html).toContain("Checksum correcto");
+    expect(html).toContain("Cuadra");
     expect(html).toContain("Conceptos a confirmar");
     expect(html).toContain(`data-testid="review-row-${first.row_id}"`);
     expect(html).toContain(`data-testid="review-row-${second.row_id}"`);
