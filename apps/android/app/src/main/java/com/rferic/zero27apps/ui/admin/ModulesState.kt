@@ -47,7 +47,17 @@ object Modules {
         else -> SettingKind.READ_ONLY
     }
 
-    enum class SettingKind { TEXT, NUMBER, BOOLEAN, READ_ONLY }
+    /** `finances.ai` has its own structured editor; everything else keeps the generic rule. */
+    fun isFinancesAi(moduleKey: String, settingKey: String): Boolean =
+        moduleKey == "finances" && settingKey == AiFinances.SETTING_KEY
+
+    fun settingKind(moduleKey: String, setting: com.rferic.zero27apps.data.AdminModuleSettingDto): SettingKind =
+        if (isFinancesAi(moduleKey, setting.key)) SettingKind.FINANCES_AI else settingKind(setting.value)
+
+    enum class SettingKind { TEXT, NUMBER, BOOLEAN, READ_ONLY, FINANCES_AI }
+
+    /** One-line summary of `finances.ai`: the primary model, or null if unset. */
+    fun financesAiSummary(value: JsonElement?): String? = AiFinances.summary(value)
 
     /** A boolean value as the reader's yes/no; null when it is not a boolean. */
     fun booleanText(value: JsonElement?, yes: String, no: String): String? =

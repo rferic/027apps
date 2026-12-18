@@ -56,6 +56,7 @@ class AdminAccessTest {
                 "access",
                 "keys",
                 "backups",
+                "ai",
                 "settings",
                 "requests",
             ),

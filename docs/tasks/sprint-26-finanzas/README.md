@@ -172,3 +172,14 @@ D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guard
   volvió a su estado previo (no instalado), se borraron la cuenta QA y los usuarios
   `qa-verify*`. Las suites `db-tests` de Finanzas (`finances.test.ts` 8/8,
   `finances-confirm.test.ts` 9/9) y la prueba nueva de demo (1/1) también en verde.
+
+## Paridad Android del selector de IA (0.26.31)
+
+`finances.ai` deja de ser una fila de solo lectura en la app Android: en **Módulos → Finanzas**
+se edita con el mismo contrato que `FinancesAiSetting` del panel (`apps/admin/src/lib/finances-ai.ts`).
+Se elige conector activo (con aviso y enlace a Administración → IA si no hay ninguno) y modelo
+cargado desde `GET /api/v1/settings/ai/connectors/{id}/models`, con catálogo curado de respaldo y
+opción «Otro modelo…». Los modelos conocidos rellenan precios y límites; uno desconocido exige
+precios manuales y límites válidos (entrada ≥ 1000, salida ≥ 100). Admite respaldos ordenados
+(añadir, quitar, subir, bajar) y guarda el objeto JSON validado con el `PATCH` de ajustes del
+módulo que la app ya usaba.

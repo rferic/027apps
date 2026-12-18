@@ -107,3 +107,22 @@ object Tokens {
         androidForeground = Color(0xFF073042),
     )
 }
+
+/**
+ * Official AI provider brand art tokens, mirrored from the panel's
+ * `globals.css` (`--brand-*`). Brand art never changes with the interface
+ * theme, so these sit beside the palette, not inside it.
+ */
+object AiBrandColors {
+    val claude = Color(0xFFD97757)
+    val openai = Color(0xFF0B0C0D)
+    val openrouter = Color(0xFF6467F2)
+    val opencode = Color(0xFF131010)
+    val opencodeTone = Color(0xFF5A5858)
+    val opencodeFrame = Color(0xFFFFFFFF)
+    val geminiBlue = Color(0xFF4285F4)
+    val geminiViolet = Color(0xFF9B72CB)
+    val geminiRose = Color(0xFFD96570)
+    val geminiAmber = Color(0xFFF2A649)
+    val markTile = Color(0xFFFFFFFF)
+}

@@ -63,6 +63,8 @@ fun ModulesScreen(
     api: ApiClient,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    locale: String = "en",
+    onOpenAiAdmin: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -154,6 +156,8 @@ fun ModulesScreen(
             else -> ModuleDetail(
                 api = api,
                 module = current,
+                locale = locale,
+                onOpenAiAdmin = onOpenAiAdmin,
                 onChanged = { updated ->
                     modules = modules.map { if (it.key == updated.key) updated else it }
                     selected = updated
@@ -211,6 +215,8 @@ private fun ModuleRow(
 private fun ModuleDetail(
     api: ApiClient,
     module: AdminModuleDto,
+    locale: String,
+    onOpenAiAdmin: (() -> Unit)?,
     onChanged: (AdminModuleDto) -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -222,6 +228,9 @@ private fun ModuleDetail(
     var runs by remember { mutableStateOf<List<AdminModuleJobRunDto>>(emptyList()) }
     var screens by remember { mutableStateOf<List<AdminModuleScreenDto>>(emptyList()) }
     var editing by remember { mutableStateOf<AdminModuleSettingDto?>(null) }
+    var editingAi by remember { mutableStateOf<AdminModuleSettingDto?>(null) }
+    var aiConnectors by remember { mutableStateOf<List<com.rferic.zero27apps.data.AiConnectorDto>?>(null) }
+    var aiConnectorsError by remember { mutableStateOf<String?>(null) }
     var screenNotice by remember { mutableStateOf<AdminModuleScreenDto?>(null) }
 
     suspend fun run(action: suspend () -> Unit) {
@@ -236,6 +245,14 @@ private fun ModuleDetail(
             .onSuccess { detail -> screens = detail.module.adminScreens }
         runCatching { api.adminModuleSettings(module.key) }.onSuccess { settings = it }
         runCatching { api.adminModuleJobs(module.key) }.onSuccess { runs = it }
+        if (module.key == "finances") {
+            runCatching { api.adminAiConnectors() }
+                .onSuccess {
+                    aiConnectors = AiConnectors.active(it)
+                    aiConnectorsError = null
+                }
+                .onFailure { aiConnectorsError = adminMessage(it, strings) }
+        }
     }
 
     Column(
@@ -274,7 +291,17 @@ private fun ModuleDetail(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (setting in settings.sortedBy { it.sortOrder }) {
-                    SettingRow(setting = setting, onClick = { editing = setting })
+                    SettingRow(
+                        moduleKey = module.key,
+                        setting = setting,
+                        onClick = {
+                            if (Modules.settingKind(module.key, setting) == Modules.SettingKind.FINANCES_AI) {
+                                editingAi = setting
+                            } else {
+                                editing = setting
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -339,6 +366,28 @@ private fun ModuleDetail(
             },
         )
     }
+
+    val aiSetting = editingAi
+    if (aiSetting != null) {
+        FinancesAiEditorSheet(
+            api = api,
+            moduleKey = module.key,
+            setting = aiSetting,
+            connectors = aiConnectors,
+            connectorsError = aiConnectorsError,
+            locale = locale,
+            onDismiss = { editingAi = null },
+            onSaved = { saved ->
+                settings = settings.map { if (it.key == saved.key) saved else it }
+            },
+            onOpenAiAdmin = onOpenAiAdmin?.let {
+                {
+                    editingAi = null
+                    it()
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -361,16 +410,19 @@ private fun ModuleScreenRow(screen: AdminModuleScreenDto, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SettingRow(setting: AdminModuleSettingDto, onClick: () -> Unit) {
+private fun SettingRow(moduleKey: String, setting: AdminModuleSettingDto, onClick: () -> Unit) {
     val strings = LocalStrings.current
-    val kind = Modules.settingKind(setting.value)
+    val kind = Modules.settingKind(moduleKey, setting)
+    val value = when (kind) {
+        Modules.SettingKind.FINANCES_AI -> Modules.financesAiSummary(setting.value) ?: strings.aiFinancesNotConfigured
+        Modules.SettingKind.READ_ONLY -> if (setting.isSecret) Modules.settingText(setting) else strings.adminSettingsReadOnly
+        else -> Modules.booleanText(setting.value, strings.adminYes, strings.adminNo) ?: Modules.settingText(setting)
+    }
     AdminSettingRow(
         label = setting.label.ifBlank { setting.key },
         help = setting.help,
-        value = if (kind == Modules.SettingKind.READ_ONLY && !setting.isSecret) strings.adminSettingsReadOnly
-        else Modules.booleanText(setting.value, strings.adminYes, strings.adminNo)
-            ?: Modules.settingText(setting),
-        enabled = kind != Modules.SettingKind.READ_ONLY && !setting.isSecret,
+        value = value,
+        enabled = (kind != Modules.SettingKind.READ_ONLY || kind == Modules.SettingKind.FINANCES_AI) && !setting.isSecret,
         onClick = onClick,
     )
 }
