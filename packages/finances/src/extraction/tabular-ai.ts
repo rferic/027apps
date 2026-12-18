@@ -33,12 +33,19 @@ import { extractXlsxText } from "./xlsx";
  * Large tabular statements are split into chunks sized from the selected
  * model's output budget. Every chunk repeats the preamble/header rows so the
  * model can read it on its own; answers are validated with the same parser and
- * merged into one statement. A failed or truncated chunk is retried once; an
- * invalid/truncated answer with several rows is retried split in half.
+ * merged into one statement. Chunks run under a bounded worker pool (at most
+ * MAX_AI_CHUNK_CONCURRENCY calls in flight) and each result is stored by its
+ * original chunk index before flattening, so completion order never changes
+ * row/source order, metadata opening/closing or warning deduplication. A failed
+ * or truncated chunk is retried once; an invalid/truncated answer with several
+ * rows is retried split in half (left before right). If a chunk still fails the
+ * whole extraction rejects after in-flight chunks settle, so the service can
+ * fall back deterministically without leaving unhandled rejections behind.
  */
 
 export const MAX_TABULAR_AI_TEXT_BYTES = 4 * 1024 * 1024;
 export const DETERMINISTIC_FALLBACK_WARNING = "deterministic_fallback";
+export const MAX_AI_CHUNK_CONCURRENCY = 5;
 export const MIN_ROWS_PER_AI_CHUNK = 20;
 export const MAX_ROWS_PER_AI_CHUNK = 80;
 export const ESTIMATED_OUTPUT_TOKENS_PER_MOVEMENT = 120;
@@ -336,6 +343,54 @@ async function runChunk(
   throw retryError;
 }
 
+async function runChunksBounded(
+  input: TabularAiExtractionInput,
+  system: string,
+  promptUser: string,
+  sourceLine: string,
+  chunks: StatementChunk[],
+): Promise<ChunkAnswer[]> {
+  const perChunk = new Array<ChunkAnswer[] | undefined>(chunks.length);
+  const failures: unknown[] = [];
+  let nextIndex = 0;
+
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      if (failures.length > 0) return;
+      const index = nextIndex;
+      if (index >= chunks.length) return;
+      nextIndex += 1;
+      try {
+        perChunk[index] = await runChunk(
+          input,
+          system,
+          promptUser,
+          sourceLine,
+          chunks[index]!,
+          index,
+          chunks.length,
+        );
+      } catch (error) {
+        if (failures.length === 0) failures.push(error);
+        return;
+      }
+    }
+  };
+
+  const workers = Array.from(
+    { length: Math.min(MAX_AI_CHUNK_CONCURRENCY, chunks.length) },
+    () => worker(),
+  );
+  await Promise.all(workers);
+  if (failures.length > 0) throw failures[0];
+
+  const answers: ChunkAnswer[] = [];
+  for (const result of perChunk) {
+    if (result) answers.push(...result);
+  }
+  return answers;
+}
+
 function mergeStatementMetadata(parts: ParsedAiStatementPart[]): StatementMetadata {
   let opening: number | null = null;
   for (const part of parts) {
@@ -471,19 +526,13 @@ export async function extractTabularWithAi(
       ? "XLSX workbook rows converted to TSV (numeric dates may be Excel serial numbers; convert them to ISO calendar days)"
       : "CSV text";
 
-  const answers: ChunkAnswer[] = [];
-  for (let index = 0; index < chunks.length; index += 1) {
-    const result = await runChunk(
-      input,
-      prompt.system,
-      prompt.user,
-      sourceLine,
-      chunks[index]!,
-      index,
-      chunks.length,
-    );
-    answers.push(...result);
-  }
+  const answers = await runChunksBounded(
+    input,
+    prompt.system,
+    prompt.user,
+    sourceLine,
+    chunks,
+  );
 
   const merged = mergeParts(answers.map((answer) => answer.part));
   const first = answers[0]!;

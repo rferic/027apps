@@ -245,10 +245,15 @@ and attributes, calibrated from how identifiable the merchant or concept is,
 and marks each chunk of a large CSV/XLSX statement as part X of Y. Large
 CSV/XLSX statements are split into chunks sized from the selected model's
 `maxOutputTokens` (20–80 rows per chunk), repeating the preamble and header
-rows in each part; the parts are called sequentially, retried once, split in
-half on an invalid/truncated answer, and merged into one statement (rows,
-metadata, checksum and warnings). A statement over `MAX_AI_MOVEMENTS` (500)
-fails cleanly into the deterministic fallback.
+rows in each part. Parts are interpreted in parallel under a bounded pool (at
+most five chunks in flight), so a 380-row statement takes about the wall time
+of a single model call. Each part retries once and splits in half on an
+invalid/truncated answer (left before right); results merge in original chunk
+order regardless of completion order (rows, source offsets, metadata
+opening/closing, checksum and deduplicated warnings). A chunk that still fails
+throws the AI error after in-flight chunks settle, and the service falls back
+deterministically with the `deterministic_fallback` warning. A statement over
+`MAX_AI_MOVEMENTS` (500) fails cleanly into the deterministic fallback.
 The review keeps the original `format` (`csv`, `xlsx` or `pdf`), records the
 connector, model and prompt version in the signed token, drops invalid rows
 (`ai_rows_dropped:N`) and applies the calculated confidence. Only a scanned

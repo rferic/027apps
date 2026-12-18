@@ -987,11 +987,18 @@ El servidor:
    si el extracto no cabe en una sola respuesta del modelo, se divide en partes de filas acotadas
    por el presupuesto de salida del modelo seleccionado (`maxOutputTokens`, entre 20 y 80 filas
    por parte): cada parte repite el preámbulo y la cabecera de la tabla y se llama al gateway una
-   vez por parte; las respuestas se validan con el mismo esquema y se fusionan en un solo
-   extracto (filas en orden, periodo, saldos, totales, avisos y metadatos de IA). Cada parte
-   reintenta una vez y, si la respuesta es inválida o está truncada, se reintenta dividida en
-   dos; el tope total de movimientos sigue siendo `MAX_AI_MOVEMENTS` (500) y un fichero mayor cae
-   al parser determinista sin truncar. La revisión conserva el `format` original y solo un PDF escaneado sin capa de texto (leído con OCR/visión)
+   vez por parte. Las partes se interpretan en paralelo con un pool acotado (como máximo cinco
+   partes en vuelo), de modo que un extracto de 380 filas tarda aproximadamente lo que una sola
+   llamada al modelo; las respuestas se validan con el mismo esquema y se fusionan en el orden
+   original de las partes, sin importar el orden de finalización, en un solo extracto (filas y
+   `source_row` en orden, periodo, saldos de apertura/cierre, totales, avisos deduplicados y
+   metadatos de IA). Cada parte reintenta una vez y, si la respuesta es inválida o está truncada,
+   se reintenta dividida en dos (izquierda antes que derecha); si una parte sigue fallando tras
+   sus intentos se lanza el error de IA (tras dejar que las partes en vuelo terminen) y el
+   servicio cae al parser determinista con `deterministic_fallback`. El tope total de movimientos
+   sigue siendo `MAX_AI_MOVEMENTS` (500) y un fichero mayor cae al parser determinista sin
+   truncar. El cliente móvil espera hasta cinco minutos la respuesta del servidor (o su 504) sin
+   declarar la instancia inaccesible. La revisión conserva el `format` original y solo un PDF escaneado sin capa de texto (leído con OCR/visión)
    recibe la confianza `low` con motivo `ocr`; CSV/XLSX y PDF con capa de texto interpretados por
    la IA calculan la confianza de cada fila propuesta con `model_estimate` según §8.4 (alta con
    estimación ≥ 0.8 y checksum `true`, media con estimación 0.5..< 0.8 o `null`, baja con
