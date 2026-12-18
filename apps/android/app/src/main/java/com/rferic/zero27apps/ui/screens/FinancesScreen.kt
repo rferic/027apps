@@ -63,13 +63,13 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
 
 internal enum class FinancesTab(val key: String, val label: (Strings) -> String) {
-    HOME("home", { it.financesTabHome }),
     MOVEMENTS("movements", { it.financesTabMovements }),
-    IMPORT("import", { it.financesTabImport }),
     REPORT("report", { it.financesTabReport }),
-    MEMBERS("members", { it.financesTabMembers }),
-    RECURRING("recurring", { it.financesTabRecurring }),
     BUDGETS("budgets", { it.financesTabBudgets }),
+    RECURRING("recurring", { it.financesTabRecurring }),
+    IMPORT("import", { it.financesTabImport }),
+    BANK_ACCOUNTS("bank-accounts", { it.financesBankAccounts }),
+    MEMBERS("members", { it.financesTabMembers }),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -100,11 +100,11 @@ fun FinancesScreen(
             if (vm.review != null || vm.extracting || vm.extractError != null) {
                 FinancesTab.IMPORT.key
             } else {
-                FinancesTab.HOME.key
+                FinancesTab.MOVEMENTS.key
             },
         )
     }
-    val currentTab = FinancesTab.entries.firstOrNull { it.key == tabKey } ?: FinancesTab.HOME
+    val currentTab = FinancesTab.entries.firstOrNull { it.key == tabKey } ?: FinancesTab.MOVEMENTS
     var showCreateAccount by remember { mutableStateOf(false) }
     var addBankFor by remember { mutableStateOf<FinancesAccountDto?>(null) }
     var showBankPicker by remember { mutableStateOf(false) }
@@ -152,7 +152,7 @@ fun FinancesScreen(
     fun chooseAccount(accountId: String, resetTab: Boolean = true) {
         val entering = vm.selectedAccountId != accountId
         vm.selectAccount(accountId)
-        if (entering && resetTab) tabKey = FinancesTab.HOME.key
+        if (entering && resetTab) tabKey = FinancesTab.MOVEMENTS.key
         showBankPicker = false
         vm.members = emptyList()
         vm.imports = emptyList()
@@ -170,7 +170,7 @@ fun FinancesScreen(
         showBankPicker = false
         showCreateAccount = false
         addBankFor = null
-        tabKey = FinancesTab.HOME.key
+        tabKey = FinancesTab.MOVEMENTS.key
         vm.error = null
         vm.leaveGroup()
     }
@@ -331,17 +331,13 @@ fun FinancesScreen(
                 )
             } else {
                 when (currentTab) {
-                    FinancesTab.HOME -> FinancesOverviewContent(
-                        api = api,
+                    FinancesTab.BANK_ACCOUNTS -> FinancesBankAccountsContent(
                         vm = vm,
                         strings = strings,
-                        locale = locale,
                         onAddBankAccount = { addBankFor = it },
                         onToggleBankReminder = ::toggleBankReminder,
-                        onImport = { tabKey = FinancesTab.IMPORT.key },
                         onMovements = { tabKey = FinancesTab.MOVEMENTS.key },
-                        onRecurring = { tabKey = FinancesTab.RECURRING.key },
-                        onBudgets = { tabKey = FinancesTab.BUDGETS.key },
+                        onReport = { tabKey = FinancesTab.REPORT.key },
                     )
                     FinancesTab.MEMBERS -> FinancesMembersContent(
                         api = api,
@@ -534,17 +530,13 @@ private fun FinancesGroupsContent(
 }
 
 @Composable
-private fun FinancesOverviewContent(
-    api: ApiClient,
+private fun FinancesBankAccountsContent(
     vm: FinancesViewModel,
     strings: Strings,
-    locale: String,
     onAddBankAccount: (FinancesAccountDto) -> Unit,
     onToggleBankReminder: (FinancesAccountDto, FinancesBankAccountDto, Boolean) -> Unit,
-    onImport: () -> Unit,
     onMovements: () -> Unit,
-    onRecurring: () -> Unit,
-    onBudgets: () -> Unit,
+    onReport: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val selected = vm.selectedAccount
@@ -589,6 +581,7 @@ private fun FinancesOverviewContent(
                     strings.financesNoBankAccounts,
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
+                    modifier = Modifier.testTag("finances-no-bank-accounts"),
                 )
             } else {
                 for (bank in selected.bankAccounts) {
@@ -605,6 +598,8 @@ private fun FinancesOverviewContent(
                             Text(
                                 listOfNotNull(
                                     bank.institution,
+                                    financesBankKindLabel(bank.kind, strings),
+                                    bank.currency.takeIf { it.isNotBlank() },
                                     bank.ibanLast4?.let { "····$it" },
                                 ).joinToString(" · "),
                                 fontSize = 11.sp,
@@ -633,89 +628,25 @@ private fun FinancesOverviewContent(
             if (financesCanAddBankAccount(selected)) {
                 TextButton(
                     onClick = { onAddBankAccount(selected) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("finances-add-bank"),
                 ) {
                     Text(strings.financesAddBankAccount, fontSize = 12.sp)
                 }
             }
         }
-
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = onImport, modifier = Modifier.weight(1f)) {
-                Text(strings.financesTabImport, fontSize = 13.sp)
-            }
-            TextButton(onClick = onMovements, modifier = Modifier.weight(1f)) {
+            TextButton(
+                onClick = onMovements,
+                modifier = Modifier.weight(1f).testTag("finances-bank-goto-movements"),
+            ) {
                 Text(strings.financesTabMovements, fontSize = 13.sp)
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             TextButton(
-                onClick = onRecurring,
-                modifier = Modifier.weight(1f).testTag("finances-open-recurring"),
+                onClick = onReport,
+                modifier = Modifier.weight(1f).testTag("finances-bank-goto-report"),
             ) {
-                Text(strings.financesTabRecurring, fontSize = 13.sp)
+                Text(strings.financesTabReport, fontSize = 13.sp)
             }
-            TextButton(
-                onClick = onBudgets,
-                modifier = Modifier.weight(1f).testTag("finances-open-budgets"),
-            ) {
-                Text(strings.financesTabBudgets, fontSize = 13.sp)
-            }
-        }
-
-        FinancesSectionTitle(strings.financesMembersTitle)
-        FinancesCard {
-            if (vm.members.isEmpty()) {
-                Text(
-                    strings.financesMembersRole
-                        .replace("{count}", "0")
-                        .replace("{role}", financesRoleLabel(selected.effectiveRole, strings)),
-                    fontSize = 12.sp,
-                    color = palette.mutedForeground,
-                )
-            }
-            for (member in vm.members) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            member.displayName.ifBlank { member.email ?: member.id.take(8) },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        member.email?.let { email ->
-                            Text(email, fontSize = 11.sp, color = palette.mutedForeground)
-                        }
-                    }
-                    FinancesPill(
-                        financesRoleLabel(member.role, strings),
-                        palette.muted,
-                        palette.mutedForeground,
-                    )
-                }
-            }
-        }
-
-        FinancesSectionTitle(strings.financesRecentImports)
-        FinancesCard {
-            if (vm.imports.isEmpty()) {
-                Text(strings.financesNoImports, fontSize = 12.sp, color = palette.mutedForeground)
-            } else {
-                for (item in vm.imports.take(5)) {
-                    val bankName = selected.bankAccounts
-                        .firstOrNull { it.id == item.bankAccountId }
-                        ?.name
-                    ImportRow(
-                        item = item,
-                        accountName = selected.name,
-                        bankName = bankName,
-                        strings = strings,
-                        locale = locale,
-                        muted = palette.mutedForeground,
-                        palette = palette,
-                    )
-                }
-            }
-            Text(strings.financesNotStored, fontSize = 11.sp, color = palette.mutedForeground)
         }
         Spacer(Modifier.height(16.dp))
     }

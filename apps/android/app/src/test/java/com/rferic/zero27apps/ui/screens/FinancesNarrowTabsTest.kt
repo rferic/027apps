@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -96,14 +97,15 @@ class FinancesNarrowTabsTest {
 
         val rootWidth = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
         val tabs = listOf(
-            "home",
             "movements",
-            "import",
             "report",
-            "members",
-            "recurring",
             "budgets",
+            "recurring",
+            "import",
+            "bank-accounts",
+            "members",
         )
+        assertTrue(compose.onAllNodesWithTag("finances-tab-home").fetchSemanticsNodes().isEmpty())
         for (tab in tabs) {
             val node = compose.onNodeWithTag("finances-tab-$tab")
             node.assertIsDisplayed()
@@ -113,6 +115,10 @@ class FinancesNarrowTabsTest {
                 bounds.right <= rootWidth + 0.5f,
             )
         }
+        // Entering the group starts on Movimientos, not on a Home tab.
+        assertTrue(
+            compose.onAllNodesWithText("Movimientos").fetchSemanticsNodes().isNotEmpty(),
+        )
 
         // Presupuestos is visible and opens the full budget management.
         compose.onNodeWithTag("finances-tab-budgets").performClick()

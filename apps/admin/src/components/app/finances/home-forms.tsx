@@ -219,6 +219,7 @@ export function FinancesBankReminderToggle({
         <input
           type="checkbox"
           className="app-fin-checkbox"
+          data-testid={`finances-bank-reminder-${bankAccountId}`}
           checked={checked}
           disabled={disabled || pending}
           aria-label={`${labels.statementReminder} · ${bankName}`}

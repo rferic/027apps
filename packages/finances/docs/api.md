@@ -29,7 +29,7 @@ views. Every read and write stays scoped to that selected group.
   with `?bank_account=<bankId>` carrying the bank-account filter on data views.
   Navigating tabs keeps the selected group, and "Groups" returns to the list.
   Panel admins see every group in the chooser (including non-member and
-  orphaned groups) and can open the overview and members pages of a non-member
+  orphaned groups) and can open the bank-accounts and members pages of a non-member
   group read-only to manage members or assign an owner; group data routes stay
   membership-scoped.
 - **PWA:** `/app/finances` without `account` is the group chooser; the

@@ -38,7 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Home tab creates accounts and adds bank accounts without leaving the app. */
+/** The bank accounts tab adds bank accounts and toggles reminders; groups still create from the chooser. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", sdk = [35], application = Application::class)
@@ -68,8 +68,13 @@ class FinancesScreenTest {
         compose.waitForIdle()
     }
 
+    private fun openBankAccountsTab() {
+        compose.onNodeWithTag("finances-tab-bank-accounts").performClick()
+        compose.waitForIdle()
+    }
+
     @Test
-    fun homeCreatesAnAccountAndAddsABankAccount() {
+    fun bankAccountsTabAddsABankAccountAndChooserCreatesAGroup() {
         var hasBank = false
         var hasSecondAccount = false
         val engine = MockEngine { request ->
@@ -135,9 +140,10 @@ class FinancesScreenTest {
             compose.onAllNodesWithText("Entrar al grupo").fetchSemanticsNodes().isNotEmpty()
         }
         enterGroup("a1")
+        openBankAccountsTab()
         compose.onNodeWithText("Sin cuentas bancarias").assertExists()
 
-        compose.onNodeWithText("Añadir cuenta bancaria").performClick()
+        compose.onNodeWithTag("finances-add-bank").performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("Nómina")
         compose.waitForIdle()
@@ -160,7 +166,7 @@ class FinancesScreenTest {
     }
 
     @Test
-    fun homeCapitalizesNameFieldsBeforeSubmitting() {
+    fun bankAccountsAndGroupFormsCapitalizeNamesBeforeSubmitting() {
         val bodies = mutableListOf<String>()
         var hasBank = false
         var hasSecondAccount = false
@@ -234,8 +240,9 @@ class FinancesScreenTest {
             compose.onAllNodesWithText("Entrar al grupo").fetchSemanticsNodes().isNotEmpty()
         }
         enterGroup("a1")
+        openBankAccountsTab()
 
-        compose.onNodeWithText("Añadir cuenta bancaria").performClick()
+        compose.onNodeWithTag("finances-add-bank").performClick()
         compose.waitForIdle()
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("cuenta nómina")
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("IBERDROLA")
@@ -259,7 +266,7 @@ class FinancesScreenTest {
     }
 
     @Test
-    fun homeTogglesTheBankAccountReminder() {
+    fun bankAccountsTabTogglesTheBankAccountReminder() {
         var reminderEnabled = true
         var patchBody: String? = null
         val engine = MockEngine { request ->
@@ -315,6 +322,7 @@ class FinancesScreenTest {
         }
         compose.waitForIdle()
         enterGroup("a1")
+        openBankAccountsTab()
         compose.onNodeWithText("Recordatorio de extracto pendiente").assertExists()
         compose.onNodeWithTag("finances-bank-reminder-b1").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { patchBody != null }

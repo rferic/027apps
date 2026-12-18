@@ -264,7 +264,56 @@
   "admin_pages": [
     {
       "route": "overview",
-      "label": "Finances overview",
+      "label": "Groups",
+      "icon": "wallet",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "movements",
+      "label": "Movements",
+      "icon": "box",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "report",
+      "label": "Report",
+      "icon": "chart",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "budgets",
+      "label": "Budgets",
+      "icon": "wallet",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "recurring",
+      "label": "Recurring expenses",
+      "icon": "repeat",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "import",
+      "label": "Import statement",
+      "icon": "add",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "imports",
+      "label": "Imports",
+      "icon": "box",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "bank-accounts",
+      "label": "Bank accounts",
       "icon": "wallet",
       "group": "module",
       "role": "admin"
@@ -277,51 +326,9 @@
       "role": "admin"
     },
     {
-      "route": "imports",
-      "label": "Imports",
-      "icon": "box",
-      "group": "module",
-      "role": "admin"
-    },
-    {
-      "route": "import",
-      "label": "Import statement",
-      "icon": "add",
-      "group": "module",
-      "role": "admin"
-    },
-    {
-      "route": "movements",
-      "label": "Movements",
-      "icon": "box",
-      "group": "module",
-      "role": "admin"
-    },
-    {
-      "route": "recurring",
-      "label": "Recurring expenses",
-      "icon": "repeat",
-      "group": "module",
-      "role": "admin"
-    },
-    {
-      "route": "budgets",
-      "label": "Budgets",
-      "icon": "wallet",
-      "group": "module",
-      "role": "admin"
-    },
-    {
       "route": "rules",
       "label": "Rules",
       "icon": "tag",
-      "group": "module",
-      "role": "admin"
-    },
-    {
-      "route": "report",
-      "label": "Report",
-      "icon": "chart",
       "group": "module",
       "role": "admin"
     },

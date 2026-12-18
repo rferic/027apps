@@ -6,12 +6,13 @@ import type { FinanzaAttributeFilterField } from "@/lib/app/finances-filters";
 
 export interface FinancesTabLabels {
   navigation: string;
-  overview: string;
   import: string;
   movements: string;
   report: string;
   recurring: string;
   budgets: string;
+  bankAccounts: string;
+  members: string;
 }
 
 export interface FinancesFilterOption {
@@ -290,6 +291,8 @@ export interface FinancesHomeLabels {
   clearing: string;
   confirmationMismatch: string;
   statementReminder: string;
+  movements: string;
+  report: string;
 }
 
 export function financesClassificationLabels(tr: Translator): FinancesClassificationLabels {
@@ -334,12 +337,13 @@ export function financesClassificationLabels(tr: Translator): FinancesClassifica
 export function financesTabLabels(tr: Translator): FinancesTabLabels {
   return {
     navigation: tr("Finances sections"),
-    overview: tr("Overview"),
     import: tr("Import"),
     movements: tr("Movements"),
     report: tr("Report"),
     recurring: tr("Recurring"),
     budgets: tr("Budgets"),
+    bankAccounts: tr("Bank accounts"),
+    members: tr("Members"),
   };
 }
 
@@ -669,6 +673,8 @@ export function financesHomeLabels(tr: Translator): FinancesHomeLabels {
     clearing: tr("Clearing…"),
     confirmationMismatch: tr("The group name does not match."),
     statementReminder: tr("Missing statement reminder"),
+    movements: tr("Movements"),
+    report: tr("Report"),
   };
 }
 

@@ -521,5 +521,6 @@
   "Spent this month": "Gasto del mes",
   "{count} imports this month": "{count} importaciones este mes",
   "Budgets": "Presupuestos",
-  "View budgets": "Ver presupuestos"
+  "View budgets": "Ver presupuestos",
+  "Bank accounts": "Cuentas bancarias"
 }

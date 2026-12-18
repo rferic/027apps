@@ -118,21 +118,28 @@ class FinancesGroupEntryTest {
 
         compose.onNodeWithTag("finances-group-a1").performClick()
         compose.waitForIdle()
-        assertTrue(compose.onAllNodesWithTag("finances-bank-filter").fetchSemanticsNodes().isEmpty())
-
-        compose.onNodeWithTag("finances-tab-report").performClick()
-        compose.waitForIdle()
+        // Entering a group lands on its Movements tab by default.
         compose.waitUntil(timeoutMillis = 5_000) {
-            reportParams.any { it["account_id"] == "a1" && it["bank_account_id"].orEmpty().isEmpty() }
+            movementParams.any { it["account_id"] == "a1" && it["bank_account_id"].orEmpty().isEmpty() }
         }
+        assertTrue(compose.onAllNodesWithTag("finances-tab-home").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("finances-tab-bank-accounts").fetchSemanticsNodes().isNotEmpty())
         compose.onNodeWithTag("finances-bank-filter").assertExists()
+
         compose.onNodeWithTag("finances-bank-filter").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("finances-picker-b2").performClick()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
+            movementParams.any { it["account_id"] == "a1" && it["bank_account_id"] == "b2" }
+        }
+
+        compose.onNodeWithTag("finances-tab-report").performClick()
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
             reportParams.any { it["account_id"] == "a1" && it["bank_account_id"] == "b2" }
         }
+        compose.onNodeWithTag("finances-bank-filter").assertExists()
 
         // The same bank filter persists while moving inside the group's data views.
         compose.onNodeWithTag("finances-tab-movements").performClick()
@@ -161,6 +168,9 @@ class FinancesGroupEntryTest {
         }
         compose.onNodeWithTag("finances-group-a1").performClick()
         compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            movementParams.any { it["account_id"] == "a1" }
+        }
         compose.onNodeWithTag("finances-tab-report").performClick()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {

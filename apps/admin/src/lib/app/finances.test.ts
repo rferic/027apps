@@ -75,34 +75,21 @@ beforeEach(() => {
 });
 
 describe("Finances PWA data loaders", () => {
-  it("loads accounts, currencies, the selected account's imports and members", async () => {
-    const data = await loadFinancesHome(USER, OTHER);
-    expect(data.selectedAccountId).toBe(OTHER);
+  it("loads only the accounts and currencies for the group chooser", async () => {
+    const data = await loadFinancesHome(USER);
+    expect(data.accounts.map((account) => account.id)).toEqual([ACCOUNT, OTHER]);
+    expect(data.currencies).toEqual({ default_currency: "EUR", enabled: ["EUR"] });
     expect(mocks.listAccountsDetailed).toHaveBeenCalledWith(DEPS, USER);
     expect(mocks.listCurrencyOptions).toHaveBeenCalledWith(DEPS);
-    expect(mocks.listImports).toHaveBeenCalledWith(DEPS, USER, { accountId: OTHER });
-    expect(mocks.listMembers).toHaveBeenCalledWith(DEPS, USER, OTHER);
-  });
-
-  it("stays on the group chooser without selecting a group and skips imports/members", async () => {
-    const unknown = await loadFinancesHome(USER, "unknown");
-    expect(unknown.selectedAccountId).toBeNull();
     expect(mocks.listImports).not.toHaveBeenCalled();
     expect(mocks.listMembers).not.toHaveBeenCalled();
 
     mocks.listAccountsDetailed.mockResolvedValue([]);
-    mocks.listImports.mockClear();
-    mocks.listMembers.mockClear();
-    const empty = await loadFinancesHome(USER, null);
+    const empty = await loadFinancesHome(USER);
     expect(empty).toEqual({
       accounts: [],
-      selectedAccountId: null,
-      imports: [],
-      members: [],
       currencies: { default_currency: "EUR", enabled: ["EUR"] },
     });
-    expect(mocks.listImports).not.toHaveBeenCalled();
-    expect(mocks.listMembers).not.toHaveBeenCalled();
   });
 
   it("forwards writes and queries to the module use cases", async () => {

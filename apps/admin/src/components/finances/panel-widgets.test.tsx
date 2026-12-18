@@ -13,6 +13,7 @@ import type { Rule } from "@027apps/finances/rules.js";
 import type { ConceptPatternView } from "@027apps/finances/concepts.js";
 import type { EnvelopeOption, MovementView } from "@027apps/finances/movements.js";
 import { FinancesAccountsPanel, accountCreatedNotice } from "./accounts-panel";
+import { FinancesBankAccountsPanel } from "./bank-accounts-panel";
 import { FinancesMembersManager } from "./members-manager";
 import { FinancesRulesManager } from "./rules-manager";
 import { FinancesMovementsScreen, movementsQueryString } from "./movements-screen";
@@ -164,7 +165,7 @@ const movement: MovementView = {
 };
 
 describe("Finances accounts panel", () => {
-  it("lists accounts, bank accounts and archived accounts with owner actions", () => {
+  it("lists the groups with their bank accounts and archived groups, and enters on Movements", () => {
     const html = renderToStaticMarkup(
       <FinancesAccountsPanel
         accounts={accounts}
@@ -177,38 +178,15 @@ describe("Finances accounts panel", () => {
     );
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");
-    expect(html).toContain("Añadir cuenta bancaria");
-    expect(html).toContain("Archivar grupo");
-    expect(html).toContain("Limpiar datos importados");
     expect(html).toContain("Grupos archivados");
     expect(html).toContain("Antigua");
     expect(html).toContain("Nuevo grupo");
-    // Each active bank account exposes its reminder switch to writers.
-    expect(html).toContain('data-testid="finances-bank-reminder-' + BANK + '"');
-    expect(html).toContain("Recordatorio de extracto pendiente");
-    expect(html).not.toMatch(
-      new RegExp(`data-testid="finances-bank-reminder-${BANK}"[^>]*disabled`),
-    );
-  });
-
-  it("shows the reminder switch read-only to a viewer", () => {
-    const viewer = {
-      ...accounts[0]!,
-      role: "viewer" as const,
-    };
-    const html = renderToStaticMarkup(
-      <FinancesAccountsPanel
-        accounts={[viewer]}
-        currencies={["EUR"]}
-        defaultCurrency="EUR"
-        callerRole="user"
-        messages={messages}
-        locale="es"
-      />,
-    );
-    expect(html).toMatch(
-      new RegExp(`data-testid="finances-bank-reminder-${BANK}"[^>]*disabled`),
-    );
+    expect(html).toContain("Entrar al grupo");
+    expect(html).toContain(`href="/panel/finances/movements?account=${ACCOUNT}"`);
+    expect(html).not.toContain("Añadir cuenta bancaria");
+    expect(html).not.toContain("Archivar grupo");
+    expect(html).not.toContain("Limpiar datos importados");
+    expect(html).not.toContain('data-testid="finances-bank-reminder-' + BANK + '"');
   });
 
   it("shows the owner email field only to panel admins", () => {
@@ -262,7 +240,7 @@ describe("Finances accounts panel", () => {
     expect(accountCreatedNotice({ account: accounts[0]! }, tr)).toBe("Grupo creado.");
   });
 
-  it("asks the keyboard to capitalize the name, bank name and institution fields", () => {
+  it("asks the keyboard to capitalize the group name field", () => {
     const html = renderToStaticMarkup(
       <FinancesAccountsPanel
         accounts={accounts}
@@ -274,21 +252,13 @@ describe("Finances accounts panel", () => {
       />,
     );
     expect(html).toMatch(/id="finances-account-name"[^>]*autoCapitalize="words"/);
-    expect(html).toMatch(/id="finances-bank-name"[^>]*autoCapitalize="words"/);
-    expect(html).toMatch(/id="finances-bank-institution"[^>]*autoCapitalize="words"/);
     expect(html).not.toMatch(/id="finances-account-owner-email"[^>]*autoCapitalize/);
   });
 
-  it("hides write actions from a viewer and shows the empty state", () => {
-    const viewer = {
-      ...accounts[0]!,
-      id: ARCHIVED_ACCOUNT,
-      role: "viewer" as const,
-      bank_accounts: [],
-    };
+  it("shows the empty group state", () => {
     const html = renderToStaticMarkup(
       <FinancesAccountsPanel
-        accounts={[viewer]}
+        accounts={[]}
         currencies={["EUR"]}
         defaultCurrency="EUR"
         callerRole="user"
@@ -296,13 +266,146 @@ describe("Finances accounts panel", () => {
         locale="es"
       />,
     );
-    expect(html).toContain("Lector");
-    expect(html).toContain("Sin cuentas bancarias");
-    expect(html).not.toContain(`data-testid="finances-add-bank-${ARCHIVED_ACCOUNT}"`);
-    expect(html).not.toContain(`data-testid="finances-archive-account-${ARCHIVED_ACCOUNT}"`);
-    expect(html).not.toContain(`data-testid="finances-reset-account-${ARCHIVED_ACCOUNT}"`);
+    expect(html).toContain("Aún no hay grupos. Crea antes un grupo y una cuenta bancaria.");
+    expect(html).toContain('data-testid="finances-new-account"');
+  });
+});
+
+describe("Finances bank accounts panel", () => {
+  function bankAccount(overrides: Record<string, unknown> = {}) {
+    return {
+      ...accounts[0]!,
+      ...overrides,
+    };
+  }
+
+  it("lists bank accounts with name, bank, kind, currency, last4, reminder switch and back links", () => {
+    const account = bankAccount({
+      bank_accounts: [
+        {
+          ...bank(),
+          statement_reminder_enabled: true,
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(
+      <FinancesBankAccountsPanel
+        account={account}
+        callerRole="user"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain("Cuentas bancarias");
+    expect(html).toContain("Cuenta nómina");
+    expect(html).toContain("Banco");
+    expect(html).toContain("Cuenta corriente");
+    expect(html).toContain("EUR");
+    expect(html).toContain("···1234");
+    expect(html).toContain('data-testid="finances-add-bank-' + ACCOUNT + '"');
+    expect(html).toContain('data-testid="finances-bank-reminder-' + BANK + '"');
+    expect(html).not.toMatch(
+      new RegExp(`data-testid="finances-bank-reminder-${BANK}"[^>]*disabled`),
+    );
+    expect(html).toContain("Recordatorio de extracto pendiente");
+    expect(html).toContain(`href="/panel/finances/movements?account=${ACCOUNT}"`);
+    expect(html).toContain(`href="/panel/finances/report?account=${ACCOUNT}"`);
+    expect(html).toContain('data-testid="finances-reset-account-' + ACCOUNT + '"');
+    expect(html).toContain('data-testid="finances-archive-account-' + ACCOUNT + '"');
     expect(html).toContain('data-testid="finances-confirm-reset-account"');
     expect(html).toMatch(/data-testid="finances-confirm-reset-account"[^>]*disabled=""/);
+  });
+
+  it("asks the keyboard to capitalize the bank name and institution fields", () => {
+    const html = renderToStaticMarkup(
+      <FinancesBankAccountsPanel
+        account={bankAccount()}
+        callerRole="user"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toMatch(/id="finances-bank-name"[^>]*autoCapitalize="words"/);
+    expect(html).toMatch(/id="finances-bank-institution"[^>]*autoCapitalize="words"/);
+  });
+
+  it("shows the empty state with the add action for writers and a read-only empty state for viewers", () => {
+    const emptyOwner = renderToStaticMarkup(
+      <FinancesBankAccountsPanel
+        account={bankAccount({ bank_accounts: [] })}
+        callerRole="user"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(emptyOwner).toContain('data-testid="finances-no-bank-accounts"');
+    expect(emptyOwner).toContain("Sin cuentas bancarias");
+    expect(emptyOwner).toContain('data-testid="finances-add-bank-' + ACCOUNT + '"');
+
+    const emptyViewer = renderToStaticMarkup(
+      <FinancesBankAccountsPanel
+        account={bankAccount({ role: "viewer", bank_accounts: [] })}
+        callerRole="user"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(emptyViewer).toContain("Sin cuentas bancarias");
+    expect(emptyViewer).not.toContain('data-testid="finances-add-bank-' + ACCOUNT + '"');
+  });
+
+  it("shows the reminder switch read-only to a viewer and hides every write action", () => {
+    const viewer = bankAccount({ role: "viewer" });
+    const html = renderToStaticMarkup(
+      <FinancesBankAccountsPanel
+        account={viewer}
+        callerRole="user"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain("Lector");
+    expect(html).toMatch(
+      new RegExp(`data-testid="finances-bank-reminder-${BANK}"[^>]*disabled`),
+    );
+    expect(html).not.toContain('data-testid="finances-add-bank-' + ACCOUNT + '"');
+    expect(html).not.toContain('data-testid="finances-archive-account-' + ACCOUNT + '"');
+    expect(html).not.toContain('data-testid="finances-reset-account-' + ACCOUNT + '"');
+  });
+
+  it("lets members manage bank accounts and reminders without owner-only group actions", () => {
+    const member = bankAccount({ role: "member", orphaned: false });
+    const html = renderToStaticMarkup(
+      <FinancesBankAccountsPanel
+        account={member}
+        callerRole="user"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain('data-testid="finances-add-bank-' + ACCOUNT + '"');
+    expect(html).not.toMatch(
+      new RegExp(`data-testid="finances-bank-reminder-${BANK}"[^>]*disabled`),
+    );
+    expect(html).not.toContain('data-testid="finances-archive-account-' + ACCOUNT + '"');
+    expect(html).not.toContain('data-testid="finances-reset-account-' + ACCOUNT + '"');
+  });
+
+  it("hides writes from a non-member panel admin", () => {
+    const stranger = bankAccount({ role: null, is_member: false });
+    const html = renderToStaticMarkup(
+      <FinancesBankAccountsPanel
+        account={stranger}
+        callerRole="admin"
+        messages={messages}
+        locale="es"
+      />,
+    );
+    expect(html).toContain("Cuenta nómina");
+    expect(html).not.toContain('data-testid="finances-add-bank-' + ACCOUNT + '"');
+    expect(html).toMatch(
+      new RegExp(`data-testid="finances-bank-reminder-${BANK}"[^>]*disabled`),
+    );
   });
 });
 

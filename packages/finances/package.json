@@ -10,6 +10,7 @@
   },
   "exports": {
     "./admin/overview/page": "./admin/overview/page.tsx",
+    "./admin/bank-accounts/page": "./admin/bank-accounts/page.tsx",
     "./admin/members/page": "./admin/members/page.tsx",
     "./admin/imports/page": "./admin/imports/page.tsx",
     "./admin/import/page": "./admin/import/page.tsx",

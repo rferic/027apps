@@ -105,8 +105,8 @@ function stringQuery(searchParams: Record<string, string | string[] | undefined>
   return record;
 }
 
-/** Routes a panel admin without membership can open: read-only account and member management. */
-const FINANCE_ADMIN_ROUTES = new Set(["overview", "members"]);
+/** Routes a panel admin without membership can open: read-only bank accounts and member management. */
+const FINANCE_ADMIN_ROUTES = new Set(["members", "bank-accounts"]);
 
 // eslint-disable-next-line complexity
 async function resolveFinanceWorkspace(input: {
@@ -145,9 +145,6 @@ async function resolveFinanceWorkspace(input: {
     });
     const match = accounts.find((account) => account.id === requestedAccountId);
     if (!match) redirect(input.base);
-    if (!match.is_member && !FINANCE_ADMIN_ROUTES.has(input.route)) {
-      redirect(`${input.base}?account=${encodeURIComponent(match.id)}`);
-    }
     group = {
       id: match.id,
       name: match.name,
@@ -174,6 +171,18 @@ async function resolveFinanceWorkspace(input: {
   if (group.banks.length > 1) {
     const rawBank = query.bank_account ?? "";
     selectedBankId = group.banks.some((bank) => bank.id === rawBank) ? rawBank : null;
+  }
+  // The group overview no longer exists: legacy `/panel/finances?account=...`
+  // links land on the group's Movimientos tab (or Members for a non-member
+  // panel admin), keeping the bank filter when it applies.
+  if (input.route === "overview") {
+    const target = group.isMember ? "movements" : "members";
+    const params = new URLSearchParams({ account: group.id });
+    if (group.isMember && selectedBankId) params.set("bank_account", selectedBankId);
+    redirect(`${input.base}/${target}?${params.toString()}`);
+  }
+  if (!group.isMember && !FINANCE_ADMIN_ROUTES.has(input.route)) {
+    redirect(`${input.base}/members?account=${encodeURIComponent(group.id)}`);
   }
   return {
     active,
@@ -315,6 +324,7 @@ export async function ModulePageHost({
           moduleMessages={moduleMessages}
           accountId={financeGroup?.id ?? null}
           bankAccountId={financeGroup ? financeWorkspace.selectedBankId : null}
+          hideOverview={isFinances && financeGroup !== null}
         />
       )}
       <Page context={context} />
