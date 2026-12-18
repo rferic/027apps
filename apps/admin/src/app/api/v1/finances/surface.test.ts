@@ -608,7 +608,7 @@ describe("GET /finances/catalogue", () => {
     expect((await categoriesRoute(jsonRequest("/categories"))).status).toBe(403);
   });
 
-  it("returns 14 groups, 60 leaves and the attribute domains in the request locale", async () => {
+  it("returns 14 groups, 68 leaves and the attribute domains in the request locale", async () => {
     const response = await catalogueRoute(
       new Request("http://localhost/api/v1/finances/catalogue", {
         headers: { "accept-language": "es-ES,es;q=0.9" },
@@ -624,7 +624,7 @@ describe("GET /finances/catalogue", () => {
     };
     expect(body.locale).toBe("es");
     expect(body.groups).toHaveLength(14);
-    expect(body.leaves).toHaveLength(60);
+    expect(body.leaves).toHaveLength(68);
     expect(body.categories).toEqual(body.leaves);
     expect(body.groups[0]).toEqual({
       key: "home",
@@ -673,6 +673,19 @@ describe("GET /finances/catalogue", () => {
       "Pensiones",
     ]);
     expect(body.leaves.find((leaf) => leaf.key === "finance.fees")?.group_key).toBe("finance");
+    expect(body.leaves.filter((leaf) => leaf.group_key === "shopping").map((leaf) => leaf.key)).toEqual([
+      "shopping.clothing",
+      "shopping.electronics",
+      "shopping.personal_care",
+      "shopping.home",
+      "shopping.sports",
+      "shopping.toys",
+      "shopping.books",
+      "shopping.gifts",
+      "shopping.jewelry",
+      "shopping.pets",
+      "shopping.general",
+    ]);
     expect(body.attribute_domains).toEqual({
       nature: ["one_off", "subscription", "refund", "fee", "transfer"],
       recurring: ["yes", "no"],

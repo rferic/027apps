@@ -331,7 +331,7 @@
   "Total": "Total",
   "Yearly cost per envelope": "Yearly cost per envelope",
   "By category": "By category",
-  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Closed catalogue of 14 groups and 60 leaves with their icons and colours.",
+  "Closed catalogue of 14 groups and 68 leaves with their icons and colours.": "Closed catalogue of 14 groups and 68 leaves with their icons and colours.",
   "Search categories": "Search categories",
   "Name or key": "Name or key",
   "{groups} groups · {leaves} leaves": "{groups} groups · {leaves} leaves",
@@ -553,5 +553,13 @@
   "No category": "No category",
   "A subscription is always recurring and fixed cost.": "A subscription is always recurring and fixed cost.",
   "Yes (subscription)": "Yes (subscription)",
-  "Fixed (subscription)": "Fixed (subscription)"
+  "Fixed (subscription)": "Fixed (subscription)",
+  "Home and furniture": "Home and furniture",
+  "Sports and outdoor": "Sports and outdoor",
+  "Toys and games": "Toys and games",
+  "Books and stationery": "Books and stationery",
+  "Gifts and flowers": "Gifts and flowers",
+  "Jewellery and accessories": "Jewellery and accessories",
+  "Pet supplies": "Pet supplies",
+  "General shopping": "General shopping"
 }

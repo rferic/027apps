@@ -331,7 +331,7 @@
   "Total": "Total",
   "Yearly cost per envelope": "Custo anual por sobre",
   "By category": "Por categoría",
-  "Closed catalogue of 14 groups and 60 leaves with their icons and colours.": "Catálogo pechado de 14 grupos e 60 follas cos seus iconas e cores.",
+  "Closed catalogue of 14 groups and 68 leaves with their icons and colours.": "Catálogo pechado de 14 grupos e 68 follas cos seus iconas e cores.",
   "Search categories": "Buscar categorías",
   "Name or key": "Nome ou clave",
   "{groups} groups · {leaves} leaves": "{groups} grupos · {leaves} follas",
@@ -553,5 +553,13 @@
   "No category": "Sen categoría",
   "A subscription is always recurring and fixed cost.": "Unha subscrición é sempre recorrente e de custo fixo.",
   "Yes (subscription)": "Si (subscrición)",
-  "Fixed (subscription)": "Fixo (subscrición)"
+  "Fixed (subscription)": "Fixo (subscrición)",
+  "Home and furniture": "Lar e mobles",
+  "Sports and outdoor": "Deporte e aire libre",
+  "Toys and games": "Xoguetes e xogos",
+  "Books and stationery": "Libros e papelería",
+  "Gifts and flowers": "Regalos e flores",
+  "Jewellery and accessories": "Xoiería e complementos",
+  "Pet supplies": "Artigos para mascotas",
+  "General shopping": "Compras xerais"
 }

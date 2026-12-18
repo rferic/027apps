@@ -18,7 +18,7 @@ export interface FinancesCategoriesPageProps {
 
 /**
  * Finances → Categories (staging review 2026-12-15): the closed catalogue of
- * 14 groups and 60 leaves with their colour slot and icon key. Read-only and
+ * 14 groups and 68 leaves with their colour slot and icon key. Read-only and
  * localized; the colours and icons come from the catalogue payload.
  */
 export default async function FinancesCategoriesPage({
@@ -38,7 +38,7 @@ export default async function FinancesCategoriesPage({
           {tr("Categories")}
         </h1>
         <p className="text-xs text-muted-foreground">
-          {tr("Closed catalogue of 14 groups and 60 leaves with their icons and colours.")}
+          {tr("Closed catalogue of 14 groups and 68 leaves with their icons and colours.")}
         </p>
       </header>
       {Screen ? (

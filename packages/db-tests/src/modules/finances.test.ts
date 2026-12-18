@@ -162,7 +162,7 @@ describe("finances package", () => {
         "select count(*)::int as total from module_finances.categories",
       );
       expect(groups[0]!.total).toBe(14);
-      expect(categories[0]!.total).toBe(60);
+      expect(categories[0]!.total).toBe(68);
 
       const { rows: seed } = await query(
         c,
@@ -183,6 +183,25 @@ describe("finances package", () => {
         { group_key: "trabajo", group_label: "Work", color_slot: "indigo", group_icon: "briefcase", key: "trabajo.travel", label: "Travel", direction: "expense", icon: "route" },
       ]);
 
+      const { rows: shoppingLeaves } = await query(
+        c,
+        `select key, icon, sort_order from module_finances.categories
+          where group_key = 'shopping' order by sort_order`,
+      );
+      expect(shoppingLeaves).toEqual([
+        { key: "shopping.clothing", icon: "shirt", sort_order: 35 },
+        { key: "shopping.electronics", icon: "laptop", sort_order: 36 },
+        { key: "shopping.personal_care", icon: "spray", sort_order: 37 },
+        { key: "shopping.home", icon: "armchair", sort_order: 38 },
+        { key: "shopping.sports", icon: "dumbbell", sort_order: 39 },
+        { key: "shopping.toys", icon: "shapes", sort_order: 40 },
+        { key: "shopping.books", icon: "book-open", sort_order: 41 },
+        { key: "shopping.gifts", icon: "heart", sort_order: 42 },
+        { key: "shopping.jewelry", icon: "sparkles", sort_order: 43 },
+        { key: "shopping.pets", icon: "paw", sort_order: 44 },
+        { key: "shopping.general", icon: "shopping-bag", sort_order: 45 },
+      ]);
+
       // Every group and leaf carries a non-empty icon key and every group a
       // distinct valid colour slot; envelopes keep their own eight slots.
       const { rows: iconCheck } = await query(
@@ -196,8 +215,10 @@ describe("finances package", () => {
              where icon !~ '^[a-z][a-z0-9-]*$'
                 or color_slot not in ('teal','cyan','amber','orange','rose','emerald','violet','fuchsia','blue','sky','slate','red','indigo','lime')) as bad_groups`,
       );
+      // Eight shopping leaves reuse palette icons (three of them were group-only
+      // icons before), so 63 distinct leaf icons and the same 14 group icons.
       expect(iconCheck[0]).toEqual({
-        leaf_icons: 60,
+        leaf_icons: 63,
         group_icons: 14,
         slots: 14,
         bad_leaf_icons: 0,
@@ -218,7 +239,7 @@ describe("finances package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finances'",
       );
-      expect(registry[0]!.version).toBe("1.12.0");
+      expect(registry[0]!.version).toBe("1.13.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -241,6 +262,7 @@ describe("finances package", () => {
         "1.10.0",
         "1.11.0",
         "1.12.0",
+        "1.13.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -369,7 +391,7 @@ describe("finances package", () => {
       // The global catalogue is readable by any authenticated caller.
       expect(
         Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
-      ).toBe(60);
+      ).toBe(68);
       // Writes do not go through authenticated: RLS has no write policy.
       const updated = await c.query(
         "update module_finances.accounts set name = 'Hacked' where id = $1",
@@ -1163,7 +1185,7 @@ describe("finances package", () => {
       await c.query("rollback to savepoint palette_before_upgrade");
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
-      expect(upgraded.version).toBe("1.12.0");
+      expect(upgraded.version).toBe("1.13.0");
 
       const { rows: groups } = await query(
         c,
@@ -1243,6 +1265,93 @@ describe("finances package", () => {
         ),
       ).rejects.toThrow();
       await c.query("rollback to savepoint palette_after_downgrade");
+    });
+  });
+
+  it("upgrades a 1.12.0 catalogue to 1.13.0 with eight shopping leaves and reverses cleanly", async () => {
+    await inRollback(async (c) => {
+      const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as {
+        version: string;
+        migrations: { version: string }[];
+        [key: string]: unknown;
+      };
+      const admin = await session(c, "admin", "shopping-admin");
+      const superAdmin = await session(c, "super_admin", "shopping-super");
+      const { rows: installed } = await query(
+        c,
+        "select 1 from public.module_registry where key = 'finances'",
+      );
+      if (installed[0]) {
+        await uninstallModule(moduleDeps(c), superAdmin, "finances", manifest, true);
+      }
+      const previous = {
+        ...manifest,
+        version: "1.12.0",
+        migrations: manifest.migrations.filter((migration) =>
+          compareVersions(migration.version, "1.13.0") < 0,
+        ),
+      };
+      await installModule(moduleDeps(c), admin, previous);
+      await activateModule(moduleDeps(c), admin, "finances");
+      const before = await query(
+        c,
+        "select count(*)::int as total from module_finances.categories",
+      );
+      expect(before.rows[0]!.total).toBe(60);
+
+      const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
+      expect(upgraded.version).toBe("1.13.0");
+      const { rows: after } = await query(
+        c,
+        `select key, sort_order from module_finances.categories
+          where group_key = 'shopping' order by sort_order`,
+      );
+      expect(after.map((row) => row.key)).toEqual([
+        "shopping.clothing",
+        "shopping.electronics",
+        "shopping.personal_care",
+        "shopping.home",
+        "shopping.sports",
+        "shopping.toys",
+        "shopping.books",
+        "shopping.gifts",
+        "shopping.jewelry",
+        "shopping.pets",
+        "shopping.general",
+      ]);
+      // Existing rows keep their original sort_order; the new rows follow
+      // personal_care inside shopping.
+      const financeFees = await query(
+        c,
+        "select sort_order from module_finances.categories where key = 'finance.fees'",
+      );
+      expect(financeFees.rows[0]!.sort_order).toBe(38);
+      expect(
+        Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
+      ).toBe(68);
+      // Re-running the up migration is idempotent.
+      const upSql = await readFile(resolve(ROOT, "sql/014-shopping-categories.sql"), "utf8");
+      await c.query("set local search_path = module_finances, public");
+      await c.query(upSql);
+      expect(
+        Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
+      ).toBe(68);
+
+      const downSql = await readFile(
+        resolve(ROOT, "sql/014-shopping-categories.down.sql"),
+        "utf8",
+      );
+      await c.query(downSql);
+      expect(
+        Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
+      ).toBe(60);
+      const { rows: removed } = await query(
+        c,
+        `select count(*)::int as total from module_finances.categories
+          where key in ('shopping.home', 'shopping.sports', 'shopping.toys', 'shopping.books',
+                        'shopping.gifts', 'shopping.jewelry', 'shopping.pets', 'shopping.general')`,
+      );
+      expect(removed[0]!.total).toBe(0);
     });
   });
 });

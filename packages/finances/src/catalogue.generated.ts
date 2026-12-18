@@ -982,10 +982,162 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     }
   },
   {
+    "key": "shopping.home",
+    "group_key": "shopping",
+    "direction": "expense",
+    "sort_order": 38,
+    "label": "Home and furniture",
+    "icon": "armchair",
+    "labels": {
+      "en": "Home and furniture",
+      "es": "Hogar y muebles",
+      "ca": "Llar i mobles",
+      "it": "Casa e arredamento",
+      "fr": "Maison et mobilier",
+      "de": "Haus und Möbel",
+      "pt": "Casa e mobília",
+      "gl": "Lar e mobles",
+      "eu": "Etxea eta altzariak"
+    }
+  },
+  {
+    "key": "shopping.sports",
+    "group_key": "shopping",
+    "direction": "expense",
+    "sort_order": 39,
+    "label": "Sports and outdoor",
+    "icon": "dumbbell",
+    "labels": {
+      "en": "Sports and outdoor",
+      "es": "Deporte y aire libre",
+      "ca": "Esport i aire lliure",
+      "it": "Sport e aria aperta",
+      "fr": "Sport et plein air",
+      "de": "Sport und Outdoor",
+      "pt": "Desporto e ar livre",
+      "gl": "Deporte e aire libre",
+      "eu": "Kirola eta aire zabala"
+    }
+  },
+  {
+    "key": "shopping.toys",
+    "group_key": "shopping",
+    "direction": "expense",
+    "sort_order": 40,
+    "label": "Toys and games",
+    "icon": "shapes",
+    "labels": {
+      "en": "Toys and games",
+      "es": "Juguetes y juegos",
+      "ca": "Joguines i jocs",
+      "it": "Giocattoli e giochi",
+      "fr": "Jouets et jeux",
+      "de": "Spielzeug und Spiele",
+      "pt": "Brinquedos e jogos",
+      "gl": "Xoguetes e xogos",
+      "eu": "Jostailuak eta jolasak"
+    }
+  },
+  {
+    "key": "shopping.books",
+    "group_key": "shopping",
+    "direction": "expense",
+    "sort_order": 41,
+    "label": "Books and stationery",
+    "icon": "book-open",
+    "labels": {
+      "en": "Books and stationery",
+      "es": "Libros y papelería",
+      "ca": "Llibres i papereria",
+      "it": "Libri e cartoleria",
+      "fr": "Livres et papeterie",
+      "de": "Bücher und Schreibwaren",
+      "pt": "Livros e papelaria",
+      "gl": "Libros e papelería",
+      "eu": "Liburuak eta papergintza"
+    }
+  },
+  {
+    "key": "shopping.gifts",
+    "group_key": "shopping",
+    "direction": "expense",
+    "sort_order": 42,
+    "label": "Gifts and flowers",
+    "icon": "heart",
+    "labels": {
+      "en": "Gifts and flowers",
+      "es": "Regalos y flores",
+      "ca": "Regals i flors",
+      "it": "Regali e fiori",
+      "fr": "Cadeaux et fleurs",
+      "de": "Geschenke und Blumen",
+      "pt": "Presentes e flores",
+      "gl": "Regalos e flores",
+      "eu": "Opariak eta loreak"
+    }
+  },
+  {
+    "key": "shopping.jewelry",
+    "group_key": "shopping",
+    "direction": "expense",
+    "sort_order": 43,
+    "label": "Jewellery and accessories",
+    "icon": "sparkles",
+    "labels": {
+      "en": "Jewellery and accessories",
+      "es": "Joyería y complementos",
+      "ca": "Joieria i complements",
+      "it": "Gioielleria e accessori",
+      "fr": "Bijoux et accessoires",
+      "de": "Schmuck und Accessoires",
+      "pt": "Joalharia e acessórios",
+      "gl": "Xoiería e complementos",
+      "eu": "Bitxiak eta osagarriak"
+    }
+  },
+  {
+    "key": "shopping.pets",
+    "group_key": "shopping",
+    "direction": "expense",
+    "sort_order": 44,
+    "label": "Pet supplies",
+    "icon": "paw",
+    "labels": {
+      "en": "Pet supplies",
+      "es": "Artículos para mascotas",
+      "ca": "Articles per a mascotes",
+      "it": "Prodotti per animali",
+      "fr": "Fournitures pour animaux",
+      "de": "Tierbedarf",
+      "pt": "Artigos para animais",
+      "gl": "Artigos para mascotas",
+      "eu": "Maskoten osagarriak"
+    }
+  },
+  {
+    "key": "shopping.general",
+    "group_key": "shopping",
+    "direction": "expense",
+    "sort_order": 45,
+    "label": "General shopping",
+    "icon": "shopping-bag",
+    "labels": {
+      "en": "General shopping",
+      "es": "Compras generales",
+      "ca": "Compres generals",
+      "it": "Acquisti generali",
+      "fr": "Achats divers",
+      "de": "Allgemeine Einkäufe",
+      "pt": "Compras gerais",
+      "gl": "Compras xerais",
+      "eu": "Erosketa orokorrak"
+    }
+  },
+  {
     "key": "finance.fees",
     "group_key": "finance",
     "direction": "expense",
-    "sort_order": 38,
+    "sort_order": 46,
     "label": "Bank fees and commissions",
     "icon": "percent",
     "labels": {
@@ -1004,7 +1156,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "finance.interest",
     "group_key": "finance",
     "direction": "expense",
-    "sort_order": 39,
+    "sort_order": 47,
     "label": "Interest",
     "icon": "coins",
     "labels": {
@@ -1023,7 +1175,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "finance.taxes",
     "group_key": "finance",
     "direction": "expense",
-    "sort_order": 40,
+    "sort_order": 48,
     "label": "Taxes",
     "icon": "receipt",
     "labels": {
@@ -1042,7 +1194,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "banca.savings",
     "group_key": "banca",
     "direction": "expense",
-    "sort_order": 41,
+    "sort_order": 49,
     "label": "Savings",
     "icon": "wallet",
     "labels": {
@@ -1061,7 +1213,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "banca.pots",
     "group_key": "banca",
     "direction": "expense",
-    "sort_order": 42,
+    "sort_order": 50,
     "label": "Savings pots",
     "icon": "jar",
     "labels": {
@@ -1080,7 +1232,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "banca.investment",
     "group_key": "banca",
     "direction": "expense",
-    "sort_order": 43,
+    "sort_order": 51,
     "label": "Investments",
     "icon": "chart-line",
     "labels": {
@@ -1099,7 +1251,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "banca.pensions",
     "group_key": "banca",
     "direction": "expense",
-    "sort_order": 44,
+    "sort_order": 52,
     "label": "Pensions",
     "icon": "umbrella",
     "labels": {
@@ -1118,7 +1270,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "internal.transfer",
     "group_key": "internal",
     "direction": "internal",
-    "sort_order": 45,
+    "sort_order": 53,
     "label": "Transfer between accounts",
     "icon": "arrows-left-right",
     "labels": {
@@ -1137,7 +1289,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "internal.cash",
     "group_key": "internal",
     "direction": "internal",
-    "sort_order": 46,
+    "sort_order": 54,
     "label": "Cash withdrawal",
     "icon": "banknote",
     "labels": {
@@ -1156,7 +1308,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "internal.adjustment",
     "group_key": "internal",
     "direction": "internal",
-    "sort_order": 47,
+    "sort_order": 55,
     "label": "Balance adjustment",
     "icon": "scale",
     "labels": {
@@ -1175,7 +1327,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "income.salary",
     "group_key": "income",
     "direction": "income",
-    "sort_order": 48,
+    "sort_order": 56,
     "label": "Salary",
     "icon": "money-bag",
     "labels": {
@@ -1194,7 +1346,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "income.pension",
     "group_key": "income",
     "direction": "income",
-    "sort_order": 49,
+    "sort_order": 57,
     "label": "Pension",
     "icon": "armchair",
     "labels": {
@@ -1213,7 +1365,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "income.benefits",
     "group_key": "income",
     "direction": "income",
-    "sort_order": 50,
+    "sort_order": 58,
     "label": "Benefits",
     "icon": "life-buoy",
     "labels": {
@@ -1232,7 +1384,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "income.refund",
     "group_key": "income",
     "direction": "income",
-    "sort_order": 51,
+    "sort_order": 59,
     "label": "Refunds and reimbursements",
     "icon": "rotate-ccw",
     "labels": {
@@ -1251,7 +1403,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "otros.donaciones",
     "group_key": "otros",
     "direction": "expense",
-    "sort_order": 52,
+    "sort_order": 60,
     "label": "Donations",
     "icon": "heart",
     "labels": {
@@ -1270,7 +1422,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "otros.varios",
     "group_key": "otros",
     "direction": "expense",
-    "sort_order": 53,
+    "sort_order": 61,
     "label": "Various",
     "icon": "more-horizontal",
     "labels": {
@@ -1289,7 +1441,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.travel",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 54,
+    "sort_order": 62,
     "label": "Travel",
     "icon": "route",
     "labels": {
@@ -1308,7 +1460,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.trips",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 55,
+    "sort_order": 63,
     "label": "Business trips",
     "icon": "suitcase",
     "labels": {
@@ -1327,7 +1479,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.meals",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 56,
+    "sort_order": 64,
     "label": "Meals",
     "icon": "bowl",
     "labels": {
@@ -1346,7 +1498,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.equipment",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 57,
+    "sort_order": 65,
     "label": "Equipment",
     "icon": "toolbox",
     "labels": {
@@ -1365,7 +1517,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.training",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 58,
+    "sort_order": 66,
     "label": "Training",
     "icon": "book-open",
     "labels": {
@@ -1384,7 +1536,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.software",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 59,
+    "sort_order": 67,
     "label": "Software",
     "icon": "code",
     "labels": {
@@ -1403,7 +1555,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.other",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 60,
+    "sort_order": 68,
     "label": "Other work",
     "icon": "clipboard",
     "labels": {

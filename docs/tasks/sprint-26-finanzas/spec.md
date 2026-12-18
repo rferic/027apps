@@ -3,10 +3,11 @@
 **Fecha:** 2026-12-14 · **Actualizada:** 2026-12-18 (importar como acción general, no pestaña)
 **Estado:** Aprobada por el propietario y actualizada con las decisiones del prototipo clicable.
 Sprint cerrado con 15/15 tareas: T1–T14 están mergeadas en `staging` y la tarea 15 (landing, docs
-del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.9.0
-(migraciones 1.0.0–1.9.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0, icono/color del
-catálogo en 1.7.0, paleta de 14 colores únicos por grupo en 1.8.0 y presupuestos mensuales por
-grupo en 1.9.0, decisión del propietario del 2026-12-17).
+del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.13.0
+(migraciones 1.0.0–1.13.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0, icono/color del
+catálogo en 1.7.0, paleta de 14 colores únicos por grupo en 1.8.0, presupuestos mensuales por
+grupo en 1.9.0, recurrencias en 1.10.0, avisos de extracto en 1.11.0, widget de inicio por grupo
+en 1.12.0 y 8 hojas nuevas en `shopping` en 1.13.0).
 **Sprint:** [`sprint-26-finanzas`](README.md) · **Rama:** `sprint/26-finanzas`
 **Base:** [sistema de módulos](../../ai/module-system.md) · [spec de diseño](../../superpowers/specs/2026-10-24-027apps-design.md) ·
 [paridad de clientes](../../conventions/client-parity.md) · [DoD](../../conventions/definition-of-done.md) ·
@@ -102,7 +103,7 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 5. **Dos dimensiones más sobres.** Una categoría por movimiento de un catálogo cerrado de dos
    niveles (clave + etiqueta i18n), atributos de dominio cerrado (naturaleza, recurrencia,
    fijo/variable, beneficiario y reembolsable) y sobres libres para informes. Etiquetas libres
-   rechazadas a propósito. El catálogo cerrado tiene **60 hojas en 14 grupos** (§5.1).
+   rechazadas a propósito. El catálogo cerrado tiene **68 hojas en 14 grupos** (§5.1).
 6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien y concepto que
    no es de categoría variable, o propuesta de la IA con categoría concreta, estimación alta y
    checksum bien), media (comercio nuevo o estimación media/nula, categoría variable, fila
@@ -226,12 +227,15 @@ tarea puede contradecirlas sin una decisión nueva escrita.
   `module_finances.category_budgets` con `unique(account_id, group_key)`, `amount_minor > 0`,
   FK a `category_groups`, RLS de lectura por membresía y `widget_summary` ampliado con
   `budgets` del mes actual; `sql/010-budgets.sql`, con su `down` que restaura `widget_summary` y
-  borra la tabla). Los ficheros son
-  `packages/finances/sql/001-init.sql` … `010-budgets.sql` con su `NNN-*.down.sql`, con
-  `digest` y `down_digest`; el generador del catálogo actualiza ambos digests al regenerar.
-  **Staging:** las migraciones `1.7.0`, `1.8.0` y `1.9.0` y la semilla de iconos/colores exigen
+  borra la tabla). El manifest vigente es `1.13.0` (migración
+  `sql/014-shopping-categories.sql`, que añade las 8 hojas nuevas de `shopping` con su `down`).
+  Los ficheros son `packages/finances/sql/001-init.sql` … `014-shopping-categories.sql` con su
+  `NNN-*.down.sql`, con `digest` y `down_digest`; el generador del catálogo actualiza ambos
+  digests al regenerar sin tocar las migraciones congeladas `001`, `008` y `009`.
+  **Staging:** las migraciones `1.7.0`, `1.8.0`, `1.9.0` y `1.13.0` y la semilla exigen
   actualizar/reinstalar el módulo (no se edita la base de staging a mano); tras desplegar el
-  código hay que actualizar el módulo en el panel para aplicar `010-budgets.sql`.
+  código hay que actualizar el módulo en el panel (`POST /api/v1/modules/finances/upgrade` o
+  «Actualizar módulo») para aplicar `014-shopping-categories.sql`.
   **No hay migración de estados de un extracto**: no existe tabla de propuestas. Las reglas van
   antes que los movimientos porque la extracción las consulta; `movements.matched_rule_id` nace con
   la tabla en `1.2.0`.
@@ -316,7 +320,7 @@ no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejar
 | `color_slot` | text | not null, `check in ('teal','cyan','amber','orange','rose','emerald','violet','fuchsia','blue','sky','slate','red','indigo','lime')`; 14 tokens propios, uno distinto por grupo (`envelopes.color_slot` conserva sus ocho tokens) |
 | `icon` | text | not null, `~ '^[a-z][a-z0-9-]*$'`; clave estable de la paleta de iconos |
 
-**`categories`** — las 60 hojas del catálogo, sembradas por migración (no editables).
+**`categories`** — las 68 hojas del catálogo, sembradas por migración (no editables).
 
 | Columna | Tipo | Reglas |
 |---|---|---|
@@ -745,7 +749,7 @@ Reglas:
 
 ## 5. Catálogo de categorías y atributos
 
-### 5.1 Catálogo cerrado de dos niveles (60 hojas)
+### 5.1 Catálogo cerrado de dos niveles (68 hojas)
 
 La migración `1.0.0` siembra los grupos (`category_groups`: `key`, `label`, `sort_order`,
 `color_slot`, `icon`) y las hojas (`categories`: `key`, `group_key`, `direction`, `sort_order`,
@@ -757,7 +761,7 @@ asigna un color distinto a cada grupo sobre una instalación existente; su `down
 tokens y los colores de 1.7.0. Las etiquetas de los nueve idiomas viven en
 `packages/finances/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
 de módulos. Las tablas siguientes son el contenido exacto de esos ficheros y del generador:
-**14 grupos y 60 hojas**, cada grupo con su `color_slot` (uno de los 14 tokens propios, único por
+**14 grupos y 68 hojas**, cada grupo con su `color_slot` (uno de los 14 tokens propios, único por
 grupo) y su icono, y cada hoja con su icono (el color de la hoja es el del grupo al que pertenece).
 `envelopes.color_slot` mantiene sus ocho tokens independientes. Las columnas `Color` e `Icono` son
 la fuente curada de la que
@@ -786,7 +790,7 @@ además de las etiquetas localizadas (el color de la hoja se deriva de su grupo)
 | `otros` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak | red | `shapes` |
 | `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana | indigo | `briefcase` |
 
-**Hojas (60).**
+**Hojas (68).**
 
 | Clave | en | es | ca | it | fr | de | pt | gl | eu | Icono |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -827,6 +831,14 @@ además de las etiquetas localizadas (el color de la hoja se deriva de su grupo)
 | `shopping.clothing` | Clothing and footwear | Ropa y calzado | Roba i calçat | Abbigliamento e calzature | Vêtements et chaussures | Kleidung und Schuhe | Roupa e calçado | Roupa e calzado | Arropa eta oinetakoak | `shirt` |
 | `shopping.electronics` | Electronics | Electrónica | Electrònica | Elettronica | Électronique | Elektronik | Eletrónica | Electrónica | Elektronika | `laptop` |
 | `shopping.personal_care` | Personal care | Cuidado personal | Cura personal | Cura personale | Soins personnels | Körperpflege | Cuidados pessoais | Coidados persoais | Norberaren zaintza | `spray` |
+| `shopping.home` | Home and furniture | Hogar y muebles | Llar i mobles | Casa e arredamento | Maison et mobilier | Haus und Möbel | Casa e mobília | Lar e mobles | Etxea eta altzariak | `armchair` |
+| `shopping.sports` | Sports and outdoor | Deporte y aire libre | Esport i aire lliure | Sport e aria aperta | Sport et plein air | Sport und Outdoor | Desporto e ar livre | Deporte e aire libre | Kirola eta aire zabala | `dumbbell` |
+| `shopping.toys` | Toys and games | Juguetes y juegos | Joguines i jocs | Giocattoli e giochi | Jouets et jeux | Spielzeug und Spiele | Brinquedos e jogos | Xoguetes e xogos | Jostailuak eta jolasak | `shapes` |
+| `shopping.books` | Books and stationery | Libros y papelería | Llibres i papereria | Libri e cartoleria | Livres et papeterie | Bücher und Schreibwaren | Livros e papelaria | Libros e papelería | Liburuak eta papergintza | `book-open` |
+| `shopping.gifts` | Gifts and flowers | Regalos y flores | Regals i flors | Regali e fiori | Cadeaux et fleurs | Geschenke und Blumen | Presentes e flores | Regalos e flores | Opariak eta loreak | `heart` |
+| `shopping.jewelry` | Jewellery and accessories | Joyería y complementos | Joieria i complements | Gioielleria e accessori | Bijoux et accessoires | Schmuck und Accessoires | Joalharia e acessórios | Xoiería e complementos | Bitxiak eta osagarriak | `sparkles` |
+| `shopping.pets` | Pet supplies | Artículos para mascotas | Articles per a mascotes | Prodotti per animali | Fournitures pour animaux | Tierbedarf | Artigos para animais | Artigos para mascotas | Maskoten osagarriak | `paw` |
+| `shopping.general` | General shopping | Compras generales | Compres generals | Acquisti generali | Achats divers | Allgemeine Einkäufe | Compras gerais | Compras xerais | Erosketa orokorrak | `shopping-bag` |
 | `finance.fees` | Bank fees and commissions | Comisiones bancarias | Comissions bancàries | Commissioni bancarie | Frais bancaires | Bankgebühren | Comissões bancárias | Comisións bancarias | Banku komisioak | `percent` |
 | `finance.interest` | Interest | Intereses | Interessos | Interessi | Intérêts | Zinsen | Juros | Xuros | Interesak | `coins` |
 | `finance.taxes` | Taxes | Impuestos | Impostos | Tasse | Impôts | Steuern | Impostos | Impostos | Zergak | `receipt` |
@@ -876,16 +888,21 @@ responde el coste anual sin tocar el catálogo.
   comisión es un coste real, no ahorro: no se mueven a `banca`.
 
 **Semillas y tests que cuentan.** La migración `1.0.0` siembra **14 filas en `category_groups` y
-60 en `categories`**, la `1.7.0` reafirma iconos y colores y la `1.8.0` amplía la paleta de grupos
-a 14 tokens únicos; el test del catálogo (en el paquete y en la suite de base de datos) cuenta 14 y
-60 y falla si una clave falta, sobra o no tiene etiqueta en los nueve locales.
-`locales/<locale>.json` tiene 60 claves de hoja y 14 de grupo. El test de la paleta recorre el
-catálogo y comprueba que cada grupo tiene un `color_slot` válido y **distinto** (14 grupos, 14
-tokens), que los 14 tokens tienen su variable y clase CSS en panel/PWA con hex distintos por tema y
-contraste legible, que Android mapea los 14 con colores distintos por tema, y que los 74 iconos (14
-de grupo y 60 de hoja, únicos) existen en `icons.generated.ts` y en el mapa espejo de Android
-(`FinancesIcons.kt`); la semilla SQL, las migraciones `1.7.0` y `1.8.0` y los catálogos generados
-se comparan entre sí.
+60 en `categories`** (histórico congelado), la `1.7.0` reafirma iconos y colores, la `1.8.0` amplía
+la paleta de grupos a 14 tokens únicos y la `1.13.0` (`014-shopping-categories.sql`) añade las 8
+hojas nuevas del grupo `shopping` (`shopping.home`, `shopping.sports`, `shopping.toys`,
+`shopping.books`, `shopping.gifts`, `shopping.jewelry`, `shopping.pets` y `shopping.general`) con
+`insert ... on conflict (key) do nothing`, sin renumerar las filas existentes; su `down` borra solo
+esas 8 claves cuando ninguna regla ni movimiento las usa. El test del catálogo (en el paquete y en
+la suite de base de datos) cuenta 14 grupos y 68 hojas y falla si una clave falta, sobra o no tiene
+etiqueta en los nueve locales. `locales/<locale>.json` tiene 68 claves de hoja y 14 de grupo. El
+test de la paleta recorre el catálogo y comprueba que cada grupo tiene un `color_slot` válido y
+**distinto** (14 grupos, 14 tokens), que los 14 tokens tienen su variable y clase CSS en panel/PWA
+con hex distintos por tema y contraste legible, que Android mapea los 14 con colores distintos por
+tema, y que los 74 iconos (14 de grupo y 68 hojas que reutilizan los trazos existentes) existen en
+`icons.generated.ts` y en el mapa espejo de Android (`FinancesIcons.kt`); las migraciones
+congeladas `1.0.0`, `1.7.0` y `1.8.0`, la `1.13.0` y los catálogos generados se comparan entre
+sí.
 
 ### 5.2 Dominios de atributos (cerrados)
 
@@ -1915,7 +1932,7 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada; acción **Acción en lote** visible para owner/member (oculta a viewer) con diálogo de dos pasos: cambios parciales (dejar sin cambios), vista previa con recuento y muestra, casilla de actualizar la regla solo con un concepto compartido y aviso de 0 coincidencias, confirmación con aviso y recarga de la lista |
 | **Reglas** (`/panel/finances/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finances:read_write`) para que la próxima confirmación vuelva a aprender |
 | **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV; las filas de categoría muestran su icono y color; sección **Presupuestos mensuales** por grupo con selector de grupo/mes, barras con umbrales 80/100 %, alta/edición/borrado y aviso de alertas de presupuesto en el resultado de la importación |
-| **Categorías** (`/panel/finances/categories`) | Lista de solo lectura del catálogo cerrado: los 14 grupos con su icono y color y sus 60 hojas anidadas con icono; cada fila muestra clave, etiqueta localizada y acento de color; buscable por etiqueta o clave, accesible y responsive sin scroll horizontal a 390 px; registrada en `admin_pages` y `MODULE_PAGES` |
+| **Categorías** (`/panel/finances/categories`) | Lista de solo lectura del catálogo cerrado: los 14 grupos con su icono y color y sus 68 hojas anidadas con icono; cada fila muestra clave, etiqueta localizada y acento de color; buscable por etiqueta o clave, accesible y responsive sin scroll horizontal a 390 px; registrada en `admin_pages` y `MODULE_PAGES` |
 | **Dashboard** | Widget de panel (`finances.metric`): importaciones del mes y gasto del mes |
 
 ### 10.2 App Android (`apps/android`)
@@ -1989,7 +2006,7 @@ paginación por cursor donde hay listas.
 | GET | `/imports/{id}/movements` | `finances:read` | Movimientos creados por esa importación |
 | PATCH | `/movements/{id}` | `finances:read_write` | Corrección con decisión auditada |
 | POST | `/movements/bulk` | `finances:read_write` | Vista previa (`dry_run`) o aplicación en lote sobre los movimientos filtrados del grupo: cambio parcial validado, una decisión `override` por movimiento cambiado, tope 5000 y upsert opcional de la regla exacta de cuenta si todos comparten un concepto |
-| GET | `/categories` | `finances:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición, `group.color_slot`, `group.icon` y `leaf.icon` |
+| GET | `/categories` | `finances:read` | Catálogo (14 grupos y 68 hojas) con etiquetas en el idioma de la petición, `group.color_slot`, `group.icon` y `leaf.icon` |
 | GET | `/concepts` | `finances:read` | Diccionario de conceptos (`pattern`, `match`, `category_variable`, `reason`, `source`, `updated_by`, `created_at`, `updated_at`); filtro opcional `category_variable=true\|false` |
 | PATCH | `/concepts/{id}` | `finances:read_write` | Alterna `category_variable` (y `reason` opcional), guarda quién y cuándo; devuelve `{ concept }` |
 | GET | `/rules` | `finances:read` | Reglas de la cuenta |
@@ -2252,7 +2269,7 @@ la tarea de cierre si el módulo entra en la demo.
 | Dominio (90/80) | Normalización, prioridad de reglas, confianza de la revisión, checksum, deduplicación, redondeo de coste, dominios de los cinco atributos |
 | Puertas (85/75) | zod de la extracción y del confirm, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
-| Catálogo | 14 grupos × 60 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas; cada grupo tiene un `color_slot` válido y distinto (14 tokens propios, uno por grupo) e icono, cada hoja un icono de la paleta de 74 trazos SVG compartida con Android/PWA y la API devuelve `group.color_slot`, `group.icon` y `leaf.icon` |
+| Catálogo | 14 grupos × 68 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas; cada grupo tiene un `color_slot` válido y distinto (14 tokens propios, uno por grupo) e icono, cada hoja un icono de la paleta de 74 trazos SVG compartida con Android/PWA y la API devuelve `group.color_slot`, `group.icon` y `leaf.icon` |
 | Conceptos variables | Diccionario `concept_patterns` con **27 filas** sembradas marcadas `category_variable = true` (nueve patrones genéricos y variantes), con `reason`, `updated_by` y `updated_at`; un concepto variable confirmado dos veces con categorías distintas no crea regla y el segundo no hereda el primero; al desmarcarlo, la siguiente confirmación crea la regla; una regla explícita con ancla de importe sigue ganando y aplicándose; la revisión marca `category_variable` con «categoría variable: no se recordará», la confianza nunca pasa de `medium` y la extracción nunca propone `high`; `GET /concepts` lee y `PATCH /concepts/{id}` alterna la marca |
 | Miembros | Alta por email sin filtrar existencia, cambio de rol, baja, último owner, cuenta huérfana y asignación por super_admin |
 | Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM, débito/crédito), incluido el formato CaixaBank (`Concepto;Fecha;Importe;Saldo`, `;`, 4 cabeceras, `dd/MM/YYYY`, negativo = gasto), XLSX y PDF con capa de texto |
@@ -2291,7 +2308,7 @@ la tarea de cierre si el módulo entra en la demo.
     `read`** — `finances_list_accounts`, `finances_list_movements`, `finances_report` — con
     `finances:read`; ninguna tool exige un scope de escritura, la API vive en `/api/v1/finances` y el
     snapshot del catálogo pasa.
-12. El catálogo siembra **14 grupos y 60 hojas**; el informe personal excluye `trabajo.*` y
+12. El catálogo siembra **14 grupos y 68 hojas**; el informe personal excluye `trabajo.*` y
     `banca.*` del total de consumo (banca en su bloque, por encima de `internal`) y se puede agrupar
     por `beneficiary`; `finance.fees` sigue en `finance`; el grupo `otros` (`varios` y `donaciones`)
     no se confunde con «sin clasificar».
@@ -2340,7 +2357,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 |---|---|---|---|---|
 | 01 | Core: `ai_connectors` + `ai_usage` (0051), 0052 que amplía el check de proveedor a `anthropic` y `openrouter`, 0053 que separa conector y modelo (quita modelo/precios/máximos de `ai_connectors` y añade `ai_usage.model`), RLS cerrada y revoke, cifrado, `key_status`, API de administración (§11.3) incluido `GET .../models` con hosts fijos y fallback curado, auditoría en `admin_actions`, página Ajustes → IA con rejilla de proveedores (sin modelo en conector; Probar con modelo de prueba por defecto desde código) y Uso de IA en Platform, y runbook de rotación | — | Panel: Ajustes → IA y Uso de IA (Platform) · App/PWA: — | Rejilla de cinco proveedores con logos, clave visible con mostrar/ocultar y solo `last4` guardado/mostrado como `····last4`, sin campos de modelo/precios/máximos en el conector, opciones avanzadas plegables (tope y moneda), Probar/Editar/Archivar con Probar usando el modelo de prueba del proveedor y resultado sin modelo; modelos endpoint por conector con normalización, precios micros/Mtok, sin fuga de clave y fallback curado; Uso de IA global con filtro de módulo, modelo, outcomes y coste € 13 meses sin contenido; `revoke all` + RLS sin política; cada escritura deja `admin_actions`; sin `base_url` ni proveedor genérico; rotación en `docs/infrastructure.md` |
 | 02 | Core: gateway de IA con selección por llamada (conector + modelo + precios + presupuestos), hosts fijos de los cinco proveedores, fallback, 401/402/429, clave que no descifra y tope con cota superior | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; clave nula = `ai_key_unavailable`; la misma credencial sirve modelos/precios distintos por llamada y el cuerpo, la reserva (`estimated_micros`) y el coste real usan la selección de la llamada; `ai_usage` guarda conector + modelo + tokens + coste; el tope se comprueba con `estimated_micros` y no se rebasa; `api.anthropic.com` (Messages API) y `openrouter.ai` (compatible OpenAI) son hosts fijos |
-| 03 | Manifest (1.3.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finances` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/60 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; ajustes genéricos sin `ai_connectors` y `max_file_mb` 1–4 con 4 por defecto; alta por email sin filtrar existencia y último owner protegido |
+| 03 | Manifest (1.3.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finances` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/68 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; ajustes genéricos sin `ai_connectors` y `max_file_mb` 1–4 con 4 por defecto; alta por email sin filtrar existencia y último owner protegido |
 | 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe, conceptos variables desde el diccionario sin regla de concepto y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; al desmarcar el concepto, la siguiente confirmación crea la regla; una regla explícita con ancla de importe o contraparte sí se aplica; la extracción propone por regla y la confirmación crea/actualiza reglas salvo en conceptos variables |
 | 05 | Extracción CSV/XLSX: parser determinista (incluido el CSV de CaixaBank `Concepto;Fecha;Importe;Saldo`, `;`, 4 cabeceras, `dd/MM/YYYY`, negativo = gasto), checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture CaixaBank y demás fixtures extraen y revisan; dos filas idénticas llegan marcadas; un concepto variable lleva `category_variable`, nunca sale `high` y su confianza no pasa de `medium`; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
 | 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; un concepto variable nunca sale `high`; la respuesta cruda no se guarda; dependencia justificada |
