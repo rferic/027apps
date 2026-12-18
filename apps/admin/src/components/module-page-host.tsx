@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import { panelLocale } from "@/lib/panel-locale";
@@ -287,6 +288,39 @@ export async function ModulePageHost({
     isFinances && financeGroup !== null && !financeGroup.isMember
       ? pages.filter((candidate) => FINANCE_ADMIN_ROUTES.has(candidate.route))
       : pages;
+  // Importing is a general action inside a group workspace, never a tab: the
+  // link sits beside the module tabs and is hidden on the import subpage.
+  let importAction: ReactNode = null;
+  if (isFinances && financeGroup !== null && financeGroup.isMember && route !== "import") {
+    const importParams = new URLSearchParams({ account: financeGroup.id });
+    if (financeWorkspace.selectedBankId) {
+      importParams.set("bank_account", financeWorkspace.selectedBankId);
+    }
+    importAction = (
+      <Link
+        href={`${base}/import?${importParams.toString()}`}
+        className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        data-testid="finances-open-import"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 4v11" />
+          <path d="m7.5 10.5 4.5 4.5 4.5-4.5" />
+          <path d="M4 19h16" />
+        </svg>
+        {t("Import statement", moduleMessages)}
+      </Link>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-5">
@@ -325,6 +359,7 @@ export async function ModulePageHost({
           accountId={financeGroup?.id ?? null}
           bankAccountId={financeGroup ? financeWorkspace.selectedBankId : null}
           hideOverview={isFinances && financeGroup !== null}
+          action={importAction}
         />
       )}
       <Page context={context} />

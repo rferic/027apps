@@ -106,6 +106,9 @@ describe("/app/finances/recurring", () => {
     expect(html).toContain("€12.99");
     expect(html).toContain('data-testid="finances-pwa-recurring-row-netflix"');
     expect(html).toContain('href="/app/finances/recurring?account=' + ACCOUNT + '"');
+    expect(html).toContain('data-testid="finances-open-import"');
+    expect(html).toContain(`href="/app/finances/import?account=${ACCOUNT}"`);
+    expect(html).toContain("Import statement");
     expect(mocks.loadFinancesRecurring).toHaveBeenCalledWith(USER.id, ACCOUNT, false, null);
   });
 

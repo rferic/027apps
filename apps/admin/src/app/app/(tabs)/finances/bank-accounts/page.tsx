@@ -1,5 +1,10 @@
 import { redirect } from "next/navigation";
-import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import {
+  FinancesGroupBar,
+  FinancesHeader,
+  FinancesTabs,
+  financesImportHref,
+} from "@/components/app/finances/header";
 import { FinancesBankAccountsManager } from "@/components/app/finances/bank-accounts";
 import { loadFinancesAccounts } from "@/lib/app/finances";
 import { financesHomeLabels, financesTabLabels } from "@/lib/app/finances-labels";
@@ -52,7 +57,12 @@ export default async function FinancesBankAccountsPage({
         accountId={selected.id}
         labels={financesTabLabels(tr)}
       />
-      <FinancesGroupBar groupName={selected.name} changeLabel={tr("Change group")} />
+      <FinancesGroupBar
+        groupName={selected.name}
+        changeLabel={tr("Change group")}
+        importHref={financesImportHref(selected.id)}
+        importLabel={tr("Import statement")}
+      />
       <FinancesBankAccountsManager
         key={selected.id}
         account={selected}

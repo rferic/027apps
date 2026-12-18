@@ -9,7 +9,6 @@ export type FinancesTab =
   | "report"
   | "budgets"
   | "recurring"
-  | "import"
   | "bank-accounts"
   | "members";
 
@@ -78,16 +77,67 @@ function tabHref(
           ? "/app/finances/budgets"
           : tab === "recurring"
             ? "/app/finances/recurring"
-            : tab === "import"
-              ? "/app/finances/import"
-              : tab === "bank-accounts"
-                ? "/app/finances/bank-accounts"
-                : "/app/finances/members";
+            : tab === "bank-accounts"
+              ? "/app/finances/bank-accounts"
+              : "/app/finances/members";
   const params = new URLSearchParams();
   if (accountId) params.set("account", accountId);
   if (bankAccountId) params.set("bank_account", bankAccountId);
   const query = params.toString();
   return query ? `${base}?${query}` : base;
+}
+
+/** `/app/finances/import` for the selected group, keeping the bank filter when it applies. */
+export function financesImportHref(
+  accountId: string,
+  bankAccountId: string | null = null,
+): string {
+  const params = new URLSearchParams({ account: accountId });
+  if (bankAccountId) params.set("bank_account", bankAccountId);
+  return `/app/finances/import?${params.toString()}`;
+}
+
+function ImportIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 4v11" />
+      <path d="m7.5 10.5 4.5 4.5 4.5-4.5" />
+      <path d="M4 19h16" />
+    </svg>
+  );
+}
+
+/**
+ * The module-wide "Import statement" action, shown inside a group on every
+ * Finanzas page. Importing is an action, not a browse section.
+ */
+export function FinancesImportButton({
+  href,
+  label,
+}: {
+  href: string;
+  label: string;
+}) {
+  return (
+    <Link
+      className="app-btn app-btn--primary app-fin-import-action"
+      href={href}
+      data-testid="finances-open-import"
+    >
+      <ImportIcon />
+      <span>{label}</span>
+    </Link>
+  );
 }
 
 /**
@@ -110,7 +160,6 @@ export function FinancesTabs({
     { key: "report", label: labels.report },
     { key: "budgets", label: labels.budgets },
     { key: "recurring", label: labels.recurring },
-    { key: "import", label: labels.import },
     { key: "bank-accounts", label: labels.bankAccounts },
     { key: "members", label: labels.members },
   ];
@@ -137,10 +186,14 @@ export function FinancesTabs({
 export function FinancesGroupBar({
   groupName,
   changeLabel,
+  importHref,
+  importLabel,
   children,
 }: {
   groupName: string;
   changeLabel: string;
+  importHref?: string;
+  importLabel?: string;
   children?: ReactNode;
 }) {
   return (
@@ -151,7 +204,14 @@ export function FinancesGroupBar({
         </Link>
         <span className="app-fin-groupbar-name">{groupName}</span>
       </div>
-      {children}
+      {children || importHref ? (
+        <div className="app-fin-groupbar-actions">
+          {children}
+          {importHref && importLabel ? (
+            <FinancesImportButton href={importHref} label={importLabel} />
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

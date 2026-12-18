@@ -213,10 +213,18 @@ first so demo data does not block the uninstall.
   opening Finances starts on the list of the caller's accessible groups instead
   of a mixed workspace; choosing a group opens its private workspace on the
   Movimientos tab by default (Movimientos, Informe/Report, Presupuestos,
-  Recurrentes, Importar, Cuentas bancarias, Miembros and the panel's
+  Recurrentes, Cuentas bancarias, Miembros and the panel's
   imports/rules/categories pages), with a clear "Groups"/"Change group" path
   back and deep links/push notifications that open the named group directly on
-  Movimientos (or Importar when the notification/action starts an import). The
+  Movimientos. Importing is a general **Import statement** action inside a
+  group (Android module header/group row, PWA group bar, panel module tab
+  row), not a module tab: the import route (`/panel/finances/import`,
+  `/app/finances/import` and the Android import destination) stays reachable
+  by URL, notification, deep link and that action, while the Finances manifest
+  `admin_pages` keeps the page for routing and the panel nav hides it. Returning
+  from the import destination goes back to the previous tab (with the discard
+  confirmation when a review is active), and the import subpage shows only its
+  header with Back and no tab row. The
   old group "Inicio"/overview tab is gone: its bank-account management moved to
   the Cuentas bancarias tab, its member block stays in Miembros, and legacy
   group overview links redirect to Movimientos (or the group list). Panel
@@ -554,7 +562,11 @@ first so demo data does not block the uninstall.
   movements without learning a rule; Back preserves the ViewModel state),
   using a full-screen Compose Dialog while extracting or confirming (blocking
   and non-dismissable with Back) and for the concept/movement editor (Back
-  cancels without saving, Save disabled while invalid); import shows a notice for omitted already-imported movements and, when
+  cancels without saving, Save disabled while invalid); the import destination
+  opens from the group's general Importar/Import statement action
+  (`finances-open-import`) with no module tabs, Back returns to the previous
+  tab and the result actions switch to Movimientos or Presupuestos and close
+  it; import shows a notice for omitted already-imported movements and, when
   the whole statement already existed, keeps the upload screen with a clear
   notice and no review; Movimientos supports filters, detail and
   classification correction plus the bulk reclassification sheet (choose
@@ -585,7 +597,12 @@ first so demo data does not block the uninstall.
   with an empty state and exposes the per-bank reminder switch (read-only for
   viewers), and the Miembros tab keeps member management (an owner adds
   members by email, changes roles, removes them and may leave, while the last
-  owner is protected). The import screen accepts CSV, XLSX or PDF up to 4 MB
+  owner is protected). Every group page's group bar carries the general
+  Importar/Import statement action linking to
+  `/app/finances/import?account=<id>` (plus `bank_account` when a bank filter
+  is active); on the import page there is no tab row, no selected Import pill
+  and a clear back link to Movimientos, and the review focus mode still hides
+  the module chrome while a review is active. The import screen accepts CSV, XLSX or PDF up to 4 MB
   (CSV/XLSX run the stateless plan/part/complete phases with batch progress and
   deterministic fallback; PDFs keep the legacy path)
   (60 pages), applies the same already-imported notices and review filtering as

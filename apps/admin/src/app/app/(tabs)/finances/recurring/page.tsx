@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/app/states";
-import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import {
+  FinancesGroupBar,
+  FinancesHeader,
+  FinancesTabs,
+  financesImportHref,
+} from "@/components/app/finances/header";
 import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
 import { FinancesPwaRecurringView } from "@/components/app/finances/recurring-view";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
@@ -91,7 +96,12 @@ export default async function FinancesRecurringPage({
         labels={financesTabLabels(tr)}
       />
       {selected ? (
-        <FinancesGroupBar groupName={selected.name} changeLabel={tr("Change group")}>
+        <FinancesGroupBar
+          groupName={selected.name}
+          changeLabel={tr("Change group")}
+          importHref={financesImportHref(selected.id, selectedBankId)}
+          importLabel={tr("Import statement")}
+        >
           {banks.length > 1 ? (
             <FinancesBankAccountFilter
               label={tr("Bank account")}

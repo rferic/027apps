@@ -110,6 +110,9 @@ describe("/app/finances/members", () => {
     expect(html).toContain("Leave group");
     expect(html).toContain("Clear imported data");
     expect(html).toContain(`href="/app/finances/bank-accounts?account=${ACCOUNT}"`);
+    expect(html).toContain('data-testid="finances-open-import"');
+    expect(html).toContain(`href="/app/finances/import?account=${ACCOUNT}"`);
+    expect(html).toContain("Import statement");
     expect(html).not.toContain("Overview");
   });
 
