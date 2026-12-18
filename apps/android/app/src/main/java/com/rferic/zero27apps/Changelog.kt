@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.37",
+            date = "2026-12-18",
+            notes = mapOf(
+                "en" to listOf("Finances: the Import action is now a compact icon with its label next to Change group in the group row instead of a full-width button."),
+                "es" to listOf("Finanzas: el botón Importar ahora es un icono con su etiqueta junto a Cambiar de grupo en la fila del grupo, en lugar de un botón a todo lo ancho."),
+                "ca" to listOf("Finances: el botó Importar ara és una icona amb la seva etiqueta al costat de Canviar de grup a la fila del grup, en lloc d'un botó a tot l'ample."),
+                "gl" to listOf("Finanzas: o botón Importar agora é un icona coa súa etiqueta xunto a Cambiar de grupo na fila do grupo, en vez dun botón a todo o largo."),
+                "eu" to listOf("Finantzak: Inportatu botoia orain ikono eta etiketa trinkoa da taldearen lerroan, Taldea aldatu botoiaren ondoan, zabalera osoko botoia izan beharrean."),
+                "pt" to listOf("Finanças: o botão Importar é agora um ícone compacto com o seu rótulo ao lado de Trocar de grupo na linha do grupo, em vez de um botão de largura total."),
+                "fr" to listOf("Finances : le bouton Importer est désormais une icône compacte avec son libellé à côté de Changer de groupe dans la ligne du groupe, au lieu d'un bouton pleine largeur."),
+                "it" to listOf("Finanze: il pulsante Importa è ora un'icona compatta con la sua etichetta accanto a Cambia gruppo nella riga del gruppo, invece di un pulsante a tutta larghezza."),
+                "de" to listOf("Finanzen: Die Schaltfläche Importieren ist jetzt ein kompaktes Symbol mit Beschriftung neben Gruppe wechseln in der Gruppenzeile statt einer Schaltfläche über die volle Breite."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.36",
             date = "2026-12-18",
             notes = mapOf(
