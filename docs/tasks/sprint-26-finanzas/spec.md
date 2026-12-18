@@ -1023,6 +1023,46 @@ El servidor:
 6. Se descarta el fichero y la respuesta cruda. La única fila escrita es `ai_usage` (coste, sin
    contenido), necesaria para el tope (§4.8).
 
+**Extracción en fases sin estado (mejora posterior, petición 171).** Tras los fallos de
+tiempo de staging, CSV/XLSX dejan de resolverse en una sola invocación y pasan a tres rutas
+cortas que no guardan nada en el servidor (ni extracto, ni trozos, ni filas de extracción; no hay
+nada que limpiar ni trabajo de limpieza):
+
+- `POST /api/v1/finances/extractions` (multipart con `account_id`, `bank_account_id` y `file`):
+  valida acceso, tamaño y formato; un PDF responde `{ mode: "single" }` para mantener `/extract`,
+  igual que un extracto sin IA configurada o cuyos trozos serían demasiado grandes para devolverlos.
+  Para CSV/XLSX construye el mismo plan de trozos (`aiRowsPerChunk` con `maxOutputTokens`,
+  `splitStatementForAi`, tope `MAX_AI_MOVEMENTS`) y devuelve `{ mode: "chunked", extraction_id,
+  plan_token, expires_at, chunk_count, chunks: [{ index, text }] }`. El `plan_token` es un HMAC de
+  30 minutos con clave derivada por HKDF de `SETTINGS_ENCRYPTION_KEY` y contexto propio
+  `finances.extraction.plan` (nunca el de revisión; falla cerrado si falta o no es válida), que ata
+  propósito, `extraction_id`, cuenta, cuenta bancaria, usuario, formato, moneda, idioma, número de
+  trozos y el SHA-256 de cada texto.
+- `POST /api/v1/finances/extractions/part` (JSON `plan_token`, `index`, `text`; cuerpo acotado a
+  1 MB, 60 peticiones/hora por usuario, hasta 300 s): verifica firma, caducidad, propósito y que el
+  llamante es el mismo usuario de la cuenta (`extraction_token_invalid`, `extraction_expired`,
+  `forbidden`), que `index` está en rango y que `sha256(text)` coincide con el hash firmado en
+  tiempo constante (`chunk_mismatch`). Ejecuta un solo trozo con el prompt, esquema, parser y los
+  reintentos/división en dos existentes y devuelve `{ index, outcome, part_token, expires_at }`,
+  donde `outcome` son las respuestas parseadas del trozo y `part_token` es un HMAC de 30 minutos
+  con contexto `finances.extraction.part` que ata `extraction_id`, índice, hash del trozo y el
+  SHA-256 del JSON canónico del resultado. Los errores de IA conservan sus códigos.
+- `POST /api/v1/finances/extractions/complete` (JSON `plan_token` y `parts: [{ index, outcome,
+  part_token }]`; 20 peticiones/hora por usuario): verifica el plan y cada `part_token`, rechaza
+  partes que falten, sobren, se repitan o estén fuera de rango, revalida cada resultado con zod,
+  ordena por índice (sin importar el orden de llegada), fusiona con `mergeParts` y ejecuta la misma
+  finalización que `/extract` (reglas, confianza, checksum, ya importados, token de revisión) para
+  devolver la misma `StatementReview`. No se persiste nada; solo escribe `ai_usage` la fase de
+  trozo cuando llama a la IA.
+- `/extract` mantiene su contrato para PDF y clientes antiguos; admite `?deterministic=1` (mismo
+  auth y scope, solo cliente) para saltar la IA y devolver el parse determinista con el aviso
+  `deterministic_fallback`, usado por los clientes nuevos cuando un trozo no se recupera.
+- Panel, PWA y Android orquestan plan → trozos con concurrencia acotada (3 en vuelo) y un
+  reintento por trozo → completa; si el plan dice `single` o el fichero es PDF usan `/extract`, y si
+  un trozo falla tras el reintento llaman a `/extract?deterministic=1`. El modal de progreso muestra
+  «Interpretando lote X de Y» en los nueve idiomas. Sin almacenamiento del fichero ni de los trozos
+  en el cliente (solo memoria).
+
 **Movimientos ya importados antes de la revisión (mejora posterior).** Antes de devolver la
 revisión, la extracción compara las filas parseadas con los movimientos confirmados de esa cuenta
 bancaria usando la misma clave de deduplicación y el mismo ordinal de ocurrencia que la

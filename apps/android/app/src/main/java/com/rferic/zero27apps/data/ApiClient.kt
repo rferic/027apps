@@ -672,15 +672,15 @@ class ApiClient(
         ).imports
     }
 
-    suspend fun financesExtract(
+    private fun statementMultipart(
         accountId: String,
         bankAccountId: String,
         fileName: String,
         mime: String,
         bytes: ByteArray,
-    ): FinancesReviewDto {
+    ): MultiPartFormDataContent {
         val safeName = fileName.replace("\"", "").ifBlank { "extracto" }
-        val content = MultiPartFormDataContent(
+        return MultiPartFormDataContent(
             formData {
                 append("account_id", accountId)
                 append("bank_account_id", bankAccountId)
@@ -694,16 +694,81 @@ class ApiClient(
                 )
             },
         )
+    }
+
+    /**
+     * Legacy single-call extraction, used for PDFs, old servers/plans that
+     * answer `single` and as the deterministic fallback (`deterministic=true`
+     * maps to `?deterministic=1`).
+     */
+    suspend fun financesExtract(
+        accountId: String,
+        bankAccountId: String,
+        fileName: String,
+        mime: String,
+        bytes: ByteArray,
+        deterministic: Boolean = false,
+    ): FinancesReviewDto {
+        val path = if (deterministic) {
+            "/api/v1/finances/extract?deterministic=1"
+        } else {
+            "/api/v1/finances/extract"
+        }
         return read(
             request(
                 HttpMethod.Post,
-                "/api/v1/finances/extract",
-                content,
+                path,
+                statementMultipart(accountId, bankAccountId, fileName, mime, bytes),
                 multipart = true,
                 timeoutMillis = EXTRACT_TIMEOUT_MILLIS,
             ),
         )
     }
+
+    /** Stateless extraction phase 1: upload once and receive the chunk plan. */
+    suspend fun financesExtractionPlan(
+        accountId: String,
+        bankAccountId: String,
+        fileName: String,
+        mime: String,
+        bytes: ByteArray,
+    ): FinancesExtractionPlanDto =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/extractions",
+                statementMultipart(accountId, bankAccountId, fileName, mime, bytes),
+                multipart = true,
+            ),
+        )
+
+    /** Stateless extraction phase 2: interpret one chunk (up to 300 s server-side). */
+    suspend fun financesExtractionPart(
+        planToken: String,
+        index: Int,
+        text: String,
+    ): FinancesExtractionPartResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/extractions/part",
+                FinancesExtractionPartBody(planToken, index, text),
+                timeoutMillis = EXTRACT_TIMEOUT_MILLIS,
+            ),
+        )
+
+    /** Stateless extraction phase 3: merge and finalize the offers into the review. */
+    suspend fun financesExtractionComplete(
+        planToken: String,
+        parts: List<FinancesExtractionPartResultDto>,
+    ): FinancesReviewDto =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/extractions/complete",
+                FinancesExtractionCompleteBody(planToken, parts),
+            ),
+        )
 
     suspend fun financesConfirm(
         body: FinancesConfirmBody,

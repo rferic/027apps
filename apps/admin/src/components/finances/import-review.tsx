@@ -30,11 +30,12 @@ import {
 } from "@/components/finances/import-creation-dialogs";
 import { failureLabel } from "@/lib/finances-errors";
 import {
+  extractionProgressTitle,
   freshIdempotencyKey,
   requestConfirmImport,
   requestExtractStatement,
 } from "@/lib/finances-client";
-import type { FinancesFailure } from "@/lib/finances-client";
+import type { ExtractionProgress, FinancesFailure } from "@/lib/finances-client";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -322,6 +323,7 @@ export interface UploadStepProps {
   bankAccountId: string;
   file: File | null;
   busy: boolean;
+  extractProgress?: ExtractionProgress | null;
   failure: FinancesFailure | null;
   alreadyImportedAllCount?: number | null;
   onAccountChange: (accountId: string) => void;
@@ -572,6 +574,7 @@ export function UploadStep({
   bankAccountId,
   file,
   busy,
+  extractProgress = null,
   failure,
   alreadyImportedAllCount = null,
   onCreateAccount,
@@ -652,7 +655,7 @@ export function UploadStep({
         <BlockingProgressDialog
           titleId="finances-extract-progress-title"
           testId="finances-extract-progress"
-          title={tr("Analyzing statement…")}
+          title={extractionProgressTitle(extractProgress, tr)}
           hint={tr("AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running.")}
           hintTestId="finances-extract-hint"
         />
@@ -2298,6 +2301,7 @@ export function FinancesImportReview({
   const [bankOpen, setBankOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [extractProgress, setExtractProgress] = useState<ExtractionProgress | null>(null);
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
   const [alreadyImportedAllCount, setAlreadyImportedAllCount] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
@@ -2365,9 +2369,16 @@ export function FinancesImportReview({
   async function extract() {
     if (!canExtract({ busy, accountId, bankAccountId, file }) || !file) return;
     setBusy(true);
+    setExtractProgress({ completed: 0, total: 0, stage: "plan" });
     setFailure(null);
     setAlreadyImportedAllCount(null);
-    const result = await requestExtractStatement({ accountId, bankAccountId, file });
+    const result = await requestExtractStatement({
+      accountId,
+      bankAccountId,
+      file,
+      onProgress: setExtractProgress,
+    });
+    setExtractProgress(null);
     setBusy(false);
     if (!result.ok) {
       setFailure(result.failure);
@@ -2457,6 +2468,7 @@ export function FinancesImportReview({
       bankAccountId={bankAccountId}
       file={file}
       busy={busy}
+      extractProgress={extractProgress}
       failure={failure}
       alreadyImportedAllCount={alreadyImportedAllCount}
       messages={messages}
@@ -2485,6 +2497,7 @@ interface UploadScreenProps {
   bankAccountId: string;
   file: File | null;
   busy: boolean;
+  extractProgress: ExtractionProgress | null;
   failure: FinancesFailure | null;
   alreadyImportedAllCount: number | null;
   messages: TranslationMap;
@@ -2511,6 +2524,7 @@ function UploadScreen({
   bankAccountId,
   file,
   busy,
+  extractProgress,
   failure,
   alreadyImportedAllCount,
   messages,
@@ -2542,6 +2556,7 @@ function UploadScreen({
         bankAccountId={bankAccountId}
         file={file}
         busy={busy}
+        extractProgress={extractProgress}
         failure={failure}
         alreadyImportedAllCount={alreadyImportedAllCount}
         onCreateAccount={onCreateAccount}

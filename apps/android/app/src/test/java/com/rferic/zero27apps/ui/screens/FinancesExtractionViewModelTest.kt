@@ -254,6 +254,48 @@ class FinancesExtractionViewModelTest {
     }
 
     @Test
+    fun `chunked extraction mirrors batch progress for the modal title`() {
+        val gate = CompletableDeferred<Unit>()
+        val engine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/api/v1/finances/extractions" -> json(
+                    """
+                    {"mode":"chunked","extraction_id":"e1","plan_token":"plan",
+                     "expires_at":"2026-11-08T10:30:00Z","chunk_count":2,
+                     "chunks":[{"index":0,"text":"chunk-0"},{"index":1,"text":"chunk-1"}]}
+                    """.trimIndent(),
+                )
+                "/api/v1/finances/extractions/part" -> {
+                    val body = (request.body as io.ktor.http.content.OutgoingContent.ByteArrayContent)
+                        .bytes().decodeToString()
+                    if (body.contains("\"index\":1")) gate.await()
+                    val index = if (body.contains("\"index\":1")) 1 else 0
+                    json("""{"index":$index,"outcome":{"answers":[]},"part_token":"p$index","expires_at":"x"}""")
+                }
+                "/api/v1/finances/extractions/complete" -> json(reviewJson)
+                else -> json("{}")
+            }
+        }
+        val vm = viewModel()
+        vm.setPickedFile(
+            FinancesPickedFile(
+                "extracto.csv",
+                "text/csv",
+                "Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00".toByteArray(),
+            ),
+        )
+        vm.startExtraction(client(engine), "a1", "b1", strings)
+        waitUntil { vm.extractionState == FinancesExtractionState.Extracting(completed = 1, total = 2) }
+        assertEquals(
+            "Interpretando lote 2 de 2",
+            financesExtractionTitle(vm.extractionState, strings),
+        )
+        gate.complete(Unit)
+        waitUntil { vm.review != null && !vm.extracting }
+        assertEquals("token", vm.review?.reviewToken)
+    }
+
+    @Test
     fun `dismissing the extraction error returns to idle`() {
         val engine = MockEngine { json(errorJson, HttpStatusCode.ServiceUnavailable) }
         val vm = viewModel()

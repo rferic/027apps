@@ -448,6 +448,7 @@ private fun FinancesUploadContent(
     val account = vm.selectedAccount
     val picked = vm.pickedFile
     val extracting = vm.extracting
+    val extractionState = vm.extractionState
     var accountPicker by remember { mutableStateOf(false) }
     var showCreateAccount by remember { mutableStateOf(false) }
     var addBankForId by remember { mutableStateOf<String?>(null) }
@@ -680,7 +681,7 @@ private fun FinancesUploadContent(
 
     if (extracting) {
         FinancesFullScreenProgressDialog(
-            title = strings.financesExtracting,
+            title = financesExtractionTitle(extractionState, strings),
             hint = strings.financesExtractingHint,
             testTag = "finances-extract-progress",
         )

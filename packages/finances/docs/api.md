@@ -129,6 +129,62 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   full statement, already-imported rows included) and batch-only fields such as
   `identical_in_batch` are recalculated over the remaining new rows. Checksum,
   rules, confidence and AI metadata still describe the full parsed statement.
+  `?deterministic=1` (same auth and scope, client-only) skips AI and returns
+  the deterministic parse with the `deterministic_fallback` warning; the new
+  clients call it when a chunked extraction cannot be recovered. PDFs and old
+  app builds keep the single-call contract unchanged.
+- `POST /extractions`, `POST /extractions/part` and `POST /extractions/complete`
+  (`finances:read_write`): the stateless three-phase extraction for CSV/XLSX
+  statements. The server never stores the statement, its chunks or extraction
+  rows, so there is nothing to clean and no cleanup job exists; only the Core
+  gateway's `ai_usage` rows are written by the part phase.
+  - `POST /extractions` is multipart (`account_id`, `bank_account_id`, `file`,
+    same `finances.max_file_mb` limit). It validates access, detects the
+    format and returns HTTP 200 `{ mode: "single" }` for PDFs, when no AI is
+    configured, or when the chunks are too large to send back (a part over
+    700 KiB or more than 3 MiB of chunk JSON). For CSV/XLSX it builds the same
+    chunk plan as `/extract` (`aiRowsPerChunk` from the selected model's
+    `maxOutputTokens`, `splitStatementForAi`, `MAX_AI_MOVEMENTS` check) and
+    returns `{ mode: "chunked", extraction_id, plan_token, expires_at,
+    chunk_count, chunks: [{ index, text }] }`, where each chunk text is exactly
+    the planned chunk text. The `plan_token` is HMAC-signed with a key derived
+    via HKDF from `SETTINGS_ENCRYPTION_KEY` under `finances.extraction.plan`
+    (never the review context) and expires in 30 minutes; it binds the purpose,
+    extraction id, account id, bank account id, user id, format, currency,
+    locale, chunk count and the SHA-256 hash of every chunk text. A missing or
+    malformed master key fails closed with `review_token_unavailable`. The
+    bucket is 20 requests per hour per user. Part and complete read the
+    membership, bank account, rules, concepts and (for part) AI selection fresh
+    from the database, like `/extract` does for a single call.
+  - `POST /extractions/part` takes JSON `{ plan_token, index, text }` (body
+    capped at 1 MB by the door and bounded by the route schema), is limited to
+    60 requests per hour per user and may run an AI call (300 s max duration).
+    It verifies the plan token signature, expiry, purpose and caller binding
+    (`conflict` with `extraction_token_invalid`, `extraction_expired` or
+    `forbidden`), checks `index` is an integer in `0..chunk_count-1`
+    (`chunk_index_invalid`) and compares `sha256(text)` with the signed chunk
+    hash in constant time (`conflict` `chunk_mismatch`). It runs one chunk with
+    the existing prompt, schema, parser and the retry + half-split semantics
+    (`runStatementChunk`), rebuilding the chunk header/rows from the chunk text
+    so a split half matches the legacy plan. It returns `{ index, outcome,
+    part_token, expires_at }`: `outcome` carries the parsed `answers` (one per
+    half, each with `connectorId`, `model` and the validated
+    `ParsedAiStatementPart`), and `part_token` is HMAC-signed under
+    `finances.extraction.part` binding the extraction id, index, chunk hash and
+    `sha256(canonical JSON of outcome)` with a 30-minute expiry. AI errors
+    keep their existing codes and reasons (`ai_unavailable`, `ai_key_unavailable`,
+    `ai_cap_exceeded`, `ai_invalid_output`, `statement_too_large_for_connector`).
+  - `POST /extractions/complete` takes JSON `{ plan_token, parts: [{ index,
+    outcome, part_token }] }`, is limited to 20 requests per hour per user and
+    returns the same `StatementReview` JSON as `/extract`. It verifies the plan
+    and every part token (signature, expiry, purpose, extraction id, index,
+    chunk hash) and the outcome hash, rejects missing, duplicate or
+    out-of-range indexes (`parts_incomplete` / `parts_invalid`), re-validates
+    every outcome with zod (`invalid_part_outcome`), orders the parts by index
+    regardless of client order and merges them with the legacy `mergeParts`.
+    It then calls the same `finalizeExtraction` as `/extract` (rules,
+    confidence, checksum, already-imported counts, review token), so identical
+    parts yield the identical review.
 - `POST /imports` (`finances:read_write`): confirms the reviewed rows and review
   token in one transaction. The `Idempotency-Key` header is **mandatory**; the
   same key and payload replay the stored `{ import_id, created, skipped }`
@@ -576,8 +632,9 @@ not depend on the wall clock.
 
 - Every route declares its per-identity rate limit (`120/min` reads, `30/min`
   writes, `60/min` CSV export); `POST /extract` uses its own bucket of 10
-  requests per hour per user. Extract does not take an idempotency key and
-  writes only `ai_usage` when an AI path runs.
+  requests per hour per user, `POST /extractions` 20, `POST
+  /extractions/part` 60 and `POST /extractions/complete` 20. Extraction does
+  not take an idempotency key and writes only `ai_usage` when an AI path runs.
 - `POST /accounts`, `POST /accounts/{id}/archive`, `POST /accounts/{id}/reset`,
   `POST /accounts/{id}/owner`,
   `POST /accounts/{id}/bank-accounts`, `POST /imports`, `PATCH

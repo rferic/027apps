@@ -342,6 +342,21 @@ first so demo data does not block the uninstall.
     estimate, matched rules win over AI proposals and keep the rule
     confidence, and a variable-category row never goes above `medium`. Only a
     scanned PDF without a text layer gets the `ocr`/low confidence reason.
+  - **Stateless chunked phases (CSV/XLSX clients):** the panel, PWA and Android
+    app no longer ask one invocation to run every chunk. They call
+    `POST /extractions` (plan), then one `POST /extractions/part` per chunk
+    with at most three in flight (each part retried once on a network/5xx/AI
+    unavailability failure), then `POST /extractions/complete`, which merges
+    and runs the same finalization as `/extract`. The process identity is a
+    signed 30-minute `plan_token` binding the uploaded file's chunk hashes and
+    the caller/account/bank/currency/locale; each part returns a signed
+    `part_token` binding its canonical outcome hash; the server stores nothing
+    (no statement, chunks or extraction rows, so there is nothing to clean and
+    no cleanup job). PDFs, `mode: "single"` plans and over-limit statements
+    keep the legacy `/extract` path; a part that still fails after its retry
+    falls back to `/extract?deterministic=1` and returns the deterministic
+    review with `deterministic_fallback`. The progress modal shows
+    "Interpreting batch X of Y" while chunks run.
   - **Deterministic fallback:** if the AI call fails, CSV/XLSX and text-layer
     PDFs fall back to the deterministic parser when it succeeds and the review
     gets the `deterministic_fallback` warning, shown as a compact notice at the
@@ -378,7 +393,10 @@ first so demo data does not block the uninstall.
 - **Panel import review** (`admin/import`): the module page loads the caller's
   accounts, bank accounts, envelopes, localized catalogue and latest confirmed
   movements, and the panel wrapper injects the client review screen and the
-  movements list. Extraction calls `POST /api/v1/finances/extract`; the review
+  movements list. Extraction orchestrates `POST /api/v1/finances/extractions`
+  → bounded parallel parts → `complete` for CSV/XLSX (legacy `/extract` for
+  PDFs and `mode: single`, with `?deterministic=1` fallback) and the progress
+  modal shows the current batch of chunks; the review
   lives only in React memory (a banner warns that closing or reloading loses
   it; no storage API, cookie or URL carries the rows). The table edits
   category, the five attributes, envelope, row selection, per-row `learn_rule`
@@ -485,7 +503,9 @@ first so demo data does not block the uninstall.
   add-bank flow, empty state and per-bank missing-statement reminder switch
   (read-only for viewers), with shortcuts back to Movimientos and Informe, and
   the Miembros tab keeps members, roles, invitations, leaving and reset; import
-  extracts a PDF/CSV/XLSX
+  extracts a PDF/CSV/XLSX (CSV/XLSX through the stateless plan/part/complete
+  phases with bounded concurrency, one retry per part, deterministic fallback
+  and batch progress in the modal; PDFs keep the legacy path)
   and keeps the review in memory with the same concept-grouped
   adaptive flow (step 1 resolves blocking concepts and checksum
   acknowledgement, step 2 confirms concept cards with one learn-rule control
@@ -525,6 +545,8 @@ first so demo data does not block the uninstall.
   viewers), and the Miembros tab keeps member management (an owner adds
   members by email, changes roles, removes them and may leave, while the last
   owner is protected). The import screen accepts CSV, XLSX or PDF up to 4 MB
+  (CSV/XLSX run the stateless plan/part/complete phases with batch progress and
+  deterministic fallback; PDFs keep the legacy path)
   (60 pages), applies the same already-imported notices and review filtering as
   the panel, and keeps the review in memory with the same category, closed
   attributes, envelope, beneficiary/reimbursable, remove-row, `learn_rule`,

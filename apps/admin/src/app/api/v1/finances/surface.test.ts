@@ -265,6 +265,25 @@ describe("POST /finances/extract", () => {
     expect(extraction.extractStatement).not.toHaveBeenCalled();
   });
 
+  it("skips AI when the legacy extract route is asked for the deterministic fallback", async () => {
+    const file = new File(["csv-bytes"], "extracto.csv", { type: "text/csv" });
+    const response = await extractStatementRoute(
+      new Request("http://localhost/api/v1/finances/extract?deterministic=1", {
+        method: "POST",
+        body: (() => {
+          const form = new FormData();
+          form.set("account_id", ACCOUNT);
+          form.set("bank_account_id", BANK);
+          form.set("file", file);
+          return form;
+        })(),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const [, input] = extraction.extractStatement.mock.calls.at(-1)!;
+    expect(input).toMatchObject({ deterministicOnly: true });
+  });
+
   it("extracts the multipart statement and returns the review plus token", async () => {
     const file = new File(["csv-bytes"], "extracto.csv", { type: "text/csv" });
     const response = await extractStatementRoute(

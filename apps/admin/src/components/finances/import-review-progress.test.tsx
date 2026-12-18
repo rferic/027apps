@@ -236,6 +236,37 @@ describe("Finances import progress wiring (panel)", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
+  it("shows the chunk batch progress in the blocking modal while parts run", async () => {
+    const pending = deferred<unknown>();
+    apiMocks.requestExtractStatement.mockImplementation(
+      async (input: { onProgress?: (progress: { completed: number; total: number; stage: string }) => void }) => {
+        input.onProgress?.({ completed: 1, total: 5, stage: "parts" });
+        return pending.promise;
+      },
+    );
+    renderFlow();
+    chooseFile(
+      container?.querySelector<HTMLInputElement>("#finances-file") ?? null,
+      new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+        type: "text/csv",
+      }),
+    );
+    await act(async () => {
+      byTestId("finances-extract")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    const progress = byTestId("finances-extract-progress")!;
+    expect(progress).not.toBeNull();
+    expect(progress.textContent).toContain("Interpretando lote 2 de 5");
+    await act(async () => {
+      pending.resolve({
+        ok: false,
+        failure: { code: "validation_failed", reason: "parser_error", requestId: null },
+      });
+      await pending.promise;
+    });
+    expect(byTestId("finances-extract-progress")).toBeNull();
+  });
+
   it("shows the blocking confirm modal while pending and closes it on error", async () => {
     apiMocks.requestExtractStatement.mockResolvedValue({ ok: true, value: review() });
     const confirmPending = deferred<unknown>();

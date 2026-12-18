@@ -8,6 +8,7 @@ import {
   requestListBudgets,
   requestUpsertBudget,
   requestCreateAccount,
+  extractionProgressTitle,
   requestExtractStatement,
   requestSetBankAccountReminder,
   requestMovementCorrection,
@@ -27,9 +28,9 @@ function jsonResponse(status: number, body: unknown): Response {
 }
 
 describe("Finances browser client", () => {
-  it("uploads the statement as multipart to the extract route", async () => {
+  it("keeps the legacy extract route for PDF statements", async () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, { review_token: "v1.a.b", rows: [] }));
-    const file = new File(["date;concept"], "extracto.csv", { type: "text/csv" });
+    const file = new File(["%PDF-1.4 statement"], "extracto.pdf", { type: "application/pdf" });
     const result = await requestExtractStatement(
       { accountId: "a1", bankAccountId: "b1", file },
       fetchMock,
@@ -43,6 +44,379 @@ describe("Finances browser client", () => {
     expect(form.get("account_id")).toBe("a1");
     expect(form.get("bank_account_id")).toBe("b1");
     expect(form.get("file")).toBeInstanceOf(File);
+  });
+
+  it("uses the legacy extract route when the chunk plan answers mode single", async () => {
+    const review = { review_token: "v1.a.b", rows: [], warnings: [] };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/v1/finances/extractions") return jsonResponse(200, { mode: "single" });
+      if (url === "/api/v1/finances/extract") return jsonResponse(200, review);
+      throw new Error(`unexpected ${url}`);
+    });
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const result = await requestExtractStatement(
+      { accountId: "a1", bankAccountId: "b1", file },
+      fetchMock,
+    );
+    expect(result).toEqual({ ok: true, value: review });
+    expect(fetchMock.mock.calls.map((call) => (call as unknown as [string])[0])).toEqual([
+      "/api/v1/finances/extractions",
+      "/api/v1/finances/extract",
+    ]);
+  });
+
+  it("plans, runs chunks by index and completes the stateless phases with progress", async () => {
+    const review = { review_token: "v1.review", rows: [], warnings: [] };
+    const partGates = new Map<number, () => void>();
+    const progress: Array<{ completed: number; total: number; stage: string }> = [];
+    const partCalls: Array<{ plan_token: string; index: number; text: string }> = [];
+    const captured: { completeBody: { plan_token: string; parts: Array<{ index: number; outcome: unknown; part_token: string }> } | null } = { completeBody: null };
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/v1/finances/extractions") {
+        expect(init?.method).toBe("POST");
+        expect((init?.body as FormData).get("account_id")).toBe("a1");
+        return jsonResponse(200, {
+          mode: "chunked",
+          extraction_id: "e1",
+          plan_token: "v1.plan",
+          expires_at: "2026-11-08T10:30:00.000Z",
+          chunk_count: 3,
+          chunks: [
+            { index: 0, text: "chunk-0" },
+            { index: 1, text: "chunk-1" },
+            { index: 2, text: "chunk-2" },
+          ],
+        });
+      }
+      if (url === "/api/v1/finances/extractions/part") {
+        const body = JSON.parse(String(init?.body)) as { plan_token: string; index: number; text: string };
+        partCalls.push(body);
+        await new Promise<void>((resolve) => partGates.set(body.index, resolve));
+        return jsonResponse(200, {
+          index: body.index,
+          outcome: { answers: [{ connectorId: "c", model: "m", part: { rows: [body.index] } }] },
+          part_token: `part-${body.index}`,
+          expires_at: "2026-11-08T10:30:00.000Z",
+        });
+      }
+      if (url === "/api/v1/finances/extractions/complete") {
+        captured.completeBody = JSON.parse(String(init?.body));
+        return jsonResponse(200, review);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const pending = requestExtractStatement(
+      {
+        accountId: "a1",
+        bankAccountId: "b1",
+        file,
+        onProgress: (value) => progress.push(value),
+      },
+      fetchMock,
+    );
+    // Wait until the three part calls are in flight, then finish them out of order.
+    for (let attempt = 0; attempt < 100 && partCalls.length < 3; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(partCalls.map((call) => call.index).sort()).toEqual([0, 1, 2]);
+    expect(partCalls.every((call) => call.plan_token === "v1.plan")).toBe(true);
+    expect(partCalls.map((call) => call.text).sort()).toEqual(["chunk-0", "chunk-1", "chunk-2"]);
+    partGates.get(2)!();
+    partGates.get(1)!();
+    partGates.get(0)!();
+    const result = await pending;
+    expect(result).toEqual({ ok: true, value: review });
+    expect(captured.completeBody?.plan_token).toBe("v1.plan");
+    expect(captured.completeBody?.parts.map((part) => part.index)).toEqual([0, 1, 2]);
+    expect(captured.completeBody?.parts.map((part) => part.part_token)).toEqual(["part-0", "part-1", "part-2"]);
+    expect(captured.completeBody?.parts[0]!.outcome).toEqual({
+      answers: [{ connectorId: "c", model: "m", part: { rows: [0] } }],
+    });
+    expect(progress[0]).toEqual({ completed: 0, total: 0, stage: "plan" });
+    expect(progress[1]).toEqual({ completed: 0, total: 3, stage: "parts" });
+    expect(progress.filter((entry) => entry.stage === "parts" && entry.completed > 0)).toEqual([
+      { completed: 1, total: 3, stage: "parts" },
+      { completed: 2, total: 3, stage: "parts" },
+      { completed: 3, total: 3, stage: "parts" },
+    ]);
+    expect(progress.at(-1)).toEqual({ completed: 3, total: 3, stage: "complete" });
+  });
+
+  it("bounds part concurrency to three requests", async () => {
+    const review = { review_token: "v1.review", rows: [], warnings: [] };
+    let active = 0;
+    let peak = 0;
+    let started = 0;
+    const gates = new Map<number, () => void>();
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/v1/finances/extractions") {
+        return jsonResponse(200, {
+          mode: "chunked",
+          extraction_id: "e1",
+          plan_token: "v1.plan",
+          expires_at: "2026-11-08T10:30:00.000Z",
+          chunk_count: 5,
+          chunks: [0, 1, 2, 3, 4].map((index) => ({ index, text: `chunk-${index}` })),
+        });
+      }
+      if (url === "/api/v1/finances/extractions/part") {
+        const body = JSON.parse(String(init?.body)) as { index: number };
+        started += 1;
+        active += 1;
+        peak = Math.max(peak, active);
+        await new Promise<void>((resolve) => gates.set(body.index, () => {
+          active -= 1;
+          resolve();
+        }));
+        return jsonResponse(200, {
+          index: body.index,
+          outcome: { answers: [] },
+          part_token: `part-${body.index}`,
+          expires_at: "2026-11-08T10:30:00.000Z",
+        });
+      }
+      if (url === "/api/v1/finances/extractions/complete") {
+        return jsonResponse(200, review);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const pending = requestExtractStatement({ accountId: "a1", bankAccountId: "b1", file }, fetchMock);
+    for (let attempt = 0; attempt < 100 && started < 3; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(started).toBe(3);
+    expect(peak).toBe(3);
+    // Resolve one in-flight part; the pool must start the next one.
+    gates.get(0)!();
+    for (let attempt = 0; attempt < 100 && started < 4; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(started).toBe(4);
+    expect(peak).toBe(3);
+    for (let index = 1; index < 5; index += 1) {
+      for (let attempt = 0; attempt < 100 && !gates.has(index); attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      gates.get(index)!();
+    }
+    const result = await pending;
+    expect(result.ok).toBe(true);
+    expect(peak).toBeLessThanOrEqual(3);
+  });
+
+  it("retries a transient part failure once and completes", async () => {
+    const review = { review_token: "v1.review", rows: [], warnings: [] };
+    const attempts: number[] = [];
+    let completeCalled = false;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/v1/finances/extractions") {
+        return jsonResponse(200, {
+          mode: "chunked",
+          extraction_id: "e1",
+          plan_token: "v1.plan",
+          expires_at: "2026-11-08T10:30:00.000Z",
+          chunk_count: 2,
+          chunks: [
+            { index: 0, text: "chunk-0" },
+            { index: 1, text: "chunk-1" },
+          ],
+        });
+      }
+      if (url === "/api/v1/finances/extractions/part") {
+        const body = JSON.parse(String(init?.body)) as { index: number };
+        attempts.push(body.index);
+        if (body.index === 1 && attempts.filter((index) => index === 1).length === 1) {
+          return jsonResponse(503, { error: { code: "internal", message: "unavailable" } });
+        }
+        return jsonResponse(200, {
+          index: body.index,
+          outcome: { answers: [] },
+          part_token: `part-${body.index}`,
+          expires_at: "2026-11-08T10:30:00.000Z",
+        });
+      }
+      if (url === "/api/v1/finances/extractions/complete") {
+        completeCalled = true;
+        return jsonResponse(200, review);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const result = await requestExtractStatement({ accountId: "a1", bankAccountId: "b1", file }, fetchMock);
+    expect(result).toEqual({ ok: true, value: review });
+    expect(attempts.filter((index) => index === 1)).toHaveLength(2);
+    expect(completeCalled).toBe(true);
+  });
+
+  it("falls back to the deterministic route when a part keeps failing", async () => {
+    const fallbackReview = { review_token: "v1.review", rows: [], warnings: ["deterministic_fallback"] };
+    let partCalls = 0;
+    let completeCalled = false;
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/v1/finances/extractions") {
+        return jsonResponse(200, {
+          mode: "chunked",
+          extraction_id: "e1",
+          plan_token: "v1.plan",
+          expires_at: "2026-11-08T10:30:00.000Z",
+          chunk_count: 2,
+          chunks: [
+            { index: 0, text: "chunk-0" },
+            { index: 1, text: "chunk-1" },
+          ],
+        });
+      }
+      if (url === "/api/v1/finances/extractions/part") {
+        partCalls += 1;
+        return jsonResponse(409, {
+          error: { code: "conflict", message: "No AI connector could complete the request", details: { reason: "ai_unavailable" } },
+        });
+      }
+      if (url === "/api/v1/finances/extractions/complete") {
+        completeCalled = true;
+        return jsonResponse(200, fallbackReview);
+      }
+      if (url === "/api/v1/finances/extract?deterministic=1") {
+        return jsonResponse(200, fallbackReview);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const result = await requestExtractStatement({ accountId: "a1", bankAccountId: "b1", file }, fetchMock);
+    expect(result).toEqual({ ok: true, value: fallbackReview });
+    expect(partCalls).toBe(4);
+    expect(completeCalled).toBe(false);
+  });
+
+  it("surfaces a completion failure instead of returning a review", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/v1/finances/extractions") {
+        return jsonResponse(200, {
+          mode: "chunked",
+          extraction_id: "e1",
+          plan_token: "v1.plan",
+          expires_at: "2026-11-08T10:30:00.000Z",
+          chunk_count: 1,
+          chunks: [{ index: 0, text: "chunk-0" }],
+        });
+      }
+      if (url === "/api/v1/finances/extractions/part") {
+        return jsonResponse(200, {
+          index: 0,
+          outcome: { answers: [] },
+          part_token: "part-0",
+          expires_at: "2026-11-08T10:30:00.000Z",
+        });
+      }
+      if (url === "/api/v1/finances/extractions/complete") {
+        void init;
+        return jsonResponse(409, {
+          error: { code: "conflict", message: "State conflict", request_id: "r1", details: { reason: "extraction_expired" } },
+        });
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const result = await requestExtractStatement({ accountId: "a1", bankAccountId: "b1", file }, fetchMock);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.failure.code).toBe("conflict");
+      expect(result.failure.reason).toBe("extraction_expired");
+    }
+  });
+
+  it("uses the deterministic fallback when the plan rejects an over-limit statement", async () => {
+    const fallbackReview = { review_token: "v1.review", rows: [], warnings: ["deterministic_fallback"] };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/v1/finances/extractions") {
+        return jsonResponse(400, {
+          error: {
+            code: "validation_failed",
+            message: "Validation failed",
+            details: { reason: "ai_invalid_output", stage: "movements_limit" },
+          },
+        });
+      }
+      if (url === "/api/v1/finances/extract?deterministic=1") {
+        return jsonResponse(200, fallbackReview);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const result = await requestExtractStatement({ accountId: "a1", bankAccountId: "b1", file }, fetchMock);
+    expect(result).toEqual({ ok: true, value: fallbackReview });
+  });
+
+  it("stores nothing in browser storage while extracting", async () => {
+    const setItem = vi.fn();
+    const store = { setItem, getItem: vi.fn(), removeItem: vi.fn() };
+    const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: store });
+    try {
+      const review = { review_token: "v1.review", rows: [], warnings: [] };
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url === "/api/v1/finances/extractions") {
+          return jsonResponse(200, {
+            mode: "chunked",
+            extraction_id: "e1",
+            plan_token: "v1.plan",
+            expires_at: "2026-11-08T10:30:00.000Z",
+            chunk_count: 1,
+            chunks: [{ index: 0, text: "chunk-0" }],
+          });
+        }
+        if (url === "/api/v1/finances/extractions/part") {
+          return jsonResponse(200, {
+            index: 0,
+            outcome: { answers: [] },
+            part_token: "part-0",
+            expires_at: "2026-11-08T10:30:00.000Z",
+          });
+        }
+        if (url === "/api/v1/finances/extractions/complete") return jsonResponse(200, review);
+        throw new Error(`unexpected ${url}`);
+      });
+      const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+        type: "text/csv",
+      });
+      const result = await requestExtractStatement({ accountId: "a1", bankAccountId: "b1", file }, fetchMock);
+      expect(result.ok).toBe(true);
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      if (original) Object.defineProperty(globalThis, "localStorage", original);
+      else delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+  });
+
+  it("builds the batch progress title and falls back to the analyzing text", () => {
+    const translate = (text: string, params?: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? ""));
+    expect(extractionProgressTitle({ completed: 1, total: 5, stage: "parts" }, translate)).toBe(
+      "Interpreting batch 2 of 5",
+    );
+    expect(extractionProgressTitle({ completed: 5, total: 5, stage: "complete" }, translate)).toBe(
+      "Interpreting batch 5 of 5",
+    );
+    expect(extractionProgressTitle({ completed: 0, total: 0, stage: "plan" }, translate)).toBe(
+      "Analyzing statement…",
+    );
+    expect(extractionProgressTitle(null, translate)).toBe("Analyzing statement…");
   });
 
   it("confirms with Idempotency-Key and reports the error reason on failure", async () => {

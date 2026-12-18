@@ -182,8 +182,20 @@ internal data class FinancesReviewConceptGroup(
  */
 sealed interface FinancesExtractionState {
     data object Idle : FinancesExtractionState
-    data object Extracting : FinancesExtractionState
+    /** Running; [total] > 0 with [completed] finished chunks when chunked. */
+    data class Extracting(val completed: Int = 0, val total: Int = 0) : FinancesExtractionState
     data class Failed(val message: String) : FinancesExtractionState
+}
+
+/** Modal title: batch progress while chunks run, the generic copy otherwise. */
+internal fun financesExtractionTitle(state: FinancesExtractionState, strings: Strings): String {
+    val extracting = state as? FinancesExtractionState.Extracting
+        ?: return strings.financesExtracting
+    if (extracting.total <= 0) return strings.financesExtracting
+    val current = minOf(extracting.completed + 1, extracting.total)
+    return strings.financesExtractingBatch
+        .replace("{current}", current.toString())
+        .replace("{total}", extracting.total.toString())
 }
 
 private const val EMPTY_NATURE = "one_off"
@@ -825,8 +837,8 @@ class FinancesViewModel(
             FinancesExtractionStatus.Idle -> {
                 extractionState = FinancesExtractionState.Idle
             }
-            FinancesExtractionStatus.Running -> {
-                extractionState = FinancesExtractionState.Extracting
+            is FinancesExtractionStatus.Running -> {
+                extractionState = FinancesExtractionState.Extracting(status.completed, status.total)
             }
             is FinancesExtractionStatus.Success,
             is FinancesExtractionStatus.Failed,
@@ -879,8 +891,9 @@ class FinancesViewModel(
         if (!started) return
         error = null
         alreadyImportedAllCount = null
-        if (extractionRunner.status.value is FinancesExtractionStatus.Running) {
-            extractionState = FinancesExtractionState.Extracting
+        val running = extractionRunner.status.value
+        if (running is FinancesExtractionStatus.Running) {
+            extractionState = FinancesExtractionState.Extracting(running.completed, running.total)
         }
     }
 
@@ -1509,6 +1522,9 @@ internal fun financesErrorText(error: Throwable, strings: Strings): String {
         "ai_invalid_output" -> strings.financesErrorAiInvalid
         "statement_too_large_for_connector" -> strings.financesErrorTooLargeConnector
         "review_expired" -> strings.financesErrorReviewExpired
+        "extraction_token_invalid" -> strings.financesErrorExtractionInvalid
+        "extraction_expired" -> strings.financesErrorExtractionExpired
+        "chunk_mismatch" -> strings.financesErrorChunkMismatch
         "forbidden" -> strings.financesErrorForbidden
         "last_owner" -> strings.financesErrorLastOwner
         "cannot_remove_self" -> strings.financesErrorCannotRemoveSelf

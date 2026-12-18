@@ -1,7 +1,9 @@
 import { routeOf, withDoor } from "@027apps/core/api/door.js";
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import { DomainError } from "@027apps/core/errors.js";
-import type { AiSelection } from "@027apps/core/ai/gateway.js";
+import { createPostgresAiConnectorStore } from "@027apps/core/ai/connectors.js";
+import { createAiGateway, type AiGateway, type AiSelection } from "@027apps/core/ai/gateway.js";
+import { createPostgresAiUsageStore } from "@027apps/core/ai/usage.js";
 import type { Caller, JsonValue } from "@027apps/core/api/types.js";
 import type { FinancesDeps } from "@027apps/finances/service.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
@@ -30,6 +32,26 @@ export async function financesDeps(): Promise<{
       throw new DomainError("insufficient_scope");
     },
   };
+}
+
+/**
+ * Core AI gateway wired to the instance connectors and usage store. The module
+ * owns the prompt, schema, validation and review; the gateway records one
+ * `ai_usage` row per model call (extraction phases share it).
+ */
+export function extractionGateway(
+  settingsDeps: Awaited<ReturnType<typeof getInfra>>["settingsDeps"],
+): Pick<AiGateway, "complete"> {
+  const db = settingsDeps.db;
+  const usage = createPostgresAiUsageStore(db, {
+    withTransaction: settingsDeps.withTransaction,
+  });
+  const connectors = {
+    store: createPostgresAiConnectorStore(db),
+    encryption: settingsDeps.encryption ?? null,
+    usage,
+  };
+  return createAiGateway({ connectors, usage });
 }
 
 export async function readInstanceTimeZone(db: QueryClient): Promise<string | null> {

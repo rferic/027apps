@@ -164,19 +164,40 @@ function splitXlsxLines(text: string): string[] {
  * on its own. CSV records are split respecting quotes and embedded newlines.
  * A statement that fits one chunk keeps its original text unchanged.
  */
-export function splitStatementForAi(input: SplitStatementInput): StatementChunkPlan {
-  const rowsPerChunk = Math.max(1, Math.trunc(input.rowsPerChunk) || 1);
-  const records = input.format === "xlsx" ? splitXlsxLines(input.text) : splitRawCsvRecords(input.text);
+function classifyStatementRows(
+  text: string,
+  format: "csv" | "xlsx",
+): { records: string[]; headerLines: string[]; dataRows: string[] } {
+  const records = format === "xlsx" ? splitXlsxLines(text) : splitRawCsvRecords(text);
   let headerIndex: number | null;
-  if (input.format === "xlsx") {
+  if (format === "xlsx") {
     const matrix = records.slice(0, 60).map((line) => line.split("\t"));
     headerIndex = safeLocateHeader(matrix)?.index ?? null;
   } else {
     headerIndex = detectCsvHeader(records).headerIndex;
   }
+  return {
+    records,
+    headerLines: headerIndex === null ? [] : records.slice(0, headerIndex + 1),
+    dataRows: headerIndex === null ? records : records.slice(headerIndex + 1),
+  };
+}
 
-  const headerLines = headerIndex === null ? [] : records.slice(0, headerIndex + 1);
-  const dataRows = headerIndex === null ? records : records.slice(headerIndex + 1);
+/**
+ * Rebuilds the chunk structure (header lines + data rows) from the chunk text
+ * alone. Stateless extraction sends only the chunk text to the part route, so
+ * the half-split retry of a failing chunk has to recover the same rows the
+ * original plan split. Header detection is the same used by the plan, and a
+ * chunk repeats its header, so the result matches the planned chunk.
+ */
+export function statementChunkFromText(text: string, format: "csv" | "xlsx"): StatementChunk {
+  const { headerLines, dataRows } = classifyStatementRows(text, format);
+  return { text, headerLines, rows: dataRows };
+}
+
+export function splitStatementForAi(input: SplitStatementInput): StatementChunkPlan {
+  const rowsPerChunk = Math.max(1, Math.trunc(input.rowsPerChunk) || 1);
+  const { headerLines, dataRows } = classifyStatementRows(input.text, input.format);
   const totalRows = dataRows.length;
   if (totalRows === 0) return { chunks: [], totalRows: 0, headerLines };
 
@@ -213,7 +234,7 @@ function tooLarge(maxBytes: number): DomainError {
   });
 }
 
-function unreadableStatement(): DomainError {
+export function unreadableStatement(): DomainError {
   return new DomainError("validation_failed", "The statement content could not be read", {
     reason: "parser_error",
     hint: "The statement has no readable rows. Upload a CSV or XLSX statement with movements.",
@@ -233,10 +254,69 @@ export function statementTextForAi(input: {
   return text;
 }
 
-interface ChunkAnswer {
+export interface ChunkAnswer {
   connectorId: string;
   model: string;
   part: ParsedAiStatementPart;
+}
+
+type ChunkRuntime = Pick<
+  TabularAiExtractionInput,
+  "format" | "currency" | "rules" | "locale" | "gateway" | "selection"
+>;
+
+function tabularSourceLine(format: "csv" | "xlsx"): string {
+  return format === "xlsx"
+    ? "XLSX workbook rows converted to TSV (numeric dates may be Excel serial numbers; convert them to ISO calendar days)"
+    : "CSV text";
+}
+
+function tabularPrompt(input: Pick<TabularAiExtractionInput, "format" | "currency" | "rules" | "locale">): {
+  system: string;
+  promptUser: string;
+  sourceLine: string;
+} {
+  const prompt = buildStatementPrompt({
+    locale: input.locale,
+    currency: input.currency,
+    rules: input.rules,
+    source: "tabular",
+  });
+  return {
+    system: prompt.system,
+    promptUser: prompt.user,
+    sourceLine: tabularSourceLine(input.format),
+  };
+}
+
+export interface StatementChunkRunInput {
+  format: "csv" | "xlsx";
+  currency: string;
+  rules: readonly Rule[];
+  locale: string;
+  selection: AiSelection;
+  gateway: Pick<AiGateway, "complete">;
+  chunk: StatementChunk;
+  index: number;
+  total: number;
+}
+
+/**
+ * Runs one planned chunk with the existing prompt/schema/parser and the same
+ * retry + half-split semantics as a chunk inside a full extraction. Used by the
+ * stateless part route, where a single chunk is the whole invocation.
+ */
+export async function runStatementChunk(input: StatementChunkRunInput): Promise<ChunkAnswer[]> {
+  const prompt = tabularPrompt(input);
+  return runChunk(
+    input,
+    prompt.system,
+    prompt.promptUser,
+    prompt.sourceLine,
+    input.chunk,
+    input.index,
+    input.total,
+  );
 }
 
 function chunkUserMessage(input: {
@@ -286,7 +366,7 @@ function splitChunk(chunk: StatementChunk): [StatementChunk, StatementChunk] | n
 }
 
 async function callChunk(
-  input: TabularAiExtractionInput,
+  input: ChunkRuntime,
   system: string,
   promptUser: string,
   sourceLine: string,
@@ -316,7 +396,7 @@ async function callChunk(
 }
 
 async function runChunk(
-  input: TabularAiExtractionInput,
+  input: ChunkRuntime,
   system: string,
   promptUser: string,
   sourceLine: string,
@@ -437,7 +517,7 @@ function mergeStatementMetadata(parts: ParsedAiStatementPart[]): StatementMetada
   };
 }
 
-function mergeParts(parts: ParsedAiStatementPart[]): {
+export function mergeParts(parts: ParsedAiStatementPart[]): {
   rows: ParsedRow[];
   metadata: StatementMetadata;
   rowErrors: ParsedRowError[];
@@ -515,22 +595,13 @@ export async function extractTabularWithAi(
       ? plan.chunks
       : [{ text: statementText, headerLines: [], rows: [] as string[] }];
 
-  const prompt = buildStatementPrompt({
-    locale: input.locale,
-    currency: input.currency,
-    rules: input.rules,
-    source: "tabular",
-  });
-  const sourceLine =
-    input.format === "xlsx"
-      ? "XLSX workbook rows converted to TSV (numeric dates may be Excel serial numbers; convert them to ISO calendar days)"
-      : "CSV text";
+  const prompt = tabularPrompt(input);
 
   const answers = await runChunksBounded(
     input,
     prompt.system,
-    prompt.user,
-    sourceLine,
+    prompt.promptUser,
+    prompt.sourceLine,
     chunks,
   );
 

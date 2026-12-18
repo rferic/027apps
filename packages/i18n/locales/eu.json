@@ -2279,5 +2279,9 @@
   "Resolve these movements individually before confirming.": "Ebatzi mugimendu hauek banaka berretsi aurretik.",
   "Movements reviewed individually": "Banaka berrikusitako mugimenduak",
   "Individual movements": "Mugimendu banakakoak",
-  "Review statement": "Berrikusi estraktua"
+  "Review statement": "Berrikusi estraktua",
+  "Interpreting batch {current} of {total}": "Lotea interpretatzen ({current}/{total})",
+  "The extraction session is no longer valid. Analyze the statement again.": "Estrakzio-saioa ez da jada baliozkoa. Aztertu estrakora berriro.",
+  "The extraction expired. Analyze the statement again.": "Estrakzioa iraungi da. Aztertu estrakora berriro.",
+  "The statement changed during extraction. Analyze the statement again.": "Estrakora aldatu egin da estrakzioan zehar. Aztertu estrakora berriro."
 }

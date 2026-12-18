@@ -370,6 +370,46 @@ describe("Finances PWA blocking progress overlays", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
+  it("shows the chunk batch progress in the extraction overlay while parts run", async () => {
+    const pending = deferred<MockResult>();
+    apiMocks.requestExtractStatement.mockImplementation(
+      async (input: { onProgress?: (progress: { completed: number; total: number; stage: string }) => void }) => {
+        input.onProgress?.({ completed: 1, total: 5, stage: "parts" });
+        return pending.promise;
+      },
+    );
+    render(
+      <FinancesImportFlow
+        options={OPTIONS}
+        catalogue={catalogue}
+        locale="en"
+        labels={labels}
+        homeLabels={homeLabels}
+        currencies={["EUR"]}
+        failureMessages={failureMessages}
+        createAccountAction={noopAction}
+        createBankAccountAction={noopAction}
+      />,
+    );
+    chooseFile(
+      container?.querySelector<HTMLInputElement>("#finances-file") ?? null,
+      new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+        type: "text/csv",
+      }),
+    );
+    await act(async () => {
+      extractButton()!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    const overlay = byTestId("finances-extract-progress")!;
+    expect(overlay).not.toBeNull();
+    expect(overlay.textContent).toContain("Interpreting batch 2 of 5");
+    await act(async () => {
+      pending.resolve(failureResult());
+      await pending.promise;
+    });
+    expect(byTestId("finances-extract-progress")).toBeNull();
+  });
+
   it("shows the blocking confirm overlay while confirming and closes it on error", async () => {
     const extractPending = deferred<MockResult>();
     apiMocks.requestExtractStatement.mockReturnValue(extractPending.promise);
