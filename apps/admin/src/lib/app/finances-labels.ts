@@ -143,6 +143,7 @@ export interface FinancesImportLabels {
   warnings: string;
   confidenceBreakdown: string;
   warningFallback: string;
+  warningFallbackNotice: string;
   warningRowsSkipped: string;
   warningAmbiguousDate: string;
   warningAmbiguousAmount: string;
@@ -538,6 +539,9 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     warnings: tr("Warnings"),
     confidenceBreakdown: tr("{high} high · {medium} medium · {low} low"),
     warningFallback: tr("The AI could not interpret the statement; the deterministic parser was used instead."),
+    warningFallbackNotice: tr(
+      "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.",
+    ),
     warningRowsSkipped: tr("Some rows could not be read and were skipped."),
     warningAmbiguousDate: tr("The date format was ambiguous."),
     warningAmbiguousAmount: tr("The amount format was ambiguous."),

@@ -783,6 +783,7 @@ class Strings(private val values: Map<String, String>) {
     val financesReviewWarnings: String get() = values.getValue("financesReviewWarnings")
     val financesReviewConfidenceBreakdown: String get() = values.getValue("financesReviewConfidenceBreakdown")
     val financesReviewWarningFallback: String get() = values.getValue("financesReviewWarningFallback")
+    val financesReviewFallbackNotice: String get() = values.getValue("financesReviewFallbackNotice")
     val financesReviewWarningRowsSkipped: String get() = values.getValue("financesReviewWarningRowsSkipped")
     val financesReviewWarningAmbiguousDate: String get() = values.getValue("financesReviewWarningAmbiguousDate")
     val financesReviewWarningAmbiguousAmount: String get() = values.getValue("financesReviewWarningAmbiguousAmount")

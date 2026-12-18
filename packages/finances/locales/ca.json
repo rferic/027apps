@@ -394,6 +394,7 @@
   "Warnings": "Avisos",
   "{high} high · {medium} medium · {low} low": "{high} alta · {medium} mitjana · {low} baixa",
   "The AI could not interpret the statement; the deterministic parser was used instead.": "La IA no va poder interpretar l'extracte; es va fer servir l'analitzador determinista en lloc seu.",
+  "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.": "La IA no va poder interpretar l'extracte; es va fer servir l'analitzador bàsic en lloc seu, per la qual cosa poden faltar categories.",
   "Some rows could not be read and were skipped.": "Algunes files no s'han pogut llegir i s'han omès.",
   "The date format was ambiguous.": "El format de data era ambigu.",
   "The amount format was ambiguous.": "El format de l'import era ambigu.",

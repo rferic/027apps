@@ -347,6 +347,8 @@ class FinancesStateTest {
         assertTrue(financesReviewWarningText("deterministic_fallback", strings).contains("analizador determinista"))
         assertTrue(financesReviewWarningText("ai_rows_dropped:3", strings).contains("3"))
         assertEquals("model note", financesReviewWarningText("model note", strings))
+        assertEquals(true, state.hasDeterministicFallbackWarning())
+        assertEquals(false, state.copy(warnings = emptyList()).hasDeterministicFallbackWarning())
     }
 
     @Test

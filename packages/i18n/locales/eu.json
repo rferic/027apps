@@ -2129,6 +2129,7 @@
   "Warnings": "Oharrak",
   "{high} high · {medium} medium · {low} low": "{high} altua · {medium} ertaina · {low} baxua",
   "The AI could not interpret the statement; the deterministic parser was used instead.": "IAk ezin izan zuen konpainia interpretatu; aztertzaile determinista erabili zen horren ordez.",
+  "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.": "IAk ezin izan zuen estraktua interpretatu; oinarrizko aztertzailea erabili zen horren ordez, beraz, kategoriak falta litezke.",
   "Some rows could not be read and were skipped.": "Errenkada batzuk ezin izan dira irakurri eta baztertu egin dira.",
   "The date format was ambiguous.": "Data-formatua anbiguoa zen.",
   "The amount format was ambiguous.": "Zenbatekoaren formatua anbiguoa zen.",
