@@ -1077,4 +1077,50 @@ describe("Finances PWA concept review", () => {
     expect(buildConfirmPayload(excluded).rows.map((entry) => entry.row_id)).toEqual([id(2)]);
     expect(renderReview(excluded)).not.toContain(`data-testid="review-row-${id(1)}"`);
   });
+
+  it("shows the fallback notice on steps 1, 2 and 3 only when the deterministic fallback warning is present", () => {
+    const notice =
+      "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.";
+    const fallback = okReview({ warnings: ["deterministic_fallback"] });
+    const plain = okReview();
+
+    const step1 = renderReview(fallback);
+    expect(step1).toContain('data-testid="finances-review-fallback-warning"');
+    expect(step1).toContain(notice);
+    expect(renderReview(plain)).not.toContain('data-testid="finances-review-fallback-warning"');
+
+    const step2 = renderReview(applyActions(fallback, [{ type: "setStep", step: 2 }]));
+    expect(step2).toContain('data-testid="finances-review-fallback-warning"');
+    expect(step2).toContain(notice);
+    expect(
+      renderReview(applyActions(plain, [{ type: "setStep", step: 2 }])),
+    ).not.toContain('data-testid="finances-review-fallback-warning"');
+
+    const variableFallback = okReview({
+      rows: [row({ category_variable: true })],
+      row_count: 1,
+      warnings: ["deterministic_fallback"],
+    });
+    const step3 = renderReview(
+      applyActions(variableFallback, [
+        { type: "setStep", step: 2 },
+        { type: "setStep", step: 3 },
+      ]),
+    );
+    expect(step3).toContain("Step 3 of 3 · Individual movements");
+    expect(step3).toContain('data-testid="finances-review-fallback-warning"');
+    expect(step3).toContain(notice);
+    const plainVariable = okReview({
+      rows: [row({ category_variable: true })],
+      row_count: 1,
+    });
+    expect(
+      renderReview(
+        applyActions(plainVariable, [
+          { type: "setStep", step: 2 },
+          { type: "setStep", step: 3 },
+        ]),
+      ),
+    ).not.toContain('data-testid="finances-review-fallback-warning"');
+  });
 });

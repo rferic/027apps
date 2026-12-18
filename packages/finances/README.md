@@ -312,13 +312,19 @@ first so demo data does not block the uninstall.
   uploaded statement in memory.
   - **AI-first interpretation:** when `finances.ocr_enabled` is true and
     `finances.ai` selects a connector/model, every format goes to the Core
-    gateway first with the shared prompt v3 (any bank or language, decimal
+    gateway first with the shared prompt v4 (any bank or language, decimal
     comma or dot, thousands separators, currency symbols/suffixes, multiple
     date formats, preamble/footer lines, any row order, never invent data, and
     a per-movement `model_estimate` confidence calibrated from how
     identifiable the merchant or concept is) and the spec §8.3 zod schema.
     PDFs are attached; CSV is sent as decoded text; XLSX visible rows are
-    converted to bounded TSV (never the raw file). The review keeps `format`
+    converted to bounded TSV (never the raw file). Large CSV/XLSX statements
+    are split into chunks sized from the selected model's `maxOutputTokens`
+    (20–80 rows per chunk), repeating the preamble and header rows in each
+    part; the parts are called sequentially, retried once, split in half on an
+    invalid/truncated answer, and merged into one statement (rows, metadata,
+    checksum and warnings). A statement over `MAX_AI_MOVEMENTS` (500) fails
+    cleanly into the deterministic fallback. The review keeps `format`
     (`csv`/`xlsx`/`pdf`), records connector/model/prompt version in the token,
     drops invalid rows (`ai_rows_dropped:N`) and applies the calculated
     confidence. For an AI-proposed row with a concrete category and no matched
@@ -332,9 +338,10 @@ first so demo data does not block the uninstall.
     scanned PDF without a text layer gets the `ocr`/low confidence reason.
   - **Deterministic fallback:** if the AI call fails, CSV/XLSX and text-layer
     PDFs fall back to the deterministic parser when it succeeds and the review
-    gets the `deterministic_fallback` warning; otherwise the AI error is
-    surfaced. Corrupt/empty/unsupported/oversized files fail before any
-    provider call.
+    gets the `deterministic_fallback` warning, shown as a compact notice at the
+    top of every review step in the panel, PWA and Android app (categories may
+    be missing); otherwise the AI error is surfaced. Corrupt/empty/unsupported/
+    oversized files fail before any provider call.
   - **Without AI configured:** CSV and XLSX use a stored or detected bank
     profile (delimiter, encoding, date and decimal formats, signed amount or
     debit/credit columns); a PDF with a visible text layer is read locally with

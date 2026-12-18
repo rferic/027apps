@@ -359,7 +359,7 @@ instalador (service) lo siembra.
 | `movements_skipped` | int | not null, `>= 0` (deduplicados) |
 | `ai_connector_id` | uuid | null, sin FK (§4.1); null en CSV/XLSX |
 | `ai_model` | text | null |
-| `ai_prompt_version` | text | null (`finances.extract.v3`) |
+| `ai_prompt_version` | text | null (`finances.extract.v4`) |
 | `checksum_ok` | boolean | null = no verificable |
 | `checksum_ack_reason` | text | null, `check in ('mismatch','unverifiable')` |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
@@ -983,15 +983,24 @@ El servidor:
 3. Interpreta: si `finances.ocr_enabled` está activo y `finances.ai` tiene conector/modelo, la IA
    interpreta primero cualquier extracto (CSV/XLSX y PDF, con o sin capa de texto) con el prompt y
    esquema de §8; el PDF se adjunta y CSV/XLSX se envían como texto en el mensaje de usuario (CSV
-   decodificado o filas XLSX visibles en TSV, nunca el fichero, con tamaño acotado). La revisión
-   conserva el `format` original y solo un PDF escaneado sin capa de texto (leído con OCR/visión)
+   decodificado o filas XLSX visibles en TSV, nunca el fichero, con tamaño acotado). En CSV/XLSX,
+   si el extracto no cabe en una sola respuesta del modelo, se divide en partes de filas acotadas
+   por el presupuesto de salida del modelo seleccionado (`maxOutputTokens`, entre 20 y 80 filas
+   por parte): cada parte repite el preámbulo y la cabecera de la tabla y se llama al gateway una
+   vez por parte; las respuestas se validan con el mismo esquema y se fusionan en un solo
+   extracto (filas en orden, periodo, saldos, totales, avisos y metadatos de IA). Cada parte
+   reintenta una vez y, si la respuesta es inválida o está truncada, se reintenta dividida en
+   dos; el tope total de movimientos sigue siendo `MAX_AI_MOVEMENTS` (500) y un fichero mayor cae
+   al parser determinista sin truncar. La revisión conserva el `format` original y solo un PDF escaneado sin capa de texto (leído con OCR/visión)
    recibe la confianza `low` con motivo `ocr`; CSV/XLSX y PDF con capa de texto interpretados por
    la IA calculan la confianza de cada fila propuesta con `model_estimate` según §8.4 (alta con
    estimación ≥ 0.8 y checksum `true`, media con estimación 0.5..< 0.8 o `null`, baja con
    estimación explícita < 0.5), las reglas ganan a la propuesta de categoría del modelo y una
    categoría variable nunca supera `medium`. Si la llamada de IA falla, CSV/XLSX y
    PDF con capa de texto caen al parser determinista (§6.6) si lo consigue, con el aviso no
-   bloqueante `deterministic_fallback`; si no, se devuelve el error de IA. Sin conector/modelo se
+   bloqueante `deterministic_fallback` (que el panel, la PWA y la app muestran como aviso compacto
+   al inicio de la revisión en los pasos 1, 2 y 3, explicando que pueden faltar categorías); si no,
+   se devuelve el error de IA. Sin conector/modelo se
    mantiene el camino determinista actual (CSV/XLSX y PDF con capa de texto) y un PDF escaneado
    falla con `pdf_requires_vision`. Los ficheros vacíos, corruptos, de formato no soportado,
    demasiado grandes o PDF con contraseña se rechazan antes de llamar al proveedor. La llamada al
@@ -1497,7 +1506,7 @@ export interface StatementExtractionPort {
     catalogue: ReadonlyArray<{ key: string; label: string; direction: 'expense' | 'income' | 'internal' }>;
     attributes: { nature: string[]; recurring: string[]; costType: string[] };
     connectors: { primary: string; fallbacks: string[] };
-    promptVersion: 'finances.extract.v3';
+    promptVersion: 'finances.extract.v4';
     jsonSchema: unknown;
     system: string;
     user: string;
@@ -1550,11 +1559,12 @@ la extracción falla y **no** inventa movimientos ni escribe nada. El `connector
   IBAN completo; el número de cuenta se omite o se trunca a 4.
 - La petición pide `response_format: json_schema` cuando el proveedor lo soporta; si no, se valida
   igual. `temperature = 0`.
-- Versión `finances.extract.v3` (v2 añadió las reglas multi-banco, multi-idioma y multi-formato;
+- Versión `finances.extract.v4` (v2 añadió las reglas multi-banco, multi-idioma y multi-formato;
   v3 añade la calibración de `model_estimate` como confianza declarada del modelo para calcular la
-  confianza de la revisión). Un cambio de prompt sube la versión; viaja en el token de revisión y
-  se guarda en `imports` al confirmar, para poder explicar dos importaciones distintas del mismo
-  banco.
+  confianza de la revisión; v4 añade la extracción por partes de CSV/XLSX grandes, indicando
+  «parte X de Y» y repitiendo preámbulo y cabecera en cada parte). Un cambio de prompt sube la
+  versión; viaja en el token de revisión y se guarda en `imports` al confirmar, para poder explicar
+  dos importaciones distintas del mismo banco.
 
 ### 8.3 Esquema de salida
 

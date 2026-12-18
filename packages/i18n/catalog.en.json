@@ -1794,6 +1794,7 @@
   "The address of your instance",
   "The admin invites the first people; each member can bring a few more, with a level and a live quota. Access is a rotating QR or a shareable link.",
   "The AI connector reached its monthly spending cap.",
+  "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.",
   "The AI could not interpret the statement; the deterministic parser was used instead.",
   "The AI provider is unavailable. Wait a moment and try again.",
   "The AI provider returned an answer that could not be read.",

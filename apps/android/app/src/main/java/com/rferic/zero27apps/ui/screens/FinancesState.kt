@@ -512,6 +512,9 @@ internal fun FinancesReviewState.withStep(step: Int): FinancesReviewState = when
     else -> this
 }
 
+internal fun FinancesReviewState.hasDeterministicFallbackWarning(): Boolean =
+    warnings.contains("deterministic_fallback")
+
 /** Maps extraction warning codes to localised copy; unknown notes stay verbatim. */
 internal fun financesReviewWarningText(warning: String, strings: Strings): String {
     val droppedPrefix = "ai_rows_dropped:"
