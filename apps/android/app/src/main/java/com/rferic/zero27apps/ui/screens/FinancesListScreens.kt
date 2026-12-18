@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -30,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,9 +40,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,10 +57,12 @@ import com.rferic.zero27apps.data.FinancesEnvelopeDto
 import com.rferic.zero27apps.data.FinancesMovementDto
 import com.rferic.zero27apps.data.FinancesReportAttributeTotalDto
 import com.rferic.zero27apps.data.FinancesReportDto
+import com.rferic.zero27apps.data.FinancesReportEnvelopeYearlyDto
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
+import com.rferic.zero27apps.ui.privacy.currencySymbol
 import com.rferic.zero27apps.ui.privacy.maskedMoney
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.LocalDate
@@ -1013,10 +1023,74 @@ private fun trendMonthLabel(month: String, locale: String, long: Boolean): Strin
     }.getOrDefault(month)
 }
 
+private fun monthName(month: String, locale: String): String {
+    val parsed = runCatching { java.time.YearMonth.parse(month) }.getOrNull() ?: return month
+    return runCatching {
+        parsed.format(
+            java.time.format.DateTimeFormatter.ofPattern(
+                "MMMM",
+                java.util.Locale.forLanguageTag(locale),
+            ),
+        )
+    }.getOrDefault(month)
+}
+
+/** Compact axis money ("0 €", "1,5 mil €"), masked when privacy is on. */
+private fun compactMoney(amountMinor: Long, currency: String, locale: String, masked: Boolean): String {
+    if (masked) return "••• ${currencySymbol(currency)}"
+    val formatted = runCatching {
+        val format = android.icu.text.CompactDecimalFormat.getInstance(
+            android.icu.util.ULocale.forLanguageTag(locale),
+            android.icu.text.CompactDecimalFormat.CompactStyle.SHORT,
+        )
+        format.minimumFractionDigits = 0
+        format.maximumFractionDigits = 1
+        format.format(amountMinor / 100.0)
+    }.getOrNull() ?: (amountMinor / 100.0).toString()
+    return "$formatted ${currencySymbol(currency)}"
+}
+
+/** Shared y-axis column with compact tick labels aligned to horizontal gridlines. */
+@Composable
+private fun ChartAxisLabels(
+    ticks: List<Long>,
+    chartHeight: androidx.compose.ui.unit.Dp,
+    currency: String,
+    locale: String,
+    masked: Boolean,
+    testTagPrefix: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalPalette.current
+    val topTick = ticks.last().coerceAtLeast(1L).toFloat()
+    Box(
+        modifier = modifier
+            .height(chartHeight)
+            .widthIn(min = 28.dp),
+    ) {
+        ticks.forEachIndexed { index, tick ->
+            val fraction = tick.toFloat() / topTick
+            Text(
+                compactMoney(tick, currency, locale, masked),
+                fontSize = 8.sp,
+                lineHeight = 10.sp,
+                maxLines = 1,
+                color = palette.mutedForeground,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(y = chartHeight * fraction - 5.dp)
+                    .testTag("$testTagPrefix-$index"),
+            )
+        }
+    }
+}
+
 /**
  * Monthly evolution of personal spending stacked by catalogue category group.
- * Every month column carries a readable description (month, total and
- * segments) for accessibility, the legend wraps without scrolling and the
+ * A compact y-axis with subtle gridlines gives the bars a scale; every month
+ * column is a button that keeps its readable description (month, total and
+ * segments), highlights when selected and drives a detail card with the total
+ * and per-group breakdown. The legend wraps without scrolling and the
  * collapsible list exposes the same figures as text.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -1034,6 +1108,7 @@ private fun MonthlyTrendSection(
         financesMonthlyTrend(report.monthlyCategories)
     }
     var showData by remember(report.monthlyCategories) { mutableStateOf(false) }
+    var selectedMonthKey by remember(report.monthlyCategories) { mutableStateOf<String?>(null) }
     fun groupLabel(key: String): String =
         catalogue.groups.firstOrNull { it.key == key }?.label ?: key
     FinancesSectionTitle(strings.financesMonthlyTrend)
@@ -1053,6 +1128,9 @@ private fun MonthlyTrendSection(
             return@FinancesCard
         }
         val chartHeight = 88.dp
+        val axisTicks = remember(trend.maxStackMinor) { financesAxisTicks(trend.maxStackMinor) }
+        val topTick = axisTicks.last().coerceAtLeast(1L).toFloat()
+        val gridColor = palette.border
         val labelStep = if (trend.months.size > 12) {
             kotlin.math.ceil(trend.months.size / 12.0).toInt()
         } else {
@@ -1060,84 +1138,217 @@ private fun MonthlyTrendSection(
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            for ((index, month) in trend.months.withIndex()) {
-                val longMonth = trendMonthLabel(month.month, locale, true)
-                val segmentsText = month.segments.joinToString(", ") { segment ->
-                    "${groupLabel(segment.key)} ${maskedMoney(masked, segment.amountMinor, currency, locale)}"
-                }
-                val description = buildString {
-                    append(longMonth)
-                    append(": ")
-                    append(maskedMoney(masked, month.totalMinor, currency, locale))
-                    if (segmentsText.isNotEmpty()) {
-                        append(" — ")
-                        append(segmentsText)
+            ChartAxisLabels(
+                ticks = axisTicks,
+                chartHeight = chartHeight,
+                currency = currency,
+                locale = locale,
+                masked = masked,
+                testTagPrefix = "finances-report-monthly-axis",
+                modifier = Modifier.semantics {
+                    contentDescription = "${strings.financesChartAmountAxis}: ${compactMoney(axisTicks.last(), currency, locale, masked)}"
+                },
+            )
+            Box(Modifier.weight(1f)) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(chartHeight)
+                        .testTag("finances-report-monthly-gridlines"),
+                ) {
+                    for (tick in axisTicks) {
+                        val y = size.height - (tick.toFloat() / topTick) * size.height
+                        drawLine(
+                            color = gridColor,
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = 1.dp.toPx(),
+                        )
                     }
                 }
-                val stackHeight = if (month.stackTotalMinor <= 0L) {
-                    0.dp
-                } else {
-                    (chartHeight * (month.stackTotalMinor.toFloat() / trend.maxStackMinor.toFloat()))
-                        .coerceAtLeast(2.dp)
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { contentDescription = description }
-                        .testTag("finances-report-monthly-month-${month.month}"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(chartHeight),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        if (stackHeight > 0.dp) {
-                            Column(
-                                modifier = Modifier
-                                    .widthIn(max = if (trend.months.size <= 3) 26.dp else 18.dp)
-                                    .fillMaxWidth()
-                                    .height(stackHeight)
-                                    .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
-                                verticalArrangement = Arrangement.Bottom,
-                            ) {
-                                // Bottom-to-top stack: reversed global order puts the biggest at the base.
-                                for (groupKey in trend.groupOrder.asReversed()) {
-                                    val segment = month.segments.firstOrNull { it.key == groupKey }
-                                        ?: continue
-                                    val segmentHeight = (
-                                        stackHeight *
-                                            (segment.amountMinor.toFloat() / month.stackTotalMinor.toFloat())
-                                        ).coerceAtLeast(1.dp)
-                                    val slot = catalogue.groups
-                                        .firstOrNull { it.key == groupKey }
-                                        ?.colorSlot
-                                        ?: "slate"
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(segmentHeight)
-                                            .background(financesSlotColor(slot))
-                                            .testTag(
-                                                "finances-report-monthly-segment-${month.month}-$groupKey",
-                                            ),
-                                    )
-                                }
+                    for ((index, month) in trend.months.withIndex()) {
+                        val longMonth = trendMonthLabel(month.month, locale, true)
+                        val segmentsText = month.segments.joinToString(", ") { segment ->
+                            "${groupLabel(segment.key)} ${maskedMoney(masked, segment.amountMinor, currency, locale)}"
+                        }
+                        val description = buildString {
+                            append(longMonth)
+                            append(": ")
+                            append(maskedMoney(masked, month.totalMinor, currency, locale))
+                            if (segmentsText.isNotEmpty()) {
+                                append(" — ")
+                                append(segmentsText)
                             }
                         }
-                    }
-                    Text(
-                        if (index % labelStep == 0) {
-                            trendMonthLabel(month.month, locale, false)
+                        val isSelected = selectedMonthKey == month.month
+                        val selectionModifier = if (isSelected) {
+                            Modifier
+                                .background(palette.accent.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                                .border(1.dp, palette.accent, RoundedCornerShape(6.dp))
                         } else {
-                            ""
-                        },
-                        fontSize = 8.sp,
-                        maxLines = 1,
-                        color = palette.mutedForeground,
+                            Modifier
+                        }
+                        val stackHeight = if (month.stackTotalMinor <= 0L) {
+                            0.dp
+                        } else {
+                            (chartHeight * (month.stackTotalMinor.toFloat() / trend.maxStackMinor.toFloat()))
+                                .coerceAtLeast(2.dp)
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .then(selectionModifier)
+                                .clickable(role = Role.Button) {
+                                    selectedMonthKey = if (isSelected) null else month.month
+                                }
+                                .semantics {
+                                    contentDescription = description
+                                    selected = isSelected
+                                    stateDescription = if (isSelected) strings.financesChartSelected else ""
+                                    role = Role.Button
+                                }
+                                .testTag("finances-report-monthly-month-${month.month}"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(chartHeight),
+                                contentAlignment = Alignment.BottomCenter,
+                            ) {
+                                if (stackHeight > 0.dp) {
+                                    Column(
+                                        modifier = Modifier
+                                            .widthIn(max = if (trend.months.size <= 3) 26.dp else 18.dp)
+                                            .fillMaxWidth()
+                                            .height(stackHeight)
+                                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
+                                        verticalArrangement = Arrangement.Bottom,
+                                    ) {
+                                        // Bottom-to-top stack: reversed global order puts the biggest at the base.
+                                        for (groupKey in trend.groupOrder.asReversed()) {
+                                            val segment = month.segments.firstOrNull { it.key == groupKey }
+                                                ?: continue
+                                            val segmentHeight = (
+                                                stackHeight *
+                                                    (segment.amountMinor.toFloat() / month.stackTotalMinor.toFloat())
+                                                ).coerceAtLeast(1.dp)
+                                            val slot = catalogue.groups
+                                                .firstOrNull { it.key == groupKey }
+                                                ?.colorSlot
+                                                ?: "slate"
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(segmentHeight)
+                                                    .background(financesSlotColor(slot))
+                                                    .testTag(
+                                                        "finances-report-monthly-segment-${month.month}-$groupKey",
+                                                    ),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Text(
+                                if (index % labelStep == 0) {
+                                    trendMonthLabel(month.month, locale, false)
+                                } else {
+                                    ""
+                                },
+                                fontSize = 8.sp,
+                                maxLines = 1,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val selectedMonth = selectedMonthKey?.let { key ->
+            trend.months.firstOrNull { it.month == key }
+        }
+        if (selectedMonth != null) {
+            val longMonth = trendMonthLabel(selectedMonth.month, locale, true)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.accent.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                    .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(10.dp)
+                    .testTag("finances-report-monthly-detail"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        longMonth,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f).testTag("finances-report-monthly-detail-title"),
                     )
+                    Text(
+                        strings.financesChartClearSelection,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.accent,
+                        modifier = Modifier
+                            .clickable { selectedMonthKey = null }
+                            .padding(start = 8.dp, top = 2.dp, bottom = 2.dp)
+                            .testTag("finances-report-monthly-detail-close"),
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        strings.financesTotal,
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FinancesAmount(
+                        amountMinor = selectedMonth.totalMinor,
+                        currency = currency,
+                        locale = locale,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("finances-report-monthly-detail-total"),
+                    )
+                }
+                for (segment in selectedMonth.segments) {
+                    val group = catalogue.groups.firstOrNull { it.key == segment.key }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("finances-report-monthly-detail-segment-${segment.key}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FinancesCategoryIcon(
+                            icon = group?.icon ?: "shapes",
+                            slot = group?.colorSlot ?: "slate",
+                            size = 18.dp,
+                            iconSize = 10.dp,
+                        )
+                        Text(
+                            groupLabel(segment.key),
+                            fontSize = 11.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FinancesAmount(
+                            amountMinor = segment.amountMinor,
+                            currency = currency,
+                            locale = locale,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.testTag(
+                                "finances-report-monthly-detail-segment-amount-${segment.key}",
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -1422,48 +1633,21 @@ internal fun ReportBody(
             Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
         }
         for (envelope in yearly) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (envelope.key == null) strings.financesNoEnvelope else envelope.label ?: envelope.key ?: "—",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    FinancesAmount(
-                        amountMinor = envelope.totalMinor,
-                        currency = currency,
-                        locale = locale,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                val months = List(12) { index -> envelope.months.getOrNull(index)?.amountMinor ?: 0L }
-                val max = (months.maxOrNull() ?: 0L).coerceAtLeast(1L)
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(26.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    for (month in months) {
-                        val barHeight = if (month <= 0L) 2f else (4f + (month.toFloat() / max) * 22f)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(barHeight.dp)
-                                .background(
-                                    if (month > 0L) palette.accent else palette.muted,
-                                    RoundedCornerShape(2.dp),
-                                ),
-                        )
-                    }
-                }
+            key(envelope.key ?: "none") {
+                YearlyEnvelopeRow(
+                    envelope = envelope,
+                    year = report.yearly.year,
+                    strings = strings,
+                    locale = locale,
+                    currency = currency,
+                )
             }
         }
     }
 
     if (report.work.totalMinor != 0L || report.work.byCategory.isNotEmpty()) {
         FinancesSectionTitle("${strings.financesWork} · ${strings.financesWorkNote}")
+
         FinancesCard {
             ReportAmountLine(strings.financesTotal, report.work.totalMinor, currency, locale, strings)
             for (entry in report.work.byCategory) {
@@ -1531,6 +1715,155 @@ internal fun ReportBody(
                     strings = strings,
                 )
             }
+        }
+    }
+}
+
+/**
+ * One envelope's twelve monthly bars with a compact 0..max scale. Every bar is
+ * a button: tapping shows the month and amount under the chart, tapping it
+ * again clears the selection and tapping another switches.
+ */
+@Composable
+private fun YearlyEnvelopeRow(
+    envelope: FinancesReportEnvelopeYearlyDto,
+    year: Int,
+    strings: Strings,
+    locale: String,
+    currency: String,
+) {
+    val palette = LocalPalette.current
+    val masked = LocalPrivacyMasked.current
+    val key = envelope.key ?: "none"
+    var selectedIndex by remember(envelope.key, year) { mutableStateOf<Int?>(null) }
+    val months = List(12) { index -> envelope.months.getOrNull(index)?.amountMinor ?: 0L }
+    val monthKeys = List(12) { index ->
+        envelope.months.getOrNull(index)?.month?.takeIf { it.isNotBlank() }
+            ?: "$year-${(index + 1).toString().padStart(2, '0')}"
+    }
+    val max = (months.maxOrNull() ?: 0L).coerceAtLeast(1L)
+    val axisTicks = remember(max) { financesAxisTicks(max) }
+    val topTick = axisTicks.last().coerceAtLeast(1L).toFloat()
+    val chartHeight = 44.dp
+    val gridColor = palette.border
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (envelope.key == null) strings.financesNoEnvelope else envelope.label ?: envelope.key ?: "—",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            FinancesAmount(
+                amountMinor = envelope.totalMinor,
+                currency = currency,
+                locale = locale,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ChartAxisLabels(
+                ticks = axisTicks,
+                chartHeight = chartHeight,
+                currency = currency,
+                locale = locale,
+                masked = masked,
+                testTagPrefix = "finances-report-yearly-axis-$key",
+                modifier = Modifier.semantics {
+                    contentDescription = "${strings.financesChartAmountAxis}: ${compactMoney(axisTicks.last(), currency, locale, masked)}"
+                },
+            )
+            Box(Modifier.weight(1f)) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(chartHeight)
+                        .testTag("finances-report-yearly-gridlines-$key"),
+                ) {
+                    for (tick in axisTicks) {
+                        val y = size.height - (tick.toFloat() / topTick) * size.height
+                        drawLine(
+                            color = gridColor,
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(chartHeight),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    for ((index, amount) in months.withIndex()) {
+                        val isSelected = selectedIndex == index
+                        val monthLabel = monthName(monthKeys[index], locale)
+                        val amountText = maskedMoney(masked, amount, currency, locale)
+                        val description = "$monthLabel: $amountText"
+                        val barHeight = if (amount <= 0L) {
+                            2.dp
+                        } else {
+                            (4f + (amount.toFloat() / max.toFloat()) * 40f).dp
+                        }
+                        val selectionModifier = if (isSelected) {
+                            Modifier
+                                .background(palette.accent.copy(alpha = 0.14f), RoundedCornerShape(4.dp))
+                                .border(1.dp, palette.accent, RoundedCornerShape(4.dp))
+                        } else {
+                            Modifier
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(chartHeight)
+                                .then(selectionModifier)
+                                .clickable(role = Role.Button) {
+                                    selectedIndex = if (isSelected) null else index
+                                }
+                                .semantics {
+                                    contentDescription = description
+                                    selected = isSelected
+                                    stateDescription = if (isSelected) strings.financesChartSelected else ""
+                                    role = Role.Button
+                                }
+                                .testTag("finances-report-yearly-month-$key-$index"),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 1.dp)
+                                    .height(barHeight)
+                                    .background(
+                                        if (amount > 0L) palette.accent else palette.muted,
+                                        RoundedCornerShape(2.dp),
+                                    ),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val selected = selectedIndex?.takeIf { it in months.indices }
+        if (selected != null) {
+            val amount = months[selected]
+            Text(
+                "${monthName(monthKeys[selected], locale)} · ${maskedMoney(masked, amount, currency, locale)}",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag("finances-report-yearly-selected-$key"),
+            )
+        } else {
+            Text(
+                strings.financesChartTapHint,
+                fontSize = 10.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier.testTag("finances-report-yearly-hint-$key"),
+            )
         }
     }
 }

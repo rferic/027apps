@@ -2285,5 +2285,8 @@
   "A subscription is always recurring and fixed cost.": "Una subscripció sempre és recurrent i de cost fix.",
   "Yes (subscription)": "Sí (subscripció)",
   "Fixed (subscription)": "Fix (subscripció)",
-  "Closed catalogue of 14 groups and 68 leaves with their icons and colours.": "Catàleg tancat de 14 grups i 68 fulles amb les seves icones i colors."
+  "Closed catalogue of 14 groups and 68 leaves with their icons and colours.": "Catàleg tancat de 14 grups i 68 fulles amb les seves icones i colors.",
+  "Clear selection": "Treure selecció",
+  "Tap a month to see its amount.": "Toca un mes per veure'n l'import.",
+  "Amount axis": "Eix d'imports"
 }

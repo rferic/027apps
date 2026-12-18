@@ -16,6 +16,7 @@ import {
   financesMonthlyTrendSeries,
   type FinancesReportCategoryGroup,
 } from "@/lib/app/finances-report";
+import { MonthlyTrendChart, YearlyEnvelopesList } from "./report-charts";
 
 function formatShare(share: number, locale: Locale): string {
   try {
@@ -26,22 +27,6 @@ function formatShare(share: number, locale: Locale): string {
   } catch {
     return `${Math.round(share * 100)}%`;
   }
-}
-
-function monthLabels(year: number, locale: Locale): string[] {
-  return Array.from({ length: 12 }, (_, index) =>
-    new Intl.DateTimeFormat(locale, { month: "narrow", timeZone: "UTC" }).format(
-      new Date(Date.UTC(year, index, 1)),
-    ),
-  );
-}
-
-function monthLongLabels(year: number, locale: Locale): string[] {
-  return Array.from({ length: 12 }, (_, index) =>
-    new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
-      new Date(Date.UTC(year, index, 1)),
-    ),
-  );
 }
 
 function Bar({ fraction, testId }: { fraction: number; testId?: string }) {
@@ -108,65 +93,6 @@ function BucketList({
           </li>
         );
       })}
-    </ul>
-  );
-}
-
-function YearlyEnvelopes({
-  report,
-  envelopes,
-  labels,
-  locale,
-}: {
-  report: AccountReport;
-  envelopes: readonly { id: string; name: string }[];
-  labels: FinancesReportLabels;
-  locale: Locale;
-}) {
-  if (report.yearly_envelopes.length === 0) {
-    return <p className="app-fin-note">{labels.noMovements}</p>;
-  }
-  const short = monthLabels(report.year, locale);
-  const long = monthLongLabels(report.year, locale);
-  const max = Math.max(
-    1,
-    ...report.yearly_envelopes.flatMap((row) => row.months.map((amount) => Math.abs(amount))),
-  );
-  const envelopeName = (id: string | null): string =>
-    id === null
-      ? labels.noEnvelope
-      : (envelopes.find((entry) => entry.id === id)?.name ?? labels.noEnvelope);
-  return (
-    <ul role="list" className="app-fin-year-list">
-      {report.yearly_envelopes.map((row) => (
-        <li key={row.envelope_id ?? "none"} className="app-fin-year-card">
-          <div className="app-fin-report-row-head">
-            <span className="app-fin-report-name">{envelopeName(row.envelope_id)}</span>
-            <span className="app-fin-report-value">
-              {formatMoney(row.total_minor, report.currency, locale)}
-            </span>
-          </div>
-          <div className="app-fin-year-months" role="img" aria-label={`${envelopeName(row.envelope_id)}: ${formatMoney(row.total_minor, report.currency, locale)}`}>
-            {row.months.map((amount, index) => {
-              const height = amount === 0 ? 0 : Math.max(4, Math.round((Math.abs(amount) / max) * 100));
-              return (
-                <span
-                  key={index}
-                  className="app-fin-year-col"
-                  aria-label={`${long[index] ?? ""}: ${formatMoney(amount, report.currency, locale)}`}
-                >
-                  <span className="app-fin-year-track" aria-hidden="true">
-                    <span className="app-fin-year-fill" style={{ height: `${height}%` }} />
-                  </span>
-                  <span className="app-fin-year-label" aria-hidden="true">
-                    {short[index] ?? ""}
-                  </span>
-                </span>
-              );
-            })}
-          </div>
-        </li>
-      ))}
     </ul>
   );
 }
@@ -271,8 +197,6 @@ function MonthlyTrend({
   const series = financesMonthlyTrendSeries(report.monthly_categories);
   const groupName = (key: string): string =>
     financesGroupLookup(key, catalogue)?.label ?? key;
-  const labelStep =
-    series.months.length > 12 ? Math.ceil(series.months.length / 12) : 1;
   return (
     <section
       className="app-fin-card"
@@ -289,65 +213,12 @@ function MonthlyTrend({
         </p>
       ) : (
         <>
-          <div
-            className="app-fin-trend-months"
-            role="group"
-            aria-label={labels.monthlyTrend}
-          >
-            {series.months.map((month, index) => {
-              const longMonth = monthLabel(month.month, locale, "long");
-              const segmentsText = month.segments
-                .map(
-                  (segment) =>
-                    `${groupName(segment.key)} ${formatMoney(segment.amount_minor, report.currency, locale)}`,
-                )
-                .join(", ");
-              const monthAria = `${longMonth}: ${formatMoney(month.total_minor, report.currency, locale)}${segmentsText ? ` — ${segmentsText}` : ""}`;
-              const height = Math.round(
-                (month.stack_total_minor / series.max_stack_minor) * 100,
-              );
-              return (
-                <div
-                  key={month.month}
-                  className="app-fin-trend-month"
-                  data-testid={`finances-report-monthly-month-${month.month}`}
-                  role="img"
-                  aria-label={monthAria}
-                  title={monthAria}
-                >
-                  <div className="app-fin-trend-track" aria-hidden="true">
-                    {month.stack_total_minor > 0 ? (
-                      <span
-                        className="app-fin-trend-stack"
-                        style={{ height: `${height}%` }}
-                      >
-                        {month.segments.map((segment) => {
-                          const entry = financesGroupLookup(segment.key, catalogue);
-                          const slot = entry?.color_slot ?? "slate";
-                          const segmentHeight = Math.round(
-                            (segment.amount_minor / month.stack_total_minor) * 100,
-                          );
-                          return (
-                            <span
-                              key={segment.key}
-                              className={`app-fin-trend-seg fin-slot fin-slot-${slot}`}
-                              data-testid={`finances-report-monthly-segment-${month.month}-${segment.key}`}
-                              style={{ height: `${segmentHeight}%` }}
-                            />
-                          );
-                        })}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="app-fin-trend-label" aria-hidden="true">
-                    {index % labelStep === 0
-                      ? monthLabel(month.month, locale, "short")
-                      : "\u00a0"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          <MonthlyTrendChart
+            report={report}
+            catalogue={catalogue}
+            labels={labels}
+            locale={locale}
+          />
           <ul
             role="list"
             className="app-fin-trend-legend"
@@ -760,7 +631,12 @@ export function FinancesReportView({
         <h2 className="app-fin-card-title">
           {labels.yearlyByEnvelope} · {report.year}
         </h2>
-        <YearlyEnvelopes report={report} envelopes={envelopes} labels={labels} locale={locale} />
+        <YearlyEnvelopesList
+          report={report}
+          envelopes={envelopes}
+          labels={labels}
+          locale={locale}
+        />
       </section>
 
       {report.savings.total_minor !== 0 || report.savings.by_category.length > 0 ? (

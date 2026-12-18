@@ -458,6 +458,12 @@ describe("Finances report screen", () => {
     expect(html).toContain('data-testid="finances-report-monthly"');
     expect(html).toContain("Evolución mensual");
     expect(html).toContain('data-testid="finances-report-monthly-month-2026-01"');
+    // Y-axis ticks, gridlines and the interactive detail region are present.
+    expect(html).toContain('data-testid="finances-report-monthly-axis"');
+    expect(html).toContain('data-testid="finances-report-monthly-axis-0"');
+    expect(html).toContain('aria-controls="finances-report-monthly-detail"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("Toca un mes para ver su importe.");
     expect(html).toContain('data-testid="finances-report-monthly-segment-2026-01-food"');
     expect(html).toContain('data-testid="finances-report-monthly-month-2026-02"');
     expect(html).toContain('data-testid="finances-report-monthly-segment-2026-02-family"');

@@ -705,7 +705,20 @@ first so demo data does not block the uninstall.
   subscription evolution). Android, PWA and the panel draw it as a stacked
   monthly bar chart with the catalogue group colours, a wrapped legend,
   accessible per-month labels and a collapsible monthly data table; an empty or
-  all-zero range shows the existing empty state.
+  all-zero range shows the existing empty state. The monthly chart now carries a
+  y-axis with 3–4 compact rounded ticks (e.g. `0 €`, `50 €`, `100 €` or
+  `1,5 mil €`, localized and masked on Android) and subtle horizontal
+  gridlines behind the bars. Each month column is an interactive button
+  (keyboard focusable, Enter/Space and Escape on web; button semantics with
+  selected state on Android) that previews on hover/focus and pins on
+  tap/click or toggles off when tapped again; the detail card/region under the
+  chart (or the Android selected card) shows the long month name, the total and
+  the per-category-group breakdown with icon/colour and amount, plus a clear
+  action. The yearly envelope mini charts (PWA and Android) scale each envelope
+  to its own 0..max axis with compact ticks, and each of the twelve month bars
+  is tappable/clickable to show `month · amount` under the bar row (masked on
+  Android); the panel's yearly block stays a table that already prints every
+  month and the total.
 
 ## Demo data
 

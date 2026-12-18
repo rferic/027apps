@@ -1622,6 +1622,32 @@ internal fun financesMonthlyTrend(
 }
 
 /**
+ * Evenly spaced y-axis ticks from 0 to a rounded maximum at least [maxMinor],
+ * with two or three intervals (3–4 labels) using nice 1/2/2.5/5 steps.
+ */
+internal fun financesAxisTicks(maxMinor: Long): List<Long> {
+    val target = maxMinor.coerceAtLeast(1L)
+    val exponent = kotlin.math.floor(kotlin.math.log10(target.toDouble())).toInt()
+    val steps = mutableListOf<Double>()
+    for (power in (exponent - 2)..(exponent + 1)) {
+        val magnitude = Math.pow(10.0, power.toDouble())
+        for (multiplier in listOf(1.0, 2.0, 2.5, 5.0)) {
+            val step = multiplier * magnitude
+            if (step >= 1.0) steps += step
+        }
+    }
+    for (step in steps.sorted()) {
+        val intervals = kotlin.math.ceil(target / step).toInt()
+        if (intervals in 2..3) {
+            val stepMinor = kotlin.math.round(step).toLong().coerceAtLeast(1L)
+            return (0..intervals).map { index -> stepMinor * index }
+        }
+    }
+    val fallbackStep = kotlin.math.ceil(target / 2.0).toLong().coerceAtLeast(1L)
+    return listOf(0L, fallbackStep, fallbackStep * 2)
+}
+
+/**
  * The leaves of one catalogue group with their amounts and share within the
  * category, using the filtered report returned for that category. [allowedLeafKeys]
  * narrows the leaves to the active category filters.

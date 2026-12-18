@@ -1377,6 +1377,20 @@ se informa.
   No hay movimientos sin categoría: la revisión no deja confirmar una fila sin ella.
 - Los importes son enteros de céntimos; el porcentaje por sobre es una vista, no se guarda. La
   exportación CSV lleva las mismas columnas y las mismas cifras que la pantalla.
+- **Ejes y valores en las gráficas (revisión del propietario, 2026-12-18, item 177):** la
+  evolución mensual apilada de Android, PWA y panel muestra un eje vertical con 3–4 marcas
+  redondeadas en formato compacto (p. ej. `0 €`, `50 €`, `100 €`, `1,5 mil €`; en Android
+  respeta el ocultado de importes) y líneas de referencia sutiles alineadas detrás de las
+  barras, también con más de doce meses. Cada mes es un botón (semántica de botón con estado
+  seleccionado en Android; `aria-pressed`/`aria-controls`, foco de teclado, Enter/Espacio y
+  Escape en web): al pasar el foco o el ratón se previsualiza y al tocar o hacer clic se fija
+  (volver a pulsarlo lo limpia, y hay acción de quitar selección) una tarjeta de detalle con
+  el nombre largo del mes, el total y el desglose por grupo de categoría con icono, color e
+  importe. En los mini gráficos anuales por sobre de PWA y Android cada sobre tiene su escala
+  0..máximo con marcas compactas y sus doce barras mensuales son botones que muestran
+  `mes · importe` bajo la fila (enmascarado en Android) al pulsarlas, con pista por defecto y
+  limpieza al repetir; el bloque anual del panel sigue siendo una tabla con todos los meses y
+  el total.
 - **Orden y barras (revisión del propietario, 2026-12-17):** las categorías y sus hojas se
   ordenan de mayor a menor porcentaje mostrado usando la magnitud absoluta (un reembolso que
   deja un importe neto negativo no invierte el orden; empate por etiqueta y después por clave).

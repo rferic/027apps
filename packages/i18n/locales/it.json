@@ -2285,5 +2285,8 @@
   "A subscription is always recurring and fixed cost.": "Un abbonamento è sempre ricorrente e a costo fisso.",
   "Yes (subscription)": "Sì (abbonamento)",
   "Fixed (subscription)": "Fisso (abbonamento)",
-  "Closed catalogue of 14 groups and 68 leaves with their icons and colours.": "Catalogo chiuso di 14 gruppi e 68 foglie con icone e colori."
+  "Closed catalogue of 14 groups and 68 leaves with their icons and colours.": "Catalogo chiuso di 14 gruppi e 68 foglie con icone e colori.",
+  "Clear selection": "Cancella selezione",
+  "Tap a month to see its amount.": "Tocca un mese per vederne l'importo.",
+  "Amount axis": "Asse degli importi"
 }
