@@ -26,6 +26,7 @@ import {
   type PanelIconComponent,
   ShieldIcon,
   SlidersIcon,
+  SparklesIcon,
   TagIcon,
   UsersIcon,
 } from "./panel-icons";
@@ -37,8 +38,13 @@ interface PanelNavProps {
   variant?: "sidebar" | "drawer";
   /** Runs after a destination is activated (the mobile drawer closes itself). */
   onNavigate?: () => void;
-  /** Active modules with pages, in name order (D27). */
-  modules?: Array<{ key: string; name: string; color?: string }>;
+  /** Installed modules with pages, in catalogue order (D27). */
+  modules?: Array<{
+    key: string;
+    name: string;
+    color?: string;
+    state?: "active" | "installed" | "disabled";
+  }>;
 }
 
 interface NavItem {
@@ -49,9 +55,13 @@ interface NavItem {
   external?: boolean;
   /** Extra pathname that also lights this item up (a redirecting index route). */
   activeOn?: string;
+  /** Pathname prefix that also lights this item up (a module workspace). */
+  activePrefix?: string;
   /** A module row paints its brand icon instead of a panel glyph. */
   moduleKey?: string;
   color?: string;
+  /** Small trailing pill marking a non-active module row. */
+  badge?: string;
 }
 
 interface NavGroup {
@@ -77,6 +87,7 @@ const SETTINGS_ICONS: Record<SettingsSectionSlug, PanelIconComponent> = {
   "rate-limits": GaugeIcon,
   invitations: UsersIcon,
   backups: DatabaseIcon,
+  ai: SparklesIcon,
 };
 
 function NavGlyph({ item, Icon }: { item: NavItem; Icon: PanelIconComponent }) {
@@ -84,6 +95,15 @@ function NavGlyph({ item, Icon }: { item: NavItem; Icon: PanelIconComponent }) {
     return <ModuleIcon moduleKey={item.moduleKey} size={20} color={item.color} />;
   }
   return <Icon className="h-5 w-5 shrink-0" />;
+}
+
+function isDestinationActive(item: NavItem, pathname: string): boolean {
+  if (item.external) return false;
+  if (isActive(pathname, item.href) || item.activeOn === pathname) return true;
+  return (
+    item.activePrefix !== undefined &&
+    (pathname === item.activePrefix || pathname.startsWith(`${item.activePrefix}/`))
+  );
 }
 
 function NavDestination({
@@ -99,8 +119,7 @@ function NavDestination({
   drawer: boolean;
   onNavigate?: () => void;
 }) {
-  const active =
-    !item.external && (isActive(pathname, item.href) || item.activeOn === pathname);
+  const active = isDestinationActive(item, pathname);
   const Icon = item.icon;
   const className = cn(
     "flex items-center gap-2.5 rounded-control border-l-2 px-2.5 text-sm focus-visible:ring-2 focus-visible:ring-accent",
@@ -133,6 +152,11 @@ function NavDestination({
         >
           <NavGlyph item={item} Icon={Icon} />
           <span className="truncate">{item.label}</span>
+          {item.badge ? (
+            <span className="ml-auto shrink-0 rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {item.badge}
+            </span>
+          ) : null}
         </Link>
       )}
     </li>
@@ -167,13 +191,22 @@ export function PanelNav({
       ? [
           {
             label: t("Modules", messages),
-            items: modules.map((module) => ({
-              label: module.name,
-              href: `/panel/${encodeURIComponent(module.key)}`,
-              icon: BoxIcon,
-              moduleKey: module.key,
-              color: module.color,
-            })),
+            items: modules.map((module) => {
+              const active = (module.state ?? "active") === "active";
+              return {
+                label: module.name,
+                href: active
+                  ? `/panel/${encodeURIComponent(module.key)}`
+                  : `/panel/${encodeURIComponent(module.key)}/settings`,
+                icon: BoxIcon,
+                moduleKey: module.key,
+                color: module.color,
+                activePrefix: `/panel/${encodeURIComponent(module.key)}`,
+                badge: active
+                  ? undefined
+                  : t(module.state === "installed" ? "Installed" : "Disabled", messages),
+              };
+            }),
           },
         ]
       : []),
@@ -190,6 +223,7 @@ export function PanelNav({
       items: [
         { label: t("Modules", messages), href: "/panel/modules", icon: BoxIcon },
         { label: t("Backups", messages), href: "/panel/backups", icon: DatabaseIcon },
+        { label: t("AI usage", messages), href: "/panel/ai-usage", icon: SparklesIcon },
         ...(role === "super_admin"
           ? [{ label: t("API keys", messages), href: "/panel/keys", icon: KeyIcon }]
           : []),

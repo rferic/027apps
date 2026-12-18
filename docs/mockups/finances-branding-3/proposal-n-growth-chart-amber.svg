@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Finanzas">
+  <!-- N · gráfico de crecimiento: tres barras ascendentes y una línea diagonal que sube por encima. Una sola tinta. -->
+  <rect x="3.2" y="14.2" width="4" height="6.2" rx="1.2" />
+  <rect x="10" y="10.8" width="4" height="9.6" rx="1.2" />
+  <rect x="16.8" y="7" width="4" height="13.4" rx="1.2" />
+  <path d="M3.2 11.3 20.8 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+</svg>

@@ -4,6 +4,11 @@ import { useActionState, useState } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { saveSettingAction, type SaveState } from "@/lib/module-settings-actions";
+import { Select } from "@/components/ui/select";
+import {
+  FinancesAiSetting,
+  type FinancesAiConnectorChoice,
+} from "@/components/finances-ai-setting";
 
 export type ModuleSettingItem = {
   key: string;
@@ -24,20 +29,32 @@ const IDLE: SaveState = { status: "idle" };
 const FIELD_CLASS =
   "min-h-11 w-full rounded-control border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function BoolField({ item }: { item: ModuleSettingItem }) {
+function BoolField({
+  item,
+  id,
+  describedBy,
+}: {
+  item: ModuleSettingItem;
+  id: string;
+  describedBy?: string;
+}) {
   return (
-    <label className="flex min-h-11 items-center gap-2 text-sm">
+    <div className="flex min-h-11 items-center gap-2 text-sm">
       {/* Keyed by the stored value: after a save the server re-renders with the
           new prop and the input remounts, instead of keeping the DOM value. */}
       <input
         key={item.value}
+        id={id}
+        aria-describedby={describedBy}
         type="checkbox"
         name="value"
         defaultChecked={item.value === "true"}
         className="h-5 w-5 rounded border-border accent-accent"
       />
-      <span className="text-muted-foreground">{item.value === "true" ? "on" : "off"}</span>
-    </label>
+      <span aria-hidden="true" className="text-muted-foreground">
+        {item.value === "true" ? "on" : "off"}
+      </span>
+    </div>
   );
 }
 
@@ -45,15 +62,21 @@ function SliderField({
   item,
   live,
   onChange,
+  id,
+  describedBy,
 }: {
   item: ModuleSettingItem;
   live: string;
   onChange?: (value: string) => void;
+  id: string;
+  describedBy?: string;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       <input
         key={item.value}
+        id={id}
+        aria-describedby={describedBy}
         type="range"
         name="value"
         min={item.min}
@@ -61,41 +84,71 @@ function SliderField({
         step={item.step ?? 1}
         defaultValue={item.value}
         onChange={(event) => onChange?.(event.target.value)}
-        className="h-11 w-full accent-accent"
+        className="h-11 min-w-0 flex-1 accent-accent"
       />
-      <output className="w-14 text-right text-sm font-semibold tabular-nums">{live}</output>
+      <output className="w-14 shrink-0 text-right text-sm font-semibold tabular-nums">
+        {live}
+      </output>
     </div>
   );
 }
 
-function JsonField({ item }: { item: ModuleSettingItem }) {
+function JsonField({
+  item,
+  id,
+  describedBy,
+}: {
+  item: ModuleSettingItem;
+  id: string;
+  describedBy?: string;
+}) {
   return (
     <textarea
       key={item.value}
+      id={id}
+      aria-describedby={describedBy}
       name="value"
       defaultValue={item.value}
       rows={4}
-      className={`${FIELD_CLASS} py-2 font-mono text-xs`}
+      className={`${FIELD_CLASS} min-w-0 py-2 font-mono text-xs break-words`}
     />
   );
 }
 
-function LocaleField({ item }: { item: ModuleSettingItem }) {
+function LocaleField({
+  item,
+  id,
+  describedBy,
+}: {
+  item: ModuleSettingItem;
+  id: string;
+  describedBy?: string;
+}) {
   return (
-    <select key={item.value} name="value" defaultValue={item.value} className={FIELD_CLASS}>
+    <Select key={item.value} id={id} aria-describedby={describedBy} name="value" defaultValue={item.value}>
       {["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"].map((locale) => (
         <option key={locale} value={locale}>
           {locale}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
-function PlainField({ item }: { item: ModuleSettingItem }) {
+function PlainField({
+  item,
+  id,
+  describedBy,
+}: {
+  item: ModuleSettingItem;
+  id: string;
+  describedBy?: string;
+}) {
   return (
     <input
       key={item.value}
+      id={id}
+      aria-describedby={describedBy}
       type={item.isSecret ? "password" : item.type === "int" ? "number" : "text"}
       name="value"
       defaultValue={item.value}
@@ -112,18 +165,30 @@ function Field({
   item,
   live,
   onChange,
+  id,
+  describedBy,
 }: {
   item: ModuleSettingItem;
   live: string;
   onChange?: (value: string) => void;
+  id: string;
+  describedBy?: string;
 }) {
-  if (item.type === "bool") return <BoolField item={item} />;
+  if (item.type === "bool") return <BoolField item={item} id={id} describedBy={describedBy} />;
   if (item.type === "int" && item.control === "slider" && item.min !== undefined && item.max !== undefined) {
-    return <SliderField item={item} live={live} onChange={onChange} />;
+    return (
+      <SliderField
+        item={item}
+        live={live}
+        onChange={onChange}
+        id={id}
+        describedBy={describedBy}
+      />
+    );
   }
-  if (item.type === "json") return <JsonField item={item} />;
-  if (item.type === "locale") return <LocaleField item={item} />;
-  return <PlainField item={item} />;
+  if (item.type === "json") return <JsonField item={item} id={id} describedBy={describedBy} />;
+  if (item.type === "locale") return <LocaleField item={item} id={id} describedBy={describedBy} />;
+  return <PlainField item={item} id={id} describedBy={describedBy} />;
 }
 
 function SettingRow({
@@ -141,26 +206,40 @@ function SettingRow({
   // Only the slider needs a live value while dragging; the rest read the prop
   // and remount on change, which keeps the stored value on screen after a save.
   const [live, setLive] = useState(item.value);
+  const fieldId = `module-setting-${item.key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+  const helpId = `${fieldId}-help`;
 
   return (
-    <form action={action} className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0">
+    <form action={action} className="flex min-w-0 flex-col gap-2 rounded-card border border-border p-3">
       <input type="hidden" name="moduleKey" value={moduleKey} />
       <input type="hidden" name="settingKey" value={item.key} />
       <input type="hidden" name="settingType" value={item.type} />
 
-      <div className="flex flex-col gap-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5">
         {/* The manifest ships English: the panel dictionary is what makes a
             module setting readable in the operator's language. */}
-        <span className="text-sm font-semibold">{t(item.label, messages)}</span>
-        <code className="font-mono text-[11px] text-muted-foreground">{item.key}</code>
+        <label htmlFor={fieldId} className="text-sm font-semibold">
+          {t(item.label, messages)}
+        </label>
+        <code className="break-words font-mono text-[11px] text-muted-foreground">
+          {item.key}
+        </code>
         {item.help ? (
-          <span className="text-xs text-muted-foreground">{t(item.help, messages)}</span>
+          <span id={helpId} className="text-xs text-muted-foreground">
+            {t(item.help, messages)}
+          </span>
         ) : null}
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-48 flex-1">
-          <Field item={item} live={live} onChange={setLive} />
+        <div className="min-w-0 flex-1 basis-48">
+          <Field
+            item={item}
+            live={live}
+            onChange={setLive}
+            id={fieldId}
+            describedBy={item.help ? helpId : undefined}
+          />
         </div>
         <button
           type="submit"
@@ -190,24 +269,42 @@ export function ModuleSettingsForm({
   items,
   messages,
   labels,
+  aiConnectors,
 }: {
   moduleKey: string;
   items: ModuleSettingItem[];
   messages: TranslationMap;
   labels: { save: string; saved: string; failed: string };
+  aiConnectors?: FinancesAiConnectorChoice[];
 }) {
   if (items.length === 0) return null;
   return (
-    <div className="flex flex-col">
-      {items.map((item) => (
-        <SettingRow
-          key={item.key}
-          moduleKey={moduleKey}
-          item={item}
-          messages={messages}
-          labels={labels}
-        />
-      ))}
+    <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+      {items.map((item) => {
+        if (item.key === "finances.ai") {
+          return (
+            <FinancesAiSetting
+              key={item.key}
+              moduleKey={moduleKey}
+              settingKey={item.key}
+              initialValue={item.value}
+              connectors={aiConnectors ?? []}
+              label={item.label}
+              help={item.help}
+              messages={messages}
+            />
+          );
+        }
+        return (
+          <SettingRow
+            key={item.key}
+            moduleKey={moduleKey}
+            item={item}
+            messages={messages}
+            labels={labels}
+          />
+        );
+      })}
     </div>
   );
 }

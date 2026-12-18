@@ -110,6 +110,14 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 alt: `NotNow · ${t("The list, with everything happening")}`,
               },
               {
+                id: "finances",
+                label: t("Finances"),
+                logo: moduleLogoMarkup("finances") ?? undefined,
+                light: "/showcase/finances-overview-light.png",
+                dark: "/showcase/finances-overview-dark.png",
+                alt: `${t("Finances")} · ${t("Groups, bank accounts and budgets")}`,
+              },
+              {
                 id: "categories",
                 label: t("Categories"),
                 light: "/showcase/admin-categories-light.png",
@@ -141,11 +149,11 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <h2 className="display">{t("The app,")}{" "}<br />
               <span className="dim">{t("inside.")}</span>
             </h2>
-            <span className="index">{t("01–05 / WHAT'S INSIDE")}</span>
+            <span className="index">{t("01–06 / WHAT'S INSIDE")}</span>
           </div>
           <p>
             <span className="note-pill">
-              <b>●</b>{" "}{t("Two modules today: OweNo and NotNow. Categories, members and module management are core.")}</span>
+              <b>●</b>{" "}{t("Three modules today: OweNo, NotNow and Finances. Categories, members and module management are core.")}</span>
           </p>
 
           <div className="feature-rows">
@@ -236,8 +244,56 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
 
             <article className="feature-row">
               <div className="copy">
+                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
+                  <ModuleLogo moduleKey="finances" size={16} />
+                  <strong>03</strong>{" / "}{t("Finances").toUpperCase()}
+                </p>
+                <h3>{t("Know where the money goes.")}</h3>
+                <p>{t("Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.")}</p>
+                <ul className="check-list">
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Automatic categories and attributes with confidence, learned rules and variable concepts")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools")}</li>
+                </ul>
+              </div>
+              <div className="visual">
+                <ModuleShowcase
+                  hero={{
+                    light: "/showcase/finances-overview-light.png",
+                    dark: "/showcase/finances-overview-dark.png",
+                    alt: `${t("Finances")} · ${t("Groups, bank accounts and budgets")}`,
+                    caption: t("Groups, bank accounts and budgets"),
+                  }}
+                  shots={[
+                    {
+                      light: "/showcase/finances-report-light.png",
+                      dark: "/showcase/finances-report-dark.png",
+                      alt: `${t("Finances")} · ${t("Report")}`,
+                      label: t("Report"),
+                    },
+                    {
+                      light: "/showcase/finances-movements-light.png",
+                      dark: "/showcase/finances-movements-dark.png",
+                      alt: `${t("Finances")} · ${t("Movements")}`,
+                      label: t("Movements"),
+                    },
+                    {
+                      light: "/showcase/finances-review-light.png",
+                      dark: "/showcase/finances-review-dark.png",
+                      alt: `${t("Finances")} · ${t("Import review")}`,
+                      label: t("Import review"),
+                    },
+                  ]}
+                />
+              </div>
+            </article>
+
+            <article className="feature-row flip">
+              <div className="copy">
                 <p className="eyebrow">
-                  <strong>03</strong>{" / "}{t("CATEGORIES")}
+                  <strong>04</strong>{" / "}{t("CATEGORIES")}
                 </p>
                 <h3>{t("Every group, with its permissions.")}</h3>
                 <p>{t("Home, school, leisure — whatever you need. Each category groups its members and decides what each one sees.")}{" "}</p>
@@ -258,7 +314,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <article className="feature-row">
               <div className="copy">
                 <p className="eyebrow">
-                  <strong>04</strong>{" / "}{t("MEMBERS")}
+                  <strong>05</strong>{" / "}{t("MEMBERS")}
                 </p>
                 <h3>{t("A private club, not an open signup.")}</h3>
                 <p>{t("The admin invites the first people; each member can bring a few more, with a level and a live quota. Access is a rotating QR or a shareable link.")}{" "}</p>
@@ -279,10 +335,10 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <article className="feature-row flip">
               <div className="copy">
                 <p className="eyebrow">
-                  <strong>05</strong>{" / "}{t("MODULES")}
+                  <strong>06</strong>{" / "}{t("MODULES")}
                 </p>
                 <h3>{t("Turn on only what you use.")}</h3>
-                <p>{t("OweNo, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.")}{" "}</p>
+                <p>{t("OweNo, NotNow, Finances, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.")}{" "}</p>
               <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Turn modules on and off")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Only active modules in the app")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Access per member")}</li></ul>
               </div>
               <div className="visual">

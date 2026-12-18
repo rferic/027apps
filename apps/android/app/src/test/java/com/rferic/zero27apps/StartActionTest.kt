@@ -18,6 +18,12 @@ class StartActionTest {
     }
 
     @Test
+    fun `a Finances reminder opens the Finances module on its group`() {
+        assertEquals(StartTarget.FINANCES_GROUP, StartAction.targetOf("finances_group"))
+        assertTrue("a push tap must reach the Finances group", "finances_group" in StartAction.accepted)
+    }
+
+    @Test
     fun `unknown and missing actions are not recognized`() {
         assertNull(StartAction.targetOf("modules"))
         assertNull(StartAction.targetOf("settings"))

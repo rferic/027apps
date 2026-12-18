@@ -31,8 +31,8 @@ instance, so it is declared `write` even though it changes nothing. See
 [`docs/ai/module-system.md`](ai/module-system.md#71-cómo-declara-un-módulo-sus-tools-mcp).
 
 **Delegated keys are the ones that reach module data.** A module scope is named after the module's
-technical key (`todo:read_write`, `owe-no:read_write`), and both shipping modules are user-scoped:
-the tool acts as the person the key belongs to. An instance key (`027_svc_`) may list the catalogue,
+technical key (`todo:read_write`, `owe-no:read_write`, `finances:read`), and the shipping modules
+are user-scoped: the tool acts as the person the key belongs to. An instance key (`027_svc_`) may list the catalogue,
 but every `tools/call` on user data answers `insufficient_scope` — exactly like REST. Use a
 `027_usr_` key created for that person, and give the person access to the module.
 
@@ -44,9 +44,21 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 | `https://<instance>/mcp/<module_slug>` | That module's curated tools, plus `<slug>_list_tools` |
 | `https://<instance>/mcp/admin` | The 20 administration tools of §12, filtered to what the key role and scopes allow (service key with an admin role only) |
 
-For example, the NotNow module connects at `https://<instance>/mcp/notnow` and OweNo at
-`https://<instance>/mcp/oweno`: the segment is the module's public slug, not its technical key
-(`notnow`/`todo`, `oweno`/`owe-no`). OweNo's tools are named `oweno_*` for the same reason.
+For example, the NotNow module connects at `https://<instance>/mcp/notnow`, OweNo at
+`https://<instance>/mcp/oweno` and Finances at `https://<instance>/mcp/finances`: the segment is the
+module's public slug, not its technical key (`notnow`/`todo`, `oweno`/`owe-no`; for Finances the
+slug and the technical key are both `finances`). OweNo's and Finances' tools are named `oweno_*`
+and `finances_*` for the same reason.
+
+Finances exposes three read-only tools, all requiring `finances:read`:
+`finances_list_accounts` (the caller's shared groups and bank accounts),
+`finances_list_movements` (confirmed movements filtered by date range, account, category, closed
+attributes and envelope, paginated by cursor) and `finances_report` (totals by category, envelope
+or beneficiary for a period, optionally scoped by `account_id`/`bank_account_id`; personal
+spending excludes `internal.*`, `trabajo.*`, `banca.*` and
+`income.*`, with work, banking, income and internal blocks reported separately). There is no
+Finances write tool. The package's [`packages/finances/docs/mcp.md`](../packages/finances/docs/mcp.md)
+documents every argument and answer.
 
 Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
 for the catalogue alone, `module_tools` for one module's tools **with their argument schemas**, and
@@ -262,17 +274,17 @@ on a failure:
 
 | What it proves | How |
 |---|---|
-| The catalogue the server builds | `/mcp` lists exactly the four platform tools (never the 57 module tools aggregated); `module_tools` returns every declared tool per module (29 NotNow, 28 OweNo), each with its `inputSchema` and an `enabled` flag; `/mcp/<slug>` lists only its curated set plus `<slug>_list_tools` (15 NotNow, 12 OweNo) |
+| The catalogue the server builds | `/mcp` lists exactly the four platform tools (never the 60 module tools aggregated); `module_tools` returns every declared tool per module (29 NotNow, 28 OweNo, 3 Finances), each with its `inputSchema` and an `enabled` flag; `/mcp/<slug>` lists only its curated set plus `<slug>_list_tools` (15 NotNow, 12 OweNo, 4 Finances) |
 | Discovery and dispatch | `module_call` runs an optional tool the instance left off (a read) and answers `validation_failed` with the expected schema in `details.schema` for bad arguments |
 | The instance ceiling | With `mcp_exposed = read`, `tools/list` carries only the curated reads and both a direct `tools/call` and `module_call` of a write answer `Tool … not found`; with `read_write` the curated writes appear |
 | The key's scope | A `todo:read` delegated key sees the reads only even under `read_write`, and `module_call` of a write is an unknown tool |
 | The optional switch | A tool the panel enables in `mcp_tools_optional_enabled` joins `/mcp/<slug>` on the next request, and `module_tools` flags it `enabled: true` |
 | The admin plane | A delegated key gets the uniform 404 `-32601` on `/mcp/admin`; a service key with an administration role gets the tools its role and scopes allow in `tools/list`, and every call it makes lands in `admin_actions` |
-| A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` |
+| A real read per module | `notnow_list_groups`, `oweno_list_groups`, `oweno_list_members` (Finances has no write tool; its three reads are covered by `apps/admin/src/lib/mcp/finances.test.ts`) |
 | A real write per module | `notnow_create_task` inside a fresh group, `oweno_create_movement` |
 | Retries write once | The same `Idempotency-Key` header twice: same answer, one row, one `event_outbox` event |
 | The outbox | One `todo.task_created` / `owe_no.movement_created` row after the write |
-| A service key is catalogue-only | `/mcp` lists both modules; a user-scoped tool answers `insufficient_scope` |
+| A service key is catalogue-only | `/mcp` lists the modules; a user-scoped tool answers `insufficient_scope` |
 
 The script bootstraps what it needs through the app's own API: a disposable `qa-mcp-smoke@test.local`
 superadmin, its OweNo grant, two delegated keys (`027_usr_`: one `read`, one `read_write`) and a
@@ -317,7 +329,7 @@ curl -sS https://<instance>/.well-known/oauth-protected-resource/mcp/notnow
 ```
 
 Every MCP endpoint has its own document: `…/oauth-protected-resource` (and `…/mcp`) describe
-`/mcp`; `…/mcp/notnow` and `…/mcp/oweno` describe each module. They are public — a client fetches
+`/mcp`; `…/mcp/notnow`, `…/mcp/oweno` and `…/mcp/finances` describe each module. They are public — a client fetches
 them before it has any credential — and `/mcp/admin` has none, because it stays service-key-only.
 That `scopes_supported` list is exactly the OIDC scopes the **authorization server** accepts at
 `/oauth/authorize`, so a client may request them without being refused. Module scopes

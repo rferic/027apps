@@ -82,17 +82,23 @@ BASE_URL=http://127.0.0.1:3003 scripts/verify-local.sh
 ```
 
 Qué comprueba, con una sesión real de admin temporal (`qa-verify@test.local`, que borra al
-terminar):
+terminar, junto con el miembro temporal `qa-verify-member@test.local`):
 
 1. **Cada módulo instalado está entero**: fila en `module_registry`, esquema `module_<key>` con
    tablas y sus migraciones `up`. Una fila sin esquema es una instalación rota y falla aquí, no
    en el navegador del propietario.
 2. **Cada página del panel responde 200** para los módulos instalados (`/panel`,
-   `/panel/modules`, `/panel/modules/<key>` y cada `admin_pages[].route` del manifest) y el HTML
+   `/panel/modules`, `/panel/<key>/settings` (y `/panel/modules/<key>`, que redirige) y cada `admin_pages[].route` del manifest) y el HTML
    no contiene `Runtime error`, `Application error` ni `relation "…" does not exist`.
 3. **La API responde** con esa sesión (`/api/v1/me`, `/api/v1/modules` y los endpoints del
    módulo que declara el script).
-4. **Las páginas públicas abren sin sesión** (`/login`, `/forgot-password` y
+4. **El camino feliz de Finanzas**: si el paquete `packages/finances` está presente, instala y
+   activa el módulo si falta (restaura el estado al salir si lo cambió), crea una cuenta y su
+   cuenta bancaria, añade el miembro temporal, extrae el fixture CSV `sabadell.csv`, comprueba
+   que no se escribió nada antes de confirmar, confirma con `Idempotency-Key`, lista
+   movimientos y comprueba el informe con sus cifras, la exportación CSV, el catálogo (60
+   hojas), los 27 conceptos y los sobres; borra la cuenta QA al terminar.
+5. **Las páginas públicas abren sin sesión** (`/login`, `/forgot-password` y
    `/migrate/<token>` con un token de forma válida) y su HTML no trae un error de ejecución: son
    la primera puerta de quien acepta una invitación, recupera la contraseña o migra de teléfono.
 

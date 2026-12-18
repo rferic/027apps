@@ -1,6 +1,6 @@
-# Showcase — OweNo y NotNow
+# Showcase — OweNo, NotNow y Finanzas
 
-Galería de presentación de los dos módulos, con capturas reales del emulador y datos de demo.
+Galería de presentación de los tres módulos, con capturas reales de la app/PWA y datos de demo.
 No es la hoja de Administración: enseña lo más visual del producto, con los módulos como
 protagonistas.
 
@@ -23,10 +23,25 @@ el selector de tema de la cabecera decide qué versión se pinta (y se recuerda 
 | `todo-power` | NotNow · power | Temporada 1 mensual con ranking de 4 personas |
 | `todo-requests` | NotNow · peticiones | Dos peticiones entrantes para aceptar o denegar |
 | `todo-config` | NotNow · ajustes de lista | Nombre, power y temporada |
+| `finances-overview` | Finanzas · resumen | Grupo `Carter household`, cuentas `Everyday card` y `Joint account` y presupuestos mensuales con aviso al 80–100 % |
+| `finances-report` | Finanzas · informe | Gasto personal, evolución mensual de 12 meses apilada por grupo y gasto por sobre |
+| `finances-movements` | Finanzas · movimientos | Lista con iconos de categoría, atributos y acción en lote |
+| `finances-review` | Finanzas · revisión de importación (paso 2) | Resumen de confirmación, un movimiento ya importado omitido y el desglose de confianza |
 
-Cada fila existe en `-light.png` y `-dark.png`; 11 pantallas, 22 PNG. La landing usa además
-las tres parejas `admin-categories`, `admin-people` y `admin-modules` guardadas en esta misma
-carpeta para las filas de Administración (6 PNG más).
+Cada fila existe en `-light.png` y `-dark.png`; 18 parejas (36 PNG) en esta carpeta, algunas no
+usadas por la landing (`owe-no-members`, `todo-config`). La landing usa las 14 parejas anteriores
+más las 4 de Finanzas (`finances-overview`, `finances-report`, `finances-movements`,
+`finances-review`) y las 2 parejas del panel (`panel-overview`, `panel-members`, guardadas en
+`apps/admin/public/showcase/` y capturadas con Playwright a 1440 × 900). En total,
+`apps/admin/public/showcase/` sirve 18 pantallas y 36 PNG.
+
+Las capturas de Finanzas son reales del cliente web instalable `/app` en inglés, claro y oscuro,
+con datos de demo (`Carter household`, Alex Carter, Mia Turner, Noah Bennett y Ava Brooks; cuentas
+Chase; importes en EUR) y sin datos de la familia. Se tomaron con Playwright a 390 × 867 (user
+agent de Safari en iPhone, guía de instalación descartada) y se redimensionaron a 1080 × 2400 para
+esta carpeta y a 540 × 1200 con 256 colores para `apps/admin/public/showcase/`; el método completo
+está en `apps/admin/public/showcase/README.md`. La pareja de revisión sale de una única extracción
+en memoria: la variante clara solo cambió la clase de tema y la revisión se descartó sin confirmar.
 
 ## Cómo se generan
 

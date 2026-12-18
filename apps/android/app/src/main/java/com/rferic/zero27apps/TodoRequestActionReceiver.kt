@@ -12,9 +12,9 @@ import com.rferic.zero27apps.auth.KeystoreSecretCipher
 import com.rferic.zero27apps.auth.StoredSession
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.RefreshResult
+import com.rferic.zero27apps.data.keepaliveOkHttpEngine
 import com.rferic.zero27apps.prefs.PrefsStringStore
 import com.rferic.zero27apps.ui.i18n.AppStrings
-import io.ktor.client.engine.okhttp.OkHttp
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +66,7 @@ class TodoRequestActionReceiver : BroadcastReceiver() {
         // if it is expired the toast asks to try again from the app.
         val api = ApiClient(
             baseUrl = instance,
-            engine = OkHttp.create(),
+            engine = keepaliveOkHttpEngine(),
             token = { StoredSession.accessToken(sessionStore) },
             refresh = { RefreshResult.Rejected },
             protectionBypass = BuildConfig.VERCEL_PROTECTION_BYPASS,

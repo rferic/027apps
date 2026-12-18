@@ -8,7 +8,7 @@ import {
   clearDemoAction,
   seedDemoAction,
   type DemoActionState,
-} from "@/app/(panel)/panel/modules/[key]/settings/demo-actions";
+} from "@/app/(panel)/panel/[module]/settings/demo-actions";
 import { Button } from "@/components/ui/button";
 
 function failureLabel(reason: Extract<DemoActionState, { ok: false }>["reason"], messages: TranslationMap): string {

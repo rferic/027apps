@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AppModule, AppWidget, Translator } from "@/lib/app/types";
+import { localizedCatalogue } from "@027apps/finances/catalogue.js";
+import { formatMoney } from "@/lib/app/format";
 import { WidgetCards } from "./widget-cards";
 
 /**
@@ -17,7 +19,13 @@ const SPANISH: Record<string, string> = {
   tasks: "tareas",
 };
 
-const tr: Translator = (text) => SPANISH[text] ?? text;
+const tr: Translator = (text, params) => {
+  const resolved = SPANISH[text] ?? text;
+  if (!params) return resolved;
+  return resolved.replace(/\{([^{}]+)\}/g, (match, name: string) =>
+    params[name] === undefined ? match : String(params[name]),
+  );
+};
 
 function todoWidget(detail: string, value = "6"): AppWidget {
   return {
@@ -120,6 +128,38 @@ describe("WidgetCards", () => {
     expect(renderOwe(undefined)).toContain(">€<");
   });
 
+  it("paints the module's own icon and branding tone on the OweNo home card", () => {
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[oweWidget()]}
+        modules={new Map([["owe-no", oweModule()]])}
+        tr={tr}
+        locale="en"
+        oweHome={{ totals: [], groups: [], last: null }}
+      />,
+    );
+
+    expect(html).toContain("data:image/svg+xml");
+    expect(html).toContain("app-mod-glyph");
+    expect(html).toContain("--tile-tone:var(--module-emerald, currentColor)");
+    expect(html).not.toContain(">€<");
+  });
+
+  it("falls back to the euro on the OweNo card when the module ships no icon", () => {
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[oweWidget()]}
+        modules={new Map([["owe-no", oweModule({ iconSvg: null })]])}
+        tr={tr}
+        locale="en"
+        oweHome={{ totals: [], groups: [], last: null }}
+      />,
+    );
+
+    expect(html).not.toContain("data:image/svg+xml");
+    expect(html).toContain(">€<");
+  });
+
   it("paints the instance's module name on the OweNo card", () => {
     const html = renderToStaticMarkup(
       <WidgetCards
@@ -133,5 +173,38 @@ describe("WidgetCards", () => {
 
     expect(html).toContain(">Los gastos</a>");
     expect(html).not.toContain(">OweNo</a>");
+  });
+
+  it("formats the Finances home widget money and labels its import count", () => {
+    const widget: AppWidget = {
+      key: "finances.summary",
+      moduleKey: "finances",
+      title: "Spending",
+      icon: "wallet",
+      type: "summary",
+      order: 10,
+      data: {
+        value: "123450",
+        label: "EUR",
+        detail: "3",
+        currency: "EUR",
+        amountMinor: 123450,
+        count: 3,
+      },
+    };
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[widget]}
+        modules={new Map([["finances", { ...oweModule(), key: "finances", name: "Finances" }]])}
+        tr={tr}
+        locale="en"
+        oweHome={null}
+        catalogue={localizedCatalogue("en")}
+      />,
+    );
+    expect(html).toContain(formatMoney(123450, "EUR", "en"));
+    expect(html).toContain("Spent this month");
+    expect(html).toContain("3 imports this month");
+    expect(html).not.toContain(">123450<");
   });
 });

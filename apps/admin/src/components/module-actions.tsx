@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormActions, FormAlert } from "@/components/ui/form";
 import { activateModule, deactivateModule, uninstallModule, upgradeModule } from "@/lib/module-mutations";
+import { runModuleUpgrade } from "@/lib/module-upgrade";
 import type { MutationFailure, MutationResult } from "@/lib/mutation-result";
 import type { ModuleState } from "@/lib/panel-modules";
 
@@ -177,23 +178,26 @@ export function ModuleActions({
   messages: TranslationMap;
 }) {
   const router = useRouter();
+  const upgradeGate = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ failure: MutationFailure; message: string } | null>(null);
   const deactivating = state === "active";
 
   async function handleUpgrade() {
+    if (upgradeGate.current) return;
     setPending(true);
     setError(null);
-    const result = await upgradeModule(moduleKey);
-    setPending(false);
-    if (!result.ok) {
-      setError({
-        failure: result,
-        message: t("We couldn't save the changes.", messages),
+    try {
+      await runModuleUpgrade(upgradeGate, {
+        moduleKey,
+        mutate: upgradeModule,
+        refresh: () => router.refresh(),
+        onFailure: (failure) =>
+          setError({ failure, message: t("We couldn't save the changes.", messages) }),
       });
-      return;
+    } finally {
+      setPending(false);
     }
-    router.refresh();
   }
 
   async function handleToggle() {

@@ -4,10 +4,11 @@ import { createTestUser, query, withClient } from "../pg.js";
 import {
   activateModule,
   installModule,
+  syncModuleManifest,
   upgradeModule,
   type ModulesDeps,
 } from "@027apps/core/modules/service.js";
-import { sha256 } from "@027apps/core/modules/manifest.js";
+import { manifestDigest, sha256, validateManifest } from "@027apps/core/modules/manifest.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
 const UP1 = "create table items (id uuid primary key default gen_random_uuid(), name text not null);";
@@ -48,7 +49,7 @@ function deps(c: ClientBase): ModulesDeps {
       if (path.endsWith(".svg")) {
         return '<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor"></svg>';
       }
-      if (path.endsWith("docs/settings.md")) return "enabled limit extra";
+      if (path.endsWith("docs/settings.md")) return "enabled limit extra ai";
       return "# Module";
     },
   };
@@ -161,17 +162,152 @@ describe("upgradeModule", () => {
     });
   });
 
-  it("refuses the same or an older version", async () => {
+  it("refuses an older version", async () => {
     await inRollback(async (c) => {
       const admin = await session(c, "admin");
       await installModule(deps(c), admin, base());
 
       await expect(
-        upgradeModule(deps(c), admin, "demo-module", base({ version: "1.0.0" })),
-      ).rejects.toMatchObject({ details: { code: "not_newer" } });
-      await expect(
         upgradeModule(deps(c), admin, "demo-module", base({ version: "0.9.0" })),
       ).rejects.toMatchObject({ details: { code: "not_newer" } });
+    });
+  });
+
+  it("answers the installed module without changes when the same upgrade is repeated", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const manifest = base();
+      await installModule(deps(c), admin, manifest);
+      const registryQuery =
+        "select version, manifest_digest, updated_at from public.module_registry where key = 'demo-module'";
+      const { rows: registryBefore } = await query(c, registryQuery);
+      const { rows: migrationsBefore } = await query(
+        c,
+        "select count(*)::int as count from public.module_migrations where module_key = 'demo-module'",
+      );
+      const { rows: eventsBefore } = await query(
+        c,
+        "select count(*)::int as count from public.event_outbox where module_key = 'demo-module'",
+      );
+
+      const repeated = await upgradeModule(deps(c), admin, "demo-module", manifest);
+
+      expect(repeated.version).toBe("1.0.0");
+      expect(repeated.state).toBe("installed");
+      const { rows: registryAfter } = await query(c, registryQuery);
+      expect(registryAfter).toEqual(registryBefore);
+      const { rows: migrationsAfter } = await query(
+        c,
+        "select count(*)::int as count from public.module_migrations where module_key = 'demo-module'",
+      );
+      expect(migrationsAfter).toEqual(migrationsBefore);
+      const { rows: eventsAfter } = await query(
+        c,
+        "select count(*)::int as count from public.event_outbox where module_key = 'demo-module'",
+      );
+      expect(eventsAfter).toEqual(eventsBefore);
+      // A second repeat stays a no-op too.
+      await expect(
+        upgradeModule(deps(c), admin, "demo-module", manifest),
+      ).resolves.toMatchObject({ version: "1.0.0" });
+    });
+  });
+
+  it("reconciles a same-version manifest change: adds, relabels and removes settings without resetting values", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      await installModule(deps(c), admin, base());
+      await query(
+        c,
+        "update public.settings set value = 'false'::jsonb where category_key = 'demo_module' and key = 'demo_module.enabled'",
+      );
+
+      const changed = base({
+        // Same version 1.0.0; only the package content changed.
+        settings: [
+          {
+            category: "demo_module",
+            label: "Demo settings",
+            sort_order: 10,
+            settings: [
+              {
+                key: "enabled",
+                type: "bool",
+                default: true,
+                label: "Module enabled",
+                help: "Turns the module on or off.",
+                is_public: false,
+                is_secret: false,
+                mcp_access: "read",
+                sort_order: 10,
+              },
+              {
+                key: "ai",
+                type: "json",
+                default: null,
+                label: "AI connector and model",
+                is_public: false,
+                is_secret: false,
+                mcp_access: "none",
+                sort_order: 70,
+              },
+            ],
+          },
+        ],
+      });
+
+      const synced = await syncModuleManifest(deps(c), admin, "demo-module", changed);
+      expect(synced.version).toBe("1.0.0");
+      const { rows: registry } = await query(
+        c,
+        "select manifest_digest from public.module_registry where key = 'demo-module'",
+      );
+      expect(registry).toEqual([{ manifest_digest: manifestDigest(validateManifest(changed)) }]);
+
+      const { rows: stored } = await query(
+        c,
+        "select key, label, help, value from public.settings where category_key = 'demo_module' order by key",
+      );
+      expect(stored).toEqual([
+        {
+          key: "demo_module.ai",
+          label: "AI connector and model",
+          help: null,
+          value: null,
+        },
+        {
+          key: "demo_module.enabled",
+          label: "Module enabled",
+          help: "Turns the module on or off.",
+          value: false,
+        },
+      ]);
+
+      // An explicit update of a same-version package whose manifest changed
+      // again also syncs, and still never resets the stored values.
+      await query(
+        c,
+        "update public.settings set value = '{\"model\":\"kept\"}'::jsonb where key = 'demo_module.ai'",
+      );
+      const changedAgain = base({
+        settings: changed.settings.map((group) => ({
+          ...group,
+          settings: group.settings.map((setting) =>
+            setting.key === "ai" ? { ...setting, label: "AI model updated" } : setting,
+          ),
+        })),
+      });
+      const upgraded = await upgradeModule(deps(c), admin, "demo-module", changedAgain);
+      expect(upgraded.version).toBe("1.0.0");
+      expect(upgraded.state).toBe("installed");
+      const { rows: after } = await query(
+        c,
+        "select key, label, value from public.settings where category_key = 'demo_module' order by key",
+      );
+      expect(after).toEqual([
+        { key: "demo_module.ai", label: "AI model updated", value: { model: "kept" } },
+        { key: "demo_module.enabled", label: "Module enabled", value: false },
+      ]);
     });
   });
 });

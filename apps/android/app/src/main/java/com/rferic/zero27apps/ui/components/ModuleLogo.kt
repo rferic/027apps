@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -31,23 +32,21 @@ fun ModuleLogo(
     size: Dp,
     fallback: String,
     modifier: Modifier = Modifier,
+    accent: Color? = null,
+    tileBackground: Color? = null,
 ) {
     val palette = LocalPalette.current
     val context = LocalContext.current
+    val tint = accent ?: palette.accent
     val shape = RoundedCornerShape(size / 4)
     Box(
         modifier
             .size(size)
-            .background(palette.accent.copy(alpha = 0.14f), shape),
+            .background(tileBackground ?: tint.copy(alpha = 0.14f), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (url == null) {
-            Text(
-                fallback.take(1).uppercase(),
-                color = palette.accent,
-                fontWeight = FontWeight.Bold,
-                fontSize = size.value.times(0.44f).sp,
-            )
+            FallbackLetter(fallback, size, tint)
         } else {
             SubcomposeAsyncImage(
                 model = ImageRequest.Builder(context)
@@ -55,9 +54,9 @@ fun ModuleLogo(
                     .apply { headers.forEach { (name, value) -> addHeader(name, value) } }
                     .build(),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(palette.accent),
-                loading = { FallbackLetter(fallback, size) },
-                error = { FallbackLetter(fallback, size) },
+                colorFilter = ColorFilter.tint(tint),
+                loading = { FallbackLetter(fallback, size, tint) },
+                error = { FallbackLetter(fallback, size, tint) },
                 modifier = Modifier.size(size * 0.62f),
             )
         }
@@ -65,11 +64,10 @@ fun ModuleLogo(
 }
 
 @Composable
-private fun FallbackLetter(fallback: String, size: Dp) {
-    val palette = LocalPalette.current
+private fun FallbackLetter(fallback: String, size: Dp, accent: Color) {
     Text(
         fallback.take(1).uppercase(),
-        color = palette.accent,
+        color = accent,
         fontWeight = FontWeight.Bold,
         fontSize = size.value.times(0.44f).sp,
     )

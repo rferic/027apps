@@ -5,10 +5,15 @@ import com.rferic.zero27apps.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
+import io.ktor.http.Headers
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -23,8 +28,11 @@ import java.io.Closeable
 import java.util.UUID
 import java.io.IOException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /**
  * The Core API client. It carries the Supabase access token, retries exactly
@@ -81,9 +89,28 @@ class ApiClient(
         encodeDefaults = false
     }
 
+    /**
+     * The engine's socket timeout fired while AI extraction was still
+     * interpreting a statement: the server answered 200 after 59-99 s, but the
+     * app had already reported the instance as unreachable. The default
+     * stays short enough for ordinary requests; extraction gets its own
+     * request-bound wait, and production engines send HTTP/2 keepalive pings
+     * so NAT and proxies do not drop the idle connection during the wait.
+     */
+    private companion object {
+        const val CONNECT_TIMEOUT_MILLIS = 15_000L
+        const val REQUEST_TIMEOUT_MILLIS = 30_000L
+        const val EXTRACT_TIMEOUT_MILLIS = 180_000L
+    }
+
     private val http = HttpClient(engine) {
         expectSuccess = false
         install(ContentNegotiation) { json(json) }
+        install(HttpTimeout) {
+            connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+            requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+            socketTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+        }
     }
 
     /** Absolute URL of a module icon; the request still carries the session. */
@@ -494,6 +521,529 @@ class ApiClient(
             ),
         )
 
+    // --- Finances module (slug `finances`) ----------------------------------
+
+    /** Accounts, bank accounts and envelopes the caller can still use. */
+    suspend fun financesAccounts(): FinancesAccountsResponse {
+        val accounts = read<FinancesAccountsResponse>(
+            request(HttpMethod.Get, "/api/v1/finances/accounts"),
+        ).accounts
+        val envelopes = read<FinancesEnvelopesResponse>(
+            request(HttpMethod.Get, "/api/v1/finances/envelopes"),
+        ).envelopes
+        return FinancesAccountsResponse(accounts, envelopes)
+    }
+
+    /** Enabled currencies and the instance default, for the account form. */
+    suspend fun currencies(): CurrenciesResponse =
+        read(request(HttpMethod.Get, "/api/v1/currencies"))
+
+    /** Creates a shared account; the caller becomes its owner. */
+    suspend fun financesCreateAccount(name: String, baseCurrency: String): FinancesAccountDto =
+        read<FinancesAccountResponse>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/accounts",
+                FinancesCreateAccountBody(
+                    name = name.trim(),
+                    baseCurrency = baseCurrency.trim().uppercase(),
+                ),
+                headers = idempotency(),
+            ),
+        ).account
+
+    /** Adds a bank account to a shared account (owner or member). */
+    suspend fun financesAddBankAccount(
+        accountId: String,
+        name: String,
+        institution: String? = null,
+        kind: String = "checking",
+        currency: String? = null,
+        ibanLast4: String? = null,
+    ): FinancesBankAccountDto =
+        read<FinancesBankAccountResponse>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/accounts/$accountId/bank-accounts",
+                FinancesAddBankAccountBody(
+                    name = name.trim(),
+                    institution = institution?.trim()?.ifBlank { null },
+                    kind = kind,
+                    currency = currency?.trim()?.ifBlank { null }?.uppercase(),
+                    ibanLast4 = ibanLast4?.trim()?.ifBlank { null }?.uppercase(),
+                ),
+                headers = idempotency(),
+            ),
+        ).bankAccount
+
+    /** Turns the missing-statement push reminder of one bank account on or off. */
+    suspend fun financesSetBankAccountReminder(
+        accountId: String,
+        bankAccountId: String,
+        enabled: Boolean,
+    ): FinancesBankAccountDto =
+        read<FinancesBankAccountResponse>(
+            request(
+                HttpMethod.Patch,
+                "/api/v1/finances/accounts/$accountId/bank-accounts/$bankAccountId",
+                FinancesBankReminderBody(statementReminderEnabled = enabled),
+            ),
+        ).bankAccount
+
+    /** Clears every movement and import of a group after confirming its exact name (owner only). */
+    suspend fun financesResetAccount(accountId: String, confirmName: String): FinancesResetAccountResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/accounts/$accountId/reset",
+                FinancesResetAccountBody(confirmName = confirmName.trim()),
+                headers = idempotency(),
+            ),
+        )
+
+    suspend fun financesMembers(accountId: String): List<FinancesMemberDto> =
+        read<FinancesMembersResponse>(
+            request(HttpMethod.Get, "/api/v1/finances/accounts/$accountId/members"),
+        ).members
+
+    suspend fun financesInviteMember(
+        accountId: String,
+        email: String,
+        role: String? = null,
+    ): FinancesInviteResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/accounts/$accountId/members",
+                FinancesInviteBody(email, role),
+                headers = idempotency(),
+            ),
+        )
+
+    suspend fun financesChangeRole(
+        accountId: String,
+        memberId: String,
+        role: String,
+    ): FinancesMemberDto =
+        read<FinancesMemberResponse>(
+            request(
+                HttpMethod.Patch,
+                "/api/v1/finances/accounts/$accountId/members/$memberId",
+                FinancesRoleBody(role),
+                headers = idempotency(),
+            ),
+        ).member
+
+    suspend fun financesRemoveMember(accountId: String, memberId: String) {
+        expectSuccess(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/finances/accounts/$accountId/members/$memberId",
+                headers = idempotency(),
+            ),
+        )
+    }
+
+    suspend fun financesLeaveAccount(accountId: String) {
+        expectSuccess(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/accounts/$accountId/leave",
+                emptyBody(),
+                headers = idempotency(),
+            ),
+        )
+    }
+
+    suspend fun financesCatalogue(locale: String): FinancesCatalogueDto =
+        read(
+            request(
+                HttpMethod.Get,
+                "/api/v1/finances/categories?locale=${locale.encodeURLParameter()}",
+            ),
+        )
+
+    suspend fun financesImports(accountId: String? = null): List<FinancesImportDto> {
+        val query = if (accountId.isNullOrEmpty()) "" else "?account_id=${accountId.encodeURLParameter()}"
+        return read<FinancesImportsResponse>(
+            request(HttpMethod.Get, "/api/v1/finances/imports$query"),
+        ).imports
+    }
+
+    suspend fun financesExtract(
+        accountId: String,
+        bankAccountId: String,
+        fileName: String,
+        mime: String,
+        bytes: ByteArray,
+    ): FinancesReviewDto {
+        val safeName = fileName.replace("\"", "").ifBlank { "extracto" }
+        val content = MultiPartFormDataContent(
+            formData {
+                append("account_id", accountId)
+                append("bank_account_id", bankAccountId)
+                append(
+                    "file",
+                    bytes,
+                    Headers.build {
+                        append(HttpHeaders.ContentType, mime.ifBlank { "application/octet-stream" })
+                        append(HttpHeaders.ContentDisposition, "filename=\"$safeName\"")
+                    },
+                )
+            },
+        )
+        return read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/extract",
+                content,
+                multipart = true,
+                timeoutMillis = EXTRACT_TIMEOUT_MILLIS,
+            ),
+        )
+    }
+
+    suspend fun financesConfirm(
+        body: FinancesConfirmBody,
+        idempotencyKey: String,
+    ): FinancesConfirmResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/imports",
+                body,
+                headers = mapOf("Idempotency-Key" to idempotencyKey),
+            ),
+        )
+
+    suspend fun financesMovements(
+        accountId: String?,
+        from: String? = null,
+        to: String? = null,
+        categories: List<String> = emptyList(),
+        nature: String? = null,
+        recurring: String? = null,
+        costType: String? = null,
+        beneficiary: String? = null,
+        reimbursable: String? = null,
+        envelopeId: String? = null,
+        noEnvelope: Boolean = false,
+        limit: Int = 100,
+        offset: Int = 0,
+        bankAccountId: String? = null,
+    ): FinancesMovementsResponse =
+        read(
+            request(
+                HttpMethod.Get,
+                "/api/v1/finances/movements?" + financesQuery(
+                    accountId = accountId,
+                    bankAccountId = bankAccountId,
+                    from = from,
+                    to = to,
+                    categories = categories,
+                    nature = nature,
+                    recurring = recurring,
+                    costType = costType,
+                    beneficiary = beneficiary,
+                    reimbursable = reimbursable,
+                    envelopeId = envelopeId,
+                    noEnvelope = noEnvelope,
+                    limit = limit,
+                    offset = offset,
+                ),
+            ),
+        )
+
+    /** PATCH /movements/{id}: classification only, audited, requires Idempotency-Key. */
+    suspend fun financesCorrectMovement(
+        movementId: String,
+        categoryKey: String,
+        nature: String,
+        recurring: String,
+        costType: String,
+        beneficiary: String,
+        reimbursable: String,
+        envelopeId: String?,
+        idempotencyKey: String,
+    ): FinancesMovementDto {
+        val body = buildJsonObject {
+            put("category_key", categoryKey)
+            put("nature", nature)
+            put("recurring", recurring)
+            put("cost_type", costType)
+            put("beneficiary", beneficiary)
+            put("reimbursable", reimbursable)
+            put(
+                "envelope_id",
+                if (envelopeId == null) JsonNull else JsonPrimitive(envelopeId),
+            )
+        }
+        return read<FinancesMovementResponse>(
+            request(
+                HttpMethod.Patch,
+                "/api/v1/finances/movements/$movementId",
+                json.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), body),
+                headers = mapOf("Idempotency-Key" to idempotencyKey),
+            ),
+        ).movement
+    }
+
+    /** POST /movements/bulk: preview (dry_run) or apply a filtered reclassification. */
+    suspend fun financesBulkMovements(
+        accountId: String,
+        from: String? = null,
+        to: String? = null,
+        categories: List<String> = emptyList(),
+        nature: String? = null,
+        recurring: String? = null,
+        costType: String? = null,
+        beneficiary: String? = null,
+        reimbursable: String? = null,
+        envelopeId: String? = null,
+        noEnvelope: Boolean = false,
+        changes: FinancesBulkChanges,
+        learnRule: Boolean = false,
+        dryRun: Boolean = false,
+        bankAccountId: String? = null,
+    ): FinancesMovementBulkResultDto {
+        val filters = buildJsonObject {
+            if (!from.isNullOrBlank()) put("from", from)
+            if (!to.isNullOrBlank()) put("to", to)
+            if (!bankAccountId.isNullOrBlank()) put("bank_account_id", bankAccountId)
+            if (categories.isNotEmpty()) {
+                putJsonArray("categories") { categories.forEach { add(JsonPrimitive(it)) } }
+            }
+            if (!nature.isNullOrBlank()) put("nature", nature)
+            if (!recurring.isNullOrBlank()) put("recurring", recurring)
+            if (!costType.isNullOrBlank()) put("cost_type", costType)
+            if (!beneficiary.isNullOrBlank()) put("beneficiary", beneficiary)
+            if (!reimbursable.isNullOrBlank()) put("reimbursable", reimbursable)
+            if (noEnvelope) put("no_envelope", true)
+            else if (!envelopeId.isNullOrBlank()) put("envelope_id", envelopeId)
+        }
+        val changesJson = buildJsonObject {
+            if (!changes.categoryKey.isNullOrBlank()) put("category_key", changes.categoryKey)
+            if (!changes.nature.isNullOrBlank()) put("nature", changes.nature)
+            if (!changes.recurring.isNullOrBlank()) put("recurring", changes.recurring)
+            if (!changes.costType.isNullOrBlank()) put("cost_type", changes.costType)
+            if (!changes.beneficiary.isNullOrBlank()) put("beneficiary", changes.beneficiary)
+            if (!changes.reimbursable.isNullOrBlank()) put("reimbursable", changes.reimbursable)
+            if (changes.clearEnvelope) {
+                put("envelope_id", JsonNull)
+            } else if (!changes.envelopeId.isNullOrBlank()) {
+                put("envelope_id", changes.envelopeId)
+            }
+        }
+        val body = buildJsonObject {
+            put("account_id", accountId)
+            put("filters", filters)
+            put("changes", changesJson)
+            if (learnRule) put("learn_rule", true)
+            if (dryRun) put("dry_run", true)
+        }
+        return read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/movements/bulk",
+                json.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), body),
+            ),
+        )
+    }
+
+    suspend fun financesBudgets(
+        accountId: String,
+        month: String? = null,
+        bankAccountId: String? = null,
+    ): FinancesBudgetsResponse {
+        val query = buildString {
+            append("?account_id=").append(accountId.encodeURLParameter())
+            if (!month.isNullOrBlank()) append("&month=").append(month.encodeURLParameter())
+            if (!bankAccountId.isNullOrBlank()) {
+                append("&bank_account_id=").append(bankAccountId.encodeURLParameter())
+            }
+        }
+        return read(request(HttpMethod.Get, "/api/v1/finances/budgets$query"))
+    }
+
+    suspend fun financesUpsertBudget(
+        accountId: String,
+        groupKey: String,
+        amountMinor: Long,
+    ): FinancesBudgetDto =
+        read<FinancesBudgetResponse>(
+            request(
+                HttpMethod.Put,
+                "/api/v1/finances/budgets/${groupKey.encodeURLParameter()}?account_id=${accountId.encodeURLParameter()}",
+                FinancesBudgetUpsertBody(amountMinor = amountMinor),
+            ),
+        ).budget
+
+    suspend fun financesDeleteBudget(accountId: String, groupKey: String) {
+        expectSuccess(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/finances/budgets/${groupKey.encodeURLParameter()}?account_id=${accountId.encodeURLParameter()}",
+            ),
+        )
+    }
+
+    suspend fun financesRecurring(
+        accountId: String,
+        includeMuted: Boolean = false,
+        bankAccountId: String? = null,
+    ): FinancesRecurringResponse {
+        val query = buildString {
+            append("?account_id=").append(accountId.encodeURLParameter())
+            if (includeMuted) append("&include_muted=true")
+            if (!bankAccountId.isNullOrBlank()) {
+                append("&bank_account_id=").append(bankAccountId.encodeURLParameter())
+            }
+        }
+        return read(request(HttpMethod.Get, "/api/v1/finances/recurring$query"))
+    }
+
+    suspend fun financesSetRecurringStatus(
+        accountId: String,
+        seriesKey: String,
+        status: String,
+    ): FinancesRecurringOverrideDto =
+        read<FinancesRecurringOverrideResponse>(
+            request(
+                HttpMethod.Put,
+                "/api/v1/finances/recurring/${seriesKey.encodeURLParameter()}?account_id=${accountId.encodeURLParameter()}",
+                FinancesRecurringStatusBody(status = status),
+            ),
+        ).overrideData
+
+    suspend fun financesClearRecurringStatus(accountId: String, seriesKey: String) {
+        expectSuccess(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/finances/recurring/${seriesKey.encodeURLParameter()}?account_id=${accountId.encodeURLParameter()}",
+            ),
+        )
+    }
+
+    suspend fun financesReport(
+        from: String,
+        to: String,
+        categories: List<String> = emptyList(),
+        nature: String? = null,
+        recurring: String? = null,
+        costType: String? = null,
+        beneficiary: String? = null,
+        reimbursable: String? = null,
+        envelopeId: String? = null,
+        year: Int? = null,
+        groupBy: String? = null,
+        locale: String? = null,
+        accountId: String? = null,
+        bankAccountId: String? = null,
+    ): FinancesReportDto =
+        read(
+            request(
+                HttpMethod.Get,
+                "/api/v1/finances/report?" + financesReportQuery(
+                    from = from,
+                    to = to,
+                    categories = categories,
+                    nature = nature,
+                    recurring = recurring,
+                    costType = costType,
+                    beneficiary = beneficiary,
+                    reimbursable = reimbursable,
+                    envelopeId = envelopeId,
+                    year = year,
+                    groupBy = groupBy,
+                    locale = locale,
+                    accountId = accountId,
+                    bankAccountId = bankAccountId,
+                ),
+            ),
+        )
+
+    private fun financesReportQuery(
+        from: String,
+        to: String,
+        categories: List<String>,
+        nature: String?,
+        recurring: String?,
+        costType: String?,
+        beneficiary: String?,
+        reimbursable: String?,
+        envelopeId: String?,
+        year: Int?,
+        groupBy: String?,
+        locale: String?,
+        accountId: String? = null,
+        bankAccountId: String? = null,
+    ): String {
+        val parts = buildList {
+            fun add(name: String, value: String?) {
+                if (!value.isNullOrEmpty()) add("$name=${value.encodeURLParameter()}")
+            }
+            add("from", from)
+            add("to", to)
+            add("group_by", groupBy ?: "category")
+            add("account_id", accountId)
+            add("bank_account_id", bankAccountId)
+            if (categories.isNotEmpty()) add("categories", categories.joinToString(","))
+            add("nature", nature)
+            add("recurring", recurring)
+            add("cost_type", costType)
+            add("beneficiary", beneficiary)
+            add("reimbursable", reimbursable)
+            add("envelope", envelopeId)
+            if (year != null) add("year", year.toString())
+            add("locale", locale)
+        }
+        return parts.joinToString("&")
+    }
+
+    private fun financesQuery(
+        accountId: String? = null,
+        bankAccountId: String? = null,
+        from: String? = null,
+        to: String? = null,
+        categories: List<String> = emptyList(),
+        nature: String? = null,
+        recurring: String? = null,
+        costType: String? = null,
+        beneficiary: String? = null,
+        reimbursable: String? = null,
+        envelopeId: String? = null,
+        noEnvelope: Boolean = false,
+        limit: Int? = null,
+        offset: Int? = null,
+        year: Int? = null,
+        groupBy: String? = null,
+        locale: String? = null,
+    ): String {
+        val parts = buildList {
+            fun add(name: String, value: String?) {
+                if (!value.isNullOrEmpty()) add("$name=${value.encodeURLParameter()}")
+            }
+            add("account_id", accountId)
+            add("bank_account_id", bankAccountId)
+            add("from", from)
+            add("to", to)
+            if (categories.isNotEmpty()) add("category", categories.joinToString(","))
+            add("nature", nature)
+            add("recurring", recurring)
+            add("cost_type", costType)
+            add("beneficiary", beneficiary)
+            add("reimbursable", reimbursable)
+            if (noEnvelope) add("no_envelope", "true")
+            else add("envelope_id", envelopeId)
+            if (limit != null) add("limit", limit.toString())
+            if (offset != null) add("offset", offset.toString())
+            if (year != null) add("year", year.toString())
+            add("group_by", groupBy)
+            add("locale", locale)
+        }
+        return parts.joinToString("&")
+    }
+
     /** Latest Android build published by this instance (public, no session). */
     suspend fun androidApp(): AndroidReleaseDto =
         read(request(HttpMethod.Get, "/api/v1/app/android", authenticated = false))
@@ -897,16 +1447,18 @@ class ApiClient(
         body: Any? = null,
         authenticated: Boolean = true,
         headers: Map<String, String> = emptyMap(),
+        multipart: Boolean = false,
+        timeoutMillis: Long? = null,
     ): HttpResponse {
-        val first = send(method, path, body, authenticated, headers)
-            ?: return retryWithoutCredential(method, path, body, authenticated, headers)
+        val first = send(method, path, body, authenticated, headers, multipart, timeoutMillis)
+            ?: return retryWithoutCredential(method, path, body, authenticated, headers, multipart, timeoutMillis)
         if (first.status != HttpStatusCode.Unauthorized || !authenticated) return first
         return when (refresh()) {
             RefreshResult.Refreshed -> {
                 // A refresh and retry keep the same headers, including the
                 // Idempotency-Key: the server must see the same request.
-                val second = send(method, path, body, authenticated, headers)
-                    ?: return retryWithoutCredential(method, path, body, authenticated, headers)
+                val second = send(method, path, body, authenticated, headers, multipart, timeoutMillis)
+                    ?: return retryWithoutCredential(method, path, body, authenticated, headers, multipart, timeoutMillis)
                 if (second.status == HttpStatusCode.Unauthorized) sessionRevoked()
                 second
             }
@@ -915,7 +1467,7 @@ class ApiClient(
                 // verdict. Put the blob back once in case the SDK's copy was
                 // stale, and retry before signing out.
                 if (restoreSession()) {
-                    val retried = send(method, path, body, authenticated, headers)
+                    val retried = send(method, path, body, authenticated, headers, multipart, timeoutMillis)
                         ?: return missingCredential()
                     if (retried.status == HttpStatusCode.Unauthorized) sessionRevoked()
                     retried
@@ -927,7 +1479,7 @@ class ApiClient(
             // blob may still be fine: restore it and retry, and ask for a plain
             // login only when it cannot come back.
             RefreshResult.Kept ->
-                retryWithoutCredential(method, path, body, authenticated, headers)
+                retryWithoutCredential(method, path, body, authenticated, headers, multipart, timeoutMillis)
             RefreshResult.Network ->
                 throw ApiException.networkFailure(IOException("network while refreshing the session"))
         }
@@ -945,9 +1497,11 @@ class ApiClient(
         body: Any?,
         authenticated: Boolean,
         headers: Map<String, String>,
+        multipart: Boolean = false,
+        timeoutMillis: Long? = null,
     ): HttpResponse {
         if (restoreSession()) {
-            val retried = send(method, path, body, authenticated, headers)
+            val retried = send(method, path, body, authenticated, headers, multipart, timeoutMillis)
                 ?: return missingCredential()
             // The restored token did reach the server: a 401 now is a verdict.
             if (retried.status == HttpStatusCode.Unauthorized) sessionRevoked()
@@ -1002,6 +1556,8 @@ class ApiClient(
         body: Any?,
         authenticated: Boolean,
         headers: Map<String, String> = emptyMap(),
+        multipart: Boolean = false,
+        timeoutMillis: Long? = null,
     ): HttpResponse? {
         // One read: the header must carry exactly the token that was checked.
         val bearer = if (authenticated) token() else null
@@ -1012,8 +1568,14 @@ class ApiClient(
                 bearer?.let { header(HttpHeaders.Authorization, "Bearer $it") }
                 bypassToken()?.let { header("x-vercel-protection-bypass", it) }
                 headers.forEach { (name, value) -> header(name, value) }
+                timeoutMillis?.let { millis ->
+                    timeout {
+                        requestTimeoutMillis = millis
+                        socketTimeoutMillis = millis
+                    }
+                }
                 if (body != null) {
-                    contentType(ContentType.Application.Json)
+                    if (!multipart) contentType(ContentType.Application.Json)
                     setBody(body)
                 }
             }
@@ -1072,10 +1634,14 @@ class ApiClient(
             is kotlinx.serialization.json.JsonObject -> {
                 val code = error["code"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
                 val message = error["message"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                val detail = (error["details"] as? kotlinx.serialization.json.JsonObject)
+                val details = error["details"] as? kotlinx.serialization.json.JsonObject
+                val detail = details
                     ?.get("code")
                     ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                if (code != null) ApiException(code, status, message ?: code, detail)
+                val reason = details
+                    ?.get("reason")
+                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                if (code != null) ApiException(code, status, message ?: code, detail, reason = reason)
                 else ApiException("http_$status", status, "HTTP $status")
             }
             is kotlinx.serialization.json.JsonPrimitive ->

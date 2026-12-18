@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DemoStatus } from "@027apps/core/demo/service.js";
 import { DemoCardView } from "./module-demo-card";
 
-vi.mock("@/app/(panel)/panel/modules/[key]/settings/demo-actions", () => ({
+vi.mock("@/app/(panel)/panel/[module]/settings/demo-actions", () => ({
   seedDemoAction: vi.fn(),
   clearDemoAction: vi.fn(),
 }));

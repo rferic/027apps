@@ -1,0 +1,881 @@
+package com.rferic.zero27apps.ui.screens
+
+import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.FinancesAccountDto
+import com.rferic.zero27apps.data.FinancesBankAccountDto
+import com.rferic.zero27apps.data.FinancesCatalogueDto
+import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
+import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
+import com.rferic.zero27apps.data.FinancesImportDto
+import com.rferic.zero27apps.data.FinancesReportDto
+import com.rferic.zero27apps.data.FinancesReportCategoryGroupDto
+import com.rferic.zero27apps.data.FinancesReportCategoryTotalDto
+import com.rferic.zero27apps.data.FinancesResetAccountResponse
+import com.rferic.zero27apps.data.FinancesResetDeletedDto
+import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
+import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryGroupDto
+import com.rferic.zero27apps.data.FinancesChecksumCalculatedDto
+import com.rferic.zero27apps.data.FinancesChecksumDeclaredDto
+import com.rferic.zero27apps.data.FinancesChecksumDto
+import com.rferic.zero27apps.data.FinancesReviewDto
+import com.rferic.zero27apps.data.FinancesReviewRowDto
+import com.rferic.zero27apps.data.RefreshResult
+import com.rferic.zero27apps.ui.i18n.AppStrings
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FinancesStateTest {
+    private val strings = AppStrings.es
+
+    private fun row(
+        id: String = "r1",
+        occurredOn: String = "2026-11-03",
+        amountMinor: Long = -1250,
+        concept: String = "COMPRA MERCADONA",
+        categoryKey: String? = "food.groceries",
+        nature: String? = "one_off",
+        recurring: String? = "no",
+        costType: String? = "variable",
+        beneficiary: String? = "household",
+        reimbursable: String? = "no",
+        envelopeId: String? = null,
+        matchedRuleId: String? = null,
+        categoryVariable: Boolean = false,
+        confidence: String = "high",
+    ) = FinancesReviewRowDto(
+        rowId = id,
+        occurredOn = occurredOn,
+        amountMinor = amountMinor,
+        concept = concept,
+        categoryKey = categoryKey,
+        nature = nature,
+        recurring = recurring,
+        costType = costType,
+        beneficiary = beneficiary,
+        reimbursable = reimbursable,
+        envelopeId = envelopeId,
+        matchedRuleId = matchedRuleId,
+        categoryVariable = categoryVariable,
+        confidence = confidence,
+    )
+
+    private fun review(
+        rows: List<FinancesReviewRowDto>,
+        checksumStatus: String = "ok",
+        ackRequired: Boolean = false,
+    ) = FinancesReviewDto(
+        accountId = "a1",
+        bankAccountId = "b1",
+        periodStart = "2026-11-01",
+        periodEnd = "2026-11-30",
+        currency = "EUR",
+        rows = rows,
+        checksum = FinancesChecksumDto(
+            status = checksumStatus,
+            ok = if (checksumStatus == "ok") true else if (checksumStatus == "mismatch") false else null,
+            ackRequired = ackRequired,
+            declared = FinancesChecksumDeclaredDto(),
+            calculated = FinancesChecksumCalculatedDto(),
+        ),
+        checksumOk = if (checksumStatus == "ok") true else if (checksumStatus == "mismatch") false else null,
+        checksumAckRequired = ackRequired,
+        reviewToken = "token",
+    )
+
+    @Test
+    fun `merging a bank account keeps its reminder switch and a viewer cannot edit the flag`() {
+        val account = FinancesAccountDto(
+            id = "a1",
+            name = "Familia",
+            bankAccounts = listOf(FinancesBankAccountDto(id = "b1", name = "Nómina")),
+        )
+        assertTrue(financesCanEditBankAccounts(account))
+        assertFalse(financesCanEditBankAccounts(account.copy(role = "viewer")))
+        val merged = mergeFinancesBankAccount(
+            listOf(account),
+            "a1",
+            FinancesBankAccountDto(id = "b1", name = "Nómina", statementReminderEnabled = false),
+        )
+        assertFalse(merged.single().bankAccounts.single().statementReminderEnabled)
+    }
+
+    @Test
+    fun `review rows default learn_rule and variables do not learn`() {
+        val state = createReviewState(
+            review(
+                listOf(
+                    row(id = "new", concept = "UNO", matchedRuleId = null),
+                    row(id = "ruled", concept = "DOS", matchedRuleId = "rule-1"),
+                    row(id = "variable", concept = "TRES", categoryVariable = true),
+                ),
+            ),
+            "key-1",
+        )
+        assertEquals(listOf(true, false, false), state.rows.map { it.learnRule })
+        assertEquals(false, state.rows.first { it.rowId == "new" }.identicalInBatch)
+        assertEquals("key-1", state.idempotencyKey)
+    }
+
+    @Test
+    fun `partial already-imported review keeps its count and confirms the row occurrence`() {
+        val partial = review(
+            listOf(row(id = "new").copy(occurrence = 2)),
+        ).copy(alreadyImportedCount = 2, alreadyImportedAll = false)
+        val state = createReviewState(partial, "key-1")
+        assertEquals(2, state.alreadyImportedCount)
+        assertFalse(state.alreadyImportedAll)
+        assertEquals(2, state.summary().alreadyImportedCount)
+        assertEquals(1, state.rows.size)
+        assertEquals(2, state.rows.single().occurrence)
+        val body = buildConfirmBody(state)
+        assertEquals(2, body.rows.single().occurrence)
+    }
+
+    @Test
+    fun `all-already-imported extraction opens no review and exposes the count notice`() {
+        val vm = FinancesViewModel()
+        vm.openReview(
+            review(emptyList()).copy(alreadyImportedCount = 4, alreadyImportedAll = true),
+            "key-1",
+        )
+        assertNull(vm.review)
+        assertEquals(4, vm.alreadyImportedAllCount)
+
+        vm.setPickedFile(FinancesPickedFile("otro.csv", "text/csv", byteArrayOf(1)))
+        assertNull(vm.alreadyImportedAllCount)
+
+        vm.openReview(review(listOf(row())).copy(alreadyImportedCount = 1), "key-2")
+        assertNotNull(vm.review)
+        assertEquals(1, vm.review?.alreadyImportedCount)
+        assertNull(vm.alreadyImportedAllCount)
+    }
+
+    @Test
+    fun `identical rows are flagged, removing one clears the warning on its partner`() {
+        val state = createReviewState(
+            review(listOf(row(id = "a"), row(id = "b"), row(id = "c", concept = "OTRO"))),
+            "key-1",
+        )
+        assertTrue(state.rows.first { it.rowId == "a" }.identicalInBatch)
+        assertTrue(state.rows.first { it.rowId == "b" }.identicalInBatch)
+        assertFalse(state.rows.first { it.rowId == "c" }.identicalInBatch)
+
+        val after = state.withRemovedRow("a")
+        assertEquals(listOf("b", "c"), after.rows.map { it.rowId })
+        assertFalse(after.rows.first { it.rowId == "b" }.identicalInBatch)
+    }
+
+    @Test
+    fun `confirm requires every row to be classified and the checksum acknowledged`() {
+        val missingCategory = createReviewState(
+            review(listOf(row(categoryKey = null, nature = null, recurring = null, costType = null, beneficiary = null, reimbursable = null))),
+            "key-1",
+        )
+        assertFalse(missingCategory.canConfirm())
+        assertEquals(1, missingCategory.blockers().missingCategory)
+
+        val fixed = missingCategory.withCategory("r1", "food.groceries")
+        assertTrue(fixed.canConfirm())
+        assertEquals("one_off", fixed.rows.single().nature)
+        assertEquals("household", fixed.rows.single().beneficiary)
+
+        val mismatch = createReviewState(review(listOf(row()), checksumStatus = "mismatch"), "key-2")
+        assertTrue(mismatch.needsChecksumAck())
+        assertFalse(mismatch.canConfirm())
+        assertTrue(mismatch.blockers().ackMissing)
+        val acknowledged = mismatch.withAcknowledged(true)
+        assertTrue(acknowledged.canConfirm())
+        val body = buildConfirmBody(acknowledged)
+        assertEquals(true, body.acknowledgeChecksum)
+        assertEquals("mismatch", body.reason)
+
+        val unverifiable = createReviewState(review(listOf(row()), checksumStatus = "unverifiable"), "key-3")
+        assertFalse(unverifiable.canConfirm())
+        val unverifiableBody = buildConfirmBody(unverifiable.withAcknowledged(true))
+        assertEquals("unverifiable", unverifiableBody.reason)
+
+        val ok = createReviewState(review(listOf(row())), "key-4")
+        val okBody = buildConfirmBody(ok)
+        assertNull(okBody.acknowledgeChecksum)
+        assertNull(okBody.reason)
+        assertEquals(1, okBody.rows.size)
+        assertEquals("food.groceries", okBody.rows.single().categoryKey)
+        assertEquals(true, okBody.rows.single().learnRule)
+    }
+
+    @Test
+    fun `work categories reset reimbursable and internal transfer sets its nature`() {
+        val state = createReviewState(
+            review(listOf(row(categoryKey = "food.groceries", reimbursable = "no"))),
+            "key-1",
+        )
+        val work = state.withCategory("r1", "trabajo.travel")
+        assertEquals("trabajo.travel", work.rows.single().categoryKey)
+        val back = work.withCategory("r1", "food.groceries")
+        assertEquals("no", back.rows.single().reimbursable)
+
+        val internal = state.withCategory("r1", "internal.transfer")
+        assertEquals("transfer", internal.rows.single().nature)
+    }
+
+
+    @Test
+    fun `review starts at step 1 and advances only after blockers are resolved`() {
+        val blocked = createReviewState(
+            review(listOf(row(categoryKey = null, nature = null, recurring = null, costType = null, beneficiary = null, reimbursable = null))),
+            "key-1",
+        )
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, blocked.step)
+        assertTrue(blocked.hasBlockers())
+        assertFalse(blocked.canContinue())
+        val refused = blocked.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, refused.step)
+        assertTrue(refused.blockedNotice)
+
+        val fixed = blocked.withCategory("r1", "food.groceries")
+        assertFalse(fixed.hasBlockers())
+        assertTrue(fixed.canContinue())
+        val step2 = fixed.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, step2.step)
+        assertFalse(step2.blockedNotice)
+
+        val edited = step2.withUpdatedRow("r1") { it.copy(beneficiary = "children") }
+        val back = edited.withStep(FINANCES_REVIEW_STEP_BLOCKERS)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, back.step)
+        assertEquals("children", back.rows.single().beneficiary)
+        assertEquals(buildConfirmBody(edited), buildConfirmBody(back))
+        val again = back.withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, again.step)
+        assertEquals(buildConfirmBody(edited), buildConfirmBody(again))
+    }
+
+    @Test
+    fun `blocking rows are rows missing category or required attributes and removal drops them`() {
+        val state = createReviewState(
+            review(
+                listOf(
+                    row(id = "complete", concept = "COMPLETA"),
+                    row(id = "no-cat", concept = "SIN CATEGORIA", categoryKey = null),
+                    row(id = "no-attrs", concept = "SIN ATRIBUTOS", beneficiary = null),
+                ),
+            ),
+            "key-1",
+        )
+        assertEquals(listOf("no-cat", "no-attrs"), state.blockingRows().map { it.rowId })
+        assertEquals(listOf("complete"), state.nonBlockingRows().map { it.rowId })
+
+        val afterDrop = state.withRemovedRow("no-cat")
+        assertEquals(listOf("no-attrs"), afterDrop.blockingRows().map { it.rowId })
+        assertEquals(listOf("complete"), afterDrop.nonBlockingRows().map { it.rowId })
+    }
+
+    @Test
+    fun `step two edits that create a blocker disable confirm and stay on step two until going back`() {
+        val state = createReviewState(review(listOf(row())), "key-1")
+            .withStep(FINANCES_REVIEW_STEP_CONFIRM)
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, state.step)
+        val edited = state.withUpdatedRow("r1") { it.copy(categoryKey = null) }
+        assertTrue(edited.hasBlockers())
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, edited.step)
+        assertFalse(edited.canConfirm())
+        assertEquals(listOf("r1"), edited.blockingRows().map { it.rowId })
+        assertTrue(edited.nonBlockingRows().isEmpty())
+
+        val back = edited.withStep(FINANCES_REVIEW_STEP_BLOCKERS)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, back.step)
+        assertEquals(listOf("r1"), back.blockingRows().map { it.rowId })
+    }
+
+    @Test
+    fun `checksum mismatch blocks continue until acknowledged and ok skips the ack`() {
+        val mismatch = createReviewState(
+            review(listOf(row()), checksumStatus = "mismatch", ackRequired = true),
+            "key-1",
+        )
+        assertTrue(mismatch.blockers().ackMissing)
+        assertFalse(mismatch.canContinue())
+        assertTrue(mismatch.withStep(FINANCES_REVIEW_STEP_CONFIRM).blockedNotice)
+        val acknowledged = mismatch.withAcknowledged(true)
+        assertTrue(acknowledged.canContinue())
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, acknowledged.withStep(FINANCES_REVIEW_STEP_CONFIRM).step)
+
+        val ok = createReviewState(review(listOf(row()), checksumStatus = "ok"), "key-2")
+        assertFalse(ok.needsChecksumAck())
+        assertFalse(ok.blockers().ackMissing)
+        assertTrue(ok.canContinue())
+    }
+
+    @Test
+    fun `summary reports rows to create omitted rules identical rows and confidence`() {
+        val state = createReviewState(
+            review(
+                listOf(
+                    row(id = "a", concept = "CAFE", matchedRuleId = null, confidence = "high"),
+                    row(id = "b", concept = "CAFE", matchedRuleId = "rule-1", confidence = "medium"),
+                    row(id = "c", concept = "COCHE", confidence = "low"),
+                ),
+            ).copy(droppedRows = 1, warnings = listOf("deterministic_fallback")),
+            "key-1",
+        )
+        val afterDrop = state.withRemovedRow("c")
+        val summary = afterDrop.summary()
+        assertEquals(2, summary.selectedCount)
+        assertEquals(3, summary.totalCount)
+        assertEquals(2, summary.omittedCount)
+        assertEquals(1, summary.learnRuleCount)
+        assertEquals(1, summary.newRowCount)
+        assertEquals(1, summary.matchedRuleCount)
+        assertEquals(2, summary.identicalCount)
+        assertEquals(1, summary.highCount)
+        assertEquals(1, summary.mediumCount)
+        assertEquals(0, summary.lowCount)
+        assertTrue(financesReviewWarningText("deterministic_fallback", strings).contains("analizador determinista"))
+        assertTrue(financesReviewWarningText("ai_rows_dropped:3", strings).contains("3"))
+        assertEquals("model note", financesReviewWarningText("model note", strings))
+    }
+
+    @Test
+    fun `review failure returns to step 1 when blockers remain and a new review resets the step`() {
+        val vm = FinancesViewModel()
+        vm.openReview(review(listOf(row())), "key-1")
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        assertEquals(FINANCES_REVIEW_STEP_CONFIRM, vm.review?.step)
+        vm.reviewFailed("error", returnToBlockers = true)
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, vm.review?.step)
+        assertEquals(true, vm.review?.blockedNotice)
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        vm.openReview(review(listOf(row(id = "r2"))), "key-2")
+        assertEquals(FINANCES_REVIEW_STEP_BLOCKERS, vm.review?.step)
+        assertEquals(false, vm.review?.blockedNotice)
+    }
+
+    @Test
+    fun `movement filters validate dates and count active filters`() {
+        val base = FinancesMovementFilters()
+        assertTrue(base.isEmpty())
+        assertTrue(financesFiltersValid(base))
+        assertFalse(financesFiltersValid(base.copy(from = "2026-13-01")))
+        assertFalse(financesFiltersValid(base.copy(from = "2026-12-01", to = "2026-11-01")))
+        assertTrue(financesFiltersValid(base.copy(from = "2026-11-01", to = "2026-11-30")))
+
+        val filtered = base
+            .copy(from = "2026-11-01", to = "2026-11-30", nature = "one_off", envelopeId = "e1")
+            .toggleCategory("food.groceries")
+            .toggleCategory("vehicle.fuel")
+            .toggleCategory("food.cafes")
+        assertEquals(4, filtered.activeCount)
+        val cleared = filtered.clearCategory("vehicle.fuel")
+        assertEquals(setOf("food.groceries", "food.cafes"), cleared.categories)
+        assertTrue(filtered.clearAll().isEmpty())
+    }
+
+    @Test
+    fun `finances errors map to actionable localized copy`() {
+        assertEquals(
+            "El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.",
+            financesErrorText(ApiException("payload_too_large", 413, reason = "file_too_large"), strings),
+        )
+        assertTrue(
+            financesErrorText(ApiException("conflict", 409, reason = "review_expired"), strings)
+                .contains("caducado"),
+        )
+        assertTrue(
+            financesErrorText(ApiException("conflict", 409, detailsCode = "last_owner"), strings)
+                .contains("último propietario"),
+        )
+    }
+
+    @Test
+    fun `marking a concept variable or remembering its category sends the explicit flag`() {
+        val state = createReviewState(
+            review(listOf(row(categoryVariable = true))),
+            "key-1",
+        )
+        assertEquals(false, state.rows.single().learnRule)
+        val remembered = state.withCategoryVariable("r1", false)
+        assertEquals(false, remembered.rows.single().categoryVariable)
+        assertEquals(true, remembered.rows.single().categoryVariableEdited)
+        assertEquals(true, remembered.rows.single().learnRule)
+        val rememberedBody = buildConfirmBody(remembered)
+        assertEquals(false, rememberedBody.rows.single().categoryVariable)
+
+        val marked = createReviewState(review(listOf(row())), "key-2")
+        val variable = marked.withCategoryVariable("r1", true)
+        assertEquals(true, variable.rows.single().categoryVariable)
+        assertEquals(false, variable.rows.single().learnRule)
+        assertEquals(true, buildConfirmBody(variable).rows.single().categoryVariable)
+
+        val untouched = createReviewState(review(listOf(row())), "key-3")
+        assertNull(buildConfirmBody(untouched).rows.single().categoryVariable)
+    }
+
+
+    @Test
+    fun `category breakdown groups leaf totals by catalogue group and keeps shares inside the category`() {
+        val catalogue = FinancesCatalogueDto(
+            groups = listOf(
+                FinancesCatalogueGroupDto("food", "Alimentación", 1),
+                FinancesCatalogueGroupDto("vehicle", "Vehículo", 2),
+            ),
+            leaves = listOf(
+                FinancesCatalogueLeafDto("food.groceries", "food", "expense", "Supermercado", 1),
+                FinancesCatalogueLeafDto("food.restaurants", "food", "expense", "Restaurantes", 2),
+                FinancesCatalogueLeafDto("vehicle.fuel", "vehicle", "expense", "Combustible", 3),
+            ),
+        )
+        val report = FinancesReportDto(
+            personalTotalMinor = 4500,
+            categoryGroups = listOf(
+                FinancesReportCategoryGroupDto(
+                    key = "food",
+                    label = "Alimentación",
+                    amountMinor = 4000,
+                    movementCount = 2,
+                    leaves = listOf(
+                        FinancesReportCategoryTotalDto("food.groceries", "Supermercado", 3000, 1),
+                        FinancesReportCategoryTotalDto("food.restaurants", "Restaurantes", 1000, 1),
+                    ),
+                ),
+                FinancesReportCategoryGroupDto(
+                    key = "vehicle",
+                    label = "Vehículo",
+                    amountMinor = 500,
+                    movementCount = 1,
+                    leaves = listOf(
+                        FinancesReportCategoryTotalDto("vehicle.fuel", "Combustible", 500, 1),
+                    ),
+                ),
+            ),
+        )
+
+        val groups = financesCategoryGroups(catalogue, report)
+        assertEquals(listOf("food", "vehicle"), groups.map { it.key })
+        val food = groups.first()
+        assertEquals("Alimentación", food.label)
+        assertEquals(4000L, food.totalMinor)
+        assertEquals(4000.0 / 4500.0, food.share, 0.0001)
+        assertEquals(listOf("food.groceries", "food.restaurants"), food.leaves.map { it.key })
+        assertEquals(listOf(3000L, 1000L), food.leaves.map { it.amountMinor })
+        assertEquals(listOf(0.75, 0.25), food.leaves.map { it.share })
+
+        val detail = financesCategoryGroup(
+            catalogue = catalogue,
+            groupKey = "food",
+            report = FinancesReportDto(
+                personalTotalMinor = 4000,
+                categoryGroups = listOf(
+                    FinancesReportCategoryGroupDto(
+                        key = "food",
+                        label = "Alimentación",
+                        amountMinor = 4000,
+                        movementCount = 2,
+                        leaves = listOf(
+                            FinancesReportCategoryTotalDto("food.groceries", "Supermercado", 3000, 1),
+                            FinancesReportCategoryTotalDto("food.restaurants", "Restaurantes", 1000, 1),
+                        ),
+                    ),
+                ),
+            ),
+            allowedLeafKeys = setOf("food.groceries", "food.restaurants"),
+            personalTotal = 4000,
+        )
+        requireNotNull(detail)
+        assertEquals(4000L, detail.totalMinor)
+        assertEquals(listOf(0.75, 0.25), detail.leaves.map { it.share })
+    }
+
+    @Test
+    fun `category groups and leaves sort by absolute amount so refunds do not invert the order`() {
+        val catalogue = FinancesCatalogueDto(
+            groups = listOf(
+                FinancesCatalogueGroupDto("food", "Alimentación", 1),
+                FinancesCatalogueGroupDto("vehicle", "Vehículo", 2),
+            ),
+            leaves = listOf(
+                FinancesCatalogueLeafDto("food.groceries", "food", "expense", "Supermercado", 1),
+                FinancesCatalogueLeafDto("vehicle.fuel", "vehicle", "expense", "Combustible", 2),
+                FinancesCatalogueLeafDto("vehicle.insurance", "vehicle", "expense", "Seguro", 3),
+            ),
+        )
+        val report = FinancesReportDto(
+            personalTotalMinor = 5000,
+            categoryGroups = listOf(
+                // Signed order would put the positive food group first; the
+                // refund-heavy vehicle group is larger in magnitude.
+                FinancesReportCategoryGroupDto(
+                    key = "food",
+                    label = "Alimentación",
+                    amountMinor = 2000,
+                    leaves = listOf(FinancesReportCategoryTotalDto("food.groceries", "Supermercado", 2000, 1)),
+                ),
+                FinancesReportCategoryGroupDto(
+                    key = "vehicle",
+                    label = "Vehículo",
+                    amountMinor = -2500,
+                    leaves = listOf(
+                        FinancesReportCategoryTotalDto("vehicle.insurance", "Seguro", 500, 1),
+                        FinancesReportCategoryTotalDto("vehicle.fuel", "Combustible", -3000, 1),
+                    ),
+                ),
+            ),
+        )
+
+        val groups = financesCategoryGroups(catalogue, report)
+        assertEquals(listOf("vehicle", "food"), groups.map { it.key })
+        val vehicle = groups.first()
+        assertEquals(-2500L, vehicle.totalMinor)
+        assertEquals(-0.5, vehicle.share, 0.0001)
+        assertEquals(listOf("vehicle.fuel", "vehicle.insurance"), vehicle.leaves.map { it.key })
+        assertEquals(listOf(-3000L, 500L), vehicle.leaves.map { it.amountMinor })
+    }
+
+    @Test
+    fun `category detail keeps all catalogue leaves with zero when a leaf has no movements`() {
+        val catalogue = FinancesCatalogueDto(
+            groups = listOf(FinancesCatalogueGroupDto("food", "Alimentación", 1)),
+            leaves = listOf(
+                FinancesCatalogueLeafDto("food.groceries", "food", "expense", "Supermercado", 1),
+                FinancesCatalogueLeafDto("food.cafes", "food", "expense", "Cafeterías", 2),
+            ),
+        )
+        val detail = financesCategoryGroup(
+            catalogue = catalogue,
+            groupKey = "food",
+            report = FinancesReportDto(
+                personalTotalMinor = 2000,
+                categoryGroups = listOf(
+                    FinancesReportCategoryGroupDto(
+                        key = "food",
+                        label = "Alimentación",
+                        amountMinor = 2000,
+                        movementCount = 1,
+                        leaves = listOf(
+                            FinancesReportCategoryTotalDto("food.groceries", "Supermercado", 2000, 1),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        requireNotNull(detail)
+        assertEquals(listOf(2000L, 0L), detail.leaves.map { it.amountMinor })
+        assertEquals(listOf(1.0, 0.0), detail.leaves.map { it.share })
+    }
+
+    @Test
+    fun `view model keeps the review in memory until discarded or confirmed`() {
+        val vm = FinancesViewModel()
+        vm.openReview(review(listOf(row())), "key-1")
+        assertNotNull(vm.review)
+        vm.updateReview { it.withCategory("r1", "food.cafes") }
+        assertEquals("food.cafes", vm.review?.rows?.single()?.categoryKey)
+        vm.clearReview()
+        assertNull(vm.review)
+    }
+
+    @Test
+    fun `extract needs the shared account, the bank account and a file from a writer`() {
+        val account = FinancesAccountDto(id = "a1", name = "Familia")
+        val bank = FinancesBankAccountDto(id = "b1", name = "Nómina")
+        assertTrue(financesCanExtract(account, bank, hasFile = true, viewer = false, extracting = false))
+        assertFalse(financesCanExtract(null, bank, hasFile = true, viewer = false, extracting = false))
+        assertFalse(financesCanExtract(account, null, hasFile = true, viewer = false, extracting = false))
+        assertFalse(financesCanExtract(account, bank, hasFile = false, viewer = false, extracting = false))
+        assertFalse(financesCanExtract(account, bank, hasFile = true, viewer = true, extracting = false))
+        assertFalse(financesCanExtract(account, bank, hasFile = true, viewer = false, extracting = true))
+    }
+
+    @Test
+    fun `selecting an account keeps the shared account selection synced`() {
+        val vm = FinancesViewModel()
+        vm.accounts = listOf(
+            FinancesAccountDto(id = "a1", name = "Familia"),
+            FinancesAccountDto(id = "a2", name = "Ahorros"),
+        )
+        vm.selectAccount("a2")
+        assertEquals("a2", vm.selectedAccountId)
+        assertEquals("Ahorros", vm.selectedAccount?.name)
+    }
+
+    @Test
+    fun `creating an account selects it as owned and adding a bank account refreshes its list`() {
+        val vm = FinancesViewModel()
+        vm.accounts = listOf(FinancesAccountDto(id = "a1", name = "Familia", role = "owner"))
+        vm.selectedAccountId = "a1"
+        vm.applyCreatedAccount(
+            FinancesAccountDto(id = "a2", name = "Personal", baseCurrency = "USD"),
+        )
+        assertEquals("a2", vm.selectedAccountId)
+        assertEquals("owner", vm.selectedAccount?.effectiveRole)
+        assertEquals(listOf("a1", "a2"), vm.accounts.map { it.id })
+
+        vm.applyCreatedBankAccount("a2", FinancesBankAccountDto(id = "b2", name = "Nómina"))
+        assertEquals(listOf("b2"), vm.accounts.first { it.id == "a2" }.bankAccounts.map { it.id })
+        vm.applyCreatedBankAccount("a2", FinancesBankAccountDto(id = "b3", name = "Ahorro"))
+        assertEquals(listOf("b2", "b3"), vm.accounts.first { it.id == "a2" }.bankAccounts.map { it.id })
+        // Replacing an existing bank id does not duplicate it.
+        vm.applyCreatedBankAccount("a2", FinancesBankAccountDto(id = "b2", name = "Nómina 2"))
+        assertEquals(listOf("Nómina 2", "Ahorro"), vm.accounts.first { it.id == "a2" }.bankAccounts.map { it.name })
+    }
+
+    @Test
+    fun `only owners and members can add bank accounts`() {
+        val owner = FinancesAccountDto(id = "a1", name = "Familia", role = "owner")
+        val member = FinancesAccountDto(id = "a2", name = "Compartida", role = "member")
+        val viewer = FinancesAccountDto(id = "a3", name = "Solo lectura", role = "viewer")
+        assertTrue(financesCanAddBankAccount(owner))
+        assertTrue(financesCanAddBankAccount(member))
+        assertFalse(financesCanAddBankAccount(viewer))
+        assertFalse(financesCanAddBankAccount(null))
+    }
+
+    @Test
+    fun `account and bank account validators reject malformed input`() {
+        assertTrue(financesValidAccountName("Familia"))
+        assertFalse(financesValidAccountName("   "))
+        assertFalse(financesValidAccountName("x".repeat(81)))
+        assertTrue(financesValidCurrency("eur"))
+        assertFalse(financesValidCurrency("EU"))
+        assertFalse(financesValidCurrency("EURO"))
+        assertTrue(financesValidIbanLast4(""))
+        assertTrue(financesValidIbanLast4("4a2B"))
+        assertFalse(financesValidIbanLast4("123"))
+        assertFalse(financesValidIbanLast4("12-4"))
+        assertTrue(financesValidBankName("Nómina"))
+        assertFalse(financesValidBankName("  "))
+        assertEquals("Ahorro", financesBankKindLabel("savings", strings))
+        assertEquals("Tarjeta", financesBankKindLabel("card", strings))
+        assertEquals("Efectivo", financesBankKindLabel("cash", strings))
+        assertEquals("Corriente", financesBankKindLabel("checking", strings))
+        assertTrue(
+            financesErrorText(ApiException("validation_failed", 400, reason = "currency_not_enabled"), strings)
+                .contains("moneda"),
+        )
+    }
+
+    @Test
+    fun `reset confirmation requires the exact trimmed group name and reports counts`() {
+        assertTrue(financesResetConfirmationMatches("Familia", "Familia"))
+        assertTrue(financesResetConfirmationMatches("Familia", "  Familia "))
+        assertFalse(financesResetConfirmationMatches("Familia", "familia"))
+        assertFalse(financesResetConfirmationMatches("Familia", "Casa"))
+        assertFalse(financesResetConfirmationMatches("", ""))
+        assertEquals(
+            "Datos importados eliminados: 38 movimientos y 3 importaciones borrados.",
+            financesResetSuccessText(
+                FinancesResetAccountResponse("a1", FinancesResetDeletedDto(38, 3)),
+                strings,
+            ),
+        )
+        assertEquals(
+            "El nombre del grupo no coincide.",
+            financesErrorText(
+                ApiException("validation_failed", 400, reason = "confirmation_mismatch"),
+                strings,
+            ),
+        )
+    }
+
+    @Test
+    fun `clearing imported data empties the cached imports of the selected group and keeps accounts`() {
+        val vm = FinancesViewModel()
+        val account = FinancesAccountDto(
+            id = "a1",
+            name = "Familia",
+            role = "owner",
+            bankAccounts = listOf(FinancesBankAccountDto(id = "b1", name = "Nómina")),
+        )
+        vm.accounts = listOf(account)
+        vm.selectedAccountId = "a1"
+        vm.imports = listOf(
+            FinancesImportDto(id = "i1", accountId = "a1"),
+            FinancesImportDto(id = "i2", accountId = "a1"),
+        )
+        vm.members = listOf(
+            com.rferic.zero27apps.data.FinancesMemberDto(id = "m1", role = "owner", userId = "u1"),
+        )
+        vm.applyImportedDataCleared("a1")
+        assertTrue(vm.imports.isEmpty())
+        assertEquals(listOf("a1"), vm.accounts.map { it.id })
+        assertEquals(listOf("b1"), vm.accounts.single().bankAccounts.map { it.id })
+        assertEquals(1, vm.members.size)
+        // Clearing a different account leaves the current cache alone.
+        vm.imports = listOf(FinancesImportDto(id = "i3", accountId = "a1"))
+        vm.applyImportedDataCleared("a-other")
+        assertEquals(listOf("i3"), vm.imports.map { it.id })
+    }
+
+    @Test
+    fun `last twelve months range covers twelve calendar months ending in the current month`() {
+        assertEquals(
+            "2026-01-01" to "2026-12-31",
+            financesLastTwelveMonthsRange(java.time.LocalDate.of(2026, 12, 17)),
+        )
+        assertEquals(
+            "2026-03-01" to "2027-02-28",
+            financesLastTwelveMonthsRange(java.time.LocalDate.of(2027, 2, 10)),
+        )
+        assertEquals(
+            "2027-03-01" to "2028-02-29",
+            financesLastTwelveMonthsRange(java.time.LocalDate.of(2028, 2, 10)),
+        )
+    }
+
+    @Test
+    fun `monthly trend orders groups consistently and keeps positive segments for stacking`() {
+        val trend = financesMonthlyTrend(
+            listOf(
+                FinancesReportMonthlyCategoryDto(
+                    month = "2026-01",
+                    totalMinor = 5000,
+                    byGroup = listOf(
+                        FinancesReportMonthlyCategoryGroupDto("food", 3000, 1),
+                        FinancesReportMonthlyCategoryGroupDto("vehicle", 2000, 1),
+                    ),
+                ),
+                FinancesReportMonthlyCategoryDto(
+                    month = "2026-02",
+                    totalMinor = -500,
+                    byGroup = listOf(
+                        FinancesReportMonthlyCategoryGroupDto("food", 4000, 1),
+                        FinancesReportMonthlyCategoryGroupDto("vehicle", -4500, 1),
+                    ),
+                ),
+                FinancesReportMonthlyCategoryDto(month = "2026-03", totalMinor = 0),
+            ),
+        )
+        assertFalse(trend.empty)
+        assertEquals(listOf("food", "vehicle"), trend.groupOrder)
+        assertEquals(5000L, trend.maxStackMinor)
+        assertEquals(listOf("2026-01", "2026-02", "2026-03"), trend.months.map { it.month })
+        assertEquals(listOf("food"), trend.months[1].segments.map { it.key })
+        assertEquals(4000L, trend.months[1].segments.single().amountMinor)
+        assertEquals(4000L, trend.months[1].stackTotalMinor)
+
+        val empty = financesMonthlyTrend(
+            listOf(FinancesReportMonthlyCategoryDto(month = "2026-01", totalMinor = 0)),
+        )
+        assertTrue(empty.empty)
+        assertTrue(financesMonthlyTrend(emptyList()).empty)
+    }
+
+    @Test
+    fun `bulk preview helpers gate the rule checkbox and build the success notice`() {
+        val single = com.rferic.zero27apps.data.FinancesMovementBulkResultDto(
+            matchedCount = 3,
+            distinctConcepts = 1,
+            learnRulePossible = true,
+        )
+        assertTrue(financesBulkCanLearnRule(single))
+        assertEquals(
+            "3 movimientos actualizados. La regla se ha actualizado.",
+            financesBulkSuccessText(single.copy(updatedCount = 3, ruleUpdated = true), strings),
+        )
+        val multiple = single.copy(distinctConcepts = 2, learnRulePossible = false)
+        assertFalse(financesBulkCanLearnRule(multiple))
+        val zero = single.copy(matchedCount = 0, distinctConcepts = 0, learnRulePossible = false)
+        assertFalse(financesBulkCanLearnRule(zero))
+        assertEquals(
+            "Ningún movimiento coincide con estos filtros.",
+            financesBulkSuccessText(zero, strings),
+        )
+        assertTrue(com.rferic.zero27apps.data.FinancesBulkChanges().isEmpty)
+        assertFalse(com.rferic.zero27apps.data.FinancesBulkChanges(categoryKey = "home.goods").isEmpty)
+        assertFalse(com.rferic.zero27apps.data.FinancesBulkChanges(clearEnvelope = true).isEmpty)
+    }
+
+    @Test
+    fun `refreshAccounts reloads accounts and envelopes and preselects the requested account`() = runTest {
+        val engine = MockEngine { request ->
+            val body = when (request.url.encodedPath) {
+                "/api/v1/finances/accounts" ->
+                    """
+                    {"accounts":[{"id":"a1","name":"Familia","base_currency":"EUR","role":"owner",
+                      "bank_accounts":[{"id":"b1","name":"Nómina"}]},
+                     {"id":"a2","name":"Personal","base_currency":"USD","role":"owner",
+                      "bank_accounts":[{"id":"b2","name":"Ahorro"}]}]}
+                    """
+                "/api/v1/finances/envelopes" ->
+                    """{"envelopes":[{"id":"e2","account_id":"a2","name":"Casa","color_slot":"teal"}]}"""
+                else -> error("unexpected path ${request.url.encodedPath}")
+            }
+            respond(
+                content = body,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = FinancesViewModel()
+        vm.accounts = listOf(FinancesAccountDto(id = "a1", name = "Familia", role = "owner"))
+        vm.selectedAccountId = "a1"
+        vm.refreshAccounts(api, selectAccountId = "a2")
+        assertEquals("a2", vm.selectedAccountId)
+        assertEquals(listOf("b2"), vm.selectedAccount?.bankAccounts?.map { it.id })
+        assertEquals(listOf("e2"), vm.envelopes.map { it.id })
+        assertEquals(listOf("a1", "a2"), vm.accounts.map { it.id })
+    }
+
+    @Test
+    fun `module entry stays on the group chooser and the bank filter resets per group`() {
+        val vm = FinancesViewModel()
+        val banksA = listOf(
+            FinancesBankAccountDto(id = "b1", name = "Nómina"),
+            FinancesBankAccountDto(id = "b2", name = "Ahorro"),
+        )
+        vm.accounts = listOf(
+            FinancesAccountDto(id = "a1", name = "Familia", role = "owner", bankAccounts = banksA),
+            FinancesAccountDto(
+                id = "a2",
+                name = "Personal",
+                role = "owner",
+                bankAccounts = listOf(FinancesBankAccountDto(id = "b3", name = "Cuenta única")),
+            ),
+        )
+        assertNull("the module root starts on the group chooser", vm.selectedAccount)
+        vm.selectAccount("a1")
+        assertEquals("a1", vm.selectedAccount?.id)
+        vm.selectBankAccount("b2")
+        assertEquals("b2", vm.selectedBankAccount?.id)
+        vm.selectBankAccount("unknown")
+        assertNull(vm.selectedBankAccount)
+        vm.selectBankAccount("b1")
+        assertEquals("b1", vm.selectedBankAccountId)
+
+        vm.selectAccount("a2")
+        assertNull("changing group resets the bank filter", vm.selectedBankAccountId)
+        vm.selectBankAccount("b3")
+        assertNull("a single bank account never applies a filter", vm.selectedBankAccountId)
+
+        vm.selectAccount("a1")
+        vm.selectBankAccount("b1")
+        vm.leaveGroup()
+        assertNull(vm.selectedAccountId)
+        assertNull(vm.selectedBankAccountId)
+    }
+
+    @Test
+    fun `refreshDefaultCurrency reads the instance default`() = runTest {
+        val engine = MockEngine {
+            respond(
+                content = """{"default":"gbp","currencies":[{"code":"GBP","enabled":true,"isDefault":true}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = FinancesViewModel()
+        vm.refreshDefaultCurrency(api)
+        assertEquals("GBP", vm.defaultCurrency)
+    }
+}

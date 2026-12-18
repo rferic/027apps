@@ -86,6 +86,39 @@ describe("landing platform entry", () => {
     );
   });
 
+  it("presents Finances with real captures and the capabilities that are delivered", () => {
+    const html = render("desktop");
+
+    expect(html).toContain("Three modules today: OweNo, NotNow and Finances.");
+    expect(html).toContain("Know where the money goes.");
+    expect(html).toContain(
+      "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.",
+    );
+    expect(html).toContain("AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback");
+    expect(html).toContain("Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation");
+    expect(html).toContain("Automatic categories and attributes with confidence, learned rules and variable concepts");
+    expect(html).toContain(
+      "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings",
+    );
+    expect(html).toContain("Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools");
+    for (const file of [
+      "finances-overview-light.png",
+      "finances-overview-dark.png",
+      "finances-report-light.png",
+      "finances-report-dark.png",
+      "finances-movements-light.png",
+      "finances-movements-dark.png",
+      "finances-review-light.png",
+      "finances-review-dark.png",
+    ]) {
+      expect(html).toContain(`/showcase/${file}`);
+    }
+    expect(html).toContain('id="hero-tab-finances"');
+    expect(html).toContain("Groups, bank accounts and budgets");
+    expect(html).toContain("var(--module-graphite)");
+    expect(html).not.toMatch(/bank sync|direct bank/i);
+  });
+
   it("links the home to the AI integration page", () => {
     const html = render("desktop");
 

@@ -19,6 +19,7 @@ import type { MutationResult } from "@/lib/member-mutations";
 import { patchMember } from "@/lib/member-mutations";
 import { panelErrorCodeLabel } from "@/lib/panel-errors";
 import type { MemberRow } from "@/lib/panel-members";
+import { capitalizeName } from "@/lib/name-case";
 import { useResetOnRouteChange } from "@/lib/use-reset-on-route";
 
 type SaveFailure = Extract<MutationResult, { ok: false }>;
@@ -140,6 +141,10 @@ function ProfileFormFields({
           required
           maxLength={80}
           defaultValue={member.display_name}
+          autoCapitalize="words"
+          onBlur={(event) => {
+            event.currentTarget.value = capitalizeName(event.currentTarget.value);
+          }}
           {...fieldAria(
             "display_name",
             fieldErrors.display_name?.[0],
@@ -237,11 +242,13 @@ export function MemberProfileForm({
     const form = event.currentTarget;
     const data = new FormData(form);
     const values = {
-      display_name: String(data.get("display_name") ?? "").trim(),
+      display_name: capitalizeName(String(data.get("display_name") ?? "")),
       locale: String(data.get("locale") ?? member.locale),
       timezone: String(data.get("timezone") ?? member.timezone).trim(),
       role: roleEditable ? (String(data.get("role")) as MemberRow["role"]) : member.role,
     };
+    const displayNameInput = form.elements.namedItem("display_name");
+    if (displayNameInput instanceof HTMLInputElement) displayNameInput.value = values.display_name;
 
     setSaving(true);
     setSaved(false);

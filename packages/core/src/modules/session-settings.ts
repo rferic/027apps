@@ -7,7 +7,13 @@ import type { QueryClient } from "../api/rate-limit-storage";
  * settings back, so a failed reset is harmless and must never mask the real error.
  */
 export async function resetSessionSettings(db: QueryClient): Promise<void> {
-  for (const statement of ["reset statement_timeout", "reset search_path"]) {
+  const statements = [
+    "reset statement_timeout",
+    "reset search_path",
+    "select set_config('app.module_settings', '', true)",
+    "select set_config('app.instance_timezone', '', true)",
+  ];
+  for (const statement of statements) {
     try {
       await db.query(statement);
     } catch {

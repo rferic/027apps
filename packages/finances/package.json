@@ -1,0 +1,64 @@
+{
+  "name": "@027apps/finances",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "tsc": "tsc --noEmit",
+    "generate:catalogue": "node scripts/generate-catalogue.mjs"
+  },
+  "exports": {
+    "./admin/overview/page": "./admin/overview/page.tsx",
+    "./admin/bank-accounts/page": "./admin/bank-accounts/page.tsx",
+    "./admin/members/page": "./admin/members/page.tsx",
+    "./admin/imports/page": "./admin/imports/page.tsx",
+    "./admin/import/page": "./admin/import/page.tsx",
+    "./admin/rules/page": "./admin/rules/page.tsx",
+    "./admin/report/page": "./admin/report/page.tsx",
+    "./admin/budgets/page": "./admin/budgets/page.tsx",
+    "./admin/categories/page": "./admin/categories/page.tsx",
+    "./service.js": "./src/members.ts",
+    "./members.js": "./src/members.ts",
+    "./rules.js": "./src/rules.ts",
+    "./concepts.js": "./src/concepts.ts",
+    "./confirm.js": "./src/confirm.ts",
+    "./imports.js": "./src/imports.ts",
+    "./movements.js": "./src/movements.ts",
+    "./accounts.js": "./src/accounts.ts",
+    "./report.js": "./src/report.ts",
+    "./report-csv.js": "./src/report-csv.ts",
+    "./report-query.js": "./src/report-query.ts",
+    "./budgets.js": "./src/budgets.ts",
+    "./recurring.js": "./src/recurring.ts",
+    "./extraction.js": "./src/extraction/service.ts",
+    "./extraction/*.js": "./src/extraction/*.ts",
+    "./catalogue.js": "./src/catalogue.ts",
+    "./catalogue.generated.js": "./src/catalogue.generated.ts",
+    "./icons.js": "./src/icons.ts",
+    "./domain/*.js": "./src/*.ts",
+    "./rules-admin.js": "./src/rules-admin.ts",
+    "./admin/movements/page": "./admin/movements/page.tsx",
+    "./admin/recurring/page": "./admin/recurring/page.tsx",
+    "./filters.js": "./src/filters.ts"
+  },
+  "dependencies": {
+    "@027apps/core": "workspace:*",
+    "@027apps/i18n": "workspace:*",
+    "unpdf": "3.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "^5",
+    "vitest": "^5"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

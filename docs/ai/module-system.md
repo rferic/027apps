@@ -137,7 +137,7 @@ Ejemplo completo:
   (`packages/core/src/openapi/registry.ts`), se publican en el OpenAPI como `deprecated` con
   `x-027-alias-of`, y `scripts/check-openapi.mjs` rechaza un alias que no apunte a una operación
   con handler. El slug público tampoco renombra la `key` técnica: `packages/owe-no`, el esquema
-  `module_owe_no`, los ajustes `owe_no.*` y `/panel/modules/owe-no` siguen en la `key`.
+  `module_owe_no`, los ajustes `owe_no.*` y `/panel/owe-no/settings` siguen en la `key`.
 - **La instancia puede renombrar sin tocar el paquete**: `module_registry.public_names` es un
   mapa `idioma → nombre público` con los nueve locales soportados. `ModuleView.name` llega **ya
   resuelto** para el idioma de la petición: `public_names[idioma]` si existe y, si no, el `name`
@@ -147,7 +147,9 @@ Ejemplo completo:
   Android no cambia—; el panel pasa `?locale=` con el suyo. Un `public_names` sin entrada para ese
   idioma vuelve al `name` del manifest, nunca al nombre de otro idioma. El manifest sigue siendo la fuente
   del nombre de fábrica (`default_name`), que es el placeholder del panel y al que vuelve un
-  idioma al vaciar su campo; un upgrade no pisa el mapa. El `key` no cambia.
+  idioma al vaciar su campo; un upgrade no pisa el mapa. El `key` no cambia. Al instalar, el
+  instalador siembra `public_names` con la traducción del `name` del manifest en los
+  `locales/<locale>.json` del paquete (Finanzas lo hace con los nueve valores de su spec).
 - `is_public` e `i18n` son obligatorios; `i18n` usa los locales soportados
   (`en`, `es`, `ca`, `it`, `fr`, `de`, `pt`, `gl`, `eu`) e **incluye `en` siempre**.
 - Cada migración declara `up` y `down`, con `digest` y `down_digest`; cada
@@ -169,8 +171,10 @@ Ejemplo completo:
 - Cada evento declara `type`, `target` (`admins`|`all`|`user`|`channel:<pattern>`) y
   opcionalmente `notify`; un target de canal exige un `channels[].pattern`.
 - `branding`: `description` en inglés no vacía; `icon` SVG monocromo con `currentColor` y
-  safe-zone 24/48 px; `color` entre los 8 slots del DS (`teal`, `indigo`, `violet`, `amber`,
-  `rose`, `emerald`, `sky`, `slate`), nunca hex libre. El icono se sirve en
+  safe-zone 24/48 px; `color` entre los 9 slots del DS (`teal`, `indigo`, `violet`, `amber`,
+  `rose`, `emerald`, `sky`, `slate`, `graphite` — este último añadido en la tarea 03 del
+  sprint 26; `--module-graphite` usa `#334155` en claro y `#94A3B8` en oscuro), nunca hex
+  libre. El icono se sirve en
   `GET /api/v1/modules/{key}/icon` (público y cacheable) y el listado de módulos expone
   `branding: { color, icon }` para que la app pinte cada módulo con su color y su logo; al
   entrar en un módulo, ese color tiñe botones, enlaces y el degradado de fondo.
@@ -195,7 +199,7 @@ Ejemplo completo:
 - `app`: `{ "visible": boolean }`, por defecto `true`. Un módulo con `visible: false` es de
   **fondo**: no aparece en el lanzador de la app ni tiene pantallas móviles, pero conserva panel,
   ajustes, eventos y workers. `is_public` sigue siendo visibilidad de acceso, no de UI.
-- **Quién puede usar el módulo** se cambia desde `/panel/modules/<key>` («Quién puede usarlo»,
+- **Quién puede usar el módulo** se cambia desde `/panel/<key>/settings` («Quién puede usarlo»,
   `PATCH /api/v1/modules/<key>` con `{ "is_public": true }`). Un módulo público y activo aparece en
   la app de **todos** los usuarios —listado, widgets y scopes de su API— sin concesión individual;
   uno privado necesita una concesión a un miembro o a una categoría. El valor del panel sobrevive a
@@ -241,6 +245,14 @@ Ejemplo completo:
   `statement_timeout` y `search_path` del esquema del módulo (las tablas se resuelven sin
   cualificar, igual que en las migraciones), y reclama la fila de `module_job_runs` antes de
   ejecutar: dos llamadas en el mismo minuto no duplican. Un fallo se registra y no aborta el lote.
+  **Ajustes y zona horaria en el trabajo**: como el SQL del módulo no puede leer `public`, antes de
+  llamar a `fn` el despachador publica en variables de sesión locales
+  `app.module_settings` (jsonb con las claves completas y valores de los ajustes de la categoría
+  del módulo, por ejemplo `{"finances.statement_reminder_days":14}`) y
+  `app.instance_timezone` (la zona IANA de `localization.timezone`, `UTC` si falta). La función
+  las lee con `current_setting('app.module_settings', true)` y
+  `current_setting('app.instance_timezone', true)`; al terminar se restauran. Un valor ausente o
+  mal formado es responsabilidad del módulo (conviene caer al valor por defecto).
   **Avisos desde un trabajo**: el SQL de un módulo no puede escribir el outbox del Core (el
   instalador prohíbe cualquier referencia a `public`). Un trabajo que debe avisar sin que nadie
   abra la app devuelve `{ "notices": [{ type, target, subject_id?, resource, payload?, notify? }] }`
@@ -294,10 +306,16 @@ Ejemplo completo:
   `%2e` ni rutas reservadas), `label` en inglés, `icon` del DS, `group` (`module`) y `role`
   (`admin`|`super_admin`). El componente vive en `packages/<key>/admin/<route>/page.tsx` y el
   CI del Core exigirá que exista; se sirve en **`/panel/<key>/<route>`** (y `overview` en
-  `/panel/<key>`) solo si el módulo está `active`. Un módulo activo con páginas aparece en la
-  barra lateral del panel, en el grupo **«Módulos»**, con su logo y su nombre; la ficha
-  (ajustes, concesiones, demo, trabajos) vive en `/panel/modules/<key>`. Las URLs antiguas
-  bajo `/panel/modules/<key>/<route>` redirigen con 308.
+  `/panel/<key>`) solo si el módulo está `active`; un módulo no activo muestra una pantalla de
+  «no disponible» con enlace a sus ajustes, sin cargar sus páginas. La ficha (ajustes,
+  concesiones, demo, trabajos) vive en `/panel/<key>/settings`, dentro del espacio del módulo y
+  con su pestaña **Ajustes**; sigue accesible aunque el módulo esté desactivado. Todo módulo
+  instalado con páginas aparece en la barra lateral del panel, en el grupo **«Módulos»**, en el
+  orden del catálogo y con su logo y su nombre: si está activo enlaza a `/panel/<key>`, y si está
+  desactivado o instalado sin activar enlaza directamente a `/panel/<key>/settings` con una
+  marca visual. Las URLs antiguas `/panel/modules/<key>` y `/panel/modules/<key>/settings`
+  redirigen con 308 a `/panel/<key>/settings`, y `/panel/modules/<key>/<route>` a
+  `/panel/<key>/<route>`.
 - `admin_screens`: `[{ key, title, api_route? }]` declara las pantallas de administración que el
   módulo ofrece a la **app** (D1 del sprint 21), para que la sección Administración sepa qué
   entrada mostrar sin hardcodear. `key` es técnico y `snake_case` (único en el módulo); `title` es
@@ -389,6 +407,15 @@ local y falla en el preview. Nunca se copian `.env` ni secretos.
 - **Ajustes y reinstalación**: el instalador escribe `settings_categories` y `settings` con
   `upsert` (`syncModuleSettings`). Viven en `public`, así que un intento fallido las deja escritas
   aunque el DDL de su esquema se revierta; reinstalar debe funcionar sin limpiar a mano.
+- **Cambios de manifest sin subir la versión**: `manifest_digest` detecta que el paquete cambió
+  aunque conserve `version`. Al leer o guardar ajustes (`GET`/`PATCH`
+  `/api/v1/modules/{key}/settings`) y en un `upgrade` explícito con la misma versión y otro digest,
+  `syncModuleManifest` reconcilia ajustes, traducciones, canales y metadatos del registry: los
+  ajustes nuevos entran con su `default`, los existentes conservan su valor y los eliminados se
+  borran como en un upgrade. Un cambio de versión sigue siendo lo que aporta migraciones de DDL.
+  Un `POST /api/v1/modules/{key}/upgrade` repetido con la versión y el digest ya instalados es
+  idempotente: responde 200 con el módulo actual sin migraciones, eventos ni cambios; solo una
+  versión estrictamente anterior responde `409 conflict` (`details.code = not_newer`).
 - **Scopes por ruta**: la ruta declara `moduleKey`; el door comprueba módulo `active`, acceso
   (admin, público o grant activo) y que el scope esté declarado. Sin acceso → `403` uniforme.
 
@@ -423,6 +450,16 @@ las vistas junto con las tablas.
 
 Si una migración falla, se revierte la transacción y no se aplica nada. Los efectos externos
 se ejecutan después del commit.
+
+### Actualizaciones en el panel
+
+`/panel/modules` muestra cada actualización disponible —versión del paquete más nueva o manifest
+cambiado con la misma versión— en la tabla de escritorio y en las tarjetas móviles; el botón
+«Actualizar vX.Y.Z» llama a `POST /api/v1/modules/{key}/upgrade` y refresca la lista para que la
+versión y el botón desaparezcan. La ficha `/panel/modules/{key}` ofrece la misma acción en
+«Acciones». Ambas superficies son de administración y el Core comprueba `modules:manage` otra vez;
+un `409 not_newer` de una página obsoleta se trata como ya actualizado y refresca, no como un
+conflicto.
 
 ### Orden del catálogo
 

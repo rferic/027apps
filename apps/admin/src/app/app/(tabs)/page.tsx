@@ -4,8 +4,10 @@ import { ModuleGrid } from "@/components/app/modules/module-grid";
 import { EmptyState } from "@/components/app/states";
 import { actionHref, activeModules, uniqueActions } from "@/lib/app/selection";
 import { loadAppHome } from "@/lib/app/modules";
+import { loadFinancesHomeBudgets } from "@/lib/app/finances";
 import { loadOweHomeSummary, type OweHomeSummary } from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
+import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { AppAction, AppModule, Translator } from "@/lib/app/types";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
@@ -52,6 +54,10 @@ export default async function AppHomePage() {
   const oweHome: OweHomeSummary | null = moduleByKey.has("owe-no")
     ? await loadOweHomeSummary(user.id)
     : null;
+  const financesBudgets = moduleByKey.has("finances")
+    ? await loadFinancesHomeBudgets(user.id)
+    : null;
+  const budgetCatalogue = moduleByKey.has("finances") ? localizedCatalogue(locale) : null;
 
   return (
     <div className="app-page app-home">
@@ -81,6 +87,8 @@ export default async function AppHomePage() {
           tr={tr}
           locale={locale}
           oweHome={oweHome}
+          financesBudgets={financesBudgets}
+          catalogue={budgetCatalogue}
         />
       )}
 

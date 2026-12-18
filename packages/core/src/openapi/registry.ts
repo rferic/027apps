@@ -42,6 +42,11 @@ import {
   reorderModulesSchema,
 } from "../modules/api";
 import { patchSettingBodySchema, patchSettingsBodySchema } from "../settings/api";
+import {
+  aiUsageQuerySchema,
+  createAiConnectorSchema,
+  updateAiConnectorSchema,
+} from "../ai/api";
 import { setupSuperAdminSchema } from "../setup/api";
 import { mePatchSchema } from "../users/api";
 import {
@@ -54,6 +59,12 @@ import {
   apiKeyCreatedSchema,
   apiKeyListSchema,
   apiKeyResponseSchema,
+  aiConnectorArchiveSchema,
+  aiConnectorListSchema,
+  aiConnectorResponseSchema,
+  aiConnectorTestSchema,
+  aiModelCatalogSchema,
+  aiUsageReportSchema,
   categoryDetailResponseSchema,
   categoryListSchema,
   categoryModulesResponseSchema,
@@ -143,6 +154,7 @@ import {
   apiKeysQuerySchema,
 } from "./schemas";
 import { TODO_OPERATIONS } from "./todo";
+import { FINANCES_OPERATIONS } from "./finances";
 
 /**
  * Metadata layer that ties the imperative `/api/v1` route handlers to the
@@ -179,6 +191,8 @@ export interface OpenApiOperation {
   query?: ZodType;
   /** Omitted for responses with no body (204). */
   response?: ZodType;
+  /** Success body media type; defaults to `application/json`. */
+  responseMediaType?: string;
   auth: OperationAuth;
   /** Successful status; 200 unless the handler returns 201, 202 or 204. */
   status?: 200 | 201 | 202 | 204;
@@ -257,6 +271,10 @@ const moduleSettingWrite = component("ModuleSettingWrite", moduleSettingSchema);
 const moduleReorder = component("ModuleReorder", reorderModulesSchema);
 const settingsPatch = component("SettingsPatch", patchSettingBodySchema);
 const settingsBatchPatch = component("SettingsBatchPatch", patchSettingsBodySchema);
+const aiConnectorCreate = component("AiConnectorCreate", createAiConnectorSchema);
+const aiConnectorUpdate = component("AiConnectorUpdate", updateAiConnectorSchema);
+// The refine requires one field; publish the equivalent `minProperties`.
+overrideComponent("AiConnectorUpdate", { minProperties: 1 });
 const currencyPatch = component("CurrencyPatch", patchCurrencyBodySchema);
 const currenciesPatch = component("CurrenciesPatch", patchCurrenciesBodySchema);
 const maintenanceRun = component("MaintenanceRunInput", maintenanceRunSchema);
@@ -1348,6 +1366,65 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   {
     method: "get",
+    path: "/settings/ai/connectors",
+    summary: "AI connectors; keys are masked as their last four characters.",
+    scopes: ["settings:read"],
+    response: aiConnectorListSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/settings/ai/connectors",
+    summary: "Create an AI connector; the key is encrypted and never returned.",
+    scopes: ["settings:write"],
+    request: aiConnectorCreate,
+    response: aiConnectorResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "patch",
+    path: "/settings/ai/connectors/{id}",
+    summary: "Edit an AI connector, its cap, currency or key.",
+    scopes: ["settings:write"],
+    request: aiConnectorUpdate,
+    response: aiConnectorResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/settings/ai/connectors/{id}/models",
+    summary: "Provider model catalogue through the connector (curated fallback on failure); admin only, never returns the key.",
+    scopes: ["settings:read"],
+    response: aiModelCatalogSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/settings/ai/connectors/{id}/test",
+    summary: "Probar: a minimal call with the provider default probe model that records the last test result.",
+    scopes: ["settings:write"],
+    response: aiConnectorTestSchema,
+    auth: "session",
+  },
+  {
+    method: "delete",
+    path: "/settings/ai/connectors/{id}",
+    summary: "Archive a connector; never deletes and reports if it is in use.",
+    scopes: ["settings:write"],
+    response: aiConnectorArchiveSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/settings/ai/usage",
+    summary: "AI usage ledger metadata (admin only): rows, filters and monthly totals.",
+    scopes: ["settings:read"],
+    query: aiUsageQuerySchema,
+    response: aiUsageReportSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
     path: "/currencies",
     summary: "Currencies with their enabled flag and the default.",
     scopes: ["currencies:read"],
@@ -1546,4 +1623,6 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   },
   // NotNow (the `todo` module): groups, tasks, requests and power.
   ...TODO_OPERATIONS,
+  // Finances (the `finances` module): member endpoints of the 1.0.0 foundation.
+  ...FINANCES_OPERATIONS,
 ];

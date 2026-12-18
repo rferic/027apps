@@ -95,16 +95,38 @@ async function withBranding(
   );
 }
 
+function readNumber(value: unknown): number | null {
+  const parsed =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+// Reads the optional scalar money/count fields the Finances resolver keeps.
+// eslint-disable-next-line complexity
 function readWidgetValue(value: unknown): AppWidgetValue | null {
   if (!isRecord(value)) return null;
   const raw = value.value;
   if (typeof raw !== "string" && typeof raw !== "number") return null;
   const text = String(raw).trim();
   if (!text) return null;
+  const currency = readString(value.currency);
+  const amountMinor = readNumber(value.month_total_minor);
+  const count = readNumber(value.imports_this_month);
+  const detail =
+    typeof value.detail === "number"
+      ? String(value.detail)
+      : readString(value.detail);
   return {
     value: text,
     label: readString(value.label) ?? null,
-    detail: readString(value.detail) ?? null,
+    detail: detail ?? null,
+    ...(currency ? { currency } : {}),
+    ...(amountMinor !== null ? { amountMinor } : {}),
+    ...(count !== null ? { count } : {}),
   };
 }
 

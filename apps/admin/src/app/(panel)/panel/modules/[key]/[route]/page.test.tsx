@@ -22,6 +22,6 @@ describe("legacy module page", () => {
     await expect(
       LegacyModulePage({ params: Promise.resolve({ key: "owe-no", route: "settings" }) }),
     ).rejects.toThrow("NEXT_REDIRECT");
-    expect(permanentRedirectMock).toHaveBeenCalledWith("/panel/modules/owe-no");
+    expect(permanentRedirectMock).toHaveBeenCalledWith("/panel/owe-no/settings");
   });
 });

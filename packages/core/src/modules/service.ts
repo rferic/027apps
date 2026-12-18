@@ -557,6 +557,33 @@ async function verifyModuleFiles(
 }
 
 /**
+ * The module's public names in the nine languages, read from its own locale
+ * files: the key is the manifest's factory name and the value its translation
+ * for that locale. A module without locale files (or without a translation for
+ * its name) keeps an empty map and falls back to the manifest's `name`.
+ */
+async function readPackagedPublicNames(
+  deps: ModulesDeps,
+  manifest: ModuleManifest,
+): Promise<Record<string, string>> {
+  if (!deps.readFile || !deps.moduleRoot) return {};
+  const names: Record<string, string> = {};
+  for (const locale of manifest.i18n) {
+    try {
+      const raw = JSON.parse(
+        await deps.readFile(`${deps.moduleRoot(manifest.key)}/locales/${locale}.json`),
+      ) as unknown;
+      if (typeof raw !== "object" || raw === null || Array.isArray(raw)) continue;
+      const value = (raw as Record<string, unknown>)[manifest.name];
+      if (typeof value === "string" && value.trim() !== "") names[locale] = value.trim();
+    } catch {
+      // A language without a locale file simply keeps the manifest's name.
+    }
+  }
+  return names;
+}
+
+/**
  * Mirrors the module's `locales/<locale>.json` files into `translations`. Each
  * file is a flat `{ "English text": "translated text" }` map; a missing or
  * malformed file only means the panel keeps the English text. Module rows never
@@ -799,6 +826,8 @@ export async function installModule(
   const digest = manifestDigest(manifest);
   const schema = schemaFor(manifest.key);
 
+  const publicNames = await readPackagedPublicNames(deps, manifest);
+
   await withTx(deps, async (db) => {
     const { rows: existing } = await db.query(
       "select state from public.module_registry where key = $1",
@@ -813,8 +842,9 @@ export async function installModule(
     await db.query(
       `insert into public.module_registry
          (key, name, version, state, is_public, mcp_exposed, manifest_digest, scopes,
-          app_visible, requires, jobs, app_actions, dashboard_widgets, demo, sort_order)
-       values ($1, $2, $3, 'installed', $4, 'read', $5, $6::text[], $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb,
+          app_visible, requires, jobs, app_actions, dashboard_widgets, demo, public_names,
+          sort_order)
+       values ($1, $2, $3, 'installed', $4, 'read', $5, $6::text[], $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, $13::jsonb,
                coalesce((select max(sort_order) + 1 from public.module_registry), 0))`,
       [
         manifest.key,
@@ -829,6 +859,7 @@ export async function installModule(
         JSON.stringify(manifest.app_actions),
         JSON.stringify(manifest.dashboard_widgets),
         JSON.stringify(manifest.demo ?? null),
+        JSON.stringify(publicNames),
       ],
     );
     await syncModuleTranslations(deps, db, manifest);
@@ -1027,13 +1058,6 @@ export async function getModule(
 }
 
 /**
- * Applies a newer package over an installed module: only the migrations that
- * are not applied yet run, in manifest order; settings are added, updated in
- * their labels and removed, never resetting the stored values. Anything that
- * is not a strictly newer version is refused, and a failed migration rolls the
- * whole upgrade back.
- */
-/**
  * The manifest is the source of truth for a module's realtime channels. An
  * upgrade that adds, renames or drops one must be reflected here, or the
  * channel exists in the manifest and nowhere in the database.
@@ -1072,6 +1096,14 @@ async function syncChannels(
   }
 }
 
+/**
+ * Applies a newer package (or a same-version package whose manifest changed)
+ * over an installed module: only the migrations that are not applied yet run,
+ * in manifest order; settings are added, updated in their labels and removed,
+ * never resetting the stored values. A repeat of the installed version and
+ * digest is a no-op that answers the current module, an older version is
+ * refused, and a failed migration rolls the whole upgrade back.
+ */
 export async function upgradeModule(
   deps: ModulesDeps,
   caller: Caller,
@@ -1096,13 +1128,22 @@ export async function upgradeModule(
   return withTx(deps, async (db) => {
     const current = await getModuleRow(db, manifest.key);
     const installedVersion = String(current.version);
-    if (compareVersions(manifest.version, installedVersion) <= 0) {
+    const versionOrder = compareVersions(manifest.version, installedVersion);
+    // A same-version package whose manifest changed is an explicit sync, not a
+    // downgrade: it runs no new DDL unless the manifest also added a migration,
+    // but still reconciles settings, channels, scopes and translations. A
+    // repeated upgrade of the same package is idempotent: it answers the
+    // installed module without touching DDL, rows or events.
+    const sameVersionChanged =
+      versionOrder === 0 && digest !== String(current.manifest_digest ?? "");
+    if (versionOrder < 0) {
       throw new DomainError(
         "conflict",
         `module ${manifest.key} is at ${installedVersion}; ${manifest.version} is not newer`,
         { code: "not_newer", installed: installedVersion },
       );
     }
+    if (versionOrder === 0 && !sameVersionChanged) return toModuleView(current);
     await assertRequirements(
       db,
       manifest.requires,
@@ -1172,6 +1213,69 @@ export async function upgradeModule(
     });
     return toModuleView(updated[0]);
   });
+}
+
+/**
+ * Reconciles an installed module with the packaged manifest when the package
+ * changed without bumping its version (same version, different digest). The
+ * manifest is the source of truth for settings, channels, translations and the
+ * registry metadata that does not require DDL; stored setting values are never
+ * reset, new settings land with their defaults and removed settings follow the
+ * same rules as an upgrade. Newer versions stay on `upgradeModule` because they
+ * may carry migrations.
+ */
+export async function syncModuleManifest(
+  deps: ModulesDeps,
+  caller: Caller,
+  key: string,
+  manifestValue: unknown,
+): Promise<ModuleView> {
+  if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
+  const manifest = validateManifest(manifestValue);
+  if (manifest.key !== key) throw new DomainError("validation_failed", "manifest does not match the key");
+  if (manifest.contract !== CORE_CONTRACT) {
+    throw new DomainError(
+      "validation_failed",
+      `module contract ${manifest.contract} does not match this Core (${CORE_CONTRACT})`,
+      { code: "contract_mismatch", expected: CORE_CONTRACT },
+    );
+  }
+  const digest = manifestDigest(manifest);
+  const run = async (db: QueryClient): Promise<ModuleView> => {
+    const current = await getModuleRow(db, key);
+    const installedVersion = String(current.version);
+    // A newer package belongs to upgradeModule (it has DDL); an older one is a
+    // stale package and must never overwrite the installed metadata.
+    if (compareVersions(manifest.version, installedVersion) !== 0) {
+      return toModuleView(current);
+    }
+    if (digest === String(current.manifest_digest ?? "")) return toModuleView(current);
+
+    const { rows: updated } = await db.query(
+      `update public.module_registry
+          set manifest_digest = $2, scopes = $3, app_visible = $4, requires = $5::jsonb,
+              jobs = $6::jsonb, app_actions = $7::jsonb, dashboard_widgets = $8::jsonb,
+              demo = $9::jsonb, updated_at = now()
+        where key = $1
+        returning ${MODULE_COLUMNS}`,
+      [
+        key,
+        digest,
+        manifest.scopes,
+        manifest.app.visible,
+        JSON.stringify(manifest.requires),
+        JSON.stringify(manifest.jobs),
+        JSON.stringify(manifest.app_actions),
+        JSON.stringify(manifest.dashboard_widgets),
+        JSON.stringify(manifest.demo ?? null),
+      ],
+    );
+    await syncModuleTranslations(deps, db, manifest);
+    await syncModuleSettings(db, manifest, categoryFor(key));
+    await syncChannels(db, key, manifest.channels);
+    return toModuleView(updated[0]);
+  };
+  return deps.withTransaction ? deps.withTransaction(run) : run(deps.db);
 }
 
 /** Settings follow the new manifest: added, relabelled or removed; values stay. */

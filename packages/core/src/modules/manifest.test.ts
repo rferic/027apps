@@ -61,6 +61,32 @@ describe("manifest contract", () => {
     expect(parsed.hooks).toEqual({});
   });
 
+  it("accepts graphite as the ninth branding slot and keeps the original eight", () => {
+    for (const color of [
+      "teal",
+      "indigo",
+      "violet",
+      "amber",
+      "rose",
+      "emerald",
+      "sky",
+      "slate",
+      "graphite",
+    ]) {
+      const parsed = manifestSchema.parse(
+        validManifest({ branding: { description: "Demo module", icon: "assets/icon.svg", color } }),
+      );
+      expect(parsed.branding.color).toBe(color);
+    }
+    expect(() =>
+      manifestSchema.parse(
+        validManifest({
+          branding: { description: "Demo module", icon: "assets/icon.svg", color: "#334155" },
+        }),
+      ),
+    ).toThrow();
+  });
+
   it("rejects reserved keys, bad categories and duplicate migrations", () => {
     expect(() => manifestSchema.parse(validManifest({ key: "admin" }))).toThrow();
     expect(() =>

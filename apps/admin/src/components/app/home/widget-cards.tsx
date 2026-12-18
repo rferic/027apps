@@ -3,6 +3,14 @@ import type { Locale } from "@027apps/i18n/types.js";
 import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import type { OweHomeSummary } from "@/lib/app/owe-no";
 import type { AppModule, AppWidget, Translator } from "@/lib/app/types";
+import type { BudgetsResult } from "@/lib/finances-client";
+import { formatMoney } from "@/lib/app/format";
+import {
+  budgetBarWidth,
+  budgetGroupLabel,
+  budgetHomeRows,
+  budgetStatusText,
+} from "@/lib/app/budgets";
 import { OweNoCard } from "./owe-no-card";
 
 interface WidgetCopy {
@@ -86,6 +94,114 @@ function oweNoName(appModule: AppModule | undefined): string {
   return appModule?.name ?? "OweNo";
 }
 
+// The card combines the resolver's money/count fields with the budget summary.
+// eslint-disable-next-line complexity
+function FinancesWidgetCard({
+  widget,
+  appModule,
+  tr,
+  locale,
+  budgets,
+  catalogue,
+}: {
+  widget: AppWidget;
+  appModule: AppModule | undefined;
+  tr: Translator;
+  locale: Locale;
+  budgets: BudgetsResult | null;
+  catalogue: import("@027apps/finances/catalogue.js").LocalizedCatalogue;
+}) {
+  const copy = widgetCopy(widget, appModule, tr);
+  const rows = budgetHomeRows(budgets, 3);
+  const currency = widget.data?.currency ?? widget.data?.label ?? "EUR";
+  const rawAmount = widget.data?.amountMinor ?? Number(widget.data?.value);
+  const valueText =
+    widget.data && Number.isFinite(rawAmount)
+      ? formatMoney(rawAmount, currency, locale)
+      : widget.data?.value ?? "";
+  const importCount =
+    widget.data?.count ??
+    (widget.data?.detail && Number.isFinite(Number(widget.data.detail))
+      ? Number(widget.data.detail)
+      : null);
+  const detailText =
+    importCount !== null ? tr("{count} imports this month", { count: importCount }) : null;
+  return (
+    <Link href="/app/finances" className="app-widget">
+      <span className="app-widget-head">
+        <span
+          className="app-tile app-tile--xs"
+          aria-hidden="true"
+          style={moduleToneStyle(appModule?.color)}
+        >
+          {appModule?.iconSvg ? (
+            <ModuleGlyph svg={appModule.iconSvg} size={18} />
+          ) : (
+            moduleTile(appModule, widget.moduleKey)
+          )}
+        </span>
+        <span className="app-widget-title">{copy.title}</span>
+        <span className="app-widget-badge">{tr("WIDGET")}</span>
+        <Chevron />
+      </span>
+      {widget.data ? (
+        <span className="app-widget-values">
+          <span className="app-widget-value">{valueText}</span>
+          <span className="app-widget-label">{tr("Spent this month")}</span>
+        </span>
+      ) : (
+        <span className="app-widget-value app-widget-value--missing">—</span>
+      )}
+      {detailText ? <span className="app-widget-detail">{detailText}</span> : null}
+      {rows.length > 0 && budgets ? (
+        <span className="app-fin-home-budgets" data-testid="finances-home-budgets">
+          <span className="app-label">{tr("Monthly budgets")}</span>
+          {rows.map((budget) => (
+            <span
+              key={budget.group_key}
+              className="app-widget-fin-budget"
+              data-testid={`finances-home-budget-${budget.group_key}`}
+            >
+              <span className="app-widget-fin-budget-head">
+                <span className="app-widget-fin-budget-name">
+                  {budgetGroupLabel(budget.group_key, catalogue)}
+                </span>
+                <span
+                  className={`app-widget-fin-budget-value app-widget-fin-budget-value--${budget.status}`}
+                >
+                  {budget.percent}% ·{" "}
+                  {formatMoney(budget.spent_minor, budgets.currency, locale)} /{" "}
+                  {formatMoney(budget.amount_minor, budgets.currency, locale)}
+                </span>
+              </span>
+              <span
+                className="app-fin-bar"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={budgetBarWidth(budget.percent)}
+                aria-valuetext={`${budgetGroupLabel(budget.group_key, catalogue)}: ${budget.percent}% — ${budgetStatusText(budget.status, tr)}`}
+                aria-label={budgetGroupLabel(budget.group_key, catalogue)}
+              >
+                <span
+                  className={
+                    budget.status === "exceeded"
+                      ? "app-fin-bar-fill app-fin-bar-fill--exceeded"
+                      : budget.status === "warning"
+                        ? "app-fin-bar-fill app-fin-bar-fill--warning"
+                        : "app-fin-bar-fill"
+                  }
+                  style={{ width: `${budgetBarWidth(budget.percent)}%` }}
+                />
+              </span>
+            </span>
+          ))}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
 /** The server's dashboard widgets as cards, never as iOS home-screen widgets. */
 export function WidgetCards({
   widgets,
@@ -93,6 +209,8 @@ export function WidgetCards({
   tr,
   locale,
   oweHome,
+  financesBudgets = null,
+  catalogue = null,
 }: {
   widgets: readonly AppWidget[];
   modules: ReadonlyMap<string, AppModule>;
@@ -100,12 +218,18 @@ export function WidgetCards({
   locale: Locale;
   /** OweNo's balances and last movement; absent when the module is off. */
   oweHome: OweHomeSummary | null;
+  /** Compact monthly budget rows for the Finances card; null hides them. */
+  financesBudgets?: BudgetsResult | null;
+  /** Localized catalogue for budget group names; null falls back to keys. */
+  catalogue?: import("@027apps/finances/catalogue.js").LocalizedCatalogue | null;
 }) {
   if (widgets.length === 0) return null;
 
   return (
     <ul role="list" className="app-home-cards">
-      {widgets.map((widget) => {
+      {widgets.map(
+        // eslint-disable-next-line complexity
+        (widget) => {
         const appModule = modules.get(widget.moduleKey);
         // OweNo paints its own card, as the app's home does: the widget's number
         // of groups is not the two balances a family looks at.
@@ -114,11 +238,26 @@ export function WidgetCards({
             <li key={widget.key}>
               <OweNoCard
                 summary={oweHome}
+                appModule={appModule}
                 name={oweNoName(appModule)}
                 href="/app/owe-no"
                 addHref="/app/owe-no?new=expense"
                 locale={locale}
                 tr={tr}
+              />
+            </li>
+          );
+        }
+        if (widget.moduleKey === "finances" && catalogue) {
+          return (
+            <li key={widget.key}>
+              <FinancesWidgetCard
+                widget={widget}
+                appModule={appModule}
+                tr={tr}
+                locale={locale}
+                budgets={financesBudgets}
+                catalogue={catalogue}
               />
             </li>
           );
@@ -155,7 +294,8 @@ export function WidgetCards({
             </Link>
           </li>
         );
-      })}
+        },
+      )}
     </ul>
   );
 }

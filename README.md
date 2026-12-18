@@ -25,7 +25,7 @@ the visitor's cookie or browser (`Accept-Language`), with English as the default
 
 | Route | Contents |
 |---|---|
-| [`/`](https://027apps.ericrf.com/) | The family app: modules, simulated screens and roadmap. |
+| [`/`](https://027apps.ericrf.com/) | The family app: modules, real captures and downloads. |
 | [`/self-host`](https://027apps.ericrf.com/self-host) | The project: admin panel, API v1, MCP, stack and setup. |
 | `/cookies` | The cookies the site and the panel use. |
 | `/panel` | The administration panel (invitation-only, requires a session). |
@@ -62,11 +62,12 @@ Modules live under `packages/<key>/` and follow the contract in
 it never reads the instance database.
 
 **Shipping a module includes updating the public site.** Its catalog entry and both pages (`/`
-and `/self-host`) must reflect the new state, description and three or four features; a module
-that becomes available updates its entry and its mockups. The landing keeps every screen
-simulated until they are replaced together with real demo captures. The canonical catalog,
-states and update rules live in [`docs/ai/landing.md`](docs/ai/landing.md). A module is not done
-while the landing still shows it as planned after it ships, or as available before it is.
+and `/self-host`) must reflect the new state, description and three to five features; a module
+that becomes available updates its entry, its logo and its screenshots. The landing uses real
+captures of the app, the installable PWA and the panel with demo data; never mix an HTML mockup
+with a capture. The canonical catalog, states and update rules live in
+[`docs/ai/landing.md`](docs/ai/landing.md). A module is not done while the landing still shows it
+as planned after it ships, or as available before it is.
 
 ## Repository structure
 

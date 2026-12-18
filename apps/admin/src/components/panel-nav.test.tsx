@@ -16,6 +16,7 @@ const ALL_HREFS = [
   "/panel/invitations",
   "/panel/modules",
   "/panel/backups",
+  "/panel/ai-usage",
   "/panel/keys",
   "/panel/settings/instance",
   "/panel/settings/localization",
@@ -24,6 +25,7 @@ const ALL_HREFS = [
   "/panel/settings/rate-limits",
   "/panel/settings/invitations",
   "/panel/settings/backups",
+  "/panel/settings/ai",
   "/panel/docs/api",
   "/help/firebase",
 ];
@@ -76,6 +78,7 @@ describe("PanelNav", () => {
     const groups = hrefsByGroup(html);
 
     expect(groups.Platform).toContain("/panel/backups");
+    expect(groups.Platform).toContain("/panel/ai-usage");
     expect(groups.Settings).not.toContain("/panel/backups");
     // The settings section keeps its own destination inside Settings.
     expect(groups.Settings).toContain("/panel/settings/backups");
@@ -94,7 +97,7 @@ describe("PanelNav", () => {
     expect(html).not.toContain('href="/panel/settings"');
     expect(html).not.toContain("aria-expanded");
     expect(html).not.toContain("pl-6");
-    for (const section of ["instance", "localization", "security", "notifications", "rate-limits", "invitations", "backups"]) {
+    for (const section of ["instance", "localization", "security", "notifications", "rate-limits", "invitations", "backups", "ai"]) {
       expect(html).toContain(`href="/panel/settings/${section}"`);
     }
   });
@@ -155,6 +158,39 @@ describe("PanelNav", () => {
     expect(html).toContain("url(/panel/modules/owe-no/icon)");
   });
 
+  it("points a disabled module at its settings page and still lists it", () => {
+    pathname.current = "/panel/finances/settings";
+    const html = renderToStaticMarkup(
+      <PanelNav
+        role="admin"
+        messages={{}}
+        modules={[
+          { key: "owe-no", name: "OweNo", color: "teal", state: "active" },
+          { key: "finances", name: "Finances", color: "graphite", state: "disabled" },
+        ]}
+      />,
+    );
+
+    expect(html).toContain('href="/panel/owe-no"');
+    expect(html).toContain('href="/panel/finances/settings"');
+    expect(html).toContain("Finances");
+    expect(html).toContain(">Disabled</span>");
+    expect(currentHrefs(html)).toEqual(["/panel/finances/settings"]);
+  });
+
+  it("keeps the module row active on any route of its workspace", () => {
+    pathname.current = "/panel/finances/groups";
+    const html = renderToStaticMarkup(
+      <PanelNav
+        role="admin"
+        messages={{}}
+        modules={[{ key: "finances", name: "Finances", state: "disabled" }]}
+      />,
+    );
+
+    expect(currentHrefs(html)).toEqual(["/panel/finances/settings"]);
+  });
+
   it("has no module rows when nothing qualifies", () => {
     const html = renderToStaticMarkup(<PanelNav role="admin" messages={{}} />);
     expect(html).not.toContain('href="/panel/owe-no"');
@@ -179,7 +215,7 @@ describe("PanelNav", () => {
       expect(html).toContain('href="/panel/settings/instance"');
       expect(html).not.toContain('href="/panel/settings/security"');
       expect(html).not.toContain(">Security</span>");
-      expect((html.match(/href="\/panel\/settings\/[^"]+"/g) ?? []).length).toBe(6);
+      expect((html.match(/href="\/panel\/settings\/[^"]+"/g) ?? []).length).toBe(7);
     }
   });
 

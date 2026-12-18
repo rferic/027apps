@@ -25,21 +25,46 @@ describe("panel module nav", () => {
     vi.clearAllMocks();
     queryMock.mockResolvedValue({
       rows: [
-        { key: "owe-no", name: "OweNo" },
-        { key: "silent", name: "Silent" },
+        { key: "owe-no", name: "OweNo", state: "active" },
+        { key: "silent", name: "Silent", state: "active" },
+        { key: "finances", name: "Finances", state: "disabled" },
       ],
     });
   });
 
-  it("lists active modules that ship a page the role can open", async () => {
+  it("lists installed modules with pages in catalogue order, including disabled ones", async () => {
     loadModuleManifestMock.mockImplementation(async (key: string) =>
-      key === "owe-no"
-        ? { key, name: "OweNo", branding: { color: "teal" }, admin_pages: [page("admin")] }
-        : { key, name: "Silent", admin_pages: [] },
+      key === "silent"
+        ? { key, name: "Silent", admin_pages: [] }
+        : {
+            key,
+            name: key === "owe-no" ? "OweNo" : "Finances",
+            branding: key === "owe-no" ? { color: "teal" } : undefined,
+            admin_pages: [page("admin")],
+          },
     );
 
     await expect(loadPanelModuleNav("admin")).resolves.toEqual([
-      { key: "owe-no", name: "OweNo", color: "teal" },
+      { key: "owe-no", name: "OweNo", color: "teal", state: "active" },
+      { key: "finances", name: "Finances", color: undefined, state: "disabled" },
+    ]);
+    expect(queryMock).toHaveBeenCalledWith(
+      expect.stringContaining("order by sort_order asc, installed_at desc, key desc"),
+    );
+  });
+
+  it("keeps an installed module with pages and marks its state", async () => {
+    queryMock.mockResolvedValue({
+      rows: [{ key: "todo", name: "Todo", state: "installed" }],
+    });
+    loadModuleManifestMock.mockResolvedValue({
+      key: "todo",
+      name: "Todo",
+      admin_pages: [page("admin")],
+    });
+
+    await expect(loadPanelModuleNav("admin")).resolves.toEqual([
+      { key: "todo", name: "Todo", color: undefined, state: "installed" },
     ]);
   });
 

@@ -159,7 +159,11 @@ function buildOperation(operation: (typeof OPERATIONS)[number]): JsonObject {
       status === 204 ? "No content." : status === 201 ? "Created." : "Successful response.",
   };
   if (operation.response) {
-    success.content = { "application/json": { schema: schemaOrRef(operation.response) } };
+    success.content = {
+      [operation.responseMediaType ?? "application/json"]: {
+        schema: schemaOrRef(operation.response),
+      },
+    };
   }
 
   const responses: JsonObject = { [String(status)]: success };

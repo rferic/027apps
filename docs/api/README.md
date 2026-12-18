@@ -2,7 +2,7 @@
 
 Public guide for integrating with a 027Apps instance. This document is the **human entry point**; the normative contract is the generated **OpenAPI** document.
 
-> **Status (2026-12-10): partial — 227 operations documented (169 canonical, 58 deprecated aliases).** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
+> **Status (2026-12-17): partial — 270 operations documented (212 canonical, 58 deprecated aliases).** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
 
 ## Contents
 
@@ -174,8 +174,9 @@ On excess: `429` with `Retry-After` (seconds) and `{ "error": { "code": "rate_li
 ## 7. Idempotency
 
 > **Partially implemented.** The module routes that create something read `Idempotency-Key`
-> today: NotNow's create task, complete task and request task, and OweNo's create movement and
-> CSV import. The Core routes (invitations, API keys, admin writes) and the client-generated `id`
+> today: NotNow's create task, complete task and request task, OweNo's create movement and
+> CSV import, and Finances' import confirmation (where the header is mandatory). The Core routes
+> (invitations, API keys, admin writes) and the client-generated `id`
 > below are **not** implemented: repeating those writes makes a second resource, so treat a network
 > failure there as ambiguous. MCP writes follow the same contract (§10.5).
 
@@ -228,7 +229,7 @@ The CI **fails** if a declared capability is not documented, and checks that eve
 
 ### Core endpoints (at a glance)
 
-The table reflects the **227 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet. The 58 `deprecated` operations are the `/api/v1/todo` aliases of NotNow's `/api/v1/notnow` routes: they are served by an internal rewrite, not a redirect, and exist only for the Android app already in production.
+The table reflects the **263 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet. The 58 `deprecated` operations are the `/api/v1/todo` aliases of NotNow's `/api/v1/notnow` routes: they are served by an internal rewrite, not a redirect, and exist only for the Android app already in production.
 
 | Area | Endpoints | Notes |
 |---|---|---|
@@ -245,6 +246,7 @@ The table reflects the **227 operations currently documented** (the authoritativ
 | API keys | `POST/GET /api-keys`, `GET/PATCH/DELETE /api-keys/{id}` | secret returned once; delegated keys act as a plain user; `user_id` optional for a super_admin; list filters `kind`, `user` and `state` (`all|active|revoked|expired`; a revoked key never counts as expired; `user` + `kind=service` → 400, another owner for a non-super_admin → 404); 5 active delegated keys per owner (409 `conflict`, `details.code = "key_limit"`); `PATCH` edits `name`, `scopes` and `expires_at` only (`expires_at: null` removes the expiry; `kind`/`role_cap`/`user_id` → 400), re-scopes inside the stored cap/owner grants and never resurrects a revoked key (409, `details.code = "revoked"`); `/keys` panel is super_admin only |
 | Devices | `POST/GET /devices`, `DELETE /devices/{id}` | push registration and revocation |
 | OweNo (module) | `GET/POST /oweno/groups`, `GET /oweno/groups/{id}`, `GET/POST /oweno/groups/{id}/members`, `POST /oweno/groups/{id}/members/accept` (also `/{memberId}/link` for admins), `GET/POST /oweno/groups/{id}/movements`, `DELETE .../movements/{movementId}`, `GET .../balances`, `GET .../settlement`, `POST .../imports/preview`, `POST/GET .../imports` | module endpoints gated by `moduleKey`: the scopes are checked against the module grant, not Core roles; amounts are integer minor units; an `invited` member sees the group without figures, a settlement has one receiver, and only the creator imports or edits members |
+| Finances (module) | `GET/POST /finances/accounts`, `POST /finances/accounts/{id}/archive`, `POST /finances/accounts/{id}/reset`, `POST /finances/accounts/{id}/owner`, `GET/POST /finances/accounts/{id}/bank-accounts`, `PATCH /finances/accounts/{id}/bank-accounts/{bankId}`, `GET/POST /finances/accounts/{id}/members`, `PATCH/DELETE /finances/accounts/{id}/members/{memberId}`, `POST /finances/accounts/{id}/leave`, `POST /finances/extract`, `GET/POST /finances/imports`, `GET /finances/imports/{id}`, `GET /finances/movements` (optional `account_id`/`bank_account_id` scope; the bank is validated against active membership and group ownership), `PATCH /finances/movements/{id}`, `POST /finances/movements/bulk` (same filters including optional `bank_account_id`), `GET /finances/budgets` (optional `month` and validated `bank_account_id` for progress), `PUT/DELETE /finances/budgets/{groupKey}`, `GET /finances/recurring` (optional `include_muted` and validated `bank_account_id`), `PUT/DELETE /finances/recurring/{seriesKey}`, `GET /finances/rules`, `PATCH/DELETE /finances/rules/{id}`, `GET /finances/concepts`, `PATCH /finances/concepts/{id}`, `GET /finances/catalogue` (and `/finances/categories`), `GET /finances/envelopes`, `GET /finances/report` (optional `account_id`/`bank_account_id` scope and all common filters), `GET /finances/report/export` (same query and scope) | module endpoints gated by `moduleKey: "finances"` with `finances:read` for reads and `finances:read_write` for writes and extraction; extraction is multipart, returns the client-side review with a signed 2 h review token, excludes already-imported movements before the review (`already_imported_count`/`already_imported_all`, empty rows + HTTP 200 when all exist) and writes only `ai_usage`; writes (`accounts`, `archive`, `reset`, `owner`, `bank-accounts`, `imports`, `movements`, `rules`) require `Idempotency-Key` (`PATCH /accounts/{id}/bank-accounts/{bankId}` toggles the per-bank missing-statement reminder with `{ statement_reminder_enabled }` and is naturally idempotent, no key required; the scheduled `statement_reminders` job sends one `finances.statement_missing` push per active owner when the previous month is uncovered, configured by `finances.statement_reminder_enabled` and `finances.statement_reminder_days` 1..31 default 14); `reset` clears only a group's movements, imports, movement decisions and recurring overrides after confirming the exact group name (`confirm_name`) and keeps the group, members, bank accounts (with their reminder switch), envelopes, rules, budgets and reminder dedupe log; confirmation returns `created`, `skipped` row ids, `import_id` and additive `budget_alerts` when the import worsens a monthly budget (`warning` >=80 %, `exceeded` >=100 %); budgets are read by any active member (`GET ?account_id&month?`) and upserted/deleted by owner/member for personal-spending groups only (`invalid_group` otherwise, `viewer` forbidden), without requiring an idempotency key; recurring expenses are derived deterministically from confirmed personal-spending movements (or marked recurring), read by any active member (`GET ?account_id&include_muted?`, muted hidden unless requested, totals exclude muted) and confirmed/muted/restored by owner/member via idempotent `PUT/DELETE /finances/recurring/{seriesKey}` overrides (`invalid_series_key`/`viewer` forbidden/non-member not found) that reset clears with the movements; a movement correction accepts only category, attributes and envelope and records an audited `override` decision; `POST /movements/bulk` previews (`dry_run`) or applies one partial classification to the movements matching the same filters as `GET /movements`, audits one `override` decision per changed row, optionally upserts the active exact account-scope rule when all affected movements share one normalized concept, caps at 5000 rows and rejects `viewer` callers; catalogue labels and attribute domains arrive localized in the request language; the report/export exclude `internal.*`, `trabajo.*`, `banca.*` and `income.*` from personal spending and expose work, banca, income and internal blocks; package details in `packages/finances/docs/api.md` |
 | Demo data | `GET/POST/DELETE /demo` | sample members, one category and an invitation with `@example.test` addresses; **can only be seeded with `demo.enabled` and never in production** unless `ALLOW_DEMO_DATA=true`; clearing refuses while a module still holds demo rows |
 | Settings & currency | `GET /settings`, `PATCH /settings`, `PATCH /settings/{category}/{key}`, `GET /settings-categories`, `GET /currencies`, `PATCH /currencies`, `PATCH /currencies/{code}` | `security.*`, `instance.public_url` and `cors_allowlist` are **super-admin** only |
 | i18n | `GET /translations?locale=` | ETag-cached (304 on `If-None-Match`) |
@@ -269,7 +271,7 @@ The panel serves 15 `"use server"` files. Each one is a door: if it is the **onl
 | `app/(panel)/panel/keys/new/actions.ts` | Modules granted to a key's owner | `GET /users/{id}/modules` (`users:read`) | Covered. |
 | `app/(panel)/panel/keys/[id]/edit/actions.ts` | Edit name, scopes and expiry of a key | `PATCH /api-keys/{id}` | Covered: the action calls the endpoint in process. |
 | `app/(panel)/panel/modules/install/actions.ts` | Install a trusted package | `POST /modules/{key}/install` | Covered. |
-| `app/(panel)/panel/modules/[key]/settings/demo-actions.ts` | Seed / clear the demo dataset | `POST /demo`, `DELETE /demo` | Covered. |
+| `app/(panel)/panel/[module]/settings/demo-actions.ts` | Seed / clear the demo dataset | `POST /demo`, `DELETE /demo` | Covered. |
 | `app/(panel)/panel/modules/order.ts` | Reorder the catalogue | `PATCH /modules/order` | Covered. |
 | `lib/module-settings-actions.ts` | Write one module setting | `PATCH /modules/{key}/settings` | Covered. |
 | `lib/todo-actions.ts` | Delete a pending task as an administrator | **gap** — `DELETE /todo/tasks/{id}` enforces the member rule, not `panelDeleteTask` | Missing admin endpoint. |
@@ -314,8 +316,8 @@ API key is worth the same over MCP as over `/api/v1`. Client setup lives in
 | `/mcp/<module_slug>` | That module's **curated** tools (`exposure: default`, `audience: user`), plus `<slug>_list_tools` for discovery |
 | `/mcp/admin` | The administration plane. Requires a `027_svc_` key with an administration role; publishes **zero tools** until the administration catalogue exists |
 
-The path segment is the module's **public slug** (`notnow`, `oweno`), not its technical key
-(`todo`). Both endpoints authenticate with an **API key** in `Authorization: Bearer 027_…` — the
+The path segment is the module's **public slug** (`notnow`, `oweno`, `finances`), not its technical
+key (`todo`, `owe-no`; for Finances the slug and key are both `finances`). Both endpoints authenticate with an **API key** in `Authorization: Bearer 027_…` — the
 same one `/api/v1` uses, issued and revoked with `POST /api/v1/api-keys` — or with an **OAuth 2.1
 access token** issued by the instance's authorization server (§10.6). MCP never accepts the panel
 session cookie: an agent always presents a key or a token.
@@ -433,6 +435,7 @@ every MCP endpoint has its own document and all of them are built from one shape
 | `/mcp` | `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` |
 | `/mcp/notnow` | `/.well-known/oauth-protected-resource/mcp/notnow` |
 | `/mcp/oweno` | `/.well-known/oauth-protected-resource/mcp/oweno` |
+| `/mcp/finances` | `/.well-known/oauth-protected-resource/mcp/finances` |
 
 The root path answers the platform endpoint, which keeps clients that fetch only the host-level
 document working. These routes are **public**: a client fetches them before it has any credential.
@@ -484,7 +487,7 @@ administration. The API-key path is unchanged.
 
 - The **OpenAPI document is generated** from the same schemas that validate requests and responses — it cannot drift from the implementation (delta 2026-10-27 in the API spec). Generation uses zod 4's native `z.toJSONSchema()`; the registry in `packages/core/src/openapi/registry.ts` maps each route handler to its shared schemas and scopes.
 - Each instance **serves it** at `GET /api/v1/openapi.json` (no auth needed to read the schema; the API itself still requires credentials).
-- A copy is committed to the repository at `docs/api/openapi.json` for review (**156 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
+- A copy is committed to the repository at `docs/api/openapi.json` for review (**263 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
 - Every operation publishes the credentials it actually accepts: `session` routes list `sessionAuth` and `apiKeyAuth`; `/setup/test-email` and `/maintenance/status` are `sessionAuth` only; `/maintenance/run` is `apiKeyAuth` only.
 - A browsable rendering is available in the admin panel at `/docs/api` (Scalar, bundled locally so the CSP needs no CDN; the client/agent/MCP toolbars are disabled).
 

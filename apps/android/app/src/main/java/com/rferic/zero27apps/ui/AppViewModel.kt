@@ -24,9 +24,11 @@ import com.rferic.zero27apps.auth.refreshOutcome
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.AuthConfig
+import com.rferic.zero27apps.data.FinancesExtractionRunner
 import com.rferic.zero27apps.data.PatchMeRequest
 import com.rferic.zero27apps.data.RedeemRequest
 import com.rferic.zero27apps.data.RefreshResult
+import com.rferic.zero27apps.data.keepaliveOkHttpEngine
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.SignOutScope
 import com.rferic.zero27apps.prefs.PrefsStringStore
@@ -37,7 +39,6 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.user.UserSession
-import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -752,6 +753,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * left `login()` without a client and it returned in silence.
      */
     private suspend fun endSession(revoked: Boolean) {
+        // Logging out ends any in-memory statement extraction and its foreground service.
+        FinancesExtractionRunner.shared.reset()
         if (!revoked) {
             // Revoke the device while the session is still valid: otherwise the
             // server keeps pushing a signed-out account's groups to this phone.
@@ -930,6 +933,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun changeInstance(raw: String): Boolean {
         val normalized = ServerUrl.normalize(raw, requireHttps = !BuildConfig.DEBUG) ?: return false
         viewModelScope.launch {
+            FinancesExtractionRunner.shared.reset()
             val registrar = FcmRegistrar(getApplication())
             registrar.deviceId()?.let { id -> runCatching { client?.revokeOwnDevice(id) } }
             registrar.forgetLocalDevice()
@@ -1088,6 +1092,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun awaitLogin(notice: LoginNotice? = null) {
+        FinancesExtractionRunner.shared.reset()
         _state.value = AppState.NeedsLogin(instanceStore.current(), notice)
     }
 
@@ -1095,7 +1100,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         client?.close()
         val api = ApiClient(
             baseUrl = base,
-            engine = OkHttp.create(),
+            engine = keepaliveOkHttpEngine(),
             token = { supabase?.auth?.currentSessionOrNull()?.accessToken },
             // One renewal at a time, and none while the token is still good:
             // two clients rotating the same refresh token is what ends the
@@ -1175,7 +1180,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun publicApi(base: String): ApiClient =
         ApiClient(
             baseUrl = base,
-            engine = OkHttp.create(),
+            engine = keepaliveOkHttpEngine(),
             token = { null },
             refresh = { RefreshResult.Rejected },
             onSessionEnded = {},

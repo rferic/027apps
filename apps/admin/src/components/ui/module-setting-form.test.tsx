@@ -64,4 +64,73 @@ describe("module settings form", () => {
     expect(html).toContain("Default power");
     expect(html).toContain("Value a new task gets when the group uses power.");
   });
+
+  it("lays the setting blocks in a responsive grid: one column on mobile, two on desktop", () => {
+    const html = render({});
+
+    expect(html).toContain("grid-cols-1");
+    expect(html).toContain("md:grid-cols-2");
+    expect(html.match(/<form /g)).toHaveLength(ITEMS.length);
+    for (const item of ITEMS) {
+      const id = `module-setting-${item.key}`;
+      expect(html).toContain(`for="${id}"`);
+      expect(html).toContain(`id="${id}"`);
+      expect(html).toContain("Guardar");
+    }
+    expect(html).toContain('aria-describedby="module-setting-default_power-help"');
+    expect(html).toContain('id="module-setting-default_power-help"');
+  });
+
+  it("renders a locale setting through the shared select with the centred chevron", () => {
+    const html = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="inventory"
+        items={[
+          {
+            key: "inventory.locale",
+            label: "Language",
+            help: null,
+            isSecret: false,
+            type: "locale",
+            value: "es",
+          },
+        ]}
+        messages={{}}
+        labels={LABELS}
+      />,
+    );
+
+    expect(html).toContain('name="value"');
+    expect(html).toContain("appearance-none");
+    expect(html).toContain("min-h-11");
+    expect(html).toContain("pr-8");
+    expect(html).toContain(
+      'class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground"',
+    );
+  });
+
+  it("keeps a JSON textarea inside its column without fixed minimums", () => {
+    const html = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="inventory"
+        items={[
+          {
+            key: "inventory.long_json",
+            label: "Long JSON",
+            help: "Arbitrary configuration",
+            isSecret: false,
+            type: "json",
+            value: JSON.stringify({ a: "x".repeat(200) }, null, 2),
+          },
+        ]}
+        messages={{}}
+        labels={LABELS}
+      />,
+    );
+
+    expect(html).toContain("<textarea");
+    expect(html).toContain("min-w-0");
+    expect(html).toContain("inventory.long_json");
+    expect(html).toContain("Arbitrary configuration");
+  });
 });

@@ -74,6 +74,12 @@ export interface DoorOptions {
   cors?: CorsOptions;
   /** Validates bodies of POST/PATCH/PUT with `.safeParse()` (strictness lives in the schema). */
   schema?: ZodType;
+  /**
+   * How the door reads the body of POST/PATCH/PUT requests. `json` (default)
+   * reads and validates the JSON body; `multipart` leaves the stream untouched
+   * so the handler can call `req.formData()` and enforce its own size cap.
+   */
+  bodyMode?: "json" | "multipart";
 }
 
 export type LogLevel = 'info' | 'warn' | 'error';

@@ -22,7 +22,27 @@
   --module-rose: light-dark(#be123c, #fb7185);
   --module-sky: light-dark(#035ade, #5b9bff);
   --module-slate: light-dark(#5b6472, #8a8f98);
+  --module-graphite: light-dark(#334155, #94a3b8);
+  --module-cyan: light-dark(#0e7490, #22d3ee);
+  --module-orange: light-dark(#c2410c, #fb923c);
+  --module-fuchsia: light-dark(#a21caf, #e879f9);
+  --module-blue: light-dark(#1d4ed8, #60a5fa);
+  --module-red: light-dark(#b91c1c, #f87171);
+  --module-lime: light-dark(#4d7c0f, #a3e635);
 
+  /* Brand marks of the AI providers in Settings → AI. They are brand art, not
+     interface colours: the same values in both themes. */
+  --brand-claude: #d97757;
+  --brand-openai: #0b0c0d;
+  --brand-openrouter: #6467f2;
+  --brand-opencode: #131010;
+  --brand-opencode-tone: #5a5858;
+  --brand-opencode-frame: #ffffff;
+  --brand-gemini-blue: #4285f4;
+  --brand-gemini-violet: #9b72cb;
+  --brand-gemini-rose: #d96570;
+  --brand-gemini-amber: #f2a649;
+  --brand-mark-tile: #ffffff;
 }
 
 @theme inline {
@@ -72,4 +92,46 @@ body {
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .brand-wordmark-light { display: none; }
   :root:not(.light) .brand-wordmark-dark { display: block; }
+}
+
+/*
+ * Finances catalogue colour slots (1.8.0): 14 distinct group tokens, mapped to
+ * module branding colours so light-dark() follows the semantic theme. Every
+ * group tile and leaf icon paints with currentColor. Envelopes keep their own
+ * eight-slot palette in the database and API.
+ */
+.fin-slot { --fin-slot: var(--module-slate); }
+.fin-slot-teal { --fin-slot: var(--module-teal); }
+.fin-slot-cyan { --fin-slot: var(--module-cyan); }
+.fin-slot-amber { --fin-slot: var(--module-amber); }
+.fin-slot-orange { --fin-slot: var(--module-orange); }
+.fin-slot-rose { --fin-slot: var(--module-rose); }
+.fin-slot-emerald { --fin-slot: var(--module-emerald); }
+.fin-slot-violet { --fin-slot: var(--module-violet); }
+.fin-slot-fuchsia { --fin-slot: var(--module-fuchsia); }
+.fin-slot-blue { --fin-slot: var(--module-blue); }
+.fin-slot-sky { --fin-slot: var(--module-sky); }
+.fin-slot-slate { --fin-slot: var(--module-slate); }
+.fin-slot-red { --fin-slot: var(--module-red); }
+.fin-slot-indigo { --fin-slot: var(--module-indigo); }
+.fin-slot-lime { --fin-slot: var(--module-lime); }
+
+.fin-slot-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--fin-slot) 38%, transparent);
+  background: color-mix(in srgb, var(--fin-slot) 14%, transparent);
+  color: var(--fin-slot);
+}
+
+.fin-slot-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fin-slot);
 }

@@ -390,7 +390,10 @@ async function runDoor(
       }
     }
 
-    const body = BODY_METHODS.has(req.method) ? await readBody(req, options) : undefined;
+    const body =
+      BODY_METHODS.has(req.method) && options.bodyMode !== 'multipart'
+        ? await readBody(req, options)
+        : undefined;
 
     // Maintenance mode is a write guard, not a read lock: GET/HEAD/OPTIONS keep
     // serving the app and the panel. It runs after auth and rate limiting so an

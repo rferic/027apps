@@ -17,6 +17,8 @@ export interface MutationErrorDetails {
   fieldErrors?: Record<string, string[]>;
   key?: string;
   code?: string;
+  /** Domain reason the API includes in `details.reason` (e.g. `name_taken`). */
+  reason?: string;
 }
 
 export type MutationFailure = {
@@ -56,15 +58,16 @@ function readDetails(value: unknown): MutationErrorDetails | undefined {
   if (!isRecord(value)) return undefined;
   const formErrors = readStringArray(value.formErrors);
   const fieldErrors = readFieldErrors(value.fieldErrors);
+  const details: MutationErrorDetails = {};
+  if (formErrors) details.formErrors = formErrors;
+  if (fieldErrors) details.fieldErrors = fieldErrors;
   const key = readString(value.key);
+  if (key) details.key = key;
   const code = readString(value.code);
-  if (!formErrors && !fieldErrors && !key && !code) return undefined;
-  return {
-    ...(formErrors ? { formErrors } : {}),
-    ...(fieldErrors ? { fieldErrors } : {}),
-    ...(key ? { key } : {}),
-    ...(code ? { code } : {}),
-  };
+  if (code) details.code = code;
+  const reason = readString(value.reason);
+  if (reason) details.reason = reason;
+  return Object.keys(details).length > 0 ? details : undefined;
 }
 
 /** Public envelope fields only; unknown shapes degrade to a plain failure. */

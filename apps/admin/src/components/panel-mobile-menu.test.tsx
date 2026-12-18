@@ -45,6 +45,24 @@ describe("PanelMobileMenu", () => {
     expect(html).toContain('href="/help/firebase"');
   });
 
+  it("shares the module rows with the sidebar, including disabled modules pointing to settings", () => {
+    const html = renderToStaticMarkup(
+      <PanelMobileMenu
+        role="admin"
+        messages={{}}
+        modules={[
+          { key: "owe-no", name: "OweNo", state: "active" },
+          { key: "finances", name: "Finances", state: "disabled" },
+        ]}
+      />,
+    );
+
+    expect(html).toContain('href="/panel/owe-no"');
+    expect(html).toContain('href="/panel/finances/settings"');
+    expect(html).toContain("Finances");
+    expect(html).toContain(">Disabled</span>");
+  });
+
   it("uses the sliding panel layout and the backdrop token", () => {
     const html = renderToStaticMarkup(<PanelMobileMenu role="admin" messages={{}} />);
 

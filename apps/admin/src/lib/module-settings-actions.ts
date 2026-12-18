@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePanel } from "@/lib/panel-guard";
 import { saveModuleSetting } from "@/lib/panel-modules";
+import { FINANCES_AI_SETTING_KEY, validateFinancesAiSetting } from "@/lib/finances-ai";
 
 export type SaveState = { status: "idle" | "ok" | "error" };
 
@@ -36,6 +37,32 @@ export async function saveSettingAction(
 
   const result = await saveModuleSetting(moduleKey, settingKey, value);
   if (!result.ok) return { status: "error" };
-  revalidatePath(`/panel/modules/${encodeURIComponent(moduleKey)}/settings`);
+  revalidatePath(`/panel/${encodeURIComponent(moduleKey)}/settings`);
+  return { status: "ok" };
+}
+
+/**
+ * Saves an already-structured module setting from a proper client control
+ * (the Finanzas AI selection). Validation still lives server-side: a value
+ * without prices is refused instead of assumed.
+ */
+export async function saveModuleSettingValueAction(
+  moduleKey: string,
+  settingKey: string,
+  value: unknown,
+): Promise<SaveState> {
+  await requirePanel("admin");
+  if (!moduleKey || !settingKey) return { status: "error" };
+
+  let next = value;
+  if (settingKey === FINANCES_AI_SETTING_KEY) {
+    const validated = validateFinancesAiSetting(value);
+    if (!validated.ok) return { status: "error" };
+    next = validated.value;
+  }
+
+  const result = await saveModuleSetting(moduleKey, settingKey, next);
+  if (!result.ok) return { status: "error" };
+  revalidatePath(`/panel/${encodeURIComponent(moduleKey)}/settings`);
   return { status: "ok" };
 }

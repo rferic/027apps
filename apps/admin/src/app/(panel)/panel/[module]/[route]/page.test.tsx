@@ -28,6 +28,16 @@ describe("module workspace route", () => {
     expect(redirectMock).toHaveBeenCalledWith("/panel/owe-no");
   });
 
+  it("sends the reserved settings route to the built-in settings page", async () => {
+    await expect(
+      ModuleWorkspaceRoutePage({
+        params: Promise.resolve({ module: "owe-no", route: "settings" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirectMock).toHaveBeenCalledWith("/panel/owe-no/settings");
+  });
+
   it("renders any other declared route through the host", async () => {
     const html = renderToStaticMarkup(
       await ModuleWorkspaceRoutePage({

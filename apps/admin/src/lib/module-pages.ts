@@ -1,6 +1,17 @@
 import type { ComponentType } from "react";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import FixtureOverview from "@027apps/fixture/admin/overview/page";
+import FinancesCategoriesPage from "@/components/finances/categories-page";
+import FinancesImports from "@027apps/finances/admin/imports/page";
+import FinancesImportPage from "@/components/finances/import-page";
+import FinancesBankAccountsPage from "@/components/finances/bank-accounts-page";
+import FinancesMembersPage from "@/components/finances/members-page";
+import FinancesMovementsPage from "@/components/finances/movements-page";
+import FinancesOverviewPage from "@/components/finances/overview-page";
+import FinancesBudgetsPage from "@/components/finances/budgets-page";
+import FinancesRecurringPage from "@/components/finances/recurring-page";
+import FinancesReportPage from "@/components/finances/report-page";
+import FinancesRulesPage from "@/components/finances/rules-page";
 import OweNoGroups from "@/components/owe-no/groups-page";
 import OweNoOverview from "@027apps/owe-no/admin/overview/page";
 import TodoOverviewPage from "@/components/todo/overview-page";
@@ -16,6 +27,17 @@ import TodoOverviewPage from "@/components/todo/overview-page";
  */
 export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageContext }>> = {
   "fixture/overview": FixtureOverview,
+  "finances/overview": FinancesOverviewPage,
+  "finances/bank-accounts": FinancesBankAccountsPage,
+  "finances/members": FinancesMembersPage,
+  "finances/imports": FinancesImports,
+  "finances/import": FinancesImportPage,
+  "finances/movements": FinancesMovementsPage,
+  "finances/recurring": FinancesRecurringPage,
+  "finances/budgets": FinancesBudgetsPage,
+  "finances/rules": FinancesRulesPage,
+  "finances/report": FinancesReportPage,
+  "finances/categories": FinancesCategoriesPage,
   "owe-no/overview": OweNoOverview,
   "owe-no/groups": OweNoGroups,
   "todo/overview": TodoOverviewPage,

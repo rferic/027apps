@@ -27,11 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.ModuleDto
@@ -39,11 +41,17 @@ import com.rferic.zero27apps.data.WidgetDto
 import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.ui.UpdateState
 import androidx.compose.material3.Surface
+import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import com.rferic.zero27apps.ui.theme.LocalIsDark
 import com.rferic.zero27apps.ui.theme.LocalPalette
+import com.rferic.zero27apps.ui.theme.moduleAccentFor
 
 /**
  * Inicio: who you are and what you can open. The mockup's widget cards become
@@ -58,6 +66,8 @@ fun HomeScreen(
     onInstallUpdate: () -> Unit,
     onOpenModule: (String) -> Unit = {},
     onAddExpense: () -> Unit = {},
+    iconUrl: (String) -> String? = { null },
+    headers: Map<String, String> = emptyMap(),
     clubCard: @Composable () -> Unit = {},
 ) {
     val palette = LocalPalette.current
@@ -103,15 +113,39 @@ fun HomeScreen(
             // A module that contributes a widget takes the home; the modules
             // without one stay reachable from the Módulos tab.
             widgets.isNotEmpty() -> for (widget in widgets) {
-                val open = { widget.moduleKey?.let(onOpenModule) ?: Unit }
+                val module = moduleForWidget(widget, modules)
+                val moduleKey = widget.moduleKey.ifBlank { module?.key ?: "" }
+                val open = { if (moduleKey.isNotEmpty()) onOpenModule(moduleKey) }
                 if (widget.moduleKey == "owe-no") {
-                    OweNoHomeCard(onOpen = open, onAddExpense = onAddExpense)
+                    OweNoHomeCard(
+                        module = module,
+                        iconUrl = iconUrl,
+                        headers = headers,
+                        onOpen = open,
+                        onAddExpense = onAddExpense,
+                    )
+                } else if (widget.moduleKey == "finances" || widget.key == "finances.summary") {
+                    FinancesHomeCard(
+                        widget = widget,
+                        module = module,
+                        iconUrl = iconUrl,
+                        headers = headers,
+                        onOpen = open,
+                        locale = user.locale,
+                    )
                 } else {
-                    WidgetCard(widget, onOpen = open)
+                    WidgetCard(widget, module, iconUrl, headers, onOpen = open)
                 }
             }
             modules.isEmpty() -> Text(strings.noModulesHome, color = palette.mutedForeground, fontSize = 13.sp)
-            else -> for (module in modules) ModuleCard(module, onClick = { onOpenModule(module.key) })
+            else -> for (module in modules) {
+                ModuleCard(
+                    module = module,
+                    iconUrl = iconUrl,
+                    headers = headers,
+                    onClick = { onOpenModule(module.key) },
+                )
+            }
         }
     }
 }
@@ -134,9 +168,60 @@ private fun Avatar(name: String) {
     }
 }
 
+/** The module that owns a widget: by `module_key`, else by the widget key's prefix. */
+internal fun moduleForWidget(widget: WidgetDto, modules: List<ModuleDto>): ModuleDto? {
+    if (widget.moduleKey.isNotBlank()) {
+        modules.firstOrNull { it.key == widget.moduleKey }?.let { return it }
+    }
+    return modules.firstOrNull { module ->
+        widget.key == module.key ||
+            widget.key.startsWith("${module.key}.") ||
+            widget.key.startsWith("${module.key}-")
+    }
+}
+
+/** The glyph a module shows when it has no icon: the euro OweNo is named after, else its initial. */
+internal fun moduleFallbackGlyph(module: ModuleDto): String =
+    if (module.key.startsWith("owe")) "€" else module.name.trim().take(1).uppercase().ifEmpty { "•" }
+
+/** Only request an icon when the manifest declared one; otherwise keep the glyph. */
+internal fun moduleIconUrlFor(module: ModuleDto, iconUrl: (String) -> String?): String? =
+    if (module.branding.icon.isNullOrBlank()) null else iconUrl(module.key)
+
+/**
+ * A module's branded tile for the home cards: its real icon tinted with its
+ * branding tone, or the fallback glyph in a neutral tile when the module is
+ * unknown or the icon fails to load.
+ */
+@Composable
+private fun ModuleCardTile(
+    module: ModuleDto?,
+    iconUrl: (String) -> String?,
+    headers: Map<String, String>,
+    size: Dp,
+    fallback: String,
+) {
+    val palette = LocalPalette.current
+    val dark = LocalIsDark.current
+    val accent = module?.let { moduleAccentFor(it.branding.color, dark) } ?: palette.accent
+    ModuleLogo(
+        url = module?.let { moduleIconUrlFor(it, iconUrl) },
+        headers = headers,
+        size = size,
+        fallback = fallback,
+        accent = accent,
+        tileBackground = if (module == null) palette.successSubtle else null,
+    )
+}
+
 /** One module tile, as the mockup's dashboard card: icon, name, version. */
 @Composable
-private fun ModuleCard(module: ModuleDto, onClick: () -> Unit = {}) {
+private fun ModuleCard(
+    module: ModuleDto,
+    iconUrl: (String) -> String? = { null },
+    headers: Map<String, String> = emptyMap(),
+    onClick: () -> Unit = {},
+) {
     val palette = LocalPalette.current
     Row(
         modifier = Modifier
@@ -148,19 +233,13 @@ private fun ModuleCard(module: ModuleDto, onClick: () -> Unit = {}) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .background(palette.successSubtle, RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                module.name.take(1).uppercase(),
-                color = palette.accent,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-            )
-        }
+        ModuleCardTile(
+            module = module,
+            iconUrl = iconUrl,
+            headers = headers,
+            size = 40.dp,
+            fallback = moduleFallbackGlyph(module),
+        )
         Column(Modifier.weight(1f)) {
             Text(module.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             Text("v${module.version}", color = palette.mutedForeground, fontSize = 12.sp)
@@ -221,7 +300,13 @@ private fun widgetValue(widget: WidgetDto): WidgetValue? {
 
 /** One dashboard card, rendered natively: the module never sends HTML. */
 @Composable
-private fun WidgetCard(widget: WidgetDto, onOpen: () -> Unit) {
+private fun WidgetCard(
+    widget: WidgetDto,
+    module: ModuleDto? = null,
+    iconUrl: (String) -> String? = { null },
+    headers: Map<String, String> = emptyMap(),
+    onOpen: () -> Unit,
+) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val resolved = widgetValue(widget)
@@ -236,19 +321,14 @@ private fun WidgetCard(widget: WidgetDto, onOpen: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .background(palette.successSubtle, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    copy.title.take(1).uppercase().ifEmpty { "•" },
-                    color = palette.accent,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                )
-            }
+            ModuleCardTile(
+                module = module,
+                iconUrl = iconUrl,
+                headers = headers,
+                size = 32.dp,
+                fallback = module?.let(::moduleFallbackGlyph)
+                    ?: copy.title.take(1).uppercase().ifEmpty { "•" },
+            )
             Text(copy.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Spacer(Modifier.weight(1f))
             Text(
@@ -293,11 +373,18 @@ private fun WidgetCard(widget: WidgetDto, onOpen: () -> Unit) {
  * snapshot the launcher widget uses.
  */
 @Composable
-private fun OweNoHomeCard(onOpen: () -> Unit, onAddExpense: () -> Unit) {
+private fun OweNoHomeCard(
+    module: ModuleDto? = null,
+    iconUrl: (String) -> String? = { null },
+    headers: Map<String, String> = emptyMap(),
+    onOpen: () -> Unit,
+    onAddExpense: () -> Unit,
+) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val privacyMasked = com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked.current
     val context = LocalContext.current
+    val accent = module?.let { moduleAccentFor(it.branding.color, LocalIsDark.current) } ?: palette.accent
     val store = remember { com.rferic.zero27apps.widget.WidgetSnapshotStore(context) }
     var snapshot by remember { mutableStateOf(store.read()) }
     LaunchedEffect(Unit) {
@@ -321,24 +408,25 @@ private fun OweNoHomeCard(onOpen: () -> Unit, onAddExpense: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                modifier = Modifier.size(32.dp).background(palette.successSubtle, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("€", color = palette.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
+            ModuleCardTile(
+                module = module,
+                iconUrl = iconUrl,
+                headers = headers,
+                size = 32.dp,
+                fallback = module?.let(::moduleFallbackGlyph) ?: "€",
+            )
             Text("OweNo", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Spacer(Modifier.weight(1f))
             Row(
                 modifier = Modifier
-                    .background(palette.accent.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
                     .clickable(onClick = onAddExpense)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("+", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = palette.accent)
+                Text("+", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = accent)
                 Spacer(Modifier.size(6.dp))
-                Text(strings.addExpenseShort, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = palette.accent)
+                Text(strings.addExpenseShort, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = accent)
             }
             Spacer(Modifier.size(8.dp))
             Text("›", fontSize = 18.sp, color = palette.mutedForeground)
@@ -353,7 +441,7 @@ private fun OweNoHomeCard(onOpen: () -> Unit, onAddExpense: () -> Unit) {
                             moneyText(total.netMinor, total.currency, snapshot.locale, privacyMasked),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (total.netMinor >= 0) palette.accent else palette.destructive,
+                            color = if (total.netMinor >= 0) accent else palette.destructive,
                         )
                     }
                 }
@@ -366,7 +454,7 @@ private fun OweNoHomeCard(onOpen: () -> Unit, onAddExpense: () -> Unit) {
                         moneyText(snapshot.owedToYouMinor, snapshot.currency, snapshot.locale, privacyMasked),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (snapshot.owedToYouMinor > 0) palette.accent else palette.mutedForeground,
+                        color = if (snapshot.owedToYouMinor > 0) accent else palette.mutedForeground,
                     )
                 }
                 Column {
@@ -389,7 +477,7 @@ private fun OweNoHomeCard(onOpen: () -> Unit, onAddExpense: () -> Unit) {
                             moneyText(group.amountMinor, snapshot.currency, snapshot.locale, privacyMasked),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (group.amountMinor < 0) palette.destructive else palette.accent,
+                            color = if (group.amountMinor < 0) palette.destructive else accent,
                         )
                     }
                 }
@@ -412,6 +500,172 @@ private fun OweNoHomeCard(onOpen: () -> Unit, onAddExpense: () -> Unit) {
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The Finances home widget (`finances.summary`): what the month costs and the
+ * latest confirmed imports, read from the dashboard widget data the Core
+ * resolves from `module_finances.widget_summary`.
+ */
+@Composable
+private fun FinancesHomeCard(
+    widget: WidgetDto,
+    module: ModuleDto? = null,
+    iconUrl: (String) -> String? = { null },
+    headers: Map<String, String> = emptyMap(),
+    onOpen: () -> Unit,
+    locale: String = "en",
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val privacyMasked = com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked.current
+    val data = widget.data as? JsonObject
+    val currency = (data?.get("currency") as? JsonPrimitive)?.contentOrNull ?: "EUR"
+    val monthTotal = (data?.get("month_total_minor") as? JsonPrimitive)?.longOrNull ?: 0L
+    val importsThisMonth = (data?.get("imports_this_month") as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+    val recent = (data?.get("recent_imports") as? JsonArray)
+        ?.mapNotNull { it as? JsonObject }
+        ?.take(2)
+        .orEmpty()
+    val budgets = financesHomeBudgets(data)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ModuleCardTile(
+                module = module,
+                iconUrl = iconUrl,
+                headers = headers,
+                size = 32.dp,
+                fallback = module?.let(::moduleFallbackGlyph) ?: "€",
+            )
+            Text(strings.financesWidgetTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Spacer(Modifier.weight(1f))
+            Text(
+                strings.widgetBadge,
+                fontSize = 10.sp,
+                letterSpacing = 0.6.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier
+                    .background(palette.muted, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+            Text("›", fontSize = 18.sp, color = palette.mutedForeground)
+        }
+        Column {
+            Text(strings.financesWidgetSpentMonth, fontSize = 11.sp, color = palette.mutedForeground)
+            Text(
+                moneyText(monthTotal, currency, locale, privacyMasked),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.foreground,
+            )
+        }
+        Text(
+            strings.financesWidgetImportsMonth.replace("{count}", importsThisMonth.toString()),
+            fontSize = 12.sp,
+            color = palette.mutedForeground,
+        )
+        if (recent.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    strings.financesWidgetRecent.uppercase(),
+                    fontSize = 10.sp,
+                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                )
+                for (item in recent) {
+                    val from = (item["period_start"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                    val to = (item["period_end"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                    val created = (item["movements_created"] as? JsonPrimitive)?.contentOrNull ?: "0"
+                    val skipped = (item["movements_skipped"] as? JsonPrimitive)?.contentOrNull ?: "0"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            strings.financesPeriod
+                                .replace("{from}", formatDay(from, locale))
+                                .replace("{to}", formatDay(to, locale)),
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            strings.financesImportSummary
+                                .replace("{created}", created)
+                                .replace("{skipped}", skipped),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                }
+            }
+        }
+        if (budgets.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("finances-home-budgets"),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    strings.financesBudgetsTitle.uppercase(),
+                    fontSize = 10.sp,
+                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                )
+                for (budget in budgets) {
+                    val tone = when (budget.status) {
+                        "exceeded" -> palette.destructive
+                        "warning" -> palette.warning
+                        else -> palette.success
+                    }
+                    val label = financesBudgetGroupKeyLabel(budget.groupKey, strings)
+                    val spent = moneyText(budget.spentMinor, currency, locale, privacyMasked)
+                    val amount = moneyText(budget.amountMinor, currency, locale, privacyMasked)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("finances-home-budget-${budget.groupKey}"),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                label,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                            )
+                            Text(
+                                "${budget.percent}% · $spent / $amount",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = tone,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .background(palette.muted, RoundedCornerShape(999.dp)),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(financesBudgetBarFraction(budget.percent))
+                                    .height(6.dp)
+                                    .background(tone, RoundedCornerShape(999.dp)),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
