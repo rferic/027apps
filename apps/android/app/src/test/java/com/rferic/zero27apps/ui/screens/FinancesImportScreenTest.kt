@@ -23,12 +23,17 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesBankAccountDto
+import com.rferic.zero27apps.data.FinancesCatalogueDto
+import com.rferic.zero27apps.data.FinancesCatalogueGroupDto
+import com.rferic.zero27apps.data.FinancesCatalogueLeafDto
 import com.rferic.zero27apps.data.FinancesChecksumDto
 import com.rferic.zero27apps.data.FinancesConfirmResponse
 import com.rferic.zero27apps.data.FinancesImportDto
@@ -330,7 +335,8 @@ class FinancesImportScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Analizar extracto").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Analizando extracto…").assertIsNotEnabled()
+        compose.onNodeWithTag("finances-extract-button").assertIsNotEnabled()
+        compose.onNodeWithTag("finances-extract-progress").assertExists()
         assertTrue(vm.extracting)
 
         // Dispose the UI composition, as lock/background rotation or Activity
@@ -342,7 +348,8 @@ class FinancesImportScreenTest {
 
         compose.runOnIdle { visible = true }
         compose.waitForIdle()
-        compose.onNodeWithText("Analizando extracto…").assertIsNotEnabled()
+        compose.onNodeWithTag("finances-extract-button").assertIsNotEnabled()
+        compose.onNodeWithTag("finances-extract-progress").assertExists()
 
         gate.complete(Unit)
         waitForMain { vm.review != null }
@@ -378,13 +385,15 @@ class FinancesImportScreenTest {
 
         compose.onNodeWithText("Analizar extracto").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Analizando extracto…").assertIsNotEnabled()
+        compose.onNodeWithTag("finances-extract-button").assertIsNotEnabled()
+        compose.onNodeWithTag("finances-extract-progress").assertExists()
         compose.onNodeWithText(strings.financesExtractingHint).assertExists()
         assertTrue(vm.extracting)
 
         gate.complete(Unit)
         waitForMain { vm.review != null }
         compose.onNodeWithText("Revisar extracto").assertExists()
+        compose.onNodeWithTag("finances-extract-progress").assertDoesNotExist()
         compose.onNodeWithText(strings.financesExtractingHint).assertDoesNotExist()
     }
 
@@ -427,6 +436,7 @@ class FinancesImportScreenTest {
 
         waitForMain { vm.extractError != null }
         compose.onNodeWithText(strings.financesErrorAiUnavailable).assertExists()
+        compose.onNodeWithTag("finances-extract-progress").assertDoesNotExist()
         compose.onNodeWithText("Analizar extracto").assertIsEnabled()
         assertNotNull(vm.pickedFile)
 
@@ -1056,4 +1066,173 @@ class FinancesImportScreenTest {
         assertEquals("children", vm.review?.rows?.single()?.beneficiary)
         compose.onNodeWithText(strings.financesLearnRule).assertExists()
     }
+    private fun testCatalogue() = FinancesCatalogueDto(
+        locale = "es",
+        groups = listOf(FinancesCatalogueGroupDto(key = "food", label = "Comida")),
+        leaves = listOf(
+            FinancesCatalogueLeafDto(
+                key = "food.groceries",
+                groupKey = "food",
+                label = "Supermercado",
+            ),
+        ),
+    )
+
+    private fun dialogButton(text: String) =
+        compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+
+    @Test
+    fun conceptEditOpensInAFullScreenModalAndDisablesSaveWhileIncomplete() {
+        val vm = viewModel()
+        vm.catalogue = testCatalogue()
+        vm.openReview(
+            okChecksumReview(listOf(rowDto("r1", "COMPRA MERCADONA", categoryKey = null))),
+            "key-1",
+        )
+        setContent(vm)
+        val key = financesConceptKey(vm.review!!.rows.single())
+        compose.onNodeWithTag("finances-edit-category").assertDoesNotExist()
+        compose.onNodeWithTag("finances-edit-dialog").assertDoesNotExist()
+
+        compose.onNodeWithTag("finances-concept-edit-$key").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-dialog").assertExists()
+        compose.onNodeWithTag("finances-edit-category").assertExists()
+        dialogButton(strings.save).assertIsNotEnabled()
+
+        compose.onNodeWithTag("finances-edit-category").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-category-food.groceries").performClick()
+        compose.waitForIdle()
+        assertTrue(vm.review!!.rows.all { it.categoryKey == null })
+        dialogButton(strings.save).assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-dialog").assertDoesNotExist()
+        assertEquals("food.groceries", vm.review?.rows?.single()?.categoryKey)
+    }
+
+    @Test
+    fun conceptEditCancelDiscardsAndSaveAppliesPatchToEveryOccurrence() {
+        val vm = viewModel()
+        vm.catalogue = testCatalogue()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    rowDto("r1", "COMPRA MERCADONA"),
+                    rowDto("r2", "COMPRA MERCADONA"),
+                ),
+            ),
+            "key-1",
+        )
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        setContent(vm)
+        val key = financesConceptKey(vm.review!!.rows.first())
+        compose.onNodeWithTag("finances-concept-card-$key").assertExists()
+        compose.onNodeWithTag("finances-edit-beneficiary").assertDoesNotExist()
+
+        compose.onNodeWithTag("finances-concept-edit-$key").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-beneficiary").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-picker-children").performClick()
+        compose.waitForIdle()
+        dialogButton(strings.cancel).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-dialog").assertDoesNotExist()
+        assertTrue(vm.review!!.rows.all { it.beneficiary == "household" })
+
+        compose.onNodeWithTag("finances-concept-edit-$key").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-beneficiary").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-picker-children").performClick()
+        compose.waitForIdle()
+        dialogButton(strings.save).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-dialog").assertDoesNotExist()
+        assertTrue(vm.review!!.rows.all { it.beneficiary == "children" })
+    }
+
+    @Test
+    fun individualMovementEditOpensModalSavesOneRowAndCancelDiscards() {
+        val vm = viewModel()
+        vm.catalogue = testCatalogue()
+        vm.openReview(
+            okChecksumReview(
+                listOf(
+                    rowDto("r1", "COMPRA MERCADONA"),
+                    rowDto("r2", "COMPRA MERCADONA"),
+                ),
+            ),
+            "key-1",
+        )
+        val key = financesConceptKey(vm.review!!.rows.first())
+        vm.updateReview {
+            it.withIndividualConcept(key)
+                .withStep(FINANCES_REVIEW_STEP_CONFIRM)
+                .withStep(FINANCES_REVIEW_STEP_INDIVIDUAL)
+        }
+        setContent(vm)
+        compose.onNodeWithTag("finances-edit-category").assertDoesNotExist()
+        compose.onNodeWithTag("finances-row-edit-r1").assertExists()
+
+        compose.onNodeWithTag("finances-row-edit-r1").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-dialog").assertExists()
+        compose.onNodeWithTag("finances-edit-beneficiary").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-picker-me").performClick()
+        compose.waitForIdle()
+        dialogButton(strings.cancel).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-dialog").assertDoesNotExist()
+        assertEquals("household", vm.review!!.rows.first { it.rowId == "r1" }.beneficiary)
+
+        compose.onNodeWithTag("finances-row-edit-r1").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-beneficiary").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-picker-children").performClick()
+        compose.waitForIdle()
+        dialogButton(strings.save).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-edit-dialog").assertDoesNotExist()
+        assertEquals("children", vm.review!!.rows.first { it.rowId == "r1" }.beneficiary)
+        assertEquals("household", vm.review!!.rows.first { it.rowId == "r2" }.beneficiary)
+    }
+
+    @Test
+    fun confirmingShowsBlockingProgressOverlayUntilFailureClosesIt() {
+        val gate = CompletableDeferred<Unit>()
+        val engine = MockEngine { request ->
+            when {
+                request.method == HttpMethod.Post &&
+                    request.url.encodedPath == "/api/v1/finances/imports" -> {
+                    gate.await()
+                    reply(
+                        """{"error":{"code":"conflict","message":"review expired","details":{"reason":"review_expired"}}}""",
+                        HttpStatusCode.Conflict,
+                    )
+                }
+                request.url.encodedPath == "/api/v1/finances/imports" -> reply("""{"imports":[]}""")
+                request.url.encodedPath == "/api/v1/finances/members" -> reply("""{"members":[]}""")
+                else -> reply("{}")
+            }
+        }
+        val client = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
+        val vm = viewModel()
+        vm.openReview(okChecksumReview(listOf(rowDto("r1", "COMPRA MERCADONA"))), "key-1")
+        vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) }
+        setContent(vm, client)
+        compose.onNodeWithText(strings.financesConfirmImport).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-confirm-progress").assertExists()
+        assertTrue(vm.review?.submitting == true)
+
+        gate.complete(Unit)
+        waitForMain { vm.error != null }
+        compose.onNodeWithTag("finances-confirm-progress").assertDoesNotExist()
+        assertNotNull(vm.error)
+    }
+
 }
