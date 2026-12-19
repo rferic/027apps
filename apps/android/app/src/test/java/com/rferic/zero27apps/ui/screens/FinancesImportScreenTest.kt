@@ -347,6 +347,7 @@ class FinancesImportScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("finances-extract-button").assertIsNotEnabled()
         compose.onNodeWithTag("finances-extract-progress").assertExists()
+        compose.onNodeWithTag("finances-extract-progress-spinner").assertExists()
         assertTrue(vm.extracting)
 
         // Dispose the UI composition, as lock/background rotation or Activity

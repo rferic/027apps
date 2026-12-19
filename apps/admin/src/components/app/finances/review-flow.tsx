@@ -191,9 +191,12 @@ function FinancesBlockingOverlay({
         tabIndex={-1}
         className="app-fin-blocking-panel"
       >
-        {progress === undefined ? (
-          <span className="app-fin-spinner" aria-hidden="true" />
-        ) : (
+        <span
+          className="app-fin-spinner"
+          data-testid={`${testId}-spinner`}
+          aria-hidden="true"
+        />
+        {progress === undefined ? null : (
           <div
             role="progressbar"
             aria-valuemin={0}

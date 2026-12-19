@@ -128,27 +128,33 @@ private fun FinancesFullScreenProgressDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                when {
-                    progress == null -> CircularProgressIndicator(color = palette.accent)
-                    progress < 0f -> LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .testTag("$testTag-bar"),
-                        color = palette.accent,
-                        trackColor = palette.muted,
-                    )
-                    else -> LinearProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .testTag("$testTag-bar"),
-                        color = palette.accent,
-                        trackColor = palette.muted,
-                    )
+                CircularProgressIndicator(
+                    color = palette.accent,
+                    modifier = Modifier.testTag("$testTag-spinner"),
+                )
+                if (progress != null) {
+                    if (progress < 0f) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .testTag("$testTag-bar"),
+                            color = palette.accent,
+                            trackColor = palette.muted,
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { progress.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .testTag("$testTag-bar"),
+                            color = palette.accent,
+                            trackColor = palette.muted,
+                        )
+                    }
                 }
                 Text(
                     title,

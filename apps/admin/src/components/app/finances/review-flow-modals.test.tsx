@@ -319,6 +319,7 @@ describe("Finances PWA blocking progress overlays", () => {
     const dialog = overlay.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.className).toContain("app-fin-blocking-panel");
+    expect(byTestId("finances-extract-progress-spinner")).not.toBeNull();
     expect(overlay.textContent).toContain(labels.extracting);
     expect(byTestId("finances-extract-hint")?.textContent).toBe(labels.extractingHint);
     expect(document.body.style.overflow).toBe("hidden");
@@ -359,6 +360,7 @@ describe("Finances PWA blocking progress overlays", () => {
       />,
     );
 
+    expect(byTestId("finances-extract-progress-spinner")).not.toBeNull();
     const bar = byTestId("finances-extract-progress-bar")!;
     expect(bar).not.toBeNull();
     expect(bar.getAttribute("role")).toBe("progressbar");

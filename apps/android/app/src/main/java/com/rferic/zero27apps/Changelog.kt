@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.49",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: the statement analysis screen now shows a spinner alongside the progress bar so you can see the AI is still working."),
+                "es" to listOf("Finanzas: la pantalla de análisis del extracto muestra ahora un spinner junto a la barra de progreso para ver que la IA sigue trabajando."),
+                "ca" to listOf("Finances: la pantalla d'anàlisi de l'extracte mostra ara un spinner al costat de la barra de progrés per veure que la IA segueix treballant."),
+                "gl" to listOf("Finanzas: a pantalla de análise do extracto amosa agora un spinner xunto á barra de progreso para ver que a IA segue traballando."),
+                "eu" to listOf("Finantzak: estraktuaren analisi-pantailak spinner bat erakusten du orain aurrerapen-barraren ondoan, IA lanean ari dela ikusteko."),
+                "pt" to listOf("Finanças: o ecrã de análise do extrato mostra agora um spinner ao lado da barra de progresso para ver que a IA continua a trabalhar."),
+                "fr" to listOf("Finances : l'écran d'analyse du relevé affiche désormais un spinner à côté de la barre de progression pour voir que l'IA travaille encore."),
+                "it" to listOf("Finanze: la schermata di analisi dell'estratto mostra ora uno spinner accanto alla barra di avanzamento per vedere che l'IA sta ancora lavorando."),
+                "de" to listOf("Finanzen: Der Kontoauszug-Analysebildschirm zeigt jetzt einen Spinner neben dem Fortschrittsbalken, damit sichtbar ist, dass die KI noch arbeitet."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.48",
             date = "2026-12-19",
             notes = mapOf(
