@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.43",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: Clear filters now applies immediately and closes the filter sheet, so the list or report visibly resets in one tap."),
+                "es" to listOf("Finanzas: Limpiar filtros ahora se aplica al instante y cierra la hoja de filtros, de modo que la lista o el informe se reinician visiblemente con un solo toque."),
+                "ca" to listOf("Finances: Netejar filtres ara s'aplica a l'instant i tanca el full de filtres, de manera que la llista o l'informe es reinicien visiblement amb un sol toc."),
+                "gl" to listOf("Finanzas: Limpar filtros agora aplícase ao instante e pecha a folla de filtros, de xeito que a lista ou o informe se reinician visiblemente cun só toque."),
+                "eu" to listOf("Finantzak: Iragazkiak garbitu orain berehala aplikatzen da eta iragazkien orria ixten du, beraz zerrenda edo txostena ukitu batekin berrezartzen da ikusgai."),
+                "pt" to listOf("Finanças: Limpar filtros agora aplica-se de imediato e fecha a folha de filtros, pelo que a lista ou o relatório são reiniciados visivelmente com um só toque."),
+                "fr" to listOf("Finances : Effacer les filtres s'applique désormais immédiatement et ferme le volet des filtres, la liste ou le rapport se réinitialisant visiblement en un seul appui."),
+                "it" to listOf("Finanze: Cancella filtri ora si applica subito e chiude il pannello dei filtri, così elenco o report si azzerano visibilmente con un solo tocco."),
+                "de" to listOf("Finanzen: Filter löschen wird jetzt sofort angewendet und schließt das Filterblatt, sodass Liste oder Bericht sichtbar mit einem Tippen zurückgesetzt werden."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.42",
             date = "2026-12-19",
             notes = mapOf(

@@ -427,6 +427,23 @@ export function FinancesMovementsScreen({
     navigate(next, 1);
   }
 
+  function clearFiltersNow() {
+    const empty: FinancesMovementFiltersState = {
+      from: null,
+      to: null,
+      categories: [],
+      nature: null,
+      recurring: null,
+      cost_type: null,
+      beneficiary: null,
+      reimbursable: null,
+      envelope: null,
+    };
+    setDraft(empty);
+    filtersRef.current?.close();
+    navigate(cleanFilters(empty), 1);
+  }
+
   function removeFilter(patch: Partial<FinancesMovementFiltersState>) {
     navigate({ ...filters, ...patch }, 1);
   }
@@ -915,19 +932,7 @@ export function FinancesMovementsScreen({
               type="button"
               variant="secondary"
               className="min-h-11"
-              onClick={() =>
-                setDraft({
-                  from: null,
-                  to: null,
-                  categories: [],
-                  nature: null,
-                  recurring: null,
-                  cost_type: null,
-                  beneficiary: null,
-                  reimbursable: null,
-                  envelope: null,
-                })
-              }
+              onClick={clearFiltersNow}
             >
               {tr("Clear filters")}
             </Button>
