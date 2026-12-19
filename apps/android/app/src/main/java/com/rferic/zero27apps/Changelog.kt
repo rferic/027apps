@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.40",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: fixed the vertical axis labels of the report charts so the maximum stays at the top and zero at the bottom."),
+                "es" to listOf("Finanzas: corregido el orden de las etiquetas del eje vertical en las gráficas del informe; el máximo queda arriba y el cero abajo."),
+                "ca" to listOf("Finances: corregit l'ordre de les etiquetes de l'eix vertical a les gràfiques de l'informe; el màxim queda a dalt i el zero a baix."),
+                "gl" to listOf("Finanzas: corrixido a orde das etiquetas do eixo vertical nas gráficas do informe; o máximo queda arriba e o cero abaixo."),
+                "eu" to listOf("Finantzak: txosteneko grafikoen ardatz bertikaleko etiketen ordena zuzendu da; maximoa goian eta zeroa behean geratzen dira."),
+                "pt" to listOf("Finanças: corrigida a ordem dos rótulos do eixo vertical nos gráficos do relatório; o máximo fica em cima e o zero em baixo."),
+                "fr" to listOf("Finances : ordre des étiquettes de l'axe vertical corrigé dans les graphiques du rapport ; le maximum reste en haut et zéro en bas."),
+                "it" to listOf("Finanze: corretto l'ordine delle etichette dell'asse verticale nei grafici del report; il massimo resta in alto e lo zero in basso."),
+                "de" to listOf("Finanzen: Die Reihenfolge der Beschriftungen der vertikalen Achse in den Berichtsdiagrammen ist korrigiert; der Höchstwert steht oben, null unten."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.39",
             date = "2026-12-18",
             notes = mapOf(
