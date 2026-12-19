@@ -61,6 +61,7 @@ import {
   extractionOutcome,
   hasCompleteClassification,
   hasReviewBlockers,
+  individualRowMissing,
   invalidIndividualRows,
   needsIndividualStep,
   reviewBlockers,
@@ -1452,6 +1453,35 @@ const ConceptCard = memo(function ConceptCard({
   );
 });
 
+function IndividualMissingBadge({
+  rowId,
+  missing,
+  labels,
+}: {
+  rowId: string;
+  missing: "category" | "attributes";
+  labels: FinancesImportLabels;
+}) {
+  if (missing === "category") {
+    return (
+      <span
+        className="app-fin-badge app-fin-badge--destructive"
+        data-testid={`finances-row-missing-${rowId}`}
+      >
+        {labels.missingCategoryLabel}
+      </span>
+    );
+  }
+  return (
+    <span
+      className="app-fin-badge app-fin-badge--warning"
+      data-testid={`finances-row-missing-${rowId}`}
+    >
+      {labels.missingAttributesLabel}
+    </span>
+  );
+}
+
 const IndividualRowCard = memo(function IndividualRowCard({
   row,
   currency,
@@ -1470,19 +1500,11 @@ const IndividualRowCard = memo(function IndividualRowCard({
   onAction: (action: ReviewAction) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const missingCategory = row.category_key === null || row.category_key.trim() === "";
-  const missingAttributes =
-    !missingCategory &&
-    (row.nature === null ||
-      row.recurring === null ||
-      row.cost_type === null ||
-      row.beneficiary === null ||
-      row.reimbursable === null);
-  const incomplete = missingCategory || missingAttributes;
+  const missing = individualRowMissing(row);
   const cardClass = [
     "app-fin-movement",
     row.identical_in_batch ? "app-fin-movement--warned" : "",
-    incomplete ? "app-fin-movement--pending" : "",
+    missing ? "app-fin-movement--pending" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -1507,20 +1529,12 @@ const IndividualRowCard = memo(function IndividualRowCard({
           </div>
           <div className="app-fin-movement-meta">
             <span>{row.direction === "debit" ? labels.out : labels.in}</span>
-            {missingCategory ? (
-              <span
-                className="app-fin-badge app-fin-badge--destructive"
-                data-testid={`finances-row-missing-${row.row_id}`}
-              >
-                {labels.missingCategoryLabel}
-              </span>
-            ) : missingAttributes ? (
-              <span
-                className="app-fin-badge app-fin-badge--warning"
-                data-testid={`finances-row-missing-${row.row_id}`}
-              >
-                {labels.missingAttributesLabel}
-              </span>
+            {missing ? (
+              <IndividualMissingBadge
+                rowId={row.row_id}
+                missing={missing}
+                labels={labels}
+              />
             ) : null}
           </div>
         </div>

@@ -56,6 +56,7 @@ import {
   extractionOutcome,
   hasCompleteClassification,
   hasReviewBlockers,
+  individualRowMissing,
   invalidIndividualRows,
   needsIndividualStep,
   reviewBlockers,
@@ -1334,6 +1335,29 @@ const ConceptCard = memo(function ConceptCard({
   );
 });
 
+function IndividualMissingBadge({
+  rowId,
+  missing,
+  tr,
+}: {
+  rowId: string;
+  missing: "category" | "attributes";
+  tr: Translate;
+}) {
+  if (missing === "category") {
+    return (
+      <Badge variant="destructive" data-testid={`finances-row-missing-${rowId}`}>
+        {tr("Missing category")}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="warning" data-testid={`finances-row-missing-${rowId}`}>
+      {tr("Missing attributes")}
+    </Badge>
+  );
+}
+
 function IndividualRowCard({
   row,
   state,
@@ -1354,24 +1378,14 @@ function IndividualRowCard({
   const tr: Translate = (text, params) => t(text, messages, params);
   const labels = financesClassificationLabels(tr);
   const [editing, setEditing] = useState(false);
-  const missingCategory = row.category_key === null || row.category_key.trim() === "";
-  const missingAttributes =
-    !missingCategory &&
-    (row.nature === null ||
-      row.recurring === null ||
-      row.cost_type === null ||
-      row.beneficiary === null ||
-      row.reimbursable === null);
+  const missing = individualRowMissing(row);
+  const cardTone = missing
+    ? "border-destructive/50 bg-destructive/5"
+    : "border-border bg-surface";
   return (
     <article
       data-testid={`review-row-${row.row_id}`}
-      className={`flex flex-col gap-2 rounded-card border p-3 text-xs ${
-        missingCategory
-          ? "border-destructive/50 bg-destructive/5"
-          : missingAttributes
-            ? "border-warning/50 bg-warning/5"
-            : "border-border bg-surface"
-      }`}
+      className={`flex flex-col gap-2 rounded-card border p-3 text-xs ${cardTone}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-h-11 items-center gap-2 font-semibold">
@@ -1389,14 +1403,8 @@ function IndividualRowCard({
           {row.direction === "debit" ? tr("Out") : tr("In")}
         </span>
         <MoneyCell value={row.amount_minor} currency={state.source.currency} locale={locale} />
-        {missingCategory ? (
-          <Badge variant="destructive" data-testid={`finances-row-missing-${row.row_id}`}>
-            {tr("Missing category")}
-          </Badge>
-        ) : missingAttributes ? (
-          <Badge variant="warning" data-testid={`finances-row-missing-${row.row_id}`}>
-            {tr("Missing attributes")}
-          </Badge>
+        {missing ? (
+          <IndividualMissingBadge rowId={row.row_id} missing={missing} tr={tr} />
         ) : null}
         <Badge
           variant={confidenceVariant(row.confidence)}
