@@ -697,7 +697,7 @@ describe("finances import confirmation", () => {
       const ids = { accountId, bankAccountId, userId: owner.userId };
       const review = await extract(c, ids, BALANCED_CAFE_CSV);
       const rows = confirmRows(review.rows, () => ({ category_key: "food.cafes" }));
-      const expiredNow = new Date(NOW.getTime() + 2 * 60 * 60 * 1000 + 1000);
+      const expiredNow = new Date(NOW.getTime() + 24 * 60 * 60 * 1000 + 1000);
 
       await expect(
         confirmImport(useCaseDeps(c, () => expiredNow), owner.userId, {

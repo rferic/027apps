@@ -20,6 +20,7 @@ import {
   normalizeClassificationCoherence,
   reviewBlockers,
   reviewConceptGroups,
+  reviewProgress,
   reviewReducer,
   reviewSummary,
   type ReviewRowDraft,
@@ -193,6 +194,66 @@ describe("subscription coherence in the review state", () => {
     });
     expect(afterTransfer.nature).toBe("transfer");
     expect(afterTransfer.category_key).toBe("internal.transfer");
+  });
+
+  it("computes review progress across checksum, blocking, confirmation and individual items", () => {
+    const missing = row({
+      row_id: "55555555-5555-4555-8555-555555555552",
+      concept: "DINERS",
+      normalized_concept: "diners",
+      category_key: null,
+      nature: null,
+      recurring: null,
+      cost_type: null,
+      beneficiary: null,
+      reimbursable: null,
+    });
+    const base = review([row(), missing]);
+    let state = createReviewState({
+      ...base,
+      checksum: { ...base.checksum, status: "mismatch", ok: false, ack_required: true },
+      checksum_ok: false,
+      checksum_ack_required: true,
+    });
+    expect(reviewProgress(state)).toEqual({ completed: 1, total: 3, percent: 33 });
+    state = applyActions(state, [{ type: "acknowledge", value: true }]);
+    expect(reviewProgress(state)).toEqual({ completed: 2, total: 3, percent: 67 });
+    state = applyActions(state, [
+      { type: "updateRow", rowId: missing.row_id, patch: { category_key: "otros.varios" } },
+    ]);
+    expect(reviewProgress(state)).toEqual({ completed: 3, total: 3, percent: 100 });
+
+    const individual = createReviewState(
+      review([
+        row({
+          row_id: "55555555-5555-4555-8555-555555555553",
+          concept: "BIZUM",
+          normalized_concept: "bizum",
+          category_variable: true,
+        }),
+        row({
+          row_id: "55555555-5555-4555-8555-555555555554",
+          concept: "BIZUM",
+          normalized_concept: "bizum",
+          category_variable: true,
+          category_key: null,
+          nature: null,
+          recurring: null,
+          cost_type: null,
+          beneficiary: null,
+          reimbursable: null,
+        }),
+      ]),
+    );
+    expect(reviewProgress(individual)).toEqual({ completed: 1, total: 2, percent: 50 });
+    const resolved = applyActions(individual, [
+      {
+        type: "updateRow",
+        rowId: "55555555-5555-4555-8555-555555555554",
+        patch: { category_key: "otros.transferencias" },
+      },
+    ]);
+    expect(reviewProgress(resolved)).toEqual({ completed: 2, total: 2, percent: 100 });
   });
 
   it("caches derived review selectors per immutable snapshot and reuses groups across step changes", () => {

@@ -13,6 +13,8 @@ import { extractPdfText, isPdfMime, isPdfSignature } from "./pdf";
 import { extractScannedPdf } from "./pdf-ai";
 import { parseImportProfile } from "./profile";
 import { parseMatrix } from "./matrix";
+import { repairAiAmountsFromBalances } from "./repair";
+import { buildExtractionBaseline, preferDeterministicBaseline } from "./baseline";
 import { DETERMINISTIC_FALLBACK_WARNING, extractTabularWithAi } from "./tabular-ai";
 import { detectTabularFormat, parseStatementFile } from "./tabular";
 import { deriveReviewKey, signReviewToken } from "./token";
@@ -271,10 +273,16 @@ export async function loadExtractionContext(
 export async function finalizeExtraction(
   deps: ExtractionDeps,
   context: ExtractionContext,
-  parsed: ParsedStatement,
+  parsedInput: ParsedStatement,
   signingKey: Buffer,
 ): Promise<StatementReview> {
   const { accountId, bankAccountId, userId, currency, rules, conceptPatterns } = context;
+  const repaired =
+    parsedInput.ai === null
+      ? { rows: parsedInput.rows, repaired: 0 }
+      : repairAiAmountsFromBalances(parsedInput.rows, parsedInput.metadata);
+  const parsed =
+    repaired.repaired > 0 ? { ...parsedInput, rows: repaired.rows } : parsedInput;
 
   if (parsed.rows.length === 0) {
     throw new DomainError("validation_failed", "The statement has no movements", {
@@ -369,6 +377,7 @@ export async function finalizeExtraction(
       reimbursable = "no";
     }
     const coherent = normalizeClassificationCoherence({
+      category_key: categoryKey,
       nature,
       recurring,
       cost_type: costType,
@@ -572,7 +581,7 @@ export async function extractStatement(
       const selection = deps.selection!;
       const format = detectTabularFormat(file);
       try {
-        parsed = await extractTabularWithAi({
+        const aiParsed = await extractTabularWithAi({
           format,
           bytes: input.file.bytes,
           currency,
@@ -581,6 +590,14 @@ export async function extractStatement(
           gateway,
           selection,
         });
+        let baseline = null;
+        try {
+          const deterministic = parseStatementFile(file, { profile: storedProfile });
+          baseline = buildExtractionBaseline(deterministic);
+        } catch {
+          baseline = null;
+        }
+        parsed = preferDeterministicBaseline(aiParsed, baseline);
       } catch (aiError) {
         try {
           const deterministic = parseStatementFile(file, { profile: storedProfile });

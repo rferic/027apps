@@ -200,6 +200,36 @@ export const financeExtractionPlanChunkSchema = component(
     .strict(),
 );
 
+export const financeExtractionBaselineSchema = component(
+  "FinanceExtractionBaseline",
+  z
+    .object({
+      rows: z.array(
+        z
+          .object({
+            source_row: z.number().int().min(1),
+            occurred_on: isoDate,
+            concept: z.string(),
+            amount_minor: z.number().int(),
+            balance_after_minor: z.number().int().nullable(),
+            currency: z.string().nullable(),
+          })
+          .strict(),
+      ),
+      metadata: z
+        .object({
+          opening_balance_minor: z.number().int().nullable(),
+          closing_balance_minor: z.number().int().nullable(),
+          total_in_minor: z.number().int().nullable(),
+          total_out_minor: z.number().int().nullable(),
+          period_start: z.string().nullable(),
+          period_end: z.string().nullable(),
+        })
+        .strict(),
+    })
+    .strict(),
+);
+
 export const financeExtractionPlanSchema = component(
   "FinanceExtractionPlan",
   z.union([
@@ -216,6 +246,7 @@ export const financeExtractionPlanSchema = component(
         expires_at: isoStamp,
         chunk_count: z.number().int().min(1),
         chunks: z.array(financeExtractionPlanChunkSchema),
+        baseline: financeExtractionBaselineSchema.optional(),
       })
       .strict(),
   ]),
@@ -263,6 +294,7 @@ export const financeExtractionCompleteRequestSchema = component(
     .object({
       plan_token: z.string(),
       parts: z.array(financeExtractionCompletePartSchema).min(1),
+      baseline: financeExtractionBaselineSchema.optional(),
     })
     .strict(),
 );
@@ -579,7 +611,7 @@ export const financeMovementBulkRequestSchema = component(
           from: isoDate.optional(),
           to: isoDate.optional(),
           bank_account_id: uuid.optional(),
-          categories: z.array(z.string().min(1).max(64)).max(68).optional(),
+          categories: z.array(z.string().min(1).max(64)).max(69).optional(),
           nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
           recurring: z.enum(["yes", "no"]).optional(),
           cost_type: z.enum(["fixed", "variable"]).optional(),
@@ -1411,7 +1443,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
     path: "/finances/catalogue",
-    summary: "Closed category catalogue (14 groups, 68 leaves) and attribute domains in the request locale.",
+    summary: "Closed category catalogue (14 groups, 69 leaves) and attribute domains in the request locale.",
     scopes: ["finances:read"],
     response: financeCatalogueSchema,
     auth: "session",

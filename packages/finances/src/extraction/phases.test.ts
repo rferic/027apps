@@ -16,9 +16,11 @@ import {
   type ExtractionPlanResponse,
 } from "./phases";
 import {
+  canonicalJson,
   deriveExtractionKey,
   EXTRACTION_PART_TOKEN_CONTEXT,
   EXTRACTION_PLAN_TOKEN_CONTEXT,
+  sha256Hex,
   verifyPartToken,
   verifyPlanToken,
 } from "./phase-token";
@@ -369,7 +371,7 @@ describe("stateless extraction plan", () => {
     expect(payload.locale).toBe("es");
     expect(payload.chunk_count).toBe(5);
     expect(payload.chunk_hashes).toHaveLength(5);
-    expect(plan.expires_at).toBe("2026-11-08T10:30:00.000Z");
+    expect(plan.expires_at).toBe("2026-11-09T10:00:00.000Z");
     expect(statements.every((entry) => /^\s*select\b/i.test(entry.sql))).toBe(true);
   });
 
@@ -458,7 +460,7 @@ describe("stateless extraction plan", () => {
     expect(invalid.details).toMatchObject({ reason: "extraction_token_invalid" });
 
     const expired = await domainError(() =>
-      extractStatementPart({ ...deps, now: () => new Date(NOW.getTime() + 31 * 60 * 1000) }, {
+      extractStatementPart({ ...deps, now: () => new Date(NOW.getTime() + 24 * 60 * 60 * 1000 + 1000) }, {
         planToken: plan.plan_token,
         index: 0,
         text: plan.chunks[0]!.text,
@@ -489,7 +491,7 @@ describe("stateless extraction part", () => {
     expect(part.index).toBe(2);
     expect(part.outcome.answers).toHaveLength(1);
     expect(part.outcome.answers[0]!.part.rows).toHaveLength(80);
-    expect(part.expires_at).toBe("2026-11-08T10:30:00.000Z");
+    expect(part.expires_at).toBe("2026-11-09T10:00:00.000Z");
 
     const partKey = deriveExtractionKey(MASTER_KEY, EXTRACTION_PART_TOKEN_CONTEXT)!;
     const payload = verifyPartToken(part.part_token, partKey, { now: NOW });
@@ -653,6 +655,70 @@ describe("stateless extraction complete", () => {
     expect(chunked.row_count).toBe(380);
   });
 
+  it("replaces damaged AI rows with the signed deterministic baseline and keeps proposals", async () => {
+    const bytes = fixture("caixabank-380.csv");
+    const plan = await planChunked(bytes);
+    if (plan.mode !== "chunked") throw new Error("expected chunked plan");
+    expect(plan.baseline?.rows).toHaveLength(380);
+    const planKey = deriveExtractionKey(MASTER_KEY, EXTRACTION_PLAN_TOKEN_CONTEXT)!;
+    const payload = verifyPlanToken(plan.plan_token, planKey, { now: NOW });
+    expect(payload.baseline_hash).toBe(
+      sha256Hex(canonicalJson(plan.baseline)),
+    );
+
+    const { deps } = aiDeps(fakeDb().db, (input) => {
+      const answer = standardAnswer(input) as {
+        statement: Record<string, unknown>;
+        movements: Array<Record<string, unknown>>;
+        warnings: string[];
+      };
+      // Misread one amount and duplicate one movement: the AI review would not
+      // add up and would carry an extra row.
+      const first = answer.movements[0]!;
+      answer.movements[0] = { ...first, amount_minor: Number(first.amount_minor) * 10 };
+      answer.movements.push({ ...first });
+      return answer;
+    });
+    const parts = await runAllParts(deps, plan);
+
+    const damaged = await completeExtraction(
+      { db: fakeDb().db, now: () => NOW, settingsEncryptionKey: MASTER_KEY },
+      { planToken: plan.plan_token, parts, userId: USER },
+    );
+    expect(damaged.checksum.status).not.toBe("ok");
+
+    const review = await completeExtraction(
+      { db: fakeDb().db, now: () => NOW, settingsEncryptionKey: MASTER_KEY },
+      { planToken: plan.plan_token, parts, userId: USER, baseline: plan.baseline },
+    );
+    expect(review.rows).toHaveLength(380);
+    expect(review.checksum.status).toBe("ok");
+    expect(review.checksum.continuity.mismatches).toBe(0);
+    expect(review.rows.every((row) => row.category_key === "food.groceries")).toBe(true);
+  });
+
+  it("rejects a tampered deterministic baseline", async () => {
+    const plan = await planChunked(fixture("caixabank-380.csv"));
+    if (plan.mode !== "chunked") throw new Error("expected chunked plan");
+    const parts = await runAllParts(
+      aiDeps(fakeDb().db, (input) => standardAnswer(input)).deps,
+      plan,
+    );
+    const tampered = {
+      ...plan.baseline!,
+      rows: plan.baseline!.rows.map((entry, index) =>
+        index === 0 ? { ...entry, amount_minor: entry.amount_minor + 1 } : entry,
+      ),
+    };
+    const error = await domainError(() =>
+      completeExtraction(
+        { db: fakeDb().db, now: () => NOW, settingsEncryptionKey: MASTER_KEY },
+        { planToken: plan.plan_token, parts, userId: USER, baseline: tampered },
+      ),
+    );
+    expect(error.details).toMatchObject({ reason: "chunk_mismatch" });
+  });
+
   it("completes the newest-first 375-row CaixaBank fixture with an ok checksum despite per-part slice metadata", async () => {
     const bytes = fixture("caixabank-375.csv");
     const plan = await planChunked(bytes, "caixabank-375.csv");
@@ -773,7 +839,7 @@ describe("stateless extraction complete", () => {
 
     const expired = await domainError(() =>
       completeExtraction(
-        { ...completeDeps, now: () => new Date(NOW.getTime() + 31 * 60 * 1000) },
+        { ...completeDeps, now: () => new Date(NOW.getTime() + 24 * 60 * 60 * 1000 + 1000) },
         { planToken: plan.plan_token, parts, userId: USER },
       ),
     );

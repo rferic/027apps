@@ -37,7 +37,7 @@ número 26 se asigna con este directorio (regla de
 - El **Core de IA** ya mergeado: `ai_connectors` y `ai_usage` (0051 y 0052 con los cinco
   proveedores `openai`, `gemini`, `opencode_console`, `anthropic` y `openrouter`), gateway con
   hosts fijos, tope y fallback, y API de administración.
-- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.6.0, catálogo 14 × 68 (1.13.0), motor de reglas,
+- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.6.0, catálogo 14 × 69 (1.14.0), motor de reglas,
   extracción CSV/XLSX/PDF con respaldo de visión por IA, confirmación idempotente, API
   `/api/v1/finances` con catálogo, conceptos, reglas, movimientos, informe y CSV, hooks de demo
   (1.6.0) y superficies panel, app Android, PWA y MCP de solo lectura.
@@ -109,8 +109,8 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   generador añaden ocho hojas después de `shopping.personal_care` (`shopping.home`,
   `shopping.sports`, `shopping.toys`, `shopping.books`, `shopping.gifts`,
   `shopping.jewelry`, `shopping.pets` y `shopping.general`) con sus nueve traducciones e
-  iconos ya existentes en la paleta (74 sin cambios); el catálogo pasa de 60 a 68 hojas.
-  La nueva migración `1.13.0` (`sql/014-shopping-categories.sql`) es aditiva e idempotente
+  iconos ya existentes en la paleta (74 sin cambios); el catálogo pasa de 60 a 69 hojas.
+  La nueva migración `1.14.0` (`sql/015-other-transfers.sql`) añade la hoja de gasto `otros.transferencias` («Transferencias»), separada del traspaso interno entre cuentas propias; es aditiva e idempotente. La migración `1.13.0` (`sql/014-shopping-categories.sql`) es aditiva e idempotente
   sin renumerar filas existentes (las migraciones aplicadas 001, 008 y 009 quedan
   congeladas con sus digests) y su `down` solo borra las ocho claves si ninguna regla ni
   movimiento las usa. En staging hay que desplegar el paquete y actualizar el módulo

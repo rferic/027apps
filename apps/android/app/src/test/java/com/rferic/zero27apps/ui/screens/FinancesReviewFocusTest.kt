@@ -108,6 +108,7 @@ class FinancesReviewFocusTest {
         checksumOk = true,
         checksumAckRequired = false,
         reviewToken = "token",
+        tokenExpiresAt = "2099-01-01T00:00:00.000Z",
     )
 
     private fun openScreen(
@@ -180,7 +181,7 @@ class FinancesReviewFocusTest {
     }
 
     @Test
-    fun backFromAnActiveReviewAsksToDiscardAndReturnsToThePreviousTab() {
+    fun backFromAnActiveReviewSavesTheDraftAndReturnsToThePreviousTab() {
         val vm = openScreen()
         waitForTag("finances-tab-movements")
         compose.onNodeWithTag("finances-tab-budgets").performClick()
@@ -194,16 +195,18 @@ class FinancesReviewFocusTest {
         compose.onNodeWithTag("finances-tab-budgets").assertDoesNotExist()
         compose.onNodeWithTag("finances-open-import").assertDoesNotExist()
 
+        // Back keeps the review saved and returns to the previous tab.
         compose.onNodeWithContentDescription(strings.back).performClick()
         compose.waitForIdle()
-        compose.onNode(
-            hasText(strings.financesDiscardReview) and hasClickAction() and hasAnyAncestor(isDialog()),
-        ).performClick()
-        compose.waitForIdle()
-
         assertEquals(null, vm.review)
         waitForTag("finances-tab-budgets")
         compose.onNodeWithTag("finances-open-import").assertExists()
+
+        // Reopening Import restores the saved review draft.
+        compose.onNodeWithTag("finances-open-import").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-review-title").assertExists()
+        assertNotNull(vm.review)
     }
 
     @Test

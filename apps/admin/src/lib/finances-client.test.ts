@@ -72,7 +72,33 @@ describe("Finances browser client", () => {
     const partGates = new Map<number, () => void>();
     const progress: Array<{ completed: number; total: number; stage: string }> = [];
     const partCalls: Array<{ plan_token: string; index: number; text: string }> = [];
-    const captured: { completeBody: { plan_token: string; parts: Array<{ index: number; outcome: unknown; part_token: string }> } | null } = { completeBody: null };
+    const baseline = {
+      rows: [
+        {
+          source_row: 2,
+          occurred_on: "2026-09-01",
+          concept: "A",
+          amount_minor: -100,
+          balance_after_minor: 0,
+          currency: "EUR",
+        },
+      ],
+      metadata: {
+        opening_balance_minor: null,
+        closing_balance_minor: null,
+        total_in_minor: null,
+        total_out_minor: null,
+        period_start: null,
+        period_end: null,
+      },
+    };
+    const captured: {
+      completeBody: {
+        plan_token: string;
+        parts: Array<{ index: number; outcome: unknown; part_token: string }>;
+        baseline?: unknown;
+      } | null;
+    } = { completeBody: null };
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/v1/finances/extractions") {
         expect(init?.method).toBe("POST");
@@ -88,6 +114,7 @@ describe("Finances browser client", () => {
             { index: 1, text: "chunk-1" },
             { index: 2, text: "chunk-2" },
           ],
+          baseline,
         });
       }
       if (url === "/api/v1/finances/extractions/part") {
@@ -133,6 +160,7 @@ describe("Finances browser client", () => {
     expect(result).toEqual({ ok: true, value: review });
     expect(captured.completeBody?.plan_token).toBe("v1.plan");
     expect(captured.completeBody?.parts.map((part) => part.index)).toEqual([0, 1, 2]);
+    expect(captured.completeBody?.baseline).toEqual(baseline);
     expect(captured.completeBody?.parts.map((part) => part.part_token)).toEqual(["part-0", "part-1", "part-2"]);
     expect(captured.completeBody?.parts[0]!.outcome).toEqual({
       answers: [{ connectorId: "c", model: "m", part: { rows: [0] } }],
@@ -145,6 +173,157 @@ describe("Finances browser client", () => {
       { completed: 3, total: 3, stage: "parts" },
     ]);
     expect(progress.at(-1)).toEqual({ completed: 3, total: 3, stage: "complete" });
+  });
+
+  it("resumes a saved chunk plan, skips finished parts and reports checkpoints", async () => {
+    const review = { review_token: "v1.resumed", rows: [], warnings: [] };
+    const progress: Array<{ completed: number; total: number; stage: string }> = [];
+    const partIndexes: number[] = [];
+    const savedPlan = {
+      mode: "chunked" as const,
+      extraction_id: "e1",
+      plan_token: "v1.saved-plan",
+      expires_at: "2099-01-01T00:00:00.000Z",
+      chunk_count: 2,
+      chunks: [
+        { index: 0, text: "chunk-0" },
+        { index: 1, text: "chunk-1" },
+      ],
+    };
+    const savedPart = {
+      index: 0,
+      outcome: { answers: [{ connectorId: "c", model: "m", part: { rows: [0] } }] },
+      part_token: "saved-part-0",
+    };
+    const captured: {
+      completeBody: { plan_token: string; parts: Array<{ index: number; part_token: string }> } | null;
+    } = { completeBody: null };
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/v1/finances/extractions") throw new Error("plan must not be requested");
+      if (url === "/api/v1/finances/extractions/part") {
+        const body = JSON.parse(String(init?.body)) as { index: number; plan_token: string };
+        partIndexes.push(body.index);
+        expect(body.plan_token).toBe("v1.saved-plan");
+        return jsonResponse(200, {
+          index: body.index,
+          outcome: { answers: [{ connectorId: "c", model: "m", part: { rows: [1] } }] },
+          part_token: "new-part-1",
+          expires_at: "2099-01-01T00:00:00.000Z",
+        });
+      }
+      if (url === "/api/v1/finances/extractions/complete") {
+        captured.completeBody = JSON.parse(String(init?.body));
+        return jsonResponse(200, review);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const savedSnapshots: number[][] = [];
+    const savedPlans: unknown[] = [];
+    let resets = 0;
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const result = await requestExtractStatement(
+      {
+        accountId: "a1",
+        bankAccountId: "b1",
+        file,
+        onProgress: (value) => progress.push(value),
+        checkpoint: {
+          plan: savedPlan,
+          parts: [savedPart],
+          savePlan: (plan) => {
+            savedPlans.push(plan);
+          },
+          saveParts: (parts) => {
+            savedSnapshots.push(parts.map((part) => part.index));
+          },
+          resetProgress: () => {
+            resets += 1;
+          },
+        },
+      },
+      fetchMock,
+    );
+
+    expect(result).toEqual({ ok: true, value: review });
+    expect(partIndexes).toEqual([1]);
+    expect(savedPlans).toEqual([]);
+    expect(resets).toBe(0);
+    expect(savedSnapshots).toEqual([[0, 1]]);
+    expect(captured.completeBody?.plan_token).toBe("v1.saved-plan");
+    expect(captured.completeBody?.parts.map((part) => part.part_token)).toEqual(["saved-part-0", "new-part-1"]);
+    expect(progress[0]).toEqual({ completed: 0, total: 0, stage: "plan" });
+    expect(progress).toContainEqual({ completed: 1, total: 2, stage: "parts" });
+    expect(progress).toContainEqual({ completed: 2, total: 2, stage: "parts" });
+    expect(progress.at(-1)).toEqual({ completed: 2, total: 2, stage: "complete" });
+  });
+
+  it("resets and replans when the saved plan expired", async () => {
+    const review = { review_token: "v1.fresh", rows: [], warnings: [] };
+    const calls: string[] = [];
+    let resets = 0;
+    let savedPlans = 0;
+    const fetchMock = vi.fn(async (url: string) => {
+      calls.push(url);
+      if (url === "/api/v1/finances/extractions") {
+        return jsonResponse(200, {
+          mode: "chunked",
+          extraction_id: "e2",
+          plan_token: "v1.new-plan",
+          expires_at: "2099-01-01T00:00:00.000Z",
+          chunk_count: 1,
+          chunks: [{ index: 0, text: "chunk-0" }],
+        });
+      }
+      if (url === "/api/v1/finances/extractions/part") {
+        return jsonResponse(200, {
+          index: 0,
+          outcome: { answers: [] },
+          part_token: "new-part-0",
+          expires_at: "2099-01-01T00:00:00.000Z",
+        });
+      }
+      if (url === "/api/v1/finances/extractions/complete") return jsonResponse(200, review);
+      throw new Error(`unexpected ${url}`);
+    });
+    const file = new File(["Concepto;Fecha;Importe;Saldo\nA;01/09/2026;-1.00;0.00"], "extracto.csv", {
+      type: "text/csv",
+    });
+    const result = await requestExtractStatement(
+      {
+        accountId: "a1",
+        bankAccountId: "b1",
+        file,
+        checkpoint: {
+          plan: {
+            mode: "chunked",
+            extraction_id: "old",
+            plan_token: "v1.old",
+            expires_at: "2000-01-01T00:00:00.000Z",
+            chunk_count: 1,
+            chunks: [{ index: 0, text: "old" }],
+          },
+          parts: [{ index: 0, outcome: { answers: [] }, part_token: "old-part" }],
+          savePlan: () => {
+            savedPlans += 1;
+          },
+          saveParts: () => {},
+          resetProgress: () => {
+            resets += 1;
+          },
+        },
+      },
+      fetchMock,
+    );
+    expect(result).toEqual({ ok: true, value: review });
+    expect(resets).toBe(1);
+    expect(savedPlans).toBe(1);
+    expect(calls).toEqual([
+      "/api/v1/finances/extractions",
+      "/api/v1/finances/extractions/part",
+      "/api/v1/finances/extractions/complete",
+    ]);
   });
 
   it("bounds part concurrency to three requests", async () => {

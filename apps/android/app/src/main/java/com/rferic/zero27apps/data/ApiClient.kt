@@ -28,6 +28,7 @@ import java.io.Closeable
 import java.util.UUID
 import java.io.IOException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -761,12 +762,13 @@ class ApiClient(
     suspend fun financesExtractionComplete(
         planToken: String,
         parts: List<FinancesExtractionPartResultDto>,
+        baseline: JsonElement? = null,
     ): FinancesReviewDto =
         read(
             request(
                 HttpMethod.Post,
                 "/api/v1/finances/extractions/complete",
-                FinancesExtractionCompleteBody(planToken, parts),
+                FinancesExtractionCompleteBody(planToken, parts, baseline),
             ),
         )
 

@@ -1,3 +1,4 @@
+import type { ExtractionBaseline } from "@027apps/finances/extraction/baseline.js";
 import type { StatementReview } from "@027apps/finances/extraction/types.js";
 import type { MovementView } from "@027apps/finances/movements.js";
 import type {
@@ -229,6 +230,8 @@ export type ExtractionPlanResponse =
       expires_at: string;
       chunk_count: number;
       chunks: ExtractionPlanChunk[];
+      /** Deterministic structure signed in the plan token; echo it to complete. */
+      baseline?: ExtractionBaseline | null;
     };
 
 export interface ExtractionPartOutcome {
@@ -252,11 +255,23 @@ export interface ExtractionPartResult {
   part_token: string;
 }
 
+export type ChunkedExtractionPlan = Extract<ExtractionPlanResponse, { mode: "chunked" }>;
+
+/** Optional local checkpoint sink for resumable chunked extraction. */
+export interface ExtractionCheckpoint {
+  plan?: ChunkedExtractionPlan | null;
+  parts: ExtractionPartResult[];
+  savePlan(plan: ChunkedExtractionPlan): void | Promise<void>;
+  saveParts(parts: ExtractionPartResult[]): void | Promise<void>;
+  resetProgress(): void | Promise<void>;
+}
+
 export interface ExtractStatementInput {
   accountId: string;
   bankAccountId: string;
   file: File;
   onProgress?: (progress: ExtractionProgress) => void;
+  checkpoint?: ExtractionCheckpoint;
 }
 
 /** Bounded concurrency for the chunk calls; the server allows 300 s per part. */
@@ -368,55 +383,86 @@ export function extractionProgressTitle(
  * fallback route returns the review marked with `deterministic_fallback`.
  * Nothing is written to localStorage, sessionStorage, cookies or the URL.
  */
+// eslint-disable-next-line max-params
 async function runExtractionPartPool(
-  plan: Extract<ExtractionPlanResponse, { mode: "chunked" }>,
+  plan: ChunkedExtractionPlan,
   fetchImpl: FetchLike,
   onProgress?: (progress: ExtractionProgress) => void,
+  existing: ExtractionPartResult[] = [],
+  saveParts?: (parts: ExtractionPartResult[]) => void | Promise<void>,
 ): Promise<ExtractionPartResult[] | null> {
   const total = plan.chunk_count;
-  onProgress?.({ completed: 0, total, stage: "parts" });
-  const results = new Array<ExtractionPartResult | undefined>(total);
+  const byIndex = new Map<number, ExtractionPartResult>();
+  for (const part of existing) {
+    if (Number.isInteger(part.index) && part.index >= 0 && part.index < total) {
+      byIndex.set(part.index, part);
+    }
+  }
+  let completed = byIndex.size;
+  onProgress?.({ completed, total, stage: "parts" });
+  const ordered = (): ExtractionPartResult[] =>
+    plan.chunks
+      .map((chunk) => byIndex.get(chunk.index))
+      .filter((entry): entry is ExtractionPartResult => entry !== undefined);
+  const pending = plan.chunks.filter((chunk) => !byIndex.has(chunk.index));
   let failed = false;
   let nextIndex = 0;
-  let completed = 0;
+  let persistChain: Promise<void> = Promise.resolve();
   const worker = async (): Promise<void> => {
     for (;;) {
       if (failed) return;
       const position = nextIndex;
-      if (position >= plan.chunks.length) return;
+      if (position >= pending.length) return;
       nextIndex += 1;
-      const chunk = plan.chunks[position]!;
+      const chunk = pending[position]!;
       const result = await requestPartWithRetry(plan.plan_token, chunk, fetchImpl);
       if (!result.ok) {
         failed = true;
         return;
       }
-      results[chunk.index] = {
+      byIndex.set(chunk.index, {
         index: chunk.index,
         outcome: result.value.outcome,
         part_token: result.value.part_token,
-      };
+      });
       completed += 1;
-      onProgress?.({ completed, total, stage: "parts" });
+      const snapshot = ordered();
+      const done = completed;
+      const write = persistChain.then(() => saveParts?.(snapshot));
+      persistChain = write.then(
+        () => undefined,
+        () => undefined,
+      );
+      onProgress?.({ completed: done, total, stage: "parts" });
+      await write;
     }
   };
   const workers = Array.from(
-    { length: Math.min(EXTRACTION_PART_CONCURRENCY, plan.chunks.length) },
+    { length: Math.min(EXTRACTION_PART_CONCURRENCY, pending.length) },
     () => worker(),
   );
   await Promise.all(workers);
-  if (failed || results.some((entry) => entry === undefined)) return null;
-  return results as ExtractionPartResult[];
+  if (failed) return null;
+  const parts = ordered();
+  return parts.length === total ? parts : null;
 }
 
 async function completeChunkedExtraction(
-  plan: Extract<ExtractionPlanResponse, { mode: "chunked" }>,
+  plan: ChunkedExtractionPlan,
   input: ExtractStatementInput,
   fetchImpl: FetchLike,
+  existingParts: ExtractionPartResult[] = [],
 ): Promise<FinancesResult<StatementReview>> {
   const total = plan.chunk_count;
-  const parts = await runExtractionPartPool(plan, fetchImpl, input.onProgress);
+  const parts = await runExtractionPartPool(
+    plan,
+    fetchImpl,
+    input.onProgress,
+    existingParts,
+    input.checkpoint?.saveParts,
+  );
   if (!parts) {
+    await input.checkpoint?.resetProgress?.();
     input.onProgress?.({ completed: 0, total: 0, stage: "fallback" });
     return requestLegacyExtract(
       { accountId: input.accountId, bankAccountId: input.bankAccountId, file: input.file, deterministic: true },
@@ -427,29 +473,24 @@ async function completeChunkedExtraction(
   return requestJson<StatementReview>(fetchImpl, "/api/v1/finances/extractions/complete", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ plan_token: plan.plan_token, parts }),
+    body: JSON.stringify({
+      plan_token: plan.plan_token,
+      parts,
+      ...(plan.baseline ? { baseline: plan.baseline } : {}),
+    }),
   });
 }
 
-function planShapeInvalid(plan: Extract<ExtractionPlanResponse, { mode: "chunked" }>): boolean {
+function planShapeInvalid(plan: ChunkedExtractionPlan): boolean {
   if (plan.chunk_count < 1) return true;
   if (!Array.isArray(plan.chunks) || plan.chunks.length !== plan.chunk_count) return true;
-  return typeof plan.plan_token !== "string";
+  return typeof plan.plan_token !== "string" || plan.plan_token.length === 0;
 }
 
-async function extractAfterPlan(
-  plan: ExtractionPlanResponse,
-  input: ExtractStatementInput,
-  fetchImpl: FetchLike,
-): Promise<FinancesResult<StatementReview>> {
-  if (plan.mode === "single") {
-    input.onProgress?.({ completed: 0, total: 0, stage: "legacy" });
-    return requestLegacyExtract(input, fetchImpl);
-  }
-  if (planShapeInvalid(plan)) {
-    return { ok: false, failure: { code: "internal", reason: "extraction_plan_invalid", requestId: null } };
-  }
-  return completeChunkedExtraction(plan, input, fetchImpl);
+function planExpired(plan: ChunkedExtractionPlan): boolean {
+  if (!plan.expires_at) return false;
+  const expiresAt = Date.parse(plan.expires_at);
+  return !Number.isFinite(expiresAt) || expiresAt <= Date.now();
 }
 
 /**
@@ -459,11 +500,13 @@ async function extractAfterPlan(
  * statements go through the stateless phases: a chunk plan, bounded parallel
  * part calls (at most three in flight, each retried once on a transient
  * failure) and a completion call that merges and finalizes exactly like the
- * legacy route. A statement that cannot be chunked (`mode: "single"`) uses the
- * legacy route; when a part still fails after its retry the deterministic
- * fallback route returns the review marked with `deterministic_fallback`.
- * Nothing is written to localStorage, sessionStorage, cookies or the URL.
+ * legacy route. A saved checkpoint plan and completed parts resume the
+ * remaining batches; every new plan/part is reported to the checkpoint. A
+ * statement that cannot be chunked (`mode: "single"`) uses the legacy route;
+ * when a part still fails after its retry the deterministic fallback route
+ * returns the review marked with `deterministic_fallback`.
  */
+// eslint-disable-next-line complexity
 export async function requestExtractStatement(
   input: ExtractStatementInput,
   fetchImpl: FetchLike = fetch,
@@ -472,25 +515,54 @@ export async function requestExtractStatement(
     input.onProgress?.({ completed: 0, total: 0, stage: "legacy" });
     return requestLegacyExtract(input, fetchImpl);
   }
+  const saved = input.checkpoint?.plan ?? null;
+  const useSaved = saved !== null && !planShapeInvalid(saved) && !planExpired(saved);
+  if (saved !== null && !useSaved) await input.checkpoint?.resetProgress?.();
   input.onProgress?.({ completed: 0, total: 0, stage: "plan" });
-  const planResult = await requestJson<ExtractionPlanResponse>(
-    fetchImpl,
-    "/api/v1/finances/extractions",
-    {
-      method: "POST",
-      body: extractForm(input.accountId, input.bankAccountId, input.file),
-    },
-  );
-  if (!planResult.ok) {
-    return planFailureNeedsDeterministic(planResult.failure) ? fallbackLegacy(input, fetchImpl) : planResult;
+  let plan: ExtractionPlanResponse;
+  if (useSaved && saved !== null) {
+    plan = saved;
+  } else {
+    const planResult = await requestJson<ExtractionPlanResponse>(
+      fetchImpl,
+      "/api/v1/finances/extractions",
+      {
+        method: "POST",
+        body: extractForm(input.accountId, input.bankAccountId, input.file),
+      },
+    );
+    if (!planResult.ok) {
+      return planFailureNeedsDeterministic(planResult.failure)
+        ? fallbackLegacy(input, fetchImpl)
+        : planResult;
+    }
+    plan = planResult.value;
   }
-  return extractAfterPlan(planResult.value, input, fetchImpl);
+  if (plan.mode === "single") {
+    input.onProgress?.({ completed: 0, total: 0, stage: "legacy" });
+    return requestLegacyExtract(input, fetchImpl);
+  }
+  if (planShapeInvalid(plan)) {
+    await input.checkpoint?.resetProgress?.();
+    return { ok: false, failure: { code: "internal", reason: "extraction_plan_invalid", requestId: null } };
+  }
+  if (!useSaved) {
+    await input.checkpoint?.savePlan?.(plan);
+    await input.checkpoint?.saveParts?.([]);
+  }
+  return completeChunkedExtraction(
+    plan,
+    input,
+    fetchImpl,
+    useSaved ? input.checkpoint?.parts ?? [] : [],
+  );
 }
 
-function fallbackLegacy(
+async function fallbackLegacy(
   input: ExtractStatementInput,
   fetchImpl: FetchLike,
 ): Promise<FinancesResult<StatementReview>> {
+  await input.checkpoint?.resetProgress?.();
   input.onProgress?.({ completed: 0, total: 0, stage: "fallback" });
   return requestLegacyExtract(
     { accountId: input.accountId, bankAccountId: input.bankAccountId, file: input.file, deterministic: true },

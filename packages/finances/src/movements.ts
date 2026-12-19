@@ -611,7 +611,7 @@ const bulkFilterSchema = z
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
     bank_account_id: z.uuid().optional(),
-    categories: z.array(z.string().min(1).max(64)).max(68).optional(),
+    categories: z.array(z.string().min(1).max(64)).max(69).optional(),
     nature: natureSchema.optional(),
     recurring: recurringSchema.optional(),
     cost_type: costTypeSchema.optional(),

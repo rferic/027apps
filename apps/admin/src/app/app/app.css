@@ -5727,6 +5727,65 @@ button.app-action-row {
   outline-offset: 2px;
 }
 
+.app-fin-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.app-fin-review-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.app-fin-review-progress .app-fin-progress {
+  flex: 1;
+}
+
+.app-fin-review-progress-value {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.app-fin-blocking-panel .app-fin-progress {
+  height: 6px;
+}
+
+.app-fin-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 140ms ease;
+}
+
+.app-fin-progress--indeterminate > span {
+  width: 40%;
+  animation: app-fin-progress-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes app-fin-progress-slide {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+.app-fin-cancel-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .app-fin-spinner {
   width: 40px;
   height: 40px;

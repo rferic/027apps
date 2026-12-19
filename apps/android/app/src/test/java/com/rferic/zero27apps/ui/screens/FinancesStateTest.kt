@@ -235,6 +235,84 @@ class FinancesStateTest {
         assertEquals("transfer", internal.rows.single().nature)
     }
 
+    @Test
+    fun `loaded internal transfer rows normalize their nature to transfer`() {
+        val state = createReviewState(
+            review(listOf(row(categoryKey = "internal.transfer", nature = "one_off"))),
+            "key-1",
+        )
+        assertEquals("internal.transfer", state.rows.single().categoryKey)
+        assertEquals("transfer", state.rows.single().nature)
+        assertTrue(state.canConfirm())
+    }
+
+    @Test
+    fun `review progress counts checksum, blocking groups and individual rows`() {
+        val base = createReviewState(
+            review(
+                listOf(
+                    row(id = "r1", concept = "COMPRA MERCADONA"),
+                    row(id = "r2", concept = "DINERS", categoryKey = null),
+                ),
+                checksumStatus = "mismatch",
+                ackRequired = true,
+            ),
+            "key-progress",
+        )
+        assertEquals(FinancesReviewProgress(1, 3, 33), base.reviewProgress())
+        val acknowledged = base.withAcknowledged(true)
+        assertEquals(FinancesReviewProgress(2, 3, 67), acknowledged.reviewProgress())
+        val fixed = acknowledged.withCategory("r2", "otros.varios")
+        assertEquals(FinancesReviewProgress(3, 3, 100), fixed.reviewProgress())
+
+        val individual = createReviewState(
+            review(
+                listOf(
+                    row(id = "r1", concept = "BIZUM", categoryVariable = true),
+                    row(id = "r2", concept = "BIZUM", categoryKey = null, categoryVariable = true),
+                ),
+            ),
+            "key-progress-2",
+        )
+        assertEquals(FinancesReviewProgress(1, 2, 50), individual.reviewProgress())
+        val resolved = individual.withCategory("r2", "otros.transferencias")
+        assertEquals(FinancesReviewProgress(2, 2, 100), resolved.reviewProgress())
+    }
+
+    @Test
+    fun `review draft roundtrip keeps rows, step, selections and expiry`() {
+        val expires = "2099-01-01T00:00:00.000Z"
+        val base = createReviewState(
+            review(listOf(row(id = "r1", concept = "BIZUM A MARIA", categoryKey = "food.groceries"))).copy(
+                tokenExpiresAt = expires,
+            ),
+            "key-draft",
+        )
+        val state = base
+            .withAcknowledged(true)
+            .withIndividualConcept(financesConceptKey(base.rows.single()))
+            .withUpdatedRow("r1") { it.copy(beneficiary = "children") }
+            .copy(step = FINANCES_REVIEW_STEP_INDIVIDUAL)
+
+        val draft = state.toDraft(savedAt = 1234L)
+        assertEquals(1, draft.version)
+        assertEquals(1234L, draft.savedAt)
+        assertEquals(expires, draft.tokenExpiresAt)
+        assertEquals("key-draft", draft.idempotencyKey)
+        assertEquals(1, draft.rows.size)
+
+        val restored = draft.toReviewState()
+        assertEquals(state.rows, restored.rows)
+        assertEquals("children", restored.rows.single().beneficiary)
+        assertEquals(FINANCES_REVIEW_STEP_INDIVIDUAL, restored.step)
+        assertEquals(state.individualConcepts, restored.individualConcepts)
+        assertTrue(restored.acknowledged)
+        assertEquals(expires, restored.tokenExpiresAt)
+        assertFalse(restored.submitting)
+        assertNull(restored.result)
+        assertFalse(restored.expired)
+    }
+
 
     @Test
     fun `review starts at step 1 and advances only after blockers are resolved`() {

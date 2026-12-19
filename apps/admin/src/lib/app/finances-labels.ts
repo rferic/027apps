@@ -41,6 +41,9 @@ export interface FinancesFilterLabels {
 export interface FinancesImportLabels {
   importStatement: string;
   uploadIntro: string;
+  saveAndExit: string;
+  cancelImport: string;
+  cancelImportConfirm: string;
   importDestination: string;
   account: string;
   bankAccount: string;
@@ -123,6 +126,8 @@ export interface FinancesImportLabels {
   reviewByConcept: string;
   individualRuleNote: string;
   continueToIndividual: string;
+  pendingFilter: string;
+  allFilter: string;
   resolveIndividualBeforeConfirm: string;
   individualMovementsReviewed: string
   noRowsToConfirm: string;
@@ -451,6 +456,9 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
   return {
     importStatement: tr("Import a statement"),
     uploadIntro: tr("Upload a PDF, CSV or XLSX statement. The file is read in the request and never stored."),
+    saveAndExit: tr("Save and exit"),
+    cancelImport: tr("Cancel import"),
+    cancelImportConfirm: tr("Cancel this import? Saved progress will be lost."),
     importDestination: tr("Import destination"),
     account: tr("Group"),
     bankAccount: tr("Bank account"),
@@ -468,8 +476,10 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     viewerCannotImport: tr("A viewer can read this group but cannot import statements."),
     fileTooLarge: tr("The file is over 4 MB. Split it by month or export it as CSV."),
     fileConstraints: tr("Up to 4 MB and 60 pages."),
-    memoryWarningTitle: tr("This review lives in memory."),
-    memoryWarningBody: tr("If you close or leave this tab it is lost and you will have to extract the statement again."),
+    memoryWarningTitle: tr("This review is saved on this device."),
+    memoryWarningBody: tr(
+      "You can leave and come back to Import within 24 hours to continue. Confirming or discarding deletes it.",
+    ),
     reviewTitle: tr("Review statement"),
     statementChecksum: tr("Statement check"),
     statementNotAddUp: tr("Does not add up"),
@@ -533,6 +543,8 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     reviewByConcept: tr("Review by concept"),
     individualRuleNote: tr("Movements reviewed individually do not learn a rule."),
     continueToIndividual: tr("Continue to individual movements"),
+    pendingFilter: tr("Pending ({count})"),
+    allFilter: tr("All ({count})"),
     resolveIndividualBeforeConfirm: tr("Resolve these movements individually before confirming."),
     individualMovementsReviewed: tr("Movements reviewed individually"),
     noRowsToConfirm: tr("No rows to confirm."),

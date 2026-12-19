@@ -319,6 +319,7 @@ describe("Finances PWA blocking progress overlays", () => {
     const dialog = overlay.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.className).toContain("app-fin-blocking-panel");
+    expect(byTestId("finances-extract-progress-spinner")).not.toBeNull();
     expect(overlay.textContent).toContain(labels.extracting);
     expect(byTestId("finances-extract-hint")?.textContent).toBe(labels.extractingHint);
     expect(document.body.style.overflow).toBe("hidden");
@@ -330,6 +331,52 @@ describe("Finances PWA blocking progress overlays", () => {
     });
     expect(byTestId("finances-extract-progress")).not.toBeNull();
     expect(document.body.style.overflow).toBe("hidden");
+  });
+
+  it("shows a determinate progress bar and confirms cancel on the extraction overlay", () => {
+    const onCancel = vi.fn();
+    render(
+      <UploadStep
+        options={OPTIONS}
+        accountId={ACCOUNT}
+        bankAccountId={BANK}
+        file={null}
+        oversize={false}
+        busy
+        failure={null}
+        labels={labels}
+        homeLabels={homeLabels}
+        currencies={["EUR"]}
+        failureMessages={failureMessages}
+        createAccountAction={noopAction}
+        onAccountCreated={() => undefined}
+        onRequestNewBank={() => undefined}
+        onAccountChange={() => undefined}
+        onBankChange={() => undefined}
+        onFileChange={() => undefined}
+        onExtract={() => undefined}
+        extractionProgress={0.4}
+        onCancel={onCancel}
+      />,
+    );
+
+    expect(byTestId("finances-extract-progress-spinner")).not.toBeNull();
+    const bar = byTestId("finances-extract-progress-bar")!;
+    expect(bar).not.toBeNull();
+    expect(bar.getAttribute("role")).toBe("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe("40");
+    expect(bar.querySelector("span")?.getAttribute("style")).toContain("width: 40%");
+
+    click(byTestId("finances-cancel-import"));
+    expect(byTestId("finances-cancel-import-confirm")).not.toBeNull();
+    expect(byTestId("finances-cancel-import-confirm")?.textContent).toContain(labels.cancelImportConfirm);
+    expect(onCancel).not.toHaveBeenCalled();
+    click(byTestId("finances-cancel-import-keep"));
+    expect(byTestId("finances-cancel-import-confirm")).toBeNull();
+
+    click(byTestId("finances-cancel-import"));
+    click(byTestId("finances-cancel-import-confirm-button"));
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it("closes the extraction overlay on error and keeps the failure visible", async () => {
