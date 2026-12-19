@@ -64,7 +64,7 @@
   "Streaming and subscriptions": "Streaming y suscripciones",
   "Taxes": "Impuestos",
   "Training": "Formación",
-  "Transfer between accounts": "Transferencia entre cuentas",
+  "Transfer between accounts": "Traspaso entre cuentas propias",
   "Travel": "Desplazamientos",
   "Travel and holidays": "Viajes y vacaciones",
   "Utilities": "Suministros",
@@ -198,7 +198,7 @@
   "This PDF has no readable text and no AI connector is configured.": "Este PDF no tiene texto legible y no hay ningún conector de IA configurado.",
   "This review lives only in this browser tab.": "Esta revisión vive solo en esta pestaña del navegador.",
   "Too many requests. Wait a moment and try again.": "Demasiadas peticiones. Espera un momento e inténtalo de nuevo.",
-  "Transfer": "Transferencia",
+  "Transfer": "Traspaso",
   "Two identical movements in this extract, are they correct?": "Dos movimientos idénticos en este extracto, ¿son correctos?",
   "Uncategorised": "Sin clasificar",
   "Upload a PDF, CSV or XLSX statement. The file is read in the request and never stored.": "Sube un extracto en PDF, CSV o XLSX. El archivo se lee en la petición y no se guarda nunca.",
@@ -565,5 +565,7 @@
   "General shopping": "Compras generales",
   "Clear selection": "Quitar selección",
   "Tap a month to see its amount.": "Toca un mes para ver su importe.",
-  "Amount axis": "Eje de importes"
+  "Amount axis": "Eje de importes",
+  "Transfers": "Transferencias",
+  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Catálogo cerrado de 14 grupos y 69 hojas con sus iconos y colores."
 }

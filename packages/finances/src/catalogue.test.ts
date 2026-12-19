@@ -15,7 +15,7 @@ import {
 import { FINANCES_ICON_KEYS, FINANCES_ICON_PATHS, financesIconPaths, isFinancesIconKey } from "./icons";
 
 /**
- * The closed catalogue is content from the spec (§5.1): 14 groups and 68 leaves
+ * The closed catalogue is content from the spec (§5.1): 14 groups and 69 leaves
  * with their keys, directions and nine-locale labels. The generated files are
  * compared against the spec table itself so a typo or a missing leaf fails here,
  * and the SQL seed must carry every key exactly once.
@@ -34,6 +34,19 @@ const NEW_SHOPPING_KEYS = [
   "shopping.general",
 ] as const;
 const NEW_SHOPPING_KEY_SET = new Set<string>(NEW_SHOPPING_KEYS);
+const NEW_TRANSFER_KEYS = ["otros.transferencias"] as const;
+const NEW_TRANSFER_KEY_SET = new Set<string>(NEW_TRANSFER_KEYS);
+const NEW_TRANSFER_LABELS: Record<string, string> = {
+  en: "Transfers",
+  es: "Transferencias",
+  ca: "Transferències",
+  it: "Trasferimenti",
+  fr: "Virements",
+  de: "Überweisungen",
+  pt: "Transferências",
+  gl: "Transferencias",
+  eu: "Transferentziak",
+};
 const NEW_SHOPPING_LABELS: Record<string, Record<string, string>> = {
   "shopping.home": {
     en: "Home and furniture",
@@ -171,18 +184,18 @@ function specTable(
 }
 
 describe("finances category catalogue", () => {
-  it("seeds exactly 14 groups and 68 leaves with unique keys", () => {
+  it("seeds exactly 14 groups and 69 leaves with unique keys", () => {
     expect(FINANCES_GROUPS).toHaveLength(14);
-    expect(FINANCES_CATEGORIES).toHaveLength(68);
+    expect(FINANCES_CATEGORIES).toHaveLength(69);
     expect(new Set(FINANCES_GROUPS.map((row) => row.key)).size).toBe(14);
-    expect(new Set(FINANCES_CATEGORIES.map((row) => row.key)).size).toBe(68);
+    expect(new Set(FINANCES_CATEGORIES.map((row) => row.key)).size).toBe(69);
   });
 
   it("matches the spec table key by key, label by label and icon/colour by icon/colour", () => {
     const groups = specTable("**Grupos (14).**", ["color_slot", "icon"]);
-    const categories = specTable("**Hojas (68).**", ["icon"]);
+    const categories = specTable("**Hojas (69).**", ["icon"]);
     expect(groups).toHaveLength(14);
-    expect(categories).toHaveLength(68);
+    expect(categories).toHaveLength(69);
     expect(
       FINANCES_GROUPS.map((row) => ({
         key: row.key,
@@ -292,6 +305,23 @@ describe("finances category catalogue", () => {
     expect(shoppingSorted.map((category) => category.key)).toEqual(shopping.map((category) => category.key));
   });
 
+  it("adds the external transfers leaf under otros, separate from internal.transfer", () => {
+    const category = FINANCES_CATEGORIES.find((row) => row.key === "otros.transferencias");
+    expect(category).toBeDefined();
+    expect(category!.group_key).toBe("otros");
+    expect(category!.direction).toBe("expense");
+    expect(category!.labels).toEqual(NEW_TRANSFER_LABELS);
+    expect(category!.label).toBe("Transfers");
+    expect(category!.icon).toBe("arrows-left-right");
+    const varios = FINANCES_CATEGORIES.find((row) => row.key === "otros.varios")!;
+    expect(category!.sort_order).toBeGreaterThan(varios.sort_order);
+    const internal = FINANCES_CATEGORIES.find((row) => row.key === "internal.transfer")!;
+    expect(internal.group_key).toBe("internal");
+    expect(internal.direction).toBe("internal");
+    expect(internal.labels.es).toBe("Traspaso entre cuentas propias");
+    expect(category!.labels.es).toBe("Transferencias");
+  });
+
   it("has every label translated in all nine locale files", () => {
     expect([...FINANCES_LOCALES].sort()).toEqual([...LOCALES].sort());
     for (const locale of LOCALES) {
@@ -311,7 +341,7 @@ describe("finances category catalogue", () => {
     const spanish = localizedCatalogue("es-ES");
     expect(spanish.locale).toBe("es");
     expect(spanish.groups).toHaveLength(14);
-    expect(spanish.leaves).toHaveLength(68);
+    expect(spanish.leaves).toHaveLength(69);
     expect(spanish.categories).toBe(spanish.leaves);
     expect(spanish.groups[0]).toEqual({
       key: "home",
@@ -394,10 +424,12 @@ describe("finances category catalogue", () => {
       expect(legacy).toContain(`('${group.key}', '${legacyColors[group.key]}', '${group.icon}')`);
     }
     // 008 is frozen at the 1.7.0 catalogue: it carries the 60 base leaves only.
-    for (const category of FINANCES_CATEGORIES.filter((row) => !NEW_SHOPPING_KEY_SET.has(row.key))) {
+    for (const category of FINANCES_CATEGORIES.filter(
+      (row) => !NEW_SHOPPING_KEY_SET.has(row.key) && !NEW_TRANSFER_KEY_SET.has(row.key),
+    )) {
       expect(legacy).toContain(`('${category.key}', '${category.icon}')`);
     }
-    for (const key of NEW_SHOPPING_KEYS) {
+    for (const key of [...NEW_SHOPPING_KEYS, ...NEW_TRANSFER_KEYS]) {
       expect(legacy).not.toContain(key);
     }
 
@@ -492,7 +524,7 @@ describe("finances category catalogue", () => {
     expect(new Set(dark.values()).size).toBe(14);
   });
 
-  it("keeps the frozen SQL seed and the 1.13.0 migration in sync with the generated catalogue", () => {
+  it("keeps the frozen SQL seed and the 1.13.0/1.14.0 migrations in sync with the generated catalogue", () => {
     const sql = readFileSync(resolve(ROOT, "sql/001-init.sql"), "utf8");
     const groupsBlock = sql.slice(
       sql.indexOf("insert into category_groups"),
@@ -510,7 +542,7 @@ describe("finances category catalogue", () => {
     }
     // The 1.0.0 seed is frozen at the 60 base leaves with their original order.
     const baseCategories = FINANCES_CATEGORIES.filter(
-      (category) => !NEW_SHOPPING_KEY_SET.has(category.key),
+      (category) => !NEW_SHOPPING_KEY_SET.has(category.key) && !NEW_TRANSFER_KEY_SET.has(category.key),
     );
     expect(baseCategories).toHaveLength(60);
     for (const [index, category] of baseCategories.entries()) {
@@ -539,5 +571,19 @@ describe("finances category catalogue", () => {
     }
     expect(downgrade).toContain("not exists (select 1 from rules");
     expect(downgrade).toContain("not exists (select 1 from movements");
+
+    const transferUpgrade = readFileSync(resolve(ROOT, "sql/015-other-transfers.sql"), "utf8");
+    const transferDowngrade = readFileSync(resolve(ROOT, "sql/015-other-transfers.down.sql"), "utf8");
+    expect(transferUpgrade).not.toMatch(/\bdo\b/i);
+    expect(transferUpgrade).toContain("insert into categories");
+    expect(transferUpgrade).toContain("where not exists");
+    expect(transferUpgrade.match(/^\s+\(/gm) ?? []).toHaveLength(1);
+    const transfer = FINANCES_CATEGORIES.find((row) => row.key === "otros.transferencias")!;
+    expect(transferUpgrade).toContain(
+      `('${transfer.key}', '${transfer.group_key}', '${transfer.label}', '${transfer.direction}', ${transfer.sort_order}, '${transfer.icon}')`,
+    );
+    expect(transferDowngrade).toContain("'otros.transferencias'");
+    expect(transferDowngrade).toContain("not exists (select 1 from rules");
+    expect(transferDowngrade).toContain("not exists (select 1 from movements");
   });
 });

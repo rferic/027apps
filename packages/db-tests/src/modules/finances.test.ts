@@ -162,7 +162,7 @@ describe("finances package", () => {
         "select count(*)::int as total from module_finances.categories",
       );
       expect(groups[0]!.total).toBe(14);
-      expect(categories[0]!.total).toBe(68);
+      expect(categories[0]!.total).toBe(69);
 
       const { rows: seed } = await query(
         c,
@@ -239,7 +239,7 @@ describe("finances package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'finances'",
       );
-      expect(registry[0]!.version).toBe("1.13.0");
+      expect(registry[0]!.version).toBe("1.14.0");
       const { rows: appliedMigrations } = await query(
         c,
         `select version from public.module_migrations
@@ -263,6 +263,7 @@ describe("finances package", () => {
         "1.11.0",
         "1.12.0",
         "1.13.0",
+        "1.14.0",
       ]);
 
       const { rows: conceptSeed } = await query(
@@ -391,7 +392,7 @@ describe("finances package", () => {
       // The global catalogue is readable by any authenticated caller.
       expect(
         Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
-      ).toBe(68);
+      ).toBe(69);
       // Writes do not go through authenticated: RLS has no write policy.
       const updated = await c.query(
         "update module_finances.accounts set name = 'Hacked' where id = $1",
@@ -1185,7 +1186,7 @@ describe("finances package", () => {
       await c.query("rollback to savepoint palette_before_upgrade");
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
-      expect(upgraded.version).toBe("1.13.0");
+      expect(upgraded.version).toBe("1.14.0");
 
       const { rows: groups } = await query(
         c,
@@ -1268,7 +1269,7 @@ describe("finances package", () => {
     });
   });
 
-  it("upgrades a 1.12.0 catalogue to 1.13.0 with eight shopping leaves and reverses cleanly", async () => {
+  it("upgrades a 1.12.0 catalogue to 1.14.0 with shopping and transfers leaves and reverses cleanly", async () => {
     await inRollback(async (c) => {
       const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as {
         version: string;
@@ -1300,7 +1301,7 @@ describe("finances package", () => {
       expect(before.rows[0]!.total).toBe(60);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "finances", manifest);
-      expect(upgraded.version).toBe("1.13.0");
+      expect(upgraded.version).toBe("1.14.0");
       const { rows: after } = await query(
         c,
         `select key, sort_order from module_finances.categories
@@ -1328,14 +1329,22 @@ describe("finances package", () => {
       expect(financeFees.rows[0]!.sort_order).toBe(38);
       expect(
         Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
-      ).toBe(68);
+      ).toBe(69);
       // Re-running the up migration is idempotent.
       const upSql = await readFile(resolve(ROOT, "sql/014-shopping-categories.sql"), "utf8");
       await c.query("set local search_path = module_finances, public");
       await c.query(upSql);
       expect(
         Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
-      ).toBe(68);
+      ).toBe(69);
+
+      const transferLeaf = await query(
+        c,
+        "select key, label, sort_order from module_finances.categories where key = 'otros.transferencias'",
+      );
+      expect(transferLeaf.rows).toEqual([
+        { key: "otros.transferencias", label: "Transfers", sort_order: 62 },
+      ]);
 
       const downSql = await readFile(
         resolve(ROOT, "sql/014-shopping-categories.down.sql"),
@@ -1344,7 +1353,7 @@ describe("finances package", () => {
       await c.query(downSql);
       expect(
         Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
-      ).toBe(60);
+      ).toBe(61);
       const { rows: removed } = await query(
         c,
         `select count(*)::int as total from module_finances.categories
@@ -1352,6 +1361,15 @@ describe("finances package", () => {
                         'shopping.gifts', 'shopping.jewelry', 'shopping.pets', 'shopping.general')`,
       );
       expect(removed[0]!.total).toBe(0);
+
+      const transferDown = await readFile(
+        resolve(ROOT, "sql/015-other-transfers.down.sql"),
+        "utf8",
+      );
+      await c.query(transferDown);
+      expect(
+        Number((await query(c, "select count(*)::int as total from module_finances.categories")).rows[0]!.total),
+      ).toBe(60);
     });
   });
 });

@@ -60,7 +60,7 @@ describe("finances manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("finances");
     expect(parsed.name).toBe("Finances");
-    expect(parsed.version).toBe("1.13.0");
+    expect(parsed.version).toBe("1.14.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("graphite");
@@ -79,7 +79,7 @@ describe("finances manifest", () => {
     expect(svg.match(/fill=/g)).toHaveLength(1);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget, 1.6.0 demo hooks, 1.7.0 category icons/colours, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring overrides, 1.11.0 statement reminders, 1.12.0 group-scoped widget and 1.13.0 shopping categories with matching digests", () => {
+  it("declares the 1.0.0 foundation, 1.1.0 rules, 1.2.0 imports, 1.3.0 concepts, 1.4.0 panel widget, 1.5.0 app widget, 1.6.0 demo hooks, 1.7.0 category icons/colours, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring overrides, 1.11.0 statement reminders, 1.12.0 group-scoped widget, 1.13.0 shopping categories and 1.14.0 external transfers with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -95,6 +95,7 @@ describe("finances manifest", () => {
       "1.11.0",
       "1.12.0",
       "1.13.0",
+      "1.14.0",
     ]);
     const rules = manifest.migrations.find((migration) => migration.version === "1.1.0");
     expect(rules).toBeDefined();
@@ -149,6 +150,10 @@ describe("finances manifest", () => {
     expect(shopping).toBeDefined();
     expect(shopping?.up).toBe("./sql/014-shopping-categories.sql");
     expect(shopping?.down).toBe("./sql/014-shopping-categories.down.sql");
+    const transfers = manifest.migrations.find((migration) => migration.version === "1.14.0");
+    expect(transfers).toBeDefined();
+    expect(transfers?.up).toBe("./sql/015-other-transfers.sql");
+    expect(transfers?.down).toBe("./sql/015-other-transfers.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);

@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "graphite"
   },
-  "version": "1.13.0",
+  "version": "1.14.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -107,6 +107,13 @@
       "down": "./sql/014-shopping-categories.down.sql",
       "digest": "sha256:1e7b0ea100717de53c3185b096519a28db11eafa4d20383e0d303d6bb60a329c",
       "down_digest": "sha256:44942630d8b240f6e1275e1d64934868958d2f0ca1c379e7603b840ff60210eb"
+    },
+    {
+      "version": "1.14.0",
+      "up": "./sql/015-other-transfers.sql",
+      "down": "./sql/015-other-transfers.down.sql",
+      "digest": "sha256:d423a9f107f4aaf0688e07fd8ce8f248752863c1d71fe2d0a247bc081e754719",
+      "down_digest": "sha256:585fc4791fe6daf0415290a92e496b378887e70f2246884ce3584eb79a1ebbf5"
     }
   ],
   "settings": [
