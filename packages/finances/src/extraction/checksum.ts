@@ -6,7 +6,7 @@ function sum(rows: ParsedRow[]): number {
   return rows.reduce((total, row) => total + row.amount_minor, 0);
 }
 
-function derivedBalances(rows: ParsedRow[]): { opening: number | null; closing: number | null } {
+export function derivedBalances(rows: ParsedRow[]): { opening: number | null; closing: number | null } {
   let opening: number | null = null;
   let cumulative = 0;
   for (const row of rows) {
