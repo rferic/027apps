@@ -46,15 +46,29 @@ export function MonthlyTrendChart({
   catalogue,
   labels,
   locale,
+  leafOverride = null,
 }: {
   report: AccountReport;
   catalogue: LocalizedCatalogue;
   labels: FinancesReportLabels;
   locale: Locale;
+  leafOverride?: {
+    key: string;
+    label: string;
+    groupKey: string;
+    icon: string;
+    colorSlot: string;
+  } | null;
 }) {
   const series = financesMonthlyTrendSeries(report.monthly_categories);
+  const groupEntry = (key: string) =>
+    leafOverride && key === leafOverride.groupKey
+      ? { icon: leafOverride.icon, color_slot: leafOverride.colorSlot }
+      : financesGroupLookup(key, catalogue);
   const groupName = (key: string): string =>
-    financesGroupLookup(key, catalogue)?.label ?? key;
+    leafOverride && key === leafOverride.groupKey
+      ? leafOverride.label
+      : (financesGroupLookup(key, catalogue)?.label ?? key);
   const labelStep =
     series.months.length > 12 ? Math.ceil(series.months.length / 12) : 1;
   const [pinned, setPinned] = useState<string | null>(null);
@@ -154,7 +168,7 @@ export function MonthlyTrendChart({
                         style={{ height: `${height}%` }}
                       >
                         {month.segments.map((segment) => {
-                          const entry = financesGroupLookup(segment.key, catalogue);
+                          const entry = groupEntry(segment.key);
                           const slot = entry?.color_slot ?? "slate";
                           const segmentHeight = Math.round(
                             (segment.amount_minor / month.stack_total_minor) * 100,
@@ -216,7 +230,7 @@ export function MonthlyTrendChart({
             {activeMonth.segments.length > 0 ? (
               <ul role="list" className="app-fin-trend-detail-list">
                 {activeMonth.segments.map((segment) => {
-                  const entry = financesGroupLookup(segment.key, catalogue);
+                  const entry = groupEntry(segment.key);
                   return (
                     <li
                       key={segment.key}

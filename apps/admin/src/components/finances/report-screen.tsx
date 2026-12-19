@@ -164,16 +164,30 @@ function MonthlyTrendSection({
   tr,
   locale,
   money,
+  leafOverride = null,
 }: {
   report: FinancesReportScreenInjection["report"];
   catalogue: LocalizedCatalogue;
   tr: Translate;
   locale: Locale;
   money: (amountMinor: number) => string;
+  leafOverride?: {
+    key: string;
+    label: string;
+    groupKey: string;
+    icon: string;
+    colorSlot: string;
+  } | null;
 }) {
   const series = financesMonthlyTrendSeries(report.monthly_categories);
+  const groupEntry = (key: string) =>
+    leafOverride && key === leafOverride.groupKey
+      ? { icon: leafOverride.icon, color_slot: leafOverride.colorSlot }
+      : financesGroupLookup(key, catalogue);
   const groupName = (key: string) =>
-    financesGroupLookup(key, catalogue)?.label ?? key;
+    leafOverride && key === leafOverride.groupKey
+      ? leafOverride.label
+      : (financesGroupLookup(key, catalogue)?.label ?? key);
   const labelStep =
     series.months.length > 12 ? Math.ceil(series.months.length / 12) : 1;
   const currency = report.currencies[0] ?? "EUR";
@@ -302,7 +316,7 @@ function MonthlyTrendSection({
                             style={{ height: `${height}%` }}
                           >
                             {month.segments.map((segment) => {
-                              const entry = financesGroupLookup(segment.key, catalogue);
+                              const entry = groupEntry(segment.key);
                               const slot = entry?.color_slot ?? "slate";
                               const segmentHeight = Math.round(
                                 (segment.amount_minor / month.stack_total_minor) * 100,
@@ -379,7 +393,7 @@ function MonthlyTrendSection({
                 {activeMonth.segments.length > 0 ? (
                   <ul role="list" className="flex flex-col gap-1">
                     {activeMonth.segments.map((segment) => {
-                      const entry = financesGroupLookup(segment.key, catalogue);
+                      const entry = groupEntry(segment.key);
                       return (
                         <li
                           key={segment.key}
@@ -414,7 +428,7 @@ function MonthlyTrendSection({
             data-testid="finances-report-monthly-legend"
           >
             {series.groups.map((group) => {
-              const entry = financesGroupLookup(group.key, catalogue);
+              const entry = groupEntry(group.key);
               return (
                 <li
                   key={group.key}
@@ -782,6 +796,15 @@ export function FinancesReportScreen({
         report.personal_total_minor
       : 0);
   const detailLeafCount = detailLeafRow?.movement_count ?? 0;
+  const trendLeafOverride = detailLeaf
+    ? {
+        key: detailLeaf.key,
+        label: detailLeaf.label,
+        groupKey: detailLeaf.group_key,
+        icon: financesCategoryLookup(detailLeaf.key, catalogue)?.leaf.icon ?? "shapes",
+        colorSlot: detailLeafGroup?.color_slot ?? "slate",
+      }
+    : null;
   const sortedCategoryGroups = byMagnitude(
     report.category_groups,
     (group) => group.label ?? group.key,
@@ -1036,6 +1059,7 @@ export function FinancesReportScreen({
         tr={tr}
         locale={locale}
         money={money}
+        leafOverride={trendLeafOverride}
       />
 
       {detailLeaf ? null : detailGroup ? (

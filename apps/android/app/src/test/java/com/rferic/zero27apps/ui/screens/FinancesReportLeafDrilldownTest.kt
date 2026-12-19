@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -200,6 +201,27 @@ class FinancesReportLeafDrilldownTest {
         waitForTag("finances-report-leaf-share")
         waitForTag("finances-report-leaf-count")
         waitForTag("finances-report-monthly-month-2026-01")
+        // Inside a leaf, the monthly trend legend and breakdown name the
+        // subcategory instead of its parent group.
+        assertTrue(
+            "legend names the leaf",
+            compose.onAllNodes(
+                hasAnyAncestor(hasTestTag("finances-report-monthly-legend")) and
+                    hasText("Combustible"),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().isNotEmpty(),
+        )
+        compose.onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(
+                hasAnyAncestor(hasTestTag("finances-report-monthly-detail-segment-vehicle")) and
+                    hasText("Combustible"),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
 
         // Back returns to the group detail first, then to the full report.
         compose.onNodeWithTag("finances-report-back").performClick()

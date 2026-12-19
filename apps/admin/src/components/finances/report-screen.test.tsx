@@ -431,6 +431,10 @@ describe("Finances report screen", () => {
     expect(html).toContain("83,3");
     expect(html).toContain("3 movimientos");
     expect(html).toContain("Volver a Alimentación");
+    // The monthly-trend legend names the drilled-in subcategory, not its parent group.
+    const leafLegend = /data-testid="finances-report-monthly-legend"[\s\S]*?<\/ul>/.exec(html)?.[0] ?? "";
+    expect(leafLegend).toContain("Supermercado");
+    expect(leafLegend).not.toContain("Alimentación");
     const back = new URLSearchParams();
     back.set("account", "acc-1");
     back.set("categories", "food");
