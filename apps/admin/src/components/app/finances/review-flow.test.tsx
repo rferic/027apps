@@ -350,6 +350,9 @@ describe("Finances PWA review flow", () => {
     const html = renderReview(state);
     expect(html).toContain("Step 1 of 2 · Blocking issues");
     expect(html).toContain("This review is saved on this device.");
+    expect(html).toContain('data-testid="finances-review-progress"');
+    expect(html).toContain('data-testid="finances-review-progress-value"');
+    expect(html).toContain("67%");
     expect(html).toContain("Does not add up");
     expect(html).toContain("I have reviewed the difference");
     expect(html).toContain("Review the statement check before confirming.");

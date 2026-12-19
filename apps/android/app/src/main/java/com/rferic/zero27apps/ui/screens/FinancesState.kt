@@ -711,6 +711,41 @@ internal fun FinancesReviewState.needsIndividualStep(): Boolean =
 internal fun FinancesReviewState.reviewStepTotal(): Int =
     if (needsIndividualStep()) 3 else 2
 
+internal data class FinancesReviewProgress(
+    val completed: Int,
+    val total: Int,
+    val percent: Int,
+)
+
+/**
+ * Verification progress across the three review steps: checksum
+ * acknowledgement when required, one item per selected concept group (pending
+ * while blocking, complete once valid) and one item per selected movement in
+ * the individual step. Returns a percentage for the review bar.
+ */
+internal fun FinancesReviewState.reviewProgress(): FinancesReviewProgress {
+    if (submitting || result != null) return FinancesReviewProgress(1, 1, 100)
+    var total = 0
+    var completed = 0
+    if (needsChecksumAck()) {
+        total += 1
+        if (acknowledged) completed += 1
+    }
+    for (group in selectedConceptGroups()) {
+        if (group.inIndividualStep) {
+            for (row in group.rows) {
+                total += 1
+                if (financesHasCompleteClassification(row)) completed += 1
+            }
+        } else {
+            total += 1
+            if (!group.blocking) completed += 1
+        }
+    }
+    val percent = if (total == 0) 0 else Math.round(completed * 100.0 / total).toInt()
+    return FinancesReviewProgress(completed, total, percent)
+}
+
 /** Rows shown in step 1: only the selected rows that block confirmation. */
 internal fun FinancesReviewState.blockingRows(): List<FinancesReviewRow> = derived.blockingRows
 

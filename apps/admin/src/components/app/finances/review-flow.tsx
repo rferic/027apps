@@ -64,6 +64,7 @@ import {
   needsIndividualStep,
   reviewBlockers,
   reviewConceptGroups,
+  reviewProgress,
   reviewReducer,
   reviewStepTotal,
   reviewSummary,
@@ -1640,6 +1641,7 @@ function ReviewHeader({
     state.source.bank_account_id,
   );
   const period = `${formatCalendarDate(state.source.period_start, locale)} – ${formatCalendarDate(state.source.period_end, locale)}`;
+  const progress = reviewProgress(state);
   return (
     <header data-testid="finances-review-header" className="app-fin-review-head">
       <div className="app-fin-review-head-row">
@@ -1669,6 +1671,22 @@ function ReviewHeader({
       <p data-testid="finances-review-meta" className="app-fin-review-meta">
         {accountName} · {bankName} · {period}
       </p>
+      <div
+        data-testid="finances-review-progress"
+        className="app-fin-review-progress"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress.percent}
+        aria-label={`${labels.reviewTitle} ${progress.percent}%`}
+      >
+        <div className="app-fin-progress" aria-hidden="true">
+          <span style={{ width: `${progress.percent}%` }} />
+        </div>
+        <span data-testid="finances-review-progress-value" className="app-fin-review-progress-value">
+          {progress.percent}%
+        </span>
+      </div>
     </header>
   );
 }

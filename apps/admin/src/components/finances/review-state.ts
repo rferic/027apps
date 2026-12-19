@@ -130,6 +130,12 @@ export interface ReviewBlocker {
   count?: number;
 }
 
+export interface ReviewProgress {
+  completed: number;
+  total: number;
+  percent: number;
+}
+
 export interface ReviewSummary {
   selectedCount: number;
   totalCount: number;
@@ -755,6 +761,39 @@ export function canContinue(state: ReviewState): boolean {
 /** Step 2's action when step 3 is needed: advance only with no blockers. */
 export function canContinueToIndividual(state: ReviewState): boolean {
   return needsIndividualStep(state) && canContinue(state);
+}
+
+function conceptGroupProgress(group: ReturnType<typeof reviewConceptGroups>[number]): {
+  completed: number;
+  total: number;
+} {
+  if (!group.inIndividualStep) {
+    return { completed: group.blocking ? 0 : 1, total: 1 };
+  }
+  const total = group.selectedRows.length;
+  const completed = group.selectedRows.filter((row) => hasCompleteClassification(row)).length;
+  return { completed, total };
+}
+
+/**
+ * Verification progress across the three review steps: checksum
+ * acknowledgement when required, one item per phenomenon concept group
+ * (pending while blocking, complete once valid) and one item per selected
+ * movement in the individual step. Returns a percentage for the review bar.
+ */
+export function reviewProgress(state: ReviewState): ReviewProgress {
+  const ackRequired =
+    state.source.checksum_ack_required || state.source.checksum.status !== "ok";
+  let completed = ackRequired && state.acknowledged ? 1 : 0;
+  let total = ackRequired ? 1 : 0;
+  for (const group of reviewConceptGroups(state, (row) => row.selected)) {
+    const entry = conceptGroupProgress(group);
+    completed += entry.completed;
+    total += entry.total;
+  }
+  if (state.status === "submitting" || state.status === "confirmed") completed = total;
+  const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+  return { completed, total, percent };
 }
 
 export function reviewSummary(state: ReviewState): ReviewSummary {
