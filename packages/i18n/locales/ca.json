@@ -2302,5 +2302,7 @@
   "Clear dates": "Esborrar dates",
   "Previous month": "Mes anterior",
   "Next month": "Mes següent",
-  "Search by concept": "Cercar per concepte"
+  "Search by concept": "Cercar per concepte",
+  "Missing category": "Falta categoria",
+  "Missing attributes": "Falten atributs"
 }

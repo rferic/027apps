@@ -573,5 +573,7 @@
   "Clear dates": "Garbitu datak",
   "Previous month": "Aurreko hilabetea",
   "Next month": "Hurrengo hilabetea",
-  "Search by concept": "Kontzeptuaren arabera bilatu"
+  "Search by concept": "Kontzeptuaren arabera bilatu",
+  "Missing category": "Kategoria falta",
+  "Missing attributes": "Atributuak falta dira"
 }

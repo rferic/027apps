@@ -136,6 +136,8 @@ export interface FinancesImportLabels {
   pendingFilter: string;
   allFilter: string;
   resolveIndividualBeforeConfirm: string;
+  missingCategoryLabel: string;
+  missingAttributesLabel: string;
   individualMovementsReviewed: string
   noRowsToConfirm: string;
   alreadyImportedSkipped: string;
@@ -560,6 +562,8 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     pendingFilter: tr("Pending ({count})"),
     allFilter: tr("All ({count})"),
     resolveIndividualBeforeConfirm: tr("Resolve these movements individually before confirming."),
+    missingCategoryLabel: tr("Missing category"),
+    missingAttributesLabel: tr("Missing attributes"),
     individualMovementsReviewed: tr("Movements reviewed individually"),
     noRowsToConfirm: tr("No rows to confirm."),
     alreadyImportedSkipped: tr("Skipped {count} movements that were already imported."),

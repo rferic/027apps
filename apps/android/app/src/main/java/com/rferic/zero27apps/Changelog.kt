@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.51",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: step 3 of the import now shows only pending movements by default, clearly marks what is missing, and the pending notice takes you to the first movement to review."),
+                "es" to listOf("Finanzas: el paso 3 de la importación muestra ahora solo los movimientos pendientes por defecto, marca claramente qué falta y el aviso de pendientes te lleva al primer movimiento que revisar."),
+                "ca" to listOf("Finances: el pas 3 de la importació mostra ara només els moviments pendents per defecte, marca clarament què falta i l'avís de pendents et porta al primer moviment a revisar."),
+                "gl" to listOf("Finanzas: o paso 3 da importación amosa agora só os movementos pendentes por defecto, marca claramente que falta e o aviso de pendentes lévao ao primeiro movemento para revisar."),
+                "eu" to listOf("Finantzak: inportazioaren 3. urratsak moveimendu pendienteak bakarrik erakusten ditu orain lehenespenez, zer falta den argi markatzen du, eta pendienteen oharrak lehenengo berrikusteko mugimendura eramaten zaitu."),
+                "pt" to listOf("Finanças: o passo 3 da importação mostra agora apenas os movimentos pendentes por predefinição, assinala claramente o que falta e o aviso de pendentes leva ao primeiro movimento a rever."),
+                "fr" to listOf("Finances : l'étape 3 de l'import n'affiche désormais par défaut que les mouvements en attente, indique clairement ce qui manque et l'avis des mouvements en attente vous emmène au premier à vérifier."),
+                "it" to listOf("Finanze: il passo 3 dell'importazione mostra ora per impostazione predefinita solo i movimenti in sospeso, segnala chiaramente cosa manca e l'avviso dei movimenti in sospeso porta al primo da rivedere."),
+                "de" to listOf("Finanzen: Schritt 3 des Imports zeigt jetzt standardmäßig nur ausstehende Bewegungen, markiert klar, was fehlt, und der Hinweis auf Ausstehendes führt zur ersten zu prüfenden Bewegung."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.50",
             date = "2026-12-19",
             notes = mapOf(
