@@ -8,7 +8,10 @@ import {
 } from "@/components/app/finances/header";
 import { FinancesBankAccountFilter } from "@/components/app/finances/bank-filter";
 import { FinancesFilters } from "@/components/app/finances/filters";
-import { FinancesReportView } from "@/components/app/finances/report-view";
+import {
+  FinancesReportView,
+  type FinancesReportLeafDetail,
+} from "@/components/app/finances/report-view";
 import { FinancesPwaBudgetsSummary } from "@/components/app/finances/budgets-summary";
 import { localizedCatalogue, type LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { ImportOptions } from "@027apps/finances/movements.js";
@@ -21,8 +24,10 @@ import {
   resolveFinancesBankFilter,
 } from "@/lib/app/finances-bank";
 import {
-  financesActiveGroupLeaves,
   financesCategoryDetail,
+  financesGroupLeaves,
+  financesReportDetail,
+  type FinancesReportDetailResolution,
 } from "@/lib/app/finances-report";
 import {
   financesFilterLabels,
@@ -78,13 +83,27 @@ function selectedAccount(options: ImportOptions, requested: string | null) {
   return requested ? options.accounts.find((account) => account.id === requested) ?? null : null;
 }
 
-function detailGroupKey(
+function detailKey(
   query: Record<string, string | string[] | undefined>,
   catalogue: LocalizedCatalogue,
 ): string | null {
-  const requested = firstValue(query.category)?.trim();
+  const requested = (firstValue(query.detail) ?? firstValue(query.category))?.trim();
   if (!requested) return null;
-  return catalogue.groups.some((group) => group.key === requested) ? requested : null;
+  if (catalogue.groups.some((group) => group.key === requested)) return requested;
+  return catalogue.leaves.some((leaf) => leaf.key === requested) ? requested : null;
+}
+
+/** Leaf detail URL: preserves every active filter and adds detail + categories. */
+function leafDetailHref(
+  filters: FinancesFilterValues,
+  accountId: string,
+  leafKey: string,
+  bankAccountId?: string | null,
+): string {
+  const params = financesFilterParams({ ...filters, categories: [leafKey] }, { account: accountId });
+  if (bankAccountId) params.set("bank_account", bankAccountId);
+  params.set("detail", leafKey);
+  return `/app/finances/report?${params.toString()}`;
 }
 
 async function loadReportData(input: {
@@ -93,40 +112,57 @@ async function loadReportData(input: {
   filters: FinancesFilterValues;
   requested: string | null;
   catalogue: LocalizedCatalogue;
-  groupKey: string | null;
+  detail: FinancesReportDetailResolution | null;
   bankAccountId: string | null;
 }): Promise<{
   selected: ImportOptions["accounts"][number] | null;
   report: AccountReport | null;
   selectedEnvelopes: ImportOptions["envelopes"];
-  detailLeaves: string[] | null;
+  detail: FinancesReportDetailResolution | null;
+  detailParentTotalMinor: number | null;
 }> {
-  const { userId, options, filters, requested, catalogue, groupKey, bankAccountId } = input;
+  const { userId, options, filters, requested, catalogue, detail, bankAccountId } = input;
   const selected = selectedAccount(options, requested);
   if (!selected) {
-    return { selected: null, report: null, selectedEnvelopes: [], detailLeaves: null };
+    return {
+      selected: null,
+      report: null,
+      selectedEnvelopes: [],
+      detail,
+      detailParentTotalMinor: null,
+    };
   }
-  const detailLeaves = groupKey
-    ? financesActiveGroupLeaves(catalogue, groupKey, filters.categories)
-    : null;
+  const detailCategories = detail ? detail.categories : null;
   const moduleFilter = toModuleFilter(filters);
-  const report = await loadFinancesReport(userId, {
+  const baseQuery = {
     ...moduleFilter,
-    ...(detailLeaves ? { categories: detailLeaves } : {}),
+    ...(detailCategories ? { categories: detailCategories } : {}),
     accountId: selected.id,
     ...(bankAccountId ? { bankAccountId } : {}),
     from: filters.from,
     to: filters.to,
     year: reportYear(filters),
-  });
+  };
+  const report = await loadFinancesReport(userId, baseQuery);
+  let detailParentTotalMinor: number | null = null;
+  if (detail?.kind === "leaf") {
+    const parentReport = await loadFinancesReport(userId, {
+      ...baseQuery,
+      categories: financesGroupLeaves(catalogue, detail.groupKey),
+    });
+    detailParentTotalMinor = parentReport.personal_total_minor;
+  }
   return {
     selected,
     report,
     selectedEnvelopes: options.envelopes.filter((envelope) => envelope.account_id === selected.id),
-    detailLeaves,
+    detail,
+    detailParentTotalMinor,
   };
 }
 
+// The report body renders the filters, budgets and group/leaf drill-down state.
+// eslint-disable-next-line complexity
 function ReportBody({
   selected,
   report,
@@ -136,8 +172,8 @@ function ReportBody({
   locale,
   tr,
   messages,
-  groupKey,
-  detailLeaves,
+  resolution,
+  detailParentTotalMinor,
   budgets,
   budgetMonth,
   bankAccountId = null,
@@ -150,8 +186,8 @@ function ReportBody({
   locale: Locale;
   tr: Translator;
   messages: ReturnType<typeof getDictionary>;
-  groupKey: string | null;
-  detailLeaves: string[] | null;
+  resolution: FinancesReportDetailResolution | null;
+  detailParentTotalMinor: number | null;
   budgets: BudgetsResult | null;
   budgetMonth: string;
   bankAccountId?: string | null;
@@ -164,11 +200,38 @@ function ReportBody({
       />
     );
   }
-  const detail = groupKey
-    ? financesCategoryDetail(catalogue, groupKey, report, detailLeaves)
-    : null;
+  const detailGroup =
+    resolution?.kind === "group"
+      ? financesCategoryDetail(catalogue, resolution.groupKey, report, resolution.categories)
+      : null;
+  let detailLeaf: FinancesReportLeafDetail | undefined;
+  if (resolution?.kind === "leaf") {
+    const leaf = catalogue.leaves.find((entry) => entry.key === resolution.detailKey);
+    const group = catalogue.groups.find((entry) => entry.key === resolution.groupKey);
+    if (leaf && group) {
+      const row = report.by_category.find((entry) => entry.key === leaf.key);
+      const amountMinor = row?.amount_minor ?? report.personal_total_minor;
+      const parentTotal = detailParentTotalMinor ?? 0;
+      detailLeaf = {
+        key: leaf.key,
+        label: leaf.label,
+        groupKey: group.key,
+        groupLabel: group.label,
+        amountMinor,
+        share: parentTotal === 0 ? 0 : amountMinor / parentTotal,
+        movementCount: row?.count ?? 0,
+        backHref: reportHref(
+          { ...filters, categories: filters.categories.filter((key) => key !== leaf.key) },
+          selected.id,
+          group.key,
+          bankAccountId,
+        ),
+      };
+    }
+  }
   const extraParams: Record<string, string> = {};
-  if (detail) extraParams.category = detail.key;
+  if (detailGroup) extraParams.category = detailGroup.key;
+  if (detailLeaf) extraParams.detail = detailLeaf.key;
   if (bankAccountId) extraParams.bank_account = bankAccountId;
   const extra = Object.keys(extraParams).length > 0 ? extraParams : undefined;
   return (
@@ -199,15 +262,24 @@ function ReportBody({
         labels={financesReportLabels(tr)}
         locale={locale}
         categoryHref={
-          detail
+          resolution
             ? undefined
             : (key) => reportHref(filters, selected.id, key, bankAccountId)
         }
-        detail={
-          detail
-            ? { group: detail, backHref: reportHref(filters, selected.id, null, bankAccountId) }
+        leafHref={
+          detailGroup
+            ? (leafKey) => leafDetailHref(filters, selected.id, leafKey, bankAccountId)
             : undefined
         }
+        detail={
+          detailGroup
+            ? {
+                group: detailGroup,
+                backHref: reportHref(filters, selected.id, null, bankAccountId),
+              }
+            : undefined
+        }
+        detailLeaf={detailLeaf}
       />
     </>
   );
@@ -230,7 +302,8 @@ export default async function FinancesReportPage({
   const tr = pwaTranslator(locale);
   const catalogue = localizedCatalogue(locale);
   const filters = reportFilters(query);
-  const groupKey = detailGroupKey(query, catalogue);
+  const detail = detailKey(query, catalogue);
+  const resolution = financesReportDetail(catalogue, detail, filters.categories);
   const options = await loadFinancesImportOptions(user.id);
   const requestedAccount = firstValue(query.account) ?? null;
   const preview = selectedAccount(options, requestedAccount);
@@ -243,7 +316,7 @@ export default async function FinancesReportPage({
     filters,
     requested: requestedAccount,
     catalogue,
-    groupKey,
+    detail: resolution,
     bankAccountId: selectedBankId,
   });
   const requestedBudgetMonth = firstValue(query.budget_month)?.trim() ?? "";
@@ -307,8 +380,8 @@ export default async function FinancesReportPage({
         locale={locale}
         tr={tr}
         messages={messages}
-        groupKey={groupKey}
-        detailLeaves={data.detailLeaves}
+        resolution={data.detail}
+        detailParentTotalMinor={data.detailParentTotalMinor}
         budgets={budgets}
         budgetMonth={budgetMonth}
         bankAccountId={selectedBankId}

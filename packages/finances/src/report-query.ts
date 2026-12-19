@@ -112,13 +112,14 @@ export function parseReportYear(
   return null;
 }
 
-/** A catalogue group key while the report is drilled into that category. */
+/** A catalogue group or leaf key while the report is drilled into that category. */
 export function parseReportDetail(
   searchParams: Record<string, string | string[] | undefined>,
   catalogue: LocalizedCatalogue,
 ): string | null {
   const raw = searchValue(searchParams, "detail");
-  return catalogue.groups.some((group) => group.key === raw) ? raw : null;
+  if (catalogue.groups.some((group) => group.key === raw)) return raw;
+  return catalogue.leaves.some((leaf) => leaf.key === raw) ? raw : null;
 }
 
 /** The calendar year at an instant in an IANA time zone (fallback UTC). */

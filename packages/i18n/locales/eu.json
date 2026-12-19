@@ -1958,6 +1958,7 @@
   "We couldn't save the connector.": "Ezin izan dugu konektorea gorde.",
   "Where do I get my key?": "Non lortzen dut nire gakoa?",
   "Back to report": "Txostenera itzuli",
+  "Back to {category}": "{category} kategoriara itzuli",
   "By reimbursable": "Itzulgarriaren arabera",
   "Category detail: {category}": "Kategoriaren xehetasuna: {category}",
   "Excludes internal transfers, work, savings and income.": "Barne-transferentziak, lana, aurrezkiak eta sarrerak kanpo uzten ditu.",

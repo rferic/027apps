@@ -156,6 +156,7 @@ function screen(
   overrides: {
     filters?: Partial<FinancesReportFilters>;
     detail?: string | null;
+    detailParentTotalMinor?: number | null;
     exportHref?: string;
     report?: FinancesReport;
     accountId?: string | null;
@@ -172,6 +173,7 @@ function screen(
       period={{ from: "2026-01-01", to: "2026-12-31" }}
       year={2026}
       detail={overrides.detail ?? null}
+      detailParentTotalMinor={overrides.detailParentTotalMinor ?? null}
       catalogue={localizedCatalogue("es")}
       envelopes={[{ id: ENVELOPE, account_id: "acc", name: "Coche", color_slot: "teal" }]}
       exportHref={
@@ -351,6 +353,97 @@ describe("Finances report screen", () => {
     expect(html).toContain("Supermercado");
     expect(html).toContain("Restaurantes y bares");
     expect(html).not.toContain('data-testid="finances-report-category-food"');
+  });
+
+  it("links every leaf row to its leaf detail keeping the active filters and selection", () => {
+    const html = renderToStaticMarkup(
+      screen({
+        filters: {
+          from: "2026-02-01",
+          to: "2026-02-28",
+          categories: ["food"],
+          nature: "one_off",
+        },
+        detail: "food",
+        accountId: "acc-1",
+        bankAccountId: "bank-2",
+      }),
+    );
+    const expected = new URLSearchParams();
+    expected.set("account", "acc-1");
+    expected.set("bank_account", "bank-2");
+    expected.set("from", "2026-02-01");
+    expected.set("to", "2026-02-28");
+    expected.set("categories", "food.groceries");
+    expected.set("nature", "one_off");
+    expected.set("year", "2026");
+    expected.set("detail", "food.groceries");
+    expect(html).toContain('data-testid="finances-report-leaf-link-food.groceries"');
+    expect(html).toContain(
+      `href="/panel/finances/report?${expected.toString().replace(/&/g, "&amp;")}"`,
+    );
+    expect(html).toContain('data-testid="finances-report-leaf-link-food.restaurants"');
+    expect(html).toContain("detail=food.restaurants");
+  });
+
+  it("renders the leaf detail with parent share, count and back to the group detail", () => {
+    const leafReport: FinancesReport = {
+      ...report,
+      personal_total_minor: 5000,
+      category_groups: [
+        {
+          key: "food",
+          label: "Alimentación",
+          amount_minor: 5000,
+          movement_count: 3,
+          leaves: [
+            {
+              category_key: "food.groceries",
+              label: "Supermercado",
+              amount_minor: 5000,
+              movement_count: 3,
+            },
+          ],
+        },
+      ],
+      monthly_categories: [
+        {
+          month: "2026-01",
+          total_minor: 5000,
+          by_group: [{ key: "food", amount_minor: 5000, count: 3 }],
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      screen({
+        report: leafReport,
+        filters: { categories: ["food.groceries"], nature: "one_off" },
+        detail: "food.groceries",
+        detailParentTotalMinor: 6000,
+        accountId: "acc-1",
+      }),
+    );
+    expect(html).toContain('data-testid="finances-report-leaf-detail"');
+    expect(html).toContain('data-testid="finances-report-leaf-detail-icon-food.groceries"');
+    expect(html).toContain("Supermercado");
+    expect(html).toContain("Categoría: Alimentación");
+    expect(html).toContain("50,00");
+    expect(html).toContain("83,3");
+    expect(html).toContain("3 movimientos");
+    expect(html).toContain("Volver a Alimentación");
+    const back = new URLSearchParams();
+    back.set("account", "acc-1");
+    back.set("categories", "food");
+    back.set("nature", "one_off");
+    back.set("year", "2026");
+    back.set("detail", "food");
+    expect(html).toContain(
+      `href="/panel/finances/report?${back.toString().replace(/&/g, "&amp;")}"`,
+    );
+    // The filtered report body renders below the leaf detail, without another category list.
+    expect(html).toContain('data-testid="finances-report-monthly-month-2026-01"');
+    expect(html).not.toContain('data-testid="finances-report-category-food"');
+    expect(html).not.toContain('data-testid="finances-report-category-detail"');
   });
 
   it("offers the common filter modal with the grouped catalogue and select all", () => {

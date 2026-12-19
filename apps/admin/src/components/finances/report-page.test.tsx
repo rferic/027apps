@@ -212,6 +212,46 @@ describe("Finances report page", () => {
     ).toBe(true);
   });
 
+  it("drills into a leaf subcategory with its report filtered to that leaf and the parent total", async () => {
+    const { db } = fakeDb([
+      movementRow(),
+      movementRow({
+        amount_minor: -400,
+        category_key: "food.restaurants",
+        category_label: "Restaurants",
+        group_key: "food",
+        group_label: "Food",
+      }),
+    ]);
+    let captured: FinancesReportScreenInjection | null = null;
+    renderToStaticMarkup(
+      await FinancesReportPage({
+        context: context(db, {
+          account: ACCOUNT,
+          from: "2026-03-01",
+          to: "2026-03-31",
+          year: "2026",
+          detail: "food.groceries",
+        }),
+        Screen: (props) => {
+          captured = props;
+          return <p>{props.detail}</p>;
+        },
+      }),
+    );
+    expect(captured).not.toBeNull();
+    expect(captured!.detail).toBe("food.groceries");
+    expect(captured!.filters.categories).toEqual(["food.groceries"]);
+    // Leaf report total is only the groceries movement.
+    expect(captured!.report.personal_total_minor).toBe(1000);
+    expect(captured!.report.category_groups.map((group) => group.key)).toEqual(["food"]);
+    // The parent group total covers every food leaf for the leaf's share.
+    expect(captured!.detailParentTotalMinor).toBe(1400);
+    const exportUrl = new URL(captured!.exportHref, "http://localhost");
+    expect(exportUrl.searchParams.get("categories")).toBe("food.groceries");
+    expect(exportUrl.searchParams.get("detail")).toBe("food.groceries");
+  });
+
   it("defaults to the natural year in the instance time zone and falls back without a screen", async () => {
     const { db } = fakeDb([]);
     const expectedYear = currentYearInTimeZone("Europe/Madrid");

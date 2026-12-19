@@ -78,7 +78,8 @@ rendered.
   currency over the filtered set.
 - `GET /report` is the report use case below; its `categories` filter accepts a
   category group key (for example `food`) or leaf keys, which powers the app's
-  category drill-down while keeping the same date range and filters. Optional
+  two-level category drill-down (category group then leaf subcategory) while
+  keeping the same date range and filters. Optional
   `account_id` scopes the report to one shared group and optional
   `bank_account_id` scopes it to one bank account of that group (both validated
   against active membership; a foreign or unknown bank account is `not_found`,

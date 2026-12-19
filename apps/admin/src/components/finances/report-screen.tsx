@@ -30,6 +30,7 @@ import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { CategoryIcon } from "@/components/finances/category-icon";
 import { FinancesBudgetsSummary } from "@/components/finances/budgets-summary";
+import { FinancesDrillLink } from "@/components/finances/report-drill-link";
 import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
@@ -590,6 +591,7 @@ export function FinancesReportScreen({
   period,
   year,
   detail,
+  detailParentTotalMinor = null,
   catalogue,
   envelopes,
   exportHref,
@@ -740,8 +742,14 @@ export function FinancesReportScreen({
   const detailGroup = detail
     ? catalogue.groups.find((group) => group.key === detail) ?? null
     : null;
-  const detailReport = detail
-    ? report.category_groups.find((group) => group.key === detail)
+  const detailLeaf = detail
+    ? catalogue.leaves.find((leaf) => leaf.key === detail) ?? null
+    : null;
+  const detailLeafGroup = detailLeaf
+    ? catalogue.groups.find((group) => group.key === detailLeaf.group_key) ?? null
+    : null;
+  const detailReport = detailGroup
+    ? report.category_groups.find((group) => group.key === detailGroup.key)
     : undefined;
   const detailLeaves = detailGroup
     ? byMagnitude(
@@ -759,6 +767,21 @@ export function FinancesReportScreen({
       )
     : [];
   const detailTotal = detailReport?.amount_minor ?? report.personal_total_minor;
+  const detailLeafRow = detailLeaf
+    ? report.category_groups
+        .find((group) => group.key === detailLeaf.group_key)
+        ?.leaves.find((entry) => entry.category_key === detailLeaf.key)
+    : undefined;
+  const detailLeafAmount = detailLeaf
+    ? detailLeafRow?.amount_minor ?? report.personal_total_minor
+    : 0;
+  const detailLeafParentTotal =
+    detailParentTotalMinor ??
+    (detailLeaf
+      ? report.category_groups.find((group) => group.key === detailLeaf.group_key)?.amount_minor ??
+        report.personal_total_minor
+      : 0);
+  const detailLeafCount = detailLeafRow?.movement_count ?? 0;
   const sortedCategoryGroups = byMagnitude(
     report.category_groups,
     (group) => group.label ?? group.key,
@@ -797,6 +820,25 @@ export function FinancesReportScreen({
       accountId,
       bankAccountId,
     });
+  const leafDetailHref = (leafKey: string) =>
+    reportQueryString(cleanReportFilters({ ...filters, categories: [leafKey] }), {
+      year,
+      detail: leafKey,
+      accountId,
+      bankAccountId,
+    });
+  const leafBackHref =
+    detailLeaf && detailLeafGroup
+      ? reportQueryString(
+          cleanReportFilters({ ...filters, categories: [detailLeafGroup.key] }),
+          {
+            year,
+            detail: detailLeafGroup.key,
+            accountId,
+            bankAccountId,
+          },
+        )
+      : null;
   const backHref = detail
     ? reportQueryString(
         cleanReportFilters({
@@ -820,6 +862,80 @@ export function FinancesReportScreen({
   }`;
   const returnLinkClass =
     "inline-flex min-h-9 items-center text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const leafDetailSection =
+    detailLeaf && detailLeafGroup ? (
+      <section
+        aria-labelledby="finances-report-leaf-title"
+        className={cardClass}
+        data-testid="finances-report-leaf-detail"
+      >
+        <header className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <CategoryIcon
+              icon={financesCategoryLookup(detailLeaf.key, catalogue)?.leaf.icon}
+              colorSlot={detailLeafGroup.color_slot}
+              size={32}
+              iconSize={18}
+              testId={`finances-report-leaf-detail-icon-${detailLeaf.key}`}
+            />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2 id="finances-report-leaf-title" className="text-sm font-bold break-words">
+                {detailLeaf.label}
+              </h2>
+              <p
+                className="text-xs text-muted-foreground"
+                data-testid="finances-report-leaf-group"
+              >
+                {tr("Category")}: {detailLeafGroup.label}
+              </p>
+            </div>
+          </div>
+          {leafBackHref ? (
+            <a
+              href={leafBackHref}
+              data-testid="finances-report-back"
+              className={returnLinkClass}
+            >
+              {tr("Back to {category}", { category: detailLeafGroup.label })}
+            </a>
+          ) : null}
+        </header>
+        <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground">{tr("Total")}</dt>
+            <dd
+              className="font-mono font-semibold tabular-nums"
+              data-testid="finances-report-leaf-total"
+            >
+              {money(detailLeafAmount)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">{tr("Share")}</dt>
+            <dd
+              className="flex flex-col items-start gap-1 font-mono font-semibold tabular-nums"
+              data-testid="finances-report-leaf-share"
+            >
+              <span>{share(detailLeafAmount, detailLeafParentTotal)}</span>
+              <ShareBar
+                amount={detailLeafAmount}
+                total={detailLeafParentTotal}
+                testId={`finances-report-leaf-detail-bar-${detailLeaf.key}`}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">{tr("Movements")}</dt>
+            <dd
+              className="font-semibold"
+              data-testid="finances-report-leaf-count"
+            >
+              {tr("{count} movements", { count: detailLeafCount })}
+            </dd>
+          </div>
+        </dl>
+      </section>
+    ) : null;
 
   return (
     <section aria-labelledby="finances-report-title" className="flex flex-col gap-4">
@@ -869,6 +985,8 @@ export function FinancesReportScreen({
           ))}
         </div>
       ) : null}
+
+      {leafDetailSection}
 
       <div
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
@@ -920,7 +1038,7 @@ export function FinancesReportScreen({
         money={money}
       />
 
-      {detailGroup ? (
+      {detailLeaf ? null : detailGroup ? (
         <section aria-labelledby="finances-report-detail-title" className={cardClass}>
           <header className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex min-w-0 items-start gap-2">
@@ -960,7 +1078,15 @@ export function FinancesReportScreen({
                     className="border-t border-border"
                   >
                     <td className="px-2 py-2 font-semibold">
-                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <FinancesDrillLink
+                        href={leafDetailHref(leaf.key)}
+                        testId={`finances-report-leaf-link-${leaf.key}`}
+                        className={`${linkClass} inline-flex min-w-0 min-h-11 flex-wrap items-center gap-1.5`}
+                        ariaLabel={`${leaf.label}, ${money(leaf.amount_minor)}, ${share(
+                          leaf.amount_minor,
+                          detailTotal,
+                        )}`}
+                      >
                         <CategoryIcon
                           icon={financesCategoryLookup(leaf.key, catalogue)?.leaf.icon}
                           colorSlot={detailGroup.color_slot}
@@ -969,7 +1095,7 @@ export function FinancesReportScreen({
                           testId={`finances-report-leaf-icon-${leaf.key}`}
                         />
                         <span>{leaf.label}</span>
-                      </span>
+                      </FinancesDrillLink>
                     </td>
                     <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                       {money(leaf.amount_minor)}

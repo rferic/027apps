@@ -597,8 +597,11 @@ first so demo data does not block the uninstall.
   partial changes, preview, confirm, optional rule update for one shared
   concept) hidden for a viewer; movement and report filters include "No
   envelope", and a failed initial load offers Retry instead of the empty-group
-  state; the report supports filters, category drill-down
-  and yearly cost; the report tab includes the monthly budgets section with
+  state; the report supports filters, category and leaf drill-down
+  (a leaf row opens its own detail with its total, share of the parent group
+  and movement count, filters preserved, and back returns to the group detail
+  then the full report; Android system Back follows the same path) and yearly
+  cost; the report tab includes the monthly budgets section with
   progress bars, thresholds and add/edit/remove controls (read-only for a
   viewer), and the import result lists budget alerts with a shortcut to
   budgets; category pickers, filter sheet, movements and report show each
@@ -655,7 +658,12 @@ first so demo data does not block the uninstall.
   the localized closed catalogue and open a drill-down with leaf subcategory
   amounts and shares plus the report filtered to that category, preserving the
   date range and other filters and recomputing the totals, with back
-  navigation. Category pickers, filters, movements and report show the
+  navigation. Leaf rows in the group detail are links (`detail=<leafKey>` plus
+  `categories=<leafKey>` and the rest of the active query) that open the leaf
+  detail: icon, leaf label, parent group context, total, share of the parent
+  group, movement count and the report filtered to that leaf, with a back link
+  to the group detail (`category=<groupKey>`) and deep-link/refresh support.
+  Category pickers, filters, movements and report show the
   catalogue icon and group colour; the full category list screen is panel-only.
   The report also carries the monthly budgets card (progress, thresholds,
   add/edit/remove for owners/editors, read-only for viewers), the app home
@@ -718,7 +726,15 @@ first so demo data does not block the uninstall.
   to its own 0..max axis with compact ticks, and each of the twelve month bars
   is tappable/clickable to show `month · amount` under the bar row (masked on
   Android); the panel's yearly block stays a table that already prints every
-  month and the total.
+  month and the total. Category drill-down has two levels on all three
+  clients: leaf rows in the group detail are interactive, and opening one
+  shows the leaf detail (icon, leaf label, parent group, total, share of the
+  parent group and movement count) with the report filtered to that leaf,
+  active filters and period preserved, back navigation leaf → group → report
+  and category breakdown hidden below the leaf. Panel URLs use
+  `detail=<leafKey>` with `categories=<leafKey>`; the PWA accepts `detail` and
+  `category` and resolves the key against the catalogue groups and leaves, so
+  a leaf deep link reloads on both web clients.
 
 ## Demo data
 

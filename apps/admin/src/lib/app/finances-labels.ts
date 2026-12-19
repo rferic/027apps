@@ -252,7 +252,10 @@ export interface FinancesReportLabels {
   noEnvelope: string;
   notSet: string;
   backToReport: string;
+  backToCategory: string;
   subcategories: string;
+  share: string;
+  movementCount: string;
   beneficiaryOption: Record<string, string>;
   costTypeOption: Record<string, string>;
   natureOption: Record<string, string>;
@@ -668,7 +671,11 @@ export function financesReportLabels(tr: Translator): FinancesReportLabels {
     noEnvelope: tr("No envelope"),
     notSet: classification.notSet,
     backToReport: tr("Back to report"),
+    // Template resolved per leaf parent group in the view.
+    backToCategory: tr("Back to {category}"),
     subcategories: tr("Subcategories"),
+    share: tr("Share"),
+    movementCount: tr("{count} movements"),
     beneficiaryOption: classification.beneficiaryOption,
     costTypeOption: classification.costTypeOption,
     natureOption: classification.natureOption,

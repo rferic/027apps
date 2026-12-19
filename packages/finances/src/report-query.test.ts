@@ -60,10 +60,12 @@ describe("report filter URL helpers", () => {
     expect(filters).toEqual({ ...emptyReportFilters(), from: "2026-12-31" });
   });
 
-  it("accepts the no-envelope filter and a stale detail group", () => {
+  it("accepts the no-envelope filter and a stale detail group or leaf", () => {
     const filters = parseReportFilters({ envelope: "none", detail: "food" }, catalogue);
     expect(filters.envelope).toBe("none");
     expect(parseReportDetail({ detail: "food" }, catalogue)).toBe("food");
+    expect(parseReportDetail({ detail: "vehicle.fuel" }, catalogue)).toBe("vehicle.fuel");
+    expect(parseReportDetail({ detail: "food.bogus" }, catalogue)).toBeNull();
     expect(parseReportDetail({ detail: "bogus" }, catalogue)).toBeNull();
     expect(parseReportDetail({}, catalogue)).toBeNull();
   });

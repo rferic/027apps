@@ -1958,6 +1958,7 @@
   "We couldn't save the connector.": "Nous n’avons pas pu enregistrer le connecteur.",
   "Where do I get my key?": "Où trouver ma clé ?",
   "Back to report": "Retour au rapport",
+  "Back to {category}": "Retour à {category}",
   "By reimbursable": "Par remboursable",
   "Category detail: {category}": "Détail de la catégorie : {category}",
   "Excludes internal transfers, work, savings and income.": "Exclut les virements internes, le travail, l'épargne et les revenus.",
