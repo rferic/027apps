@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -638,8 +639,33 @@ class FinancesReportScreenTest {
             .assertExists()
             .performClick()
         val (from, to) = financesLastTwelveMonthsRange()
-        compose.onNodeWithText(from).assertExists()
-        compose.onNodeWithText(to).assertExists()
+        compose.onNodeWithText(financesDateRangeText(from, to, "es", strings)).assertExists()
+    }
+
+    @Test
+    fun reportFilterSheetOffersConceptSearchAndDateRangePicker() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        var applied: FinancesMovementFilters? = null
+        setContent {
+            FinancesMovementFiltersSheet(
+                initial = FinancesMovementFilters(),
+                catalogue = vm.catalogue,
+                envelopes = emptyList(),
+                strings = strings,
+                onApply = { applied = it },
+                onDismiss = {},
+            )
+        }
+        compose.onNodeWithTag("finances-concept-filter").performTextInput("mercadona")
+        compose.onNodeWithTag("finances-date-range-trigger").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-date-range-dialog").assertExists()
+        compose.onNodeWithText(strings.cancel).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("finances-date-range-dialog").assertDoesNotExist()
+        compose.onNodeWithText(strings.financesApply).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("mercadona", applied?.concept)
     }
 
     @Test

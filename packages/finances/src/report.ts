@@ -3,7 +3,12 @@ import { DomainError } from "@027apps/core/errors.js";
 import { FINANCES_CATEGORIES, FINANCES_GROUPS } from "./catalogue.generated";
 import { localizedCatalogue } from "./catalogue";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { movementFilterSql, type MovementFilter } from "./filters";
+import {
+  CONCEPT_SEARCH_SQL,
+  conceptSearchTerm,
+  movementFilterSql,
+  type MovementFilter,
+} from "./filters";
 import { resolveBankAccountFilter } from "./bank-filter";
 import type { FinancesDeps } from "./members.js";
 import type { Beneficiary, CostType, Nature, Recurring, Reimbursable } from "./rules.js";
@@ -65,6 +70,7 @@ export const reportQuerySchema = z
     to: z.iso.date(),
     group_by: z.enum(REPORT_GROUP_BY).default("category"),
     categories: z.array(categoryKeySchema).min(1).max(FINANCES_CATEGORIES.length).optional(),
+    concept: z.string().trim().min(1).max(120).optional(),
     nature: z.enum(NATURE).optional(),
     recurring: z.enum(RECURRING).optional(),
     cost_type: z.enum(COST_TYPE).optional(),
@@ -385,6 +391,7 @@ interface PeriodQuery {
   bankAccountId?: string | null;
   filters: {
     categories: string[] | null;
+    concept: string | null;
     nature: Nature | null;
     recurring: Recurring | null;
     costType: CostType | null;
@@ -410,6 +417,10 @@ async function fetchReportRows(deps: FinancesDeps, query: PeriodQuery): Promise<
   const { filters } = query;
   if (filters.categories) {
     conditions.push(bind("mv.category_key = any($?::text[])", filters.categories));
+  }
+  if (filters.concept) {
+    params.push(filters.concept);
+    conditions.push(CONCEPT_SEARCH_SQL.replace("?", `$${params.length}`));
   }
   if (filters.nature) conditions.push(bind("mv.nature = $?", filters.nature));
   if (filters.recurring) conditions.push(bind("mv.recurring = $?", filters.recurring));
@@ -564,6 +575,7 @@ export async function buildFinancesReport(
   const categories = expandCategories(parsed.data.categories);
   const filters: PeriodQuery["filters"] = {
     categories,
+    concept: conceptSearchTerm(parsed.data.concept),
     nature: parsed.data.nature ?? null,
     recurring: parsed.data.recurring ?? null,
     costType: parsed.data.cost_type ?? null,

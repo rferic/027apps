@@ -612,6 +612,7 @@ export const financeMovementBulkRequestSchema = component(
           to: isoDate.optional(),
           bank_account_id: uuid.optional(),
           categories: z.array(z.string().min(1).max(64)).max(69).optional(),
+          concept: z.string().max(120).optional(),
           nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
           recurring: z.enum(["yes", "no"]).optional(),
           cost_type: z.enum(["fixed", "variable"]).optional(),
@@ -1119,6 +1120,7 @@ export const financeReportQuerySchema = z
     to: isoDate,
     group_by: z.enum(["category", "envelope", "beneficiary"]).optional(),
     categories: z.string().optional(),
+    concept: z.string().max(120).optional(),
     nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
     recurring: z.enum(["yes", "no"]).optional(),
     cost_type: z.enum(["fixed", "variable"]).optional(),
@@ -1170,6 +1172,7 @@ export const financeMovementListSchema = component(
 
 const financeMovementFilterQueryFields = {
   category: z.string().optional(),
+  concept: z.string().max(120).optional(),
   nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
   recurring: z.enum(["yes", "no"]).optional(),
   cost_type: z.enum(["fixed", "variable"]).optional(),
@@ -1517,7 +1520,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/finances/report",
     summary:
-      "Spending report for a period (common filters: multiple categories, closed attributes, envelope, plus optional account_id and bank_account_id scope): consumption total excluding internal, work, banca and income, category groups with leaves ordered by magnitude, envelopes (including No envelope), beneficiaries, personal spending by cost type, nature, recurrence and reimbursable, monthly personal spending by category group (zero-filled and capped to the last 24 months), twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
+      "Spending report for a period (common filters: multiple categories, concept substring, closed attributes, envelope, plus optional account_id and bank_account_id scope): consumption total excluding internal, work, banca and income, category groups with leaves ordered by magnitude, envelopes (including No envelope), beneficiaries, personal spending by cost type, nature, recurrence and reimbursable, monthly personal spending by category group (zero-filled and capped to the last 24 months), twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
     scopes: ["finances:read"],
     query: financeReportQuerySchema,
     response: financeReportSchema,
@@ -1545,7 +1548,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/finances/movements",
     summary:
-      "Confirmed movements visible to the caller, newest first, with optional date range, category, closed attribute, envelope, account_id and bank_account_id filters.",
+      "Confirmed movements visible to the caller, newest first, with optional date range, concept substring, category, closed attribute, envelope, account_id and bank_account_id filters.",
     scopes: ["finances:read"],
     query: financeMovementsQuerySchema,
     response: financeMovementListSchema,

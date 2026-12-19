@@ -17,6 +17,7 @@ describe("FinancesFilterSheet category picker", () => {
         catalogue={localizedCatalogue("en")}
         envelopes={[]}
         labels={labels}
+        locale="en"
         onApply={() => undefined}
         onClose={() => undefined}
       />,

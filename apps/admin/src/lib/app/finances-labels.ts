@@ -28,6 +28,13 @@ export interface FinancesFilterLabels {
   removeFilter: string;
   from: string;
   to: string;
+  concept: string;
+  searchConcept: string;
+  dateRange: string;
+  selectDateRange: string;
+  clearDates: string;
+  previousMonth: string;
+  nextMonth: string;
   categories: string;
   selectAll: string;
   envelope: string;
@@ -429,6 +436,13 @@ export function financesFilterLabels(tr: Translator): FinancesFilterLabels {
     removeFilter: tr("Remove {filter}"),
     from: tr("From"),
     to: tr("To"),
+    concept: tr("Concept"),
+    searchConcept: tr("Search by concept"),
+    dateRange: tr("Date range"),
+    selectDateRange: tr("Select date range"),
+    clearDates: tr("Clear dates"),
+    previousMonth: tr("Previous month"),
+    nextMonth: tr("Next month"),
     categories: tr("Categories"),
     selectAll: tr("Select all"),
     envelope: tr("Envelope"),

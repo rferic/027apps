@@ -2296,5 +2296,11 @@
   "All ({count})": "Todos ({count})",
   "Save and exit": "Guardar e sair",
   "Cancel import": "Cancelar importação",
-  "Cancel this import? Saved progress will be lost.": "Cancelar esta importação? O progresso guardado será perdido."
+  "Cancel this import? Saved progress will be lost.": "Cancelar esta importação? O progresso guardado será perdido.",
+  "Date range": "Intervalo de datas",
+  "Select date range": "Selecionar intervalo de datas",
+  "Clear dates": "Limpar datas",
+  "Previous month": "Mês anterior",
+  "Next month": "Próximo mês",
+  "Search by concept": "Pesquisar por conceito"
 }

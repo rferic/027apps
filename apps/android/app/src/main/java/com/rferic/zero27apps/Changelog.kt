@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.50",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finanzas: filters now use a date range picker and include a concept search to find movements."),
+                "es" to listOf("Finanzas: los filtros usan ahora un selector de rango de fechas e incluyen búsqueda por concepto para encontrar movimientos."),
+                "ca" to listOf("Finances: els filtres fan servir ara un selector de rang de dates i inclouen cerca per concepte per trobar moviments."),
+                "gl" to listOf("Finanzas: os filtros usan agora un selector de rango de datas e inclúen busca por concepto para atopar movementos."),
+                "eu" to listOf("Finantzak: iragazkiek data-tarte hautatzailea erabiltzen dute orain eta kontzeptuaren araberako bilaketa dute mugimenduak aurkitzeko."),
+                "pt" to listOf("Finanças: os filtros usam agora um seletor de intervalo de datas e incluem pesquisa por conceito para encontrar movimentos."),
+                "fr" to listOf("Finances : les filtres utilisent désormais un sélecteur de plage de dates et une recherche par libellé pour trouver des mouvements."),
+                "it" to listOf("Finanze: i filtri usano ora un selettore di intervallo di date e includono la ricerca per concetto per trovare movimenti."),
+                "de" to listOf("Finanzen: Filter verwenden jetzt eine Datumsbereichsauswahl und eine Suche nach Verwendungszweck, um Bewegungen zu finden."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.49",
             date = "2026-12-19",
             notes = mapOf(

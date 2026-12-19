@@ -32,6 +32,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { CategoryIcon } from "@/components/finances/category-icon";
+import { DateRangePicker } from "@/components/finances/date-range-picker";
 import { normalizeClassificationCoherence } from "@027apps/finances/domain/coherence.js";
 import { financesCategoryLookup } from "@/lib/finances-category";
 
@@ -40,6 +41,7 @@ type Translate = (text: string, params?: Record<string, string | number>) => str
 export interface FinancesMovementFiltersState {
   from: string | null;
   to: string | null;
+  concept: string | null;
   categories: string[];
   nature: string | null;
   recurring: string | null;
@@ -71,10 +73,16 @@ export interface FinancesMovementsScreenProps {
 
 const BASE_HREF = "/panel/finances/movements";
 
+function cleanConcept(value: string | null): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
+}
+
 function cleanFilters(filters: FinancesMovementFiltersState): FinancesMovementFiltersState {
   return {
     from: filters.from || null,
     to: filters.to || null,
+    concept: cleanConcept(filters.concept),
     categories: [...new Set(filters.categories.filter((key) => key !== ""))],
     nature: filters.nature || null,
     recurring: filters.recurring || null,
@@ -98,6 +106,7 @@ export function movementsQueryString(
   if (options.bankAccountId) params.set("bank_account", options.bankAccountId);
   if (cleaned.from) params.set("from", cleaned.from);
   if (cleaned.to) params.set("to", cleaned.to);
+  if (cleaned.concept) params.set("concept", cleaned.concept);
   if (cleaned.categories.length > 0) params.set("categories", cleaned.categories.join(","));
   if (cleaned.nature) params.set("nature", cleaned.nature);
   if (cleaned.recurring) params.set("recurring", cleaned.recurring);
@@ -115,6 +124,7 @@ function hasFilters(filters: FinancesMovementFiltersState): boolean {
   return (
     cleaned.from !== null ||
     cleaned.to !== null ||
+    cleaned.concept !== null ||
     cleaned.categories.length > 0 ||
     cleaned.nature !== null ||
     cleaned.recurring !== null ||
@@ -431,6 +441,7 @@ export function FinancesMovementsScreen({
     const empty: FinancesMovementFiltersState = {
       from: null,
       to: null,
+      concept: null,
       categories: [],
       nature: null,
       recurring: null,
@@ -527,6 +538,13 @@ export function FinancesMovementsScreen({
       key: "to",
       label: tr("To {date}", { date: formatCalendarDate(filters.to, locale) }),
       onRemove: () => removeFilter({ to: null }),
+    });
+  }
+  if (filters.concept) {
+    chips.push({
+      key: "concept",
+      label: `${tr("Concept")}: ${filters.concept}`,
+      onRemove: () => removeFilter({ concept: null }),
     });
   }
   for (const key of filters.categories) {
@@ -778,30 +796,43 @@ export function FinancesMovementsScreen({
               {tr("Close")}
             </Button>
           </header>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField id="finances-filter-from" label={tr("From")}>
-              <input
-                id="finances-filter-from"
-                type="date"
-                className={inputClass}
-                value={draft.from ?? ""}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, from: event.target.value || null }))
-                }
-              />
-            </FormField>
-            <FormField id="finances-filter-to" label={tr("To")}>
-              <input
-                id="finances-filter-to"
-                type="date"
-                className={inputClass}
-                value={draft.to ?? ""}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, to: event.target.value || null }))
-                }
-              />
-            </FormField>
-          </div>
+          <FormField id="finances-filter-concept" label={tr("Concept")}>
+            <input
+              id="finances-filter-concept"
+              type="search"
+              data-testid="finances-filter-concept"
+              className={inputClass}
+              placeholder={tr("Search by concept")}
+              value={draft.concept ?? ""}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  concept: event.target.value || null,
+                }))
+              }
+            />
+          </FormField>
+          <DateRangePicker
+            id="finances-filter-date-range"
+            value={{ from: draft.from ?? "", to: draft.to ?? "" }}
+            onChange={(next) =>
+              setDraft((current) => ({
+                ...current,
+                from: next.from || null,
+                to: next.to || null,
+              }))
+            }
+            locale={locale}
+            labels={{
+              dateRange: tr("Date range"),
+              selectDateRange: tr("Select date range"),
+              clearDates: tr("Clear dates"),
+              previousMonth: tr("Previous month"),
+              nextMonth: tr("Next month"),
+              close: tr("Close"),
+            }}
+            testId="finances-filter-date-range"
+          />
           <fieldset className="flex flex-col gap-2 rounded-control border border-border p-3">
             <legend className="px-1 text-xs font-semibold">{tr("Categories")}</legend>
             <div className="flex items-center justify-between gap-2">

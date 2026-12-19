@@ -64,6 +64,13 @@ describe("movement filter SQL", () => {
     expect(built.sql).not.toContain("food.groceries");
   });
 
+  it("binds the concept substring search case- and accent-insensitively", () => {
+    const built = movementFilterSql({ concept: "  CAFÉ  " }, 2);
+    expect(built.params).toEqual(["cafe"]);
+    expect(built.sql).toContain("position($2 in translate(lower(mv.concept)");
+    expect(() => movementFilterSql({ concept: "x".repeat(121) }, 1)).toThrow(DomainError);
+  });
+
   it("distinguishes any envelope, no envelope and one envelope", () => {
     expect(movementFilterSql({}, 1).sql).toBe("");
     expect(movementFilterSql({ envelopeId: null }, 1).sql).toBe(" and mv.envelope_id is null");
