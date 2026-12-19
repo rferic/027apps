@@ -17,6 +17,7 @@ import {
   type FinancesReportCategoryGroup,
 } from "@/lib/app/finances-report";
 import { MonthlyTrendChart, YearlyEnvelopesList } from "./report-charts";
+import { FinancesDrillLink } from "@/components/finances/report-drill-link";
 
 function formatShare(share: number, locale: Locale): string {
   try {
@@ -301,12 +302,14 @@ function CategoryDetail({
   currency,
   locale,
   labels,
+  leafHref,
 }: {
   group: FinancesReportCategoryGroup;
   catalogue: LocalizedCatalogue;
   currency: string;
   locale: Locale;
   labels: FinancesReportLabels;
+  leafHref?: (leafKey: string) => string;
 }) {
   const entry = financesGroupLookup(group.key, catalogue);
   return (
@@ -335,40 +338,125 @@ function CategoryDetail({
       <ul role="list" className="app-fin-report-list">
         {group.leaves.map((leaf) => {
           const selected = financesCategoryLookup(leaf.key, catalogue);
+          const row = (
+            <>
+              <span className="app-fin-report-row-head">
+                <span className="app-fin-report-name app-fin-category-inline">
+                  {selected ? (
+                    <CategoryIcon
+                      icon={selected.leaf.icon}
+                      colorSlot={selected.group.color_slot}
+                      size={20}
+                      iconSize={12}
+                      testId={`finances-pwa-report-leaf-icon-${leaf.key}`}
+                    />
+                  ) : null}
+                  <span>{leaf.label}</span>
+                </span>
+                <span className="app-fin-report-value">
+                  {formatMoney(leaf.amount_minor, currency, locale)}
+                  <span className="app-fin-report-share">{formatShare(leaf.share, locale)}</span>
+                </span>
+              </span>
+              <Bar
+                fraction={leaf.share}
+                testId={`finances-report-leaf-bar-${leaf.key}`}
+              />
+            </>
+          );
           return (
-          <li
-            key={leaf.key}
-            className="app-fin-report-row"
-            data-testid={`finances-report-leaf-${leaf.key}`}
-          >
-            <span className="app-fin-report-row-head">
-              <span className="app-fin-report-name app-fin-category-inline">
-                {selected ? (
-                  <CategoryIcon
-                    icon={selected.leaf.icon}
-                    colorSlot={selected.group.color_slot}
-                    size={20}
-                    iconSize={12}
-                    testId={`finances-pwa-report-leaf-icon-${leaf.key}`}
-                  />
-                ) : null}
-                <span>{leaf.label}</span>
-              </span>
-              <span className="app-fin-report-value">
-                {formatMoney(leaf.amount_minor, currency, locale)}
-                <span className="app-fin-report-share">{formatShare(leaf.share, locale)}</span>
-              </span>
-            </span>
-            <Bar
-              fraction={leaf.share}
-              testId={`finances-report-leaf-bar-${leaf.key}`}
-            />
-          </li>
+            <li
+              key={leaf.key}
+              className="app-fin-report-row"
+              data-testid={`finances-report-leaf-${leaf.key}`}
+            >
+              {leafHref ? (
+                <FinancesDrillLink
+                  href={leafHref(leaf.key)}
+                  testId={`finances-report-leaf-link-${leaf.key}`}
+                  className="app-fin-report-leaf-link"
+                  ariaLabel={`${leaf.label}, ${formatMoney(
+                    leaf.amount_minor,
+                    currency,
+                    locale,
+                  )}, ${formatShare(leaf.share, locale)}`}
+                >
+                  {row}
+                </FinancesDrillLink>
+              ) : (
+                row
+              )}
+            </li>
           );
         })}
       </ul>
     </section>
   );
+}
+
+/** The leaf detail header: parent group context, leaf total, share and movements. */
+function LeafDetail({
+  leaf,
+  catalogue,
+  currency,
+  locale,
+  labels,
+}: {
+  leaf: FinancesReportLeafDetail;
+  catalogue: LocalizedCatalogue;
+  currency: string;
+  locale: Locale;
+  labels: FinancesReportLabels;
+}) {
+  const entry = financesCategoryLookup(leaf.key, catalogue);
+  const group = financesGroupLookup(leaf.groupKey, catalogue);
+  const groupLabel = group?.label ?? leaf.groupLabel;
+  return (
+    <section className="app-fin-card" data-testid="finances-report-leaf-detail">
+      <p className="app-fin-summary-label">{labels.byCategory}</p>
+      <h2 className="app-fin-card-title app-fin-category-inline">
+        {entry ? (
+          <CategoryIcon
+            icon={entry.leaf.icon}
+            colorSlot={entry.group.color_slot}
+            size={26}
+            iconSize={16}
+            testId={`finances-pwa-report-leaf-detail-icon-${leaf.key}`}
+          />
+        ) : null}
+        <span>{leaf.label}</span>
+      </h2>
+      <p className="app-fin-note" data-testid="finances-report-leaf-group">
+        {groupLabel}
+      </p>
+      <p className="app-fin-report-row-head">
+        <span className="app-fin-report-name">{labels.total}</span>
+        <span className="app-fin-report-value" data-testid="finances-report-leaf-total">
+          {formatMoney(leaf.amountMinor, currency, locale)}
+          <span className="app-fin-report-share" data-testid="finances-report-leaf-share">
+            {formatShare(leaf.share, locale)}
+          </span>
+        </span>
+      </p>
+      <p className="app-fin-note" data-testid="finances-report-leaf-count">
+        {labels.movementCount.replace("{count}", String(leaf.movementCount))}
+      </p>
+    </section>
+  );
+}
+
+/** A leaf drill-down: its own detail header plus the report filtered to the leaf. */
+export interface FinancesReportLeafDetail {
+  key: string;
+  label: string;
+  groupKey: string;
+  groupLabel: string;
+  amountMinor: number;
+  /** Share of the leaf's parent category group (0 when the group total is 0). */
+  share: number;
+  movementCount: number;
+  /** Link back to the parent group detail. */
+  backHref: string;
 }
 
 function AttributeBreakdown({
@@ -491,6 +579,8 @@ function AttributeSections({
 }
 
 /** Read-only report: personal spend, envelopes, categories, people, year and work. */
+// The view renders every report section plus the group/leaf drill-down state.
+// eslint-disable-next-line complexity
 export function FinancesReportView({
   report,
   catalogue,
@@ -498,7 +588,9 @@ export function FinancesReportView({
   labels,
   locale,
   categoryHref,
+  leafHref,
   detail,
+  detailLeaf,
 }: {
   report: AccountReport;
   catalogue: LocalizedCatalogue;
@@ -507,8 +599,12 @@ export function FinancesReportView({
   locale: Locale;
   /** When present, category groups link to their drill-down detail. */
   categoryHref?: (groupKey: string) => string;
+  /** When present, leaf rows in the group detail link to their leaf detail. */
+  leafHref?: (leafKey: string) => string;
   /** Drill-down state: leaf breakdown plus the report filtered to the group. */
   detail?: { group: FinancesReportCategoryGroup; backHref: string };
+  /** Leaf drill-down state: the report filtered to one subcategory. */
+  detailLeaf?: FinancesReportLeafDetail;
 }) {
   const envelopeName = (key: string): string =>
     key === "none"
@@ -524,18 +620,31 @@ export function FinancesReportView({
   const categoryGroups = financesCategoryGroups(catalogue, report);
   return (
     <div className="app-fin-report">
-      {detail ? (
+      {detail || detailLeaf ? (
         <Link
           className="app-fin-back-link"
           data-testid="finances-report-back"
-          href={detail.backHref}
+          href={detail ? detail.backHref : detailLeaf!.backHref}
         >
-          <span aria-hidden="true">←</span> {labels.backToReport}
+          <span aria-hidden="true">←</span>{" "}
+          {detail
+            ? labels.backToReport
+            : labels.backToCategory.replace("{category}", detailLeaf!.groupLabel)}
         </Link>
       ) : null}
       {detail ? (
         <CategoryDetail
           group={detail.group}
+          catalogue={catalogue}
+          currency={report.currency}
+          locale={locale}
+          labels={labels}
+          leafHref={leafHref}
+        />
+      ) : null}
+      {detailLeaf ? (
+        <LeafDetail
+          leaf={detailLeaf}
           catalogue={catalogue}
           currency={report.currency}
           locale={locale}
@@ -593,7 +702,7 @@ export function FinancesReportView({
         />
       </section>
 
-      {detail ? null : (
+      {detail || detailLeaf ? null : (
         <section className="app-fin-card">
           <h2 className="app-fin-card-title">{labels.byCategory}</h2>
           <CategoryGroups

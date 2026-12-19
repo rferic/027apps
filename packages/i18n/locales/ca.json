@@ -1958,6 +1958,7 @@
   "We couldn't save the connector.": "No hem pogut desar el connector.",
   "Where do I get my key?": "On aconsegueixo la meva clau?",
   "Back to report": "Tornar a l'informe",
+  "Back to {category}": "Tornar a {category}",
   "By reimbursable": "Per reemborsable",
   "Category detail: {category}": "Detall de la categoria: {category}",
   "Excludes internal transfers, work, savings and income.": "Exclou transferències internes, feina, estalvi i ingressos.",

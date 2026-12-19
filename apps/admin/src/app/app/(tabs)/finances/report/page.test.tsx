@@ -317,6 +317,103 @@ describe("/app/finances/report", () => {
     expect(html).toContain("Subcategories");
   });
 
+  it("links group detail leaves to the leaf detail preserving the active filters", async () => {
+    const html = await render({
+      account: ACCOUNT,
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      envelope: "none",
+      category: "vehicle",
+    });
+    const expected = new URLSearchParams({
+      account: ACCOUNT,
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      envelope: "none",
+      categories: "vehicle.fuel",
+      detail: "vehicle.fuel",
+    });
+    expect(html).toContain('data-testid="finances-report-leaf-link-vehicle.fuel"');
+    expect(html).toContain(
+      `href="/app/finances/report?${expected.toString().replace(/&/g, "&amp;")}"`,
+    );
+  });
+
+  it("opens the leaf detail filtered to the leaf with parent share and back to the group", async () => {
+    const leafReport = {
+      ...REPORT,
+      personal_total_minor: 12000,
+      by_category: [{ key: "vehicle.fuel", amount_minor: 12000, count: 3 }],
+    };
+    const groupReport = {
+      ...REPORT,
+      personal_total_minor: 20000,
+      by_category: [
+        { key: "vehicle.fuel", amount_minor: 12000, count: 3 },
+        { key: "vehicle.maintenance", amount_minor: 8000, count: 1 },
+      ],
+    };
+    mocks.loadFinancesReport.mockImplementation(
+      async (_userId: string, query: { categories?: string[] }) => {
+        if (
+          Array.isArray(query.categories) &&
+          query.categories.length === 1 &&
+          query.categories[0] === "vehicle.fuel"
+        ) {
+          return leafReport;
+        }
+        return groupReport;
+      },
+    );
+    const html = await render({
+      account: ACCOUNT,
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      categories: "vehicle.fuel",
+      detail: "vehicle.fuel",
+    });
+    const calls = mocks.loadFinancesReport.mock.calls;
+    expect(calls).toHaveLength(2);
+    const leafCall = calls.find((call) =>
+      Array.isArray(call[1].categories) &&
+      call[1].categories.length === 1 &&
+      call[1].categories[0] === "vehicle.fuel",
+    );
+    expect(leafCall?.[1]).toMatchObject({
+      accountId: ACCOUNT,
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      categories: ["vehicle.fuel"],
+    });
+    const parentCall = calls.find((call) => call !== leafCall);
+    expect(parentCall?.[1].categories).toEqual(
+      expect.arrayContaining(["vehicle.fuel", "vehicle.maintenance"]),
+    );
+    expect(html).toContain('data-testid="finances-report-leaf-detail"');
+    expect(html).toContain("Fuel");
+    expect(html).toContain("Vehicle");
+    expect(html).toContain("€120.00");
+    expect(html).toContain("60%");
+    expect(html).toContain("3 movements");
+    expect(html).toContain("Back to Vehicle");
+    const back = new URLSearchParams({
+      account: ACCOUNT,
+      from: "2026-02-01",
+      to: "2026-02-28",
+      nature: "one_off",
+      category: "vehicle",
+    });
+    expect(html).toContain(
+      `href="/app/finances/report?${back.toString().replace(/&/g, "&amp;")}"`,
+    );
+    expect(html).not.toContain('data-testid="finances-report-category-vehicle"');
+    expect(html).toContain('data-testid="finances-report-monthly"');
+  });
+
   it("narrows the detail to the active category filter when it selects part of the group", async () => {
     await render({
       account: ACCOUNT,

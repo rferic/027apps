@@ -33,8 +33,10 @@ export interface FinancesReportScreenInjection {
   /** Effective period the report was built for (defaults to the natural year). */
   period: { from: string; to: string };
   year: number;
-  /** Category group key while drilled into a category, else null. */
+  /** Category group or leaf key while drilled into a category, else null. */
   detail: string | null;
+  /** Parent group total while drilled into a leaf, for its share of the group. */
+  detailParentTotalMinor?: number | null;
   catalogue: LocalizedCatalogue;
   envelopes: EnvelopeOption[];
   exportHref: string;
@@ -103,6 +105,9 @@ export default async function FinancesReportPage({
   const catalogue = localizedCatalogue(locale);
   const rawFilters = parseReportFilters(context.searchParams, catalogue);
   const detail = parseReportDetail(context.searchParams, catalogue);
+  const detailLeaf = detail
+    ? catalogue.leaves.find((leaf) => leaf.key === detail) ?? null
+    : null;
   const filters: FinancesReportFilters = detail
     ? { ...rawFilters, categories: [detail] }
     : rawFilters;
@@ -175,6 +180,20 @@ export default async function FinancesReportPage({
     await buildFinancesReport({ db: context.db }, context.caller.userId, query),
     locale,
   );
+  let detailParentTotalMinor: number | null = null;
+  if (detailLeaf) {
+    const groupLeaves = catalogue.leaves
+      .filter((leaf) => leaf.group_key === detailLeaf.group_key)
+      .map((leaf) => leaf.key);
+    const parentQuery: ReportQueryInput = { ...query, categories: groupLeaves };
+    const parentReport = localizeReport(
+      await buildFinancesReport({ db: context.db }, context.caller.userId, parentQuery),
+      locale,
+    );
+    detailParentTotalMinor =
+      parentReport.category_groups.find((group) => group.key === detailLeaf.group_key)
+        ?.amount_minor ?? 0;
+  }
   const exportHref = reportExportQueryString(filters, {
     from,
     to,
@@ -225,6 +244,7 @@ export default async function FinancesReportPage({
       period={{ from, to }}
       year={year}
       detail={detail}
+      detailParentTotalMinor={detailParentTotalMinor}
       catalogue={catalogue}
       envelopes={options.envelopes.filter(
         (envelope) => envelope.account_id === selectedAccount.id,

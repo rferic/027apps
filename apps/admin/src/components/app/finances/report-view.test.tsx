@@ -132,6 +132,61 @@ describe("FinancesReportView", () => {
     expect(html).toContain("Work block");
   });
 
+  it("links group detail leaves to the leaf detail and renders the leaf detail with back to the group", () => {
+    const catalogue = localizedCatalogue("en");
+    const groups = financesCategoryGroups(catalogue, REPORT);
+    const detail = render({
+      detail: {
+        group: {
+          ...groups[0]!,
+          leaves: [
+            { key: "vehicle.fuel", label: "Fuel", amount_minor: 9000, share: 0.75 },
+            { key: "vehicle.maintenance", label: "Maintenance", amount_minor: 3000, share: 0.25 },
+          ],
+          amount_minor: 12000,
+        },
+        backHref: "/app/finances/report?from=2026-01-01&to=2026-12-31",
+      },
+      leafHref: (key) => `/app/finances/report?detail=${key}&categories=${key}`,
+    });
+    expect(detail).toContain('data-testid="finances-report-leaf-link-vehicle.fuel"');
+    expect(detail).toContain(
+      'href="/app/finances/report?detail=vehicle.fuel&amp;categories=vehicle.fuel"',
+    );
+    expect(detail).toContain("Back to report");
+
+    const leafHtml = render({
+      report: {
+        ...REPORT,
+        personal_total_minor: 9000,
+        by_category: [{ key: "vehicle.fuel", amount_minor: 9000, count: 3 }],
+      },
+      detailLeaf: {
+        key: "vehicle.fuel",
+        label: "Fuel",
+        groupKey: "vehicle",
+        groupLabel: "Vehicle",
+        amountMinor: 9000,
+        share: 0.75,
+        movementCount: 3,
+        backHref: "/app/finances/report?category=vehicle",
+      },
+    });
+    expect(leafHtml).toContain('data-testid="finances-report-leaf-detail"');
+    expect(leafHtml).toContain('data-testid="finances-pwa-report-leaf-detail-icon-vehicle.fuel"');
+    expect(leafHtml).toContain('data-testid="finances-report-leaf-group"');
+    expect(leafHtml).toContain("Vehicle");
+    expect(leafHtml).toContain("€90.00");
+    expect(leafHtml).toContain("75%");
+    expect(leafHtml).toContain("3 movements");
+    expect(leafHtml).toContain('href="/app/finances/report?category=vehicle"');
+    expect(leafHtml).toContain("Back to Vehicle");
+    // The report filtered to the leaf renders below and the category list is hidden.
+    expect(leafHtml).toContain('data-testid="finances-report-monthly"');
+    expect(leafHtml).toContain("Spend per envelope");
+    expect(leafHtml).not.toContain('data-testid="finances-report-category-vehicle"');
+  });
+
   it("renders twelve monthly buckets per envelope in the yearly block and the work breakdown", () => {
     const html = render();
     expect(html).toContain("Yearly cost per envelope · 2026");

@@ -316,6 +316,7 @@
   "The currency is not enabled in this instance.": "Die Währung ist in dieser Instanz nicht aktiviert.",
   "Only manual rules can be deleted.": "Nur manuelle Regeln können gelöscht werden.",
   "Back to report": "Zurück zum Bericht",
+  "Back to {category}": "Zurück zu {category}",
   "By reimbursable": "Nach erstattungsfähig",
   "Category detail: {category}": "Kategoriedetails: {category}",
   "Excludes internal transfers, work, savings and income.": "Schließt interne Überträge, Arbeit, Ersparnisse und Einnahmen aus.",

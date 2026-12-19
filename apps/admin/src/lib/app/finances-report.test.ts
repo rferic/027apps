@@ -7,6 +7,7 @@ import {
   financesCategoryGroups,
   financesGroupLeaves,
   financesMonthlyTrendSeries,
+  financesReportDetail,
 } from "./finances-report";
 
 function report(
@@ -186,5 +187,25 @@ describe("Finances PWA category grouping", () => {
       { key: "vehicle.fuel", label: "Fuel", amount_minor: 7500, share: 1 },
     ]);
     expect(financesCategoryDetail(catalogue, "nope", report([]))).toBeNull();
+  });
+
+  it("resolves group and leaf detail keys while keeping the active-leaf rule", () => {
+    expect(financesReportDetail(catalogue, "vehicle", [])).toEqual({
+      kind: "group",
+      detailKey: "vehicle",
+      groupKey: "vehicle",
+      categories: financesGroupLeaves(catalogue, "vehicle"),
+    });
+    expect(financesReportDetail(catalogue, "vehicle.fuel", [])).toEqual({
+      kind: "leaf",
+      detailKey: "vehicle.fuel",
+      groupKey: "vehicle",
+      categories: ["vehicle.fuel"],
+    });
+    expect(financesReportDetail(catalogue, "vehicle.fuel", ["vehicle.fuel"])).not.toBeNull();
+    expect(financesReportDetail(catalogue, "vehicle.fuel", ["vehicle.insurance"])).toBeNull();
+    expect(financesReportDetail(catalogue, "vehicle.fuel", ["food.groceries"])).not.toBeNull();
+    expect(financesReportDetail(catalogue, "nope", [])).toBeNull();
+    expect(financesReportDetail(catalogue, null, [])).toBeNull();
   });
 });

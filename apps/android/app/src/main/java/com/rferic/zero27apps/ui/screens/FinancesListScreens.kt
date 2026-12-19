@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -145,7 +146,7 @@ private fun FinancesFiltersButton(
     strings: Strings,
     onClick: () -> Unit,
 ) {
-    OutlinedButton(onClick = onClick) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.testTag("finances-filters-open")) {
         Text(
             if (filters.activeCount > 0) {
                 strings.financesFiltersCount.replace("{count}", filters.activeCount.toString())
@@ -704,9 +705,13 @@ internal fun FinancesReportContent(
     var loading by remember(account?.id, bankAccountId) { mutableStateOf(false) }
     var error by remember(account?.id, bankAccountId) { mutableStateOf<String?>(null) }
     var selectedGroupKey by remember(account?.id, bankAccountId) { mutableStateOf<String?>(null) }
+    var selectedLeafKey by remember(account?.id, bankAccountId, selectedGroupKey) { mutableStateOf<String?>(null) }
     var detailReport by remember(account?.id, bankAccountId, selectedGroupKey) { mutableStateOf<FinancesReportDto?>(null) }
     var detailLoading by remember(account?.id, bankAccountId, selectedGroupKey) { mutableStateOf(false) }
     var detailError by remember(account?.id, bankAccountId, selectedGroupKey) { mutableStateOf<String?>(null) }
+    var leafReport by remember(account?.id, bankAccountId, selectedGroupKey, selectedLeafKey) { mutableStateOf<FinancesReportDto?>(null) }
+    var leafLoading by remember(account?.id, bankAccountId, selectedGroupKey, selectedLeafKey) { mutableStateOf(false) }
+    var leafError by remember(account?.id, bankAccountId, selectedGroupKey, selectedLeafKey) { mutableStateOf<String?>(null) }
     val envelopes = vm.envelopes.filter { it.accountId == account?.id }
     val selectedGroupLeafKeys: List<String> = vm.catalogue.allLeaves
         .filter { it.groupKey == selectedGroupKey }
@@ -721,6 +726,17 @@ internal fun FinancesReportContent(
     val detailCategories: List<String> = selectedGroupKey?.let { groupKey ->
         activeGroupLeaves?.sorted() ?: listOf(groupKey)
     }.orEmpty()
+    val selectedLeafInGroup = selectedLeafKey?.takeIf { key ->
+        selectedGroupKey != null && key in selectedGroupLeafKeys
+    }
+    val activeLeafKey: String? = selectedLeafInGroup?.takeIf { key ->
+        activeGroupLeaves == null || key in activeGroupLeaves
+    }
+    val leafCategories: List<String> = activeLeafKey?.let { listOf(it) }.orEmpty()
+
+    LaunchedEffect(selectedLeafKey, activeLeafKey) {
+        if (selectedLeafKey != null && activeLeafKey == null) selectedLeafKey = null
+    }
 
     LaunchedEffect(account?.id, bankAccountId, filters) {
         val accountId = account?.id ?: return@LaunchedEffect
@@ -781,6 +797,40 @@ internal fun FinancesReportContent(
         detailLoading = false
     }
 
+    LaunchedEffect(account?.id, bankAccountId, filters, selectedGroupKey, activeLeafKey, leafCategories) {
+        val accountId = account?.id ?: return@LaunchedEffect
+        if (activeLeafKey == null) return@LaunchedEffect
+        if (!financesFiltersValid(filters) || leafCategories.isEmpty()) return@LaunchedEffect
+        val from = filters.from.ifBlank { yearStart }
+        val to = filters.to.ifBlank { today }
+        leafLoading = true
+        leafError = null
+        runCatching {
+            api.financesReport(
+                from = from,
+                to = to,
+                accountId = accountId,
+                bankAccountId = bankAccountId,
+                categories = leafCategories,
+                nature = filters.nature,
+                recurring = filters.recurring,
+                costType = filters.costType,
+                beneficiary = filters.beneficiary,
+                reimbursable = filters.reimbursable,
+                envelopeId = if (filters.noEnvelope) "none" else filters.envelopeId,
+                year = to.take(4).toIntOrNull(),
+                groupBy = "category",
+                locale = locale,
+            )
+        }.onSuccess { leafReport = it }
+            .onFailure { leafError = financesErrorText(it, strings) }
+        leafLoading = false
+    }
+
+    BackHandler(enabled = selectedGroupKey != null) {
+        if (selectedLeafKey != null) selectedLeafKey = null else selectedGroupKey = null
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -794,45 +844,131 @@ internal fun FinancesReportContent(
         val groupKey = selectedGroupKey
         if (groupKey != null) {
             val groupLabel = vm.catalogue.groups.firstOrNull { it.key == groupKey }?.label ?: groupKey
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { selectedGroupKey = null }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = strings.back,
-                        tint = palette.foreground,
-                    )
+            val leafKey = activeLeafKey
+            if (leafKey != null) {
+                val leaf = financesCategoryLeaf(leafKey, vm.catalogue)
+                val leafLabel = leaf?.label ?: leafKey
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { selectedLeafKey = null },
+                        modifier = Modifier.testTag("finances-report-back"),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.back,
+                            tint = palette.foreground,
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            FinancesCategoryIcon(
+                                icon = leaf?.icon ?: "shapes",
+                                slot = financesCategorySlot(leafKey, vm.catalogue),
+                                size = 24.dp,
+                                iconSize = 14.dp,
+                            )
+                            Text(leafLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(groupLabel, fontSize = 11.sp, color = palette.mutedForeground)
+                        Text(
+                            reportPeriodLabel(filters, yearStart, today, locale, strings),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    FinancesFiltersButton(filters, strings) { showFilters = true }
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(groupLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        reportPeriodLabel(filters, yearStart, today, locale, strings),
-                        fontSize = 11.sp,
-                        color = palette.mutedForeground,
-                    )
-                }
-                FinancesFiltersButton(filters, strings) { showFilters = true }
-            }
-            FinancesFilterChipsRow(
-                filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
-            )
-            detailError?.let { FinancesErrorBanner(it) }
-            val detail = detailReport
-            if (detailLoading && detail == null) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                    LoadingIndicator()
-                }
-            } else if (detail != null) {
-                val breakdown = financesCategoryGroup(
-                    catalogue = vm.catalogue,
-                    groupKey = groupKey,
-                    report = detail,
-                    allowedLeafKeys = activeGroupLeaves,
-                    personalTotal = detail.personalTotalMinor,
+                FinancesFilterChipsRow(
+                    filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
                 )
-                val currency = detail.currencies.firstOrNull() ?: accountCurrency
-                CategoryDetailBody(breakdown, detail, vm, strings, locale, currency)
+                leafError?.let { FinancesErrorBanner(it) }
+                val currentLeaf = leafReport
+                if (leafLoading && currentLeaf == null) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                        LoadingIndicator()
+                    }
+                } else if (currentLeaf != null) {
+                    val parentTotal = detailReport?.let { parent ->
+                        financesCategoryGroup(
+                            catalogue = vm.catalogue,
+                            groupKey = groupKey,
+                            report = parent,
+                            allowedLeafKeys = activeGroupLeaves,
+                            personalTotal = parent.personalTotalMinor,
+                        )?.totalMinor
+                    } ?: 0L
+                    val currency = currentLeaf.currencies.firstOrNull() ?: accountCurrency
+                    LeafDetailBody(
+                        leafKey = leafKey,
+                        leafLabel = leafLabel,
+                        groupLabel = groupLabel,
+                        report = currentLeaf,
+                        parentTotalMinor = parentTotal,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                        currency = currency,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { selectedGroupKey = null },
+                        modifier = Modifier.testTag("finances-report-back"),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.back,
+                            tint = palette.foreground,
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(groupLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            reportPeriodLabel(filters, yearStart, today, locale, strings),
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    FinancesFiltersButton(filters, strings) { showFilters = true }
+                }
+                FinancesFilterChipsRow(
+                    filterChips(filters, vm.catalogue, envelopes, strings) { filters = it },
+                )
+                detailError?.let { FinancesErrorBanner(it) }
+                val detail = detailReport
+                if (detailLoading && detail == null) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                        LoadingIndicator()
+                    }
+                } else if (detail != null) {
+                    val breakdown = financesCategoryGroup(
+                        catalogue = vm.catalogue,
+                        groupKey = groupKey,
+                        report = detail,
+                        allowedLeafKeys = activeGroupLeaves,
+                        personalTotal = detail.personalTotalMinor,
+                    )
+                    val currency = detail.currencies.firstOrNull() ?: accountCurrency
+                    CategoryDetailBody(
+                        group = breakdown,
+                        report = detail,
+                        vm = vm,
+                        strings = strings,
+                        locale = locale,
+                        currency = currency,
+                        onLeafClick = { selectedLeafKey = it },
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
             }
-            Spacer(Modifier.height(16.dp))
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -948,8 +1084,10 @@ internal fun CategoryDetailBody(
     strings: Strings,
     locale: String,
     currency: String,
+    onLeafClick: (String) -> Unit = {},
 ) {
     val palette = LocalPalette.current
+    val masked = LocalPrivacyMasked.current
     FinancesSectionTitle(strings.financesSubcategories)
     FinancesCard {
         if (group == null || group.leaves.isEmpty()) {
@@ -957,7 +1095,16 @@ internal fun CategoryDetailBody(
         } else {
             for (leaf in group.leaves) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { onLeafClick(leaf.key) }
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = "${leaf.label}, ${formatShare(leaf.share, locale)}, " +
+                                maskedMoney(masked, leaf.amountMinor, currency, locale)
+                        }
+                        .testTag("finances-report-leaf-${leaf.key}")
+                        .padding(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(
@@ -987,6 +1134,7 @@ internal fun CategoryDetailBody(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
+                        Text("›", fontSize = 16.sp, color = palette.mutedForeground)
                     }
                     FinancesShareBar(
                         share = leaf.share,
@@ -997,6 +1145,92 @@ internal fun CategoryDetailBody(
                 }
             }
         }
+    }
+    FinancesSectionTitle(strings.financesReportTitle)
+    ReportBody(
+        report = report,
+        vm = vm,
+        strings = strings,
+        locale = locale,
+        currency = currency,
+        onCategoryClick = {},
+        showCategoryBreakdown = false,
+    )
+}
+
+/** One leaf subcategory: its total, share of the parent group and the filtered report. */
+@Composable
+internal fun LeafDetailBody(
+    leafKey: String,
+    leafLabel: String,
+    groupLabel: String,
+    report: FinancesReportDto,
+    parentTotalMinor: Long,
+    vm: FinancesViewModel,
+    strings: Strings,
+    locale: String,
+    currency: String,
+) {
+    val palette = LocalPalette.current
+    val catalogueLeaf = financesCategoryLeaf(leafKey, vm.catalogue)
+    val serverLeaf = report.categoryGroups
+        .firstOrNull { group -> group.leaves.any { it.categoryKey == leafKey } }
+        ?.leaves
+        ?.firstOrNull { it.categoryKey == leafKey }
+    val totalMinor = serverLeaf?.amountMinor ?: report.personalTotalMinor
+    val movementCount = serverLeaf?.movementCount ?: 0
+    val share = if (parentTotalMinor != 0L) totalMinor.toDouble() / parentTotalMinor else 0.0
+    FinancesCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FinancesCategoryIcon(
+                icon = catalogueLeaf?.icon ?: "shapes",
+                slot = financesCategorySlot(leafKey, vm.catalogue),
+                size = 28.dp,
+                iconSize = 16.dp,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(leafLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(groupLabel, fontSize = 11.sp, color = palette.mutedForeground)
+            }
+            FinancesAmount(
+                amountMinor = totalMinor,
+                currency = currency,
+                locale = locale,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag("finances-report-leaf-total"),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                formatShare(share, locale),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.mutedForeground,
+                modifier = Modifier.testTag("finances-report-leaf-share"),
+            )
+            if (movementCount > 0) {
+                Text(
+                    strings.financesMovementsCount.replace("{count}", movementCount.toString()),
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                    modifier = Modifier.testTag("finances-report-leaf-count"),
+                )
+            }
+        }
+        FinancesShareBar(
+            share = share,
+            amountMinor = totalMinor,
+            testTag = "finances-report-leaf-detail-bar-$leafKey",
+        )
     }
     FinancesSectionTitle(strings.financesReportTitle)
     ReportBody(
@@ -1522,7 +1756,8 @@ internal fun ReportBody(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onCategoryClick(group.key) }
+                        .clickable(role = Role.Button) { onCategoryClick(group.key) }
+                        .testTag("finances-report-category-${group.key}")
                         .padding(vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {

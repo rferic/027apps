@@ -316,6 +316,7 @@
   "The currency is not enabled in this instance.": "The currency is not enabled in this instance.",
   "Only manual rules can be deleted.": "Only manual rules can be deleted.",
   "Back to report": "Back to report",
+  "Back to {category}": "Back to {category}",
   "By reimbursable": "By reimbursable",
   "Category detail: {category}": "Category detail: {category}",
   "Excludes internal transfers, work, savings and income.": "Excludes internal transfers, work, savings and income.",

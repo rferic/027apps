@@ -316,6 +316,7 @@
   "The currency is not enabled in this instance.": "A moeda non está habilitada nesta instancia.",
   "Only manual rules can be deleted.": "Só se poden eliminar as regras manuais.",
   "Back to report": "Volver ao informe",
+  "Back to {category}": "Volver a {category}",
   "By reimbursable": "Por reembolsable",
   "Category detail: {category}": "Detalle da categoría: {category}",
   "Excludes internal transfers, work, savings and income.": "Exclúe transferencias internas, traballo, aforro e ingresos.",
