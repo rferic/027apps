@@ -129,6 +129,37 @@ class FinancesExtractionPhasesTest {
     }
 
     @Test
+    fun `plan baseline is kept as raw JSON and echoed to complete`() = runBlocking {
+        val baselineJson =
+            """{"rows":[{"source_row":2,"occurred_on":"2026-09-01","concept":"A","amount_minor":-100,"balance_after_minor":0,"currency":"EUR"}],"metadata":{"opening_balance_minor":null,"closing_balance_minor":null,"total_in_minor":null,"total_out_minor":null,"period_start":null,"period_end":null}}"""
+        var completeBaseline: JsonElement? = null
+        val engine = MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/api/v1/finances/extractions" -> json(
+                    """{"mode":"chunked","extraction_id":"e1","plan_token":"plan-token",
+                       "expires_at":"2026-11-08T10:30:00Z","chunk_count":1,
+                       "chunks":[{"index":0,"text":"chunk-0"}],"baseline":$baselineJson}""",
+                )
+                "/api/v1/finances/extractions/complete" -> {
+                    val body = Json.parseToJsonElement(bodyJson(request)).jsonObject
+                    completeBaseline = body["baseline"]
+                    json(reviewJson)
+                }
+                else -> error("unexpected path ${request.url.encodedPath}")
+            }
+        }
+        val api = client(engine)
+        val plan = api.financesExtractionPlan(account, bank, "extracto.csv", "text/csv", byteArrayOf(1))
+        assertEquals(Json.parseToJsonElement(baselineJson), plan.baseline)
+        api.financesExtractionComplete(
+            "plan-token",
+            listOf(FinancesExtractionPartResultDto(0, Json.parseToJsonElement("""{"answers":[]}"""), "part")),
+            plan.baseline,
+        )
+        assertEquals(Json.parseToJsonElement(baselineJson), completeBaseline)
+    }
+
+    @Test
     fun `orchestration runs plan, bounded parts with one retry, and complete in phase order`() = runBlocking {
         val partCalls = AtomicInteger(0)
         val retriedIndex = AtomicInteger(0)

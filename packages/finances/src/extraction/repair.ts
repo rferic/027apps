@@ -21,6 +21,7 @@ export function repairAiAmountsFromBalances(
 ): { rows: ParsedRow[]; repaired: number } {
   const opening = metadata.opening_balance_minor ?? derivedBalances(rows).opening;
   const mismatches: Array<{ index: number; expected: number }> = [];
+  const zeroExpected: number[] = [];
   let running = opening;
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index]!;
@@ -28,13 +29,29 @@ export function repairAiAmountsFromBalances(
     if (balance !== null && running !== null) {
       const expected = balance - running;
       if (expected !== row.amount_minor) {
-        if (expected === 0) return { rows, repaired: 0 };
-        mismatches.push({ index, expected });
+        if (expected === 0) zeroExpected.push(index);
+        else mismatches.push({ index, expected });
       }
       running = balance;
     } else if (running !== null) {
       running += row.amount_minor;
     }
+  }
+  if (zeroExpected.length > 0) {
+    const sameAs = (left: ParsedRow, right: ParsedRow): boolean =>
+      left.occurred_on === right.occurred_on &&
+      left.concept === right.concept &&
+      left.amount_minor === right.amount_minor &&
+      left.balance_after_minor === right.balance_after_minor;
+    const duplicate = (index: number): boolean =>
+      rows.some((other, position) => position !== index && sameAs(rows[index]!, other));
+    if (!zeroExpected.every(duplicate)) return { rows, repaired: 0 };
+    const duplicateIndexes = new Set(zeroExpected);
+    const candidate = rows.filter((_, index) => !duplicateIndexes.has(index));
+    if (computeChecksum(candidate, metadata).status === "ok") {
+      return { rows: candidate, repaired: duplicateIndexes.size };
+    }
+    return { rows, repaired: 0 };
   }
   if (mismatches.length === 0) return { rows, repaired: 0 };
   for (let position = 1; position < mismatches.length; position += 1) {

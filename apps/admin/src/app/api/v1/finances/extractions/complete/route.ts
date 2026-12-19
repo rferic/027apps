@@ -15,6 +15,7 @@ const completeSchema = z
   .object({
     plan_token: z.string().min(1).max(8192),
     parts: z.array(partSchema).min(1).max(100),
+    baseline: z.unknown().optional(),
   })
   .strict();
 
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
             partToken: part.part_token,
           })),
           userId: callerId(ctx.caller),
+          ...(body.baseline !== undefined ? { baseline: body.baseline } : {}),
         },
       );
       return noStoreJson(review);

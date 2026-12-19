@@ -16,9 +16,11 @@ import {
   type ExtractionPlanResponse,
 } from "./phases";
 import {
+  canonicalJson,
   deriveExtractionKey,
   EXTRACTION_PART_TOKEN_CONTEXT,
   EXTRACTION_PLAN_TOKEN_CONTEXT,
+  sha256Hex,
   verifyPartToken,
   verifyPlanToken,
 } from "./phase-token";
@@ -651,6 +653,70 @@ describe("stateless extraction complete", () => {
     );
     expect(chunked).toEqual(legacy);
     expect(chunked.row_count).toBe(380);
+  });
+
+  it("replaces damaged AI rows with the signed deterministic baseline and keeps proposals", async () => {
+    const bytes = fixture("caixabank-380.csv");
+    const plan = await planChunked(bytes);
+    if (plan.mode !== "chunked") throw new Error("expected chunked plan");
+    expect(plan.baseline?.rows).toHaveLength(380);
+    const planKey = deriveExtractionKey(MASTER_KEY, EXTRACTION_PLAN_TOKEN_CONTEXT)!;
+    const payload = verifyPlanToken(plan.plan_token, planKey, { now: NOW });
+    expect(payload.baseline_hash).toBe(
+      sha256Hex(canonicalJson(plan.baseline)),
+    );
+
+    const { deps } = aiDeps(fakeDb().db, (input) => {
+      const answer = standardAnswer(input) as {
+        statement: Record<string, unknown>;
+        movements: Array<Record<string, unknown>>;
+        warnings: string[];
+      };
+      // Misread one amount and duplicate one movement: the AI review would not
+      // add up and would carry an extra row.
+      const first = answer.movements[0]!;
+      answer.movements[0] = { ...first, amount_minor: Number(first.amount_minor) * 10 };
+      answer.movements.push({ ...first });
+      return answer;
+    });
+    const parts = await runAllParts(deps, plan);
+
+    const damaged = await completeExtraction(
+      { db: fakeDb().db, now: () => NOW, settingsEncryptionKey: MASTER_KEY },
+      { planToken: plan.plan_token, parts, userId: USER },
+    );
+    expect(damaged.checksum.status).not.toBe("ok");
+
+    const review = await completeExtraction(
+      { db: fakeDb().db, now: () => NOW, settingsEncryptionKey: MASTER_KEY },
+      { planToken: plan.plan_token, parts, userId: USER, baseline: plan.baseline },
+    );
+    expect(review.rows).toHaveLength(380);
+    expect(review.checksum.status).toBe("ok");
+    expect(review.checksum.continuity.mismatches).toBe(0);
+    expect(review.rows.every((row) => row.category_key === "food.groceries")).toBe(true);
+  });
+
+  it("rejects a tampered deterministic baseline", async () => {
+    const plan = await planChunked(fixture("caixabank-380.csv"));
+    if (plan.mode !== "chunked") throw new Error("expected chunked plan");
+    const parts = await runAllParts(
+      aiDeps(fakeDb().db, (input) => standardAnswer(input)).deps,
+      plan,
+    );
+    const tampered = {
+      ...plan.baseline!,
+      rows: plan.baseline!.rows.map((entry, index) =>
+        index === 0 ? { ...entry, amount_minor: entry.amount_minor + 1 } : entry,
+      ),
+    };
+    const error = await domainError(() =>
+      completeExtraction(
+        { db: fakeDb().db, now: () => NOW, settingsEncryptionKey: MASTER_KEY },
+        { planToken: plan.plan_token, parts, userId: USER, baseline: tampered },
+      ),
+    );
+    expect(error.details).toMatchObject({ reason: "chunk_mismatch" });
   });
 
   it("completes the newest-first 375-row CaixaBank fixture with an ok checksum despite per-part slice metadata", async () => {

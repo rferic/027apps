@@ -72,7 +72,33 @@ describe("Finances browser client", () => {
     const partGates = new Map<number, () => void>();
     const progress: Array<{ completed: number; total: number; stage: string }> = [];
     const partCalls: Array<{ plan_token: string; index: number; text: string }> = [];
-    const captured: { completeBody: { plan_token: string; parts: Array<{ index: number; outcome: unknown; part_token: string }> } | null } = { completeBody: null };
+    const baseline = {
+      rows: [
+        {
+          source_row: 2,
+          occurred_on: "2026-09-01",
+          concept: "A",
+          amount_minor: -100,
+          balance_after_minor: 0,
+          currency: "EUR",
+        },
+      ],
+      metadata: {
+        opening_balance_minor: null,
+        closing_balance_minor: null,
+        total_in_minor: null,
+        total_out_minor: null,
+        period_start: null,
+        period_end: null,
+      },
+    };
+    const captured: {
+      completeBody: {
+        plan_token: string;
+        parts: Array<{ index: number; outcome: unknown; part_token: string }>;
+        baseline?: unknown;
+      } | null;
+    } = { completeBody: null };
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/v1/finances/extractions") {
         expect(init?.method).toBe("POST");
@@ -88,6 +114,7 @@ describe("Finances browser client", () => {
             { index: 1, text: "chunk-1" },
             { index: 2, text: "chunk-2" },
           ],
+          baseline,
         });
       }
       if (url === "/api/v1/finances/extractions/part") {
@@ -133,6 +160,7 @@ describe("Finances browser client", () => {
     expect(result).toEqual({ ok: true, value: review });
     expect(captured.completeBody?.plan_token).toBe("v1.plan");
     expect(captured.completeBody?.parts.map((part) => part.index)).toEqual([0, 1, 2]);
+    expect(captured.completeBody?.baseline).toEqual(baseline);
     expect(captured.completeBody?.parts.map((part) => part.part_token)).toEqual(["part-0", "part-1", "part-2"]);
     expect(captured.completeBody?.parts[0]!.outcome).toEqual({
       answers: [{ connectorId: "c", model: "m", part: { rows: [0] } }],

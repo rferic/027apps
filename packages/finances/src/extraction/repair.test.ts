@@ -42,6 +42,20 @@ describe("repairAiAmountsFromBalances", () => {
     expect(checksum.calculated.sum_minor).toBe(-7344);
   });
 
+  it("drops an exact duplicate row that repeats the previous balance", () => {
+    const rows = [
+      row({ occurred_on: "2026-06-24", concept: "COMPRA", amount_minor: -1000, balance_after_minor: 9000 }),
+      row({ occurred_on: "2026-06-25", concept: "TRANSFER", amount_minor: 10000, balance_after_minor: 19000 }),
+      row({ occurred_on: "2026-06-25", concept: "TRANSFER", amount_minor: 10000, balance_after_minor: 19000 }),
+      row({ occurred_on: "2026-06-25", concept: "TRANSFER", amount_minor: 30000, balance_after_minor: 49000 }),
+    ];
+    expect(computeChecksum(rows, metadata).status).toBe("mismatch");
+    const repaired = repairAiAmountsFromBalances(rows, metadata);
+    expect(repaired.repaired).toBe(1);
+    expect(repaired.rows).toHaveLength(3);
+    expect(computeChecksum(repaired.rows, metadata).status).toBe("ok");
+  });
+
   it("leaves adjacent mismatches untouched (likely a misread balance)", () => {
     const rows = [
       row({ occurred_on: "2026-06-22", amount_minor: -1309, balance_after_minor: 64887 }),

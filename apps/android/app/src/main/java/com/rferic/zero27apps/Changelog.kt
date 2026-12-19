@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.48",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: AI imports now keep the deterministic reading of the statement when the model misreads an amount or duplicates a row, while keeping its category proposals, so the check no longer shows false mismatches."),
+                "es" to listOf("Finanzas: las importaciones con IA usan ahora la lectura determinista del extracto cuando el modelo lee mal un importe o duplica una fila, manteniendo sus categorías propuestas; la comprobación deja de marcar descuadres falsos."),
+                "ca" to listOf("Finances: les importacions amb IA fan servir ara la lectura determinista de l'extracte quan el model llegeix malament un import o duplica una fila, mantenint les categories proposades; la comprovació deixa de marcar desquadraments falsos."),
+                "gl" to listOf("Finanzas: as importacións con IA usan agora a lectura determinista do extracto cando o modelo le mal un importe ou duplica unha fila, mantendo as súas categorías propostas; a comprobación deixa de marcar desaxustes falsos."),
+                "eu" to listOf("Finantzak: IA bidezko inportazioek estraktuaren irakurketa determinista erabiltzen dute orain, modeloak zenbateko bat gaizki irakurtzen edo lerro bat bikoizten duenean, proposatutako kategoriak mantenduz; egiaztapenak ez du desdoitzerik faltsurik markatuko."),
+                "pt" to listOf("Finanças: as importações com IA usam agora a leitura determinista do extrato quando o modelo lê mal um valor ou duplica uma linha, mantendo as categorias propostas; a verificação deixa de marcar diferenças falsas."),
+                "fr" to listOf("Finances : les imports IA utilisent désormais la lecture déterministe du relevé lorsque le modèle lit mal un montant ou duplique une ligne, tout en conservant ses propositions de catégories ; le contrôle ne signale plus de faux écarts."),
+                "it" to listOf("Finanze: le importazioni con IA usano ora la lettura deterministica dell'estratto quando il modello legge male un importo o duplica una riga, mantenendo le categorie proposte; il controllo non segnala più discrepanze false."),
+                "de" to listOf("Finanzen: KI-Importe verwenden jetzt die deterministische Auslesung des Kontoauszugs, wenn das Modell einen Betrag falsch liest oder eine Zeile dupliziert, und behalten dabei die Kategorievorschläge; die Prüfung meldet keine falschen Abweichungen mehr."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.47",
             date = "2026-12-19",
             notes = mapOf(

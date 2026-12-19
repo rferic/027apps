@@ -19,7 +19,13 @@ import {
   unreadableStatement,
   type ChunkAnswer,
 } from "./tabular-ai";
-import { detectTabularFormat } from "./tabular";
+import { detectTabularFormat, parseStatementFile } from "./tabular";
+import {
+  buildExtractionBaseline,
+  extractionBaselineSchema,
+  preferDeterministicBaseline,
+  type ExtractionBaseline,
+} from "./baseline";
 import {
   finalizeExtraction,
   loadExtractionContext,
@@ -111,6 +117,8 @@ export type ExtractionPlanResponse =
       expires_at: string;
       chunk_count: number;
       chunks: ExtractionPlanChunk[];
+      /** Deterministic structure when the parser checksum is ok; echo it to complete. */
+      baseline?: ExtractionBaseline | null;
     };
 
 const DEFAULT_MAX_FILE_BYTES = 4 * 1024 * 1024;
@@ -200,6 +208,17 @@ export async function createExtractionPlan(
 
   const extractionId = newExtractionId(deps);
   const chunkHashes = responseChunks.map((chunk) => sha256Hex(chunk.text));
+  let baseline: ExtractionBaseline | null = null;
+  try {
+    const deterministic = parseStatementFile(
+      { bytes: input.file.bytes, name: input.file.name, mime: input.file.mime },
+      { profile: context.storedProfile },
+    );
+    baseline = buildExtractionBaseline(deterministic);
+  } catch {
+    baseline = null;
+  }
+  const baselineHash = baseline === null ? null : sha256Hex(canonicalJson(baseline));
   const now = deps.now?.() ?? new Date();
   const signed = signPlanToken(
     {
@@ -211,6 +230,7 @@ export async function createExtractionPlan(
       currency: context.currency,
       locale: input.locale,
       chunk_hashes: chunkHashes,
+      ...(baselineHash ? { baseline_hash: baselineHash } : {}),
     },
     planKey,
     now,
@@ -222,6 +242,7 @@ export async function createExtractionPlan(
     expires_at: signed.expires_at,
     chunk_count: responseChunks.length,
     chunks: responseChunks,
+    ...(baseline ? { baseline } : {}),
   };
 }
 
@@ -421,6 +442,8 @@ export interface CompleteExtractionInput {
   planToken: string;
   parts: readonly CompleteExtractionPartInput[];
   userId: string;
+  /** Deterministic baseline echoed from the plan response; verified by hash. */
+  baseline?: unknown;
 }
 
 function orderedParts(plan: ExtractionPlanTokenPayload, parts: readonly CompleteExtractionPartInput[]): CompleteExtractionPartInput[] {
@@ -527,7 +550,18 @@ export async function completeExtraction(
 
   const merged = mergeParts(answers.map((answer) => answer.part));
   const first = answers[0]!;
-  const parsed: ParsedStatement = {
+  let baseline: ExtractionBaseline | null = null;
+  if (plan.baseline_hash && input.baseline !== undefined) {
+    const parsedBaseline = extractionBaselineSchema.safeParse(input.baseline);
+    if (
+      !parsedBaseline.success ||
+      sha256Hex(canonicalJson(parsedBaseline.data)) !== plan.baseline_hash
+    ) {
+      throw tokenError("chunk_mismatch", "The extraction baseline does not match its token");
+    }
+    baseline = parsedBaseline.data;
+  }
+  const baseParsed: ParsedStatement = {
     format: plan.format,
     delimiter: null,
     encoding: null,
@@ -546,6 +580,7 @@ export async function completeExtraction(
       prompt_version: FINANCES_PROMPT_VERSION,
     },
   };
+  const parsed = preferDeterministicBaseline(baseParsed, baseline);
   return finalizeExtraction(deps, context, parsed, signingKey);
 }
 
