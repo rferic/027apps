@@ -1069,6 +1069,8 @@ private fun ChartAxisLabels(
             .widthIn(min = 28.dp),
     ) {
         ticks.forEachIndexed { index, tick ->
+            // Values grow upward: zero sits at the bottom, the rounded top tick
+            // at the top edge, aligned with the gridlines drawn at the same ends.
             val fraction = tick.toFloat() / topTick
             Text(
                 compactMoney(tick, currency, locale, masked),
@@ -1078,7 +1080,7 @@ private fun ChartAxisLabels(
                 color = palette.mutedForeground,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(y = chartHeight * fraction - 5.dp)
+                    .offset(y = (chartHeight - 10.dp) * (1f - fraction))
                     .testTag("$testTagPrefix-$index"),
             )
         }

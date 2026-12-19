@@ -291,6 +291,15 @@ class FinancesReportScreenTest {
         assertEquals("0 €", nodeText("finances-report-monthly-axis-0"))
         assertEquals("50 €", nodeText("finances-report-monthly-axis-1"))
         assertEquals("100 €", nodeText("finances-report-monthly-axis-2"))
+        // Values grow upward: the maximum stays above the middle and zero at the bottom.
+        val axisZeroTop = compose.onNodeWithTag("finances-report-monthly-axis-0")
+            .fetchSemanticsNode().boundsInRoot.top
+        val axisMidTop = compose.onNodeWithTag("finances-report-monthly-axis-1")
+            .fetchSemanticsNode().boundsInRoot.top
+        val axisMaxTop = compose.onNodeWithTag("finances-report-monthly-axis-2")
+            .fetchSemanticsNode().boundsInRoot.top
+        assertTrue("zero tick must sit below the middle tick ($axisZeroTop > $axisMidTop)", axisZeroTop > axisMidTop)
+        assertTrue("maximum tick must sit above the middle tick ($axisMaxTop < $axisMidTop)", axisMaxTop < axisMidTop)
 
         val monthNode = compose
             .onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
@@ -544,6 +553,10 @@ class FinancesReportScreenTest {
             .assertExists()
         assertEquals("0 €", nodeText("finances-report-yearly-axis-car-0"))
         assertEquals("150 €", nodeText("finances-report-yearly-axis-car-3"))
+        compose.onNodeWithTag("finances-report-yearly-axis-car-0", useUnmergedTree = true).performScrollTo()
+        val yearlyZeroTop = compose.onNodeWithTag("finances-report-yearly-axis-car-0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        val yearlyMaxTop = compose.onNodeWithTag("finances-report-yearly-axis-car-3", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("yearly axis must grow upward ($yearlyZeroTop > $yearlyMaxTop)", yearlyZeroTop > yearlyMaxTop)
 
         val marchTag = "finances-report-yearly-month-car-2"
         val march = compose.onNodeWithTag(marchTag, useUnmergedTree = true)
