@@ -316,6 +316,51 @@ class FinancesReviewClarityTest {
     }
 
     @Test
+    fun individualStepDefaultsToPendingMovementsAndMarksWhatIsMissing() {
+        val vm = viewModel()
+        val rows = listOf(
+            rowDto(
+                id = "r1",
+                concept = "BIZUM A MARIA",
+                categoryKey = null,
+                nature = null,
+                recurring = null,
+                costType = null,
+                beneficiary = null,
+                reimbursable = null,
+            ).copy(categoryVariable = true),
+            rowDto(
+                id = "r2",
+                concept = "BIZUM A MARIA",
+                nature = null,
+            ).copy(categoryVariable = true),
+            rowDto(id = "r3", concept = "BIZUM A MARIA").copy(categoryVariable = true),
+        )
+        openReview(vm, rows, step = FINANCES_REVIEW_STEP_CONFIRM)
+        val key = financesConceptKey(vm.review!!.rows.first())
+        vm.updateReview {
+            it.withIndividualConcept(key).withStep(FINANCES_REVIEW_STEP_INDIVIDUAL)
+        }
+        render(vm)
+        compose.onNodeWithTag("finances-individual-pending-jump").assertExists()
+        compose.onNodeWithText("Pendientes (2)", substring = true).assertExists()
+        compose.onNodeWithText("Todos (3)", substring = true).assertExists()
+        compose.onNodeWithTag("review-row-r1").assertExists()
+        compose.onNodeWithTag("review-row-r2").assertExists()
+        compose.onNodeWithTag("finances-row-missing-r1").assertExists()
+        compose.onNodeWithTag("finances-row-missing-r2").assertExists()
+        compose.onNodeWithTag("review-row-r3").assertDoesNotExist()
+
+        compose.onNodeWithTag("finances-individual-show-all").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("review-row-r3").assertExists()
+        compose.onNodeWithTag("finances-individual-pending-jump").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("review-row-r3").assertDoesNotExist()
+        compose.onNodeWithTag("review-row-r1").assertExists()
+    }
+
+    @Test
     fun individualMovementCardShowsClassificationChipsInStepThree() {
         val vm = viewModel()
         openReview(vm, listOf(rowDto()), step = FINANCES_REVIEW_STEP_CONFIRM)

@@ -4365,6 +4365,11 @@ button.app-action-row {
   background: color-mix(in srgb, var(--warning) 4%, var(--surface));
 }
 
+.app-fin-movement--pending {
+  border-color: color-mix(in srgb, var(--destructive) 45%, var(--border));
+  background: color-mix(in srgb, var(--destructive) 6%, var(--surface));
+}
+
 .app-fin-movement-head {
   display: flex;
   align-items: flex-start;

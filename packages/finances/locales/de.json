@@ -573,5 +573,7 @@
   "Clear dates": "Daten löschen",
   "Previous month": "Vorheriger Monat",
   "Next month": "Nächster Monat",
-  "Search by concept": "Nach Verwendungszweck suchen"
+  "Search by concept": "Nach Verwendungszweck suchen",
+  "Missing category": "Kategorie fehlt",
+  "Missing attributes": "Attribute fehlen"
 }

@@ -1259,12 +1259,19 @@ private fun FinancesReviewContent(
             else -> {
                 val allIndividualGroups = state.individualStepGroups()
                 val invalidIndividualRows = state.invalidIndividualRows()
+                val allIndividualRows = state.individualStepRows()
+                val invalidIndividualIds = invalidIndividualRows.map { it.rowId }.toSet()
                 val individualPending = invalidIndividualRows.isNotEmpty()
                 val pendingIndividualGroups = allIndividualGroups.filter { it.invalidRows.isNotEmpty() }
                 val groups = if (individualPending && !showAllIndividual) {
                     pendingIndividualGroups
                 } else {
                     allIndividualGroups
+                }
+                val individualListHeaderCount = 2 + if (state.alreadyImportedCount > 0) 1 else 0
+                fun goToPendingIndividual() {
+                    showAllIndividual = false
+                    scope.launch { reviewListState.animateScrollToItem(individualListHeaderCount) }
                 }
                 if (individualPending) {
                     Column(
@@ -1277,21 +1284,26 @@ private fun FinancesReviewContent(
                             .testTag("finances-individual-pending"),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.destructive,
-                        )
+                        TextButton(
+                            onClick = { goToPendingIndividual() },
+                            modifier = Modifier.testTag("finances-individual-pending-jump"),
+                        ) {
+                            Text(
+                                "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.destructive,
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             TextButton(
-                                onClick = { showAllIndividual = false },
+                                onClick = { goToPendingIndividual() },
                                 modifier = Modifier.testTag("finances-individual-show-pending"),
                             ) {
                                 Text(
                                     strings.financesReviewPendingFilter.replace(
                                         "{count}",
-                                        pendingIndividualGroups.size.toString(),
+                                        invalidIndividualRows.size.toString(),
                                     ),
                                     fontSize = 12.sp,
                                     fontWeight = if (!showAllIndividual) FontWeight.Bold else FontWeight.Normal,
@@ -1304,7 +1316,7 @@ private fun FinancesReviewContent(
                                 Text(
                                     strings.financesReviewAllFilter.replace(
                                         "{count}",
-                                        allIndividualGroups.size.toString(),
+                                        allIndividualRows.size.toString(),
                                     ),
                                     fontSize = 12.sp,
                                     fontWeight = if (showAllIndividual) FontWeight.Bold else FontWeight.Normal,
@@ -1452,7 +1464,11 @@ private fun FinancesReviewContent(
                                     }
                                 }
                             }
-                            for (row in group.rows.filter { it.selected }) {
+                            for (row in group.rows.filter { candidate ->
+                                    candidate.selected &&
+                                        (!individualPending || showAllIndividual ||
+                                            candidate.rowId in invalidIndividualIds)
+                                }) {
                                 FinancesIndividualRowCard(
                                     row = row,
                                     state = state,
@@ -1483,13 +1499,17 @@ private fun FinancesReviewContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (individualPending) {
-                        Text(
-                            "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.destructive,
+                        TextButton(
+                            onClick = { goToPendingIndividual() },
                             modifier = Modifier.testTag("finances-individual-pending-footer"),
-                        )
+                        ) {
+                            Text(
+                                "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.destructive,
+                            )
+                        }
                     }
                     OutlinedButton(
                         onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
@@ -2037,11 +2057,29 @@ private fun FinancesIndividualRowCard(
     onEdit: () -> Unit,
 ) {
     val palette = LocalPalette.current
+    val missingCategory = row.missingCategory()
+    val missingAttributes = row.missingAttributes()
+    val statusColor = when {
+        missingCategory -> palette.destructive
+        missingAttributes -> palette.warning
+        else -> palette.border
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(palette.background, RoundedCornerShape(12.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+            .background(
+                if (missingCategory || missingAttributes) {
+                    statusColor.copy(alpha = 0.06f)
+                } else {
+                    palette.background
+                },
+                RoundedCornerShape(12.dp),
+            )
+            .border(
+                1.dp,
+                if (missingCategory || missingAttributes) statusColor.copy(alpha = 0.45f) else palette.border,
+                RoundedCornerShape(12.dp),
+            )
             .padding(10.dp)
             .testTag("review-row-${row.rowId}"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -2076,6 +2114,23 @@ private fun FinancesIndividualRowCard(
                 palette.muted,
                 palette.mutedForeground,
             )
+        }
+        if (missingCategory || missingAttributes) {
+            Row(
+                modifier = Modifier.testTag("finances-row-missing-${row.rowId}"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FinancesPill(
+                    if (missingCategory) {
+                        strings.financesMissingCategoryLabel
+                    } else {
+                        strings.financesMissingAttributesLabel
+                    },
+                    statusColor.copy(alpha = 0.14f),
+                    statusColor,
+                )
+            }
         }
         FinancesClassificationSummary(
             row = row,

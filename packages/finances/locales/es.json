@@ -573,5 +573,7 @@
   "Clear dates": "Borrar fechas",
   "Previous month": "Mes anterior",
   "Next month": "Mes siguiente",
-  "Search by concept": "Buscar por concepto"
+  "Search by concept": "Buscar por concepto",
+  "Missing category": "Falta categoría",
+  "Missing attributes": "Faltan atributos"
 }

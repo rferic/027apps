@@ -573,5 +573,7 @@
   "Clear dates": "Cancella date",
   "Previous month": "Mese precedente",
   "Next month": "Mese successivo",
-  "Search by concept": "Cerca per concetto"
+  "Search by concept": "Cerca per concetto",
+  "Missing category": "Categoria mancante",
+  "Missing attributes": "Attributi mancanti"
 }
