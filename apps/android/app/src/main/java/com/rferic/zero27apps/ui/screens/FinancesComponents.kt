@@ -686,7 +686,15 @@ internal fun FinancesMovementFiltersSheet(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
-                onClick = { draft = FinancesMovementFilters() },
+                onClick = {
+                    // Clearing is an immediate action: apply the empty filters
+                    // right away so the host closes the sheet and the list/report
+                    // visibly resets instead of waiting for a second tap on Apply.
+                    val cleared = FinancesMovementFilters()
+                    draft = cleared
+                    invalidDate = false
+                    onApply(cleared)
+                },
                 modifier = Modifier.weight(1f),
             ) { Text(strings.financesClearFilters) }
             Button(

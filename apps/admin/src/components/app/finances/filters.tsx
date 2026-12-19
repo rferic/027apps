@@ -302,7 +302,11 @@ export function FinancesFilterSheet({
           <button
             type="button"
             className="app-btn app-btn--ghost"
-            onClick={() => setDraft(emptyFinancesFilters())}
+            onClick={() => {
+              const cleared = emptyFinancesFilters();
+              setDraft(cleared);
+              onApply(cleared);
+            }}
           >
             {labels.clear}
           </button>

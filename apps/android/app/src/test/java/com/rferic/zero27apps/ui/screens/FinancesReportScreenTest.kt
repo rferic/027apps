@@ -643,6 +643,37 @@ class FinancesReportScreenTest {
     }
 
     @Test
+    fun reportFilterSheetClearAppliesEmptyFiltersImmediately() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        var applied: FinancesMovementFilters? = null
+        setContent {
+            FinancesMovementFiltersSheet(
+                initial = FinancesMovementFilters(
+                    from = "2026-01-01",
+                    to = "2026-02-01",
+                    categories = setOf("food.groceries"),
+                    nature = "one_off",
+                ),
+                catalogue = vm.catalogue,
+                envelopes = emptyList(),
+                strings = strings,
+                onApply = { applied = it },
+                onDismiss = {},
+            )
+        }
+        compose.onNodeWithText(strings.financesClearFilters)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        val cleared = applied
+        assertTrue("Clear must apply immediately", cleared != null)
+        assertTrue(cleared!!.isEmpty())
+        assertTrue(cleared.categories.isEmpty())
+        assertTrue(cleared.nature == null)
+        assertTrue(cleared.from.isBlank() && cleared.to.isBlank())
+    }
+
+    @Test
     fun detailLeafRowsAreClickableButtonsThatReportTheLeafKey() {
         val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
         val summary = FinancesCategoryGroupSummary(

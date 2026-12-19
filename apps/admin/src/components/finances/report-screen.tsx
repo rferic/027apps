@@ -661,6 +661,13 @@ export function FinancesReportScreen({
     navigate(next, null);
   }
 
+  function clearFilters() {
+    const next = emptyReportFilters();
+    setDraft(next);
+    filtersRef.current?.close();
+    navigate(next, null);
+  }
+
   function removeFilter(patch: Partial<FinancesReportFilters>) {
     const next = cleanReportFilters({ ...filters, ...patch });
     const nextDetail = detail && next.categories.includes(detail) ? detail : null;
@@ -1834,7 +1841,7 @@ export function FinancesReportScreen({
               type="button"
               variant="secondary"
               className="min-h-11"
-              onClick={() => setDraft(emptyReportFilters())}
+              onClick={clearFilters}
             >
               {tr("Clear filters")}
             </Button>
