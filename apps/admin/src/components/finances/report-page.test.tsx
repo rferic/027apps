@@ -278,6 +278,7 @@ describe("Finances report page", () => {
       from: null,
       to: null,
       categories: [],
+      concept: null,
       nature: null,
       recurring: null,
       cost_type: null,

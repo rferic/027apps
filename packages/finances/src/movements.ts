@@ -8,7 +8,7 @@ import {
   type IdempotencyStore,
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { CONCEPT_SEARCH_SQL, conceptSearchTerm } from "./filters.js";
+import { CONCEPT_SEARCH_SQL, conceptSearchTerm } from "./filters";
 import type { FinancesDeps, MemberRole } from "./members.js";
 import { persistRuleLearnings } from "./confirm";
 import { normalizeClassificationCoherence } from "./coherence";

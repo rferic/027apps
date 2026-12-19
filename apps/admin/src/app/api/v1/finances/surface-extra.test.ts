@@ -94,6 +94,7 @@ describe("GET /finances/movements", () => {
       bankAccountId: null,
       from: "2026-11-01",
       to: "2026-11-30",
+      concept: null,
       categories: ["food.groceries", "vehicle.fuel", "food.cafes"],
       nature: "one_off",
       recurring: "no",
