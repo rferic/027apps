@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.42",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: when viewing a subcategory in the report, the monthly trend legend and breakdown now show that subcategory instead of its parent category."),
+                "es" to listOf("Finanzas: al ver una subcategoría en el informe, la leyenda y el desglose de la evolución mensual muestran esa subcategoría en lugar de su categoría padre."),
+                "ca" to listOf("Finances: en veure una subcategoria a l'informe, la llegenda i el desglossament de l'evolució mensual mostren aquesta subcategoria en lloc de la seva categoria pare."),
+                "gl" to listOf("Finanzas: ao ver unha subcategoría no informe, a lenda e o desglose da evolución mensual amosan esa subcategoría en lugar da súa categoría nai."),
+                "eu" to listOf("Finantzak: txostenean azpikategoria bat ikustean, hileko bilakaeraren legenda eta banaketak azpikategoria hori erakusten dute, guraso-kategoria ordez."),
+                "pt" to listOf("Finanças: ao ver uma subcategoria no relatório, a legenda e o detalhe da evolução mensal mostram essa subcategoria em vez da sua categoria principal."),
+                "fr" to listOf("Finances : lors de l'affichage d'une sous-catégorie dans le rapport, la légende et le détail de l'évolution mensuelle affichent cette sous-catégorie au lieu de sa catégorie parente."),
+                "it" to listOf("Finanze: quando si visualizza una sottocategoria nel report, la legenda e il dettaglio dell'andamento mensile mostrano quella sottocategoria invece della categoria principale."),
+                "de" to listOf("Finanzen: Beim Anzeigen einer Unterkategorie im Bericht zeigen Legende und Aufschlüsselung des Monatsverlaufs jetzt diese Unterkategorie statt der übergeordneten Kategorie."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.41",
             date = "2026-12-19",
             notes = mapOf(

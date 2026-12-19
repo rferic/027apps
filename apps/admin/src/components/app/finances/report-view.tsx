@@ -189,15 +189,29 @@ function MonthlyTrend({
   catalogue,
   labels,
   locale,
+  leafOverride = null,
 }: {
   report: AccountReport;
   catalogue: LocalizedCatalogue;
   labels: FinancesReportLabels;
   locale: Locale;
+  leafOverride?: {
+    key: string;
+    label: string;
+    groupKey: string;
+    icon: string;
+    colorSlot: string;
+  } | null;
 }) {
   const series = financesMonthlyTrendSeries(report.monthly_categories);
+  const groupEntry = (key: string) =>
+    leafOverride && key === leafOverride.groupKey
+      ? { icon: leafOverride.icon, color_slot: leafOverride.colorSlot }
+      : financesGroupLookup(key, catalogue);
   const groupName = (key: string): string =>
-    financesGroupLookup(key, catalogue)?.label ?? key;
+    leafOverride && key === leafOverride.groupKey
+      ? leafOverride.label
+      : (financesGroupLookup(key, catalogue)?.label ?? key);
   return (
     <section
       className="app-fin-card"
@@ -219,6 +233,7 @@ function MonthlyTrend({
             catalogue={catalogue}
             labels={labels}
             locale={locale}
+            leafOverride={leafOverride}
           />
           <ul
             role="list"
@@ -226,7 +241,7 @@ function MonthlyTrend({
             data-testid="finances-report-monthly-legend"
           >
             {series.groups.map((group) => {
-              const entry = financesGroupLookup(group.key, catalogue);
+              const entry = groupEntry(group.key);
               return (
                 <li key={group.key} className="app-fin-trend-legend-item">
                   <CategoryIcon
@@ -684,6 +699,17 @@ export function FinancesReportView({
         catalogue={catalogue}
         labels={labels}
         locale={locale}
+        leafOverride={
+          detailLeaf
+            ? {
+                key: detailLeaf.key,
+                label: detailLeaf.label,
+                groupKey: detailLeaf.groupKey,
+                icon: financesCategoryLookup(detailLeaf.key, catalogue)?.leaf.icon ?? "shapes",
+                colorSlot: financesGroupLookup(detailLeaf.groupKey, catalogue)?.color_slot ?? "slate",
+              }
+            : null
+        }
       />
 
       <section className="app-fin-card">

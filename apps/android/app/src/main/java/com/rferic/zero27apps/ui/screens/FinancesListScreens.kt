@@ -1241,6 +1241,8 @@ internal fun LeafDetailBody(
         currency = currency,
         onCategoryClick = {},
         showCategoryBreakdown = false,
+        leafKey = leafKey,
+        leafLabel = leafLabel,
     )
 }
 
@@ -1337,6 +1339,8 @@ private fun MonthlyTrendSection(
     strings: Strings,
     locale: String,
     currency: String,
+    leafKey: String? = null,
+    leafLabel: String? = null,
 ) {
     val palette = LocalPalette.current
     val masked = LocalPrivacyMasked.current
@@ -1345,8 +1349,25 @@ private fun MonthlyTrendSection(
     }
     var showData by remember(report.monthlyCategories) { mutableStateOf(false) }
     var selectedMonthKey by remember(report.monthlyCategories) { mutableStateOf<String?>(null) }
-    fun groupLabel(key: String): String =
+    // A leaf drill-down filters the report to one subcategory: the monthly
+    // trend's legend and detail must name that subcategory, not its parent group.
+    val overrideGroupKey = leafKey?.substringBefore('.')
+    fun overrides(key: String): Boolean = leafKey != null && key == overrideGroupKey
+    fun groupLabel(key: String): String = if (overrides(key)) {
+        leafLabel ?: key
+    } else {
         catalogue.groups.firstOrNull { it.key == key }?.label ?: key
+    }
+    fun groupIcon(key: String): String = if (overrides(key)) {
+        financesCategoryLeaf(leafKey!!, catalogue)?.icon ?: "shapes"
+    } else {
+        catalogue.groups.firstOrNull { it.key == key }?.icon ?: "shapes"
+    }
+    fun groupSlot(key: String): String = if (overrides(key)) {
+        financesCategorySlot(leafKey!!, catalogue)
+    } else {
+        catalogue.groups.firstOrNull { it.key == key }?.colorSlot ?: "slate"
+    }
     FinancesSectionTitle(strings.financesMonthlyTrend)
     FinancesCard {
         Text(
@@ -1555,7 +1576,6 @@ private fun MonthlyTrendSection(
                     )
                 }
                 for (segment in selectedMonth.segments) {
-                    val group = catalogue.groups.firstOrNull { it.key == segment.key }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1564,8 +1584,8 @@ private fun MonthlyTrendSection(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         FinancesCategoryIcon(
-                            icon = group?.icon ?: "shapes",
-                            slot = group?.colorSlot ?: "slate",
+                            icon = groupIcon(segment.key),
+                            slot = groupSlot(segment.key),
                             size = 18.dp,
                             iconSize = 10.dp,
                         )
@@ -1594,14 +1614,13 @@ private fun MonthlyTrendSection(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (key in trend.groupOrder) {
-                val group = catalogue.groups.firstOrNull { it.key == key }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     FinancesCategoryIcon(
-                        icon = group?.icon ?: "shapes",
-                        slot = group?.colorSlot ?: "slate",
+                        icon = groupIcon(key),
+                        slot = groupSlot(key),
                         size = 18.dp,
                         iconSize = 10.dp,
                     )
@@ -1681,6 +1700,8 @@ internal fun ReportBody(
     currency: String,
     onCategoryClick: (String) -> Unit = {},
     showCategoryBreakdown: Boolean = true,
+    leafKey: String? = null,
+    leafLabel: String? = null,
 ) {
     val palette = LocalPalette.current
     FinancesCard {
@@ -1713,6 +1734,8 @@ internal fun ReportBody(
         strings = strings,
         locale = locale,
         currency = currency,
+        leafKey = leafKey,
+        leafLabel = leafLabel,
     )
 
     FinancesSectionTitle(strings.financesByEnvelope)

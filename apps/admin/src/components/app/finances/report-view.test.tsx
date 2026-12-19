@@ -185,6 +185,10 @@ describe("FinancesReportView", () => {
     expect(leafHtml).toContain('data-testid="finances-report-monthly"');
     expect(leafHtml).toContain("Spend per envelope");
     expect(leafHtml).not.toContain('data-testid="finances-report-category-vehicle"');
+    // The monthly-trend legend uses the leaf name instead of the parent group.
+    const leafLegend = /data-testid="finances-report-monthly-legend"[\s\S]*?<\/ul>/.exec(leafHtml)?.[0] ?? "";
+    expect(leafLegend).toContain("Fuel");
+    expect(leafLegend).not.toContain("Vehicle");
   });
 
   it("renders twelve monthly buckets per envelope in the yearly block and the work breakdown", () => {
