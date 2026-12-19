@@ -5,42 +5,15 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import { CategoryIcon } from "@/components/finances/category-icon";
+import {
+  filterFinancesCatalogue,
+  type FinancesVisibleCategoryGroup as FinancesVisibleGroup,
+} from "@/lib/finances-category";
+
+export { filterFinancesCatalogue };
+export type { FinancesVisibleGroup };
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
-
-function normalize(value: string): string {
-  return value
-    .toLocaleLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "");
-}
-
-export interface FinancesVisibleGroup {
-  group: LocalizedCatalogue["groups"][number];
-  leaves: LocalizedCatalogue["leaves"];
-}
-
-/** Filters the catalogue by localized label or stable key (accent-insensitive). */
-export function filterFinancesCatalogue(
-  catalogue: LocalizedCatalogue,
-  query: string,
-): FinancesVisibleGroup[] {
-  const needle = normalize(query.trim());
-  return catalogue.groups
-    .map((group) => {
-      const leaves = catalogue.leaves.filter((leaf) => leaf.group_key === group.key);
-      if (needle === "") return { group, leaves };
-      const groupMatches =
-        normalize(group.label).includes(needle) || normalize(group.key).includes(needle);
-      const matchingLeaves = leaves.filter(
-        (leaf) =>
-          normalize(leaf.label).includes(needle) || normalize(leaf.key).includes(needle),
-      );
-      if (!groupMatches && matchingLeaves.length === 0) return null;
-      return { group, leaves: groupMatches ? leaves : matchingLeaves };
-    })
-    .filter((entry): entry is FinancesVisibleGroup => entry !== null);
-}
 
 /**
  * Read-only category catalogue for the panel: the 14 groups with their colour

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +23,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -156,17 +160,33 @@ internal fun FinancesSelectField(
     modifier: Modifier = Modifier,
     icon: String? = null,
     slot: String? = null,
+    attributeIcon: FinancesAttributeKind? = null,
+    enabled: Boolean = true,
+    valueColor: Color? = null,
     testTag: String? = null,
 ) {
     val palette = LocalPalette.current
+    val tone = if (enabled) palette.foreground else palette.mutedForeground
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (attributeIcon != null) {
+                FinancesAttributeIcon(
+                    kind = attributeIcon,
+                    tint = palette.mutedForeground,
+                    size = 12.dp,
+                )
+            }
+            Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(palette.muted, RoundedCornerShape(10.dp))
                 .border(1.dp, palette.border, RoundedCornerShape(10.dp))
-                .clickable(onClick = onClick)
+                .clickable(enabled = enabled, onClick = onClick)
                 .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -174,16 +194,145 @@ internal fun FinancesSelectField(
         ) {
             if (icon != null) {
                 FinancesCategoryIcon(icon = icon, slot = slot, size = 24.dp, iconSize = 14.dp)
+            } else if (attributeIcon != null) {
+                FinancesAttributeIcon(
+                    kind = attributeIcon,
+                    tint = if (enabled) palette.accent else palette.mutedForeground,
+                    size = 16.dp,
+                )
             }
             Text(
                 value,
                 fontSize = 13.sp,
+                fontWeight = if (enabled) FontWeight.Normal else FontWeight.SemiBold,
+                color = valueColor ?: tone,
                 modifier = Modifier.weight(1f),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("▾", fontSize = 13.sp, color = palette.mutedForeground)
+            if (enabled) {
+                Text("▾", fontSize = 13.sp, color = palette.mutedForeground)
+            } else {
+                Text("✓", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
+            }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FinancesClassificationSummary(
+    row: FinancesReviewRow,
+    catalogue: FinancesCatalogueDto,
+    envelopes: List<FinancesEnvelopeDto>,
+    strings: Strings,
+    testTagPrefix: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalPalette.current
+    val leaf = financesCategoryLeaf(row.categoryKey, catalogue)
+    val group = financesCatalogueGroupFor(row.categoryKey, catalogue)
+    FlowRow(
+        modifier = modifier.fillMaxWidth().testTag("$testTagPrefix-summary"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val categoryColor = if (leaf != null && group != null) financesSlotColor(group.colorSlot) else palette.warning
+        Row(
+            modifier = Modifier
+                .testTag("$testTagPrefix-category")
+                .semantics(mergeDescendants = true) {}
+                .background(categoryColor.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
+                .border(1.dp, categoryColor.copy(alpha = 0.38f), RoundedCornerShape(999.dp))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (leaf != null && group != null) {
+                FinancesCategoryIcon(
+                    icon = leaf.icon,
+                    slot = group.colorSlot,
+                    size = 20.dp,
+                    iconSize = 12.dp,
+                    modifier = Modifier.testTag("$testTagPrefix-category-icon"),
+                )
+            } else {
+                FinancesAttributeIcon(
+                    kind = FinancesAttributeKind.Warning,
+                    tint = palette.warning,
+                    size = 13.dp,
+                    modifier = Modifier.testTag("$testTagPrefix-category-warning"),
+                )
+            }
+            Text(
+                if (leaf != null) leaf.label else strings.financesNoCategory,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = categoryColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        FinancesSummaryChip(
+            kind = FinancesAttributeKind.Nature,
+            label = strings.financesNature,
+            value = financesNatureLabel(row.nature, strings),
+            testTag = "$testTagPrefix-attr-nature",
+        )
+        FinancesSummaryChip(
+            kind = FinancesAttributeKind.Recurring,
+            label = strings.financesRecurring,
+            value = financesRecurringDisplayLabel(row, strings),
+            testTag = "$testTagPrefix-attr-recurring",
+        )
+        FinancesSummaryChip(
+            kind = FinancesAttributeKind.CostType,
+            label = strings.financesCostType,
+            value = financesCostTypeDisplayLabel(row, strings),
+            testTag = "$testTagPrefix-attr-cost-type",
+        )
+        FinancesSummaryChip(
+            kind = FinancesAttributeKind.Beneficiary,
+            label = strings.financesBeneficiary,
+            value = financesBeneficiaryLabel(row.beneficiary, strings),
+            testTag = "$testTagPrefix-attr-beneficiary",
+        )
+        FinancesSummaryChip(
+            kind = FinancesAttributeKind.Reimbursable,
+            label = strings.financesReimbursable,
+            value = financesReimbursableLabel(row.reimbursable, strings),
+            testTag = "$testTagPrefix-attr-reimbursable",
+        )
+        FinancesSummaryChip(
+            kind = FinancesAttributeKind.Envelope,
+            label = strings.financesEnvelope,
+            value = financesEnvelopeLabel(row.envelopeId, envelopes, strings),
+            testTag = "$testTagPrefix-attr-envelope",
+        )
+    }
+}
+
+@Composable
+private fun FinancesSummaryChip(
+    kind: FinancesAttributeKind,
+    label: String,
+    value: String,
+    testTag: String,
+) {
+    val palette = LocalPalette.current
+    Row(
+        modifier = Modifier
+            .testTag(testTag)
+            .semantics(mergeDescendants = true) {}
+            .background(palette.muted, RoundedCornerShape(999.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(999.dp))
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        FinancesAttributeIcon(kind = kind, tint = palette.mutedForeground, size = 12.dp)
+        Text("$label:", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
+        Text(value, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = palette.foreground)
     }
 }
 
@@ -290,11 +439,29 @@ internal fun FinancesCategorySheet(
     unchangedLabel: String? = null,
 ) {
     val palette = LocalPalette.current
+    var query by remember { mutableStateOf("") }
+    val visibleGroups = financesFilterCatalogue(catalogue, query)
     AppSheet(onDismissRequest = onDismiss, title = strings.financesCategory) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(strings.financesCategorySearch, fontSize = 13.sp) },
+            singleLine = true,
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    TextButton(
+                        onClick = { query = "" },
+                        modifier = Modifier.testTag("finances-category-search-clear"),
+                    ) { Text("×", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                }
+            },
+            modifier = Modifier.fillMaxWidth().testTag("finances-category-search"),
+        )
         if (unchangedLabel != null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .testTag("finances-category-unchanged")
                     .clickable { onSelect("") }
                     .padding(vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -311,12 +478,20 @@ internal fun FinancesCategorySheet(
                 }
             }
         }
-        val leaves = catalogue.allLeaves
-        for (group in catalogue.groups) {
-            val groupLeaves = leaves.filter { it.groupKey == group.key }
-            if (groupLeaves.isEmpty()) continue
+        if (visibleGroups.isEmpty()) {
+            Text(
+                strings.financesCategorySearchEmpty,
+                fontSize = 13.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("finances-category-empty"),
+            )
+        }
+        for ((group, groupLeaves) in visibleGroups) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("finances-category-group-${group.key}")
+                    .padding(top = 8.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -334,6 +509,7 @@ internal fun FinancesCategorySheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .testTag("finances-category-${leaf.key}")
                         .clickable { onSelect(leaf.key) }
                         .padding(vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -510,7 +686,15 @@ internal fun FinancesMovementFiltersSheet(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
-                onClick = { draft = FinancesMovementFilters() },
+                onClick = {
+                    // Clearing is an immediate action: apply the empty filters
+                    // right away so the host closes the sheet and the list/report
+                    // visibly resets instead of waiting for a second tap on Apply.
+                    val cleared = FinancesMovementFilters()
+                    draft = cleared
+                    invalidDate = false
+                    onApply(cleared)
+                },
                 modifier = Modifier.weight(1f),
             ) { Text(strings.financesClearFilters) }
             Button(

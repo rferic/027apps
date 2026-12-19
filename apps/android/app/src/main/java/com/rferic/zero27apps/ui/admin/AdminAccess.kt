@@ -48,6 +48,7 @@ enum class AdminSection(val key: String) {
     ACCESS("access"),
     KEYS("keys"),
     BACKUPS("backups"),
+    AI("ai"),
     SETTINGS("settings"),
     REQUESTS("requests"),
 }

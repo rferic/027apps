@@ -95,7 +95,7 @@ describe("landing platform entry", () => {
       "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.",
     );
     expect(html).toContain("AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback");
-    expect(html).toContain("Two-step in-memory review with checksum check, duplicate hiding and explicit confirmation");
+    expect(html).toContain("Two-step in-memory review with statement check, duplicate hiding and explicit confirmation");
     expect(html).toContain("Automatic categories and attributes with confidence, learned rules and variable concepts");
     expect(html).toContain(
       "Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings",

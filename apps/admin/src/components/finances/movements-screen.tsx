@@ -32,6 +32,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { CategoryIcon } from "@/components/finances/category-icon";
+import { normalizeClassificationCoherence } from "@027apps/finances/domain/coherence.js";
 import { financesCategoryLookup } from "@/lib/finances-category";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
@@ -125,7 +126,7 @@ function hasFilters(filters: FinancesMovementFiltersState): boolean {
 }
 
 const FILTER_VALUE_KEYS: Readonly<Record<string, string>> = {
-  one_off: "One-off",
+  one_off: "Regular expense",
   subscription: "Subscription",
   refund: "Refund",
   fee: "Fee",
@@ -175,7 +176,7 @@ function applyMovementPatch(current: MovementView, patch: ClassificationPatch): 
   if (patch.beneficiary) next.beneficiary = patch.beneficiary;
   if (patch.reimbursable) next.reimbursable = patch.reimbursable;
   if (patch.envelope_id !== undefined) next.envelope_id = patch.envelope_id;
-  return next;
+  return normalizeClassificationCoherence(next);
 }
 
 function FilterChip({
@@ -424,6 +425,23 @@ export function FinancesMovementsScreen({
     const next = cleanFilters(draft);
     filtersRef.current?.close();
     navigate(next, 1);
+  }
+
+  function clearFiltersNow() {
+    const empty: FinancesMovementFiltersState = {
+      from: null,
+      to: null,
+      categories: [],
+      nature: null,
+      recurring: null,
+      cost_type: null,
+      beneficiary: null,
+      reimbursable: null,
+      envelope: null,
+    };
+    setDraft(empty);
+    filtersRef.current?.close();
+    navigate(cleanFilters(empty), 1);
   }
 
   function removeFilter(patch: Partial<FinancesMovementFiltersState>) {
@@ -914,19 +932,7 @@ export function FinancesMovementsScreen({
               type="button"
               variant="secondary"
               className="min-h-11"
-              onClick={() =>
-                setDraft({
-                  from: null,
-                  to: null,
-                  categories: [],
-                  nature: null,
-                  recurring: null,
-                  cost_type: null,
-                  beneficiary: null,
-                  reimbursable: null,
-                  envelope: null,
-                })
-              }
+              onClick={clearFiltersNow}
             >
               {tr("Clear filters")}
             </Button>

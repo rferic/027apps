@@ -78,7 +78,8 @@ rendered.
   currency over the filtered set.
 - `GET /report` is the report use case below; its `categories` filter accepts a
   category group key (for example `food`) or leaf keys, which powers the app's
-  category drill-down while keeping the same date range and filters. Optional
+  two-level category drill-down (category group then leaf subcategory) while
+  keeping the same date range and filters. Optional
   `account_id` scopes the report to one shared group and optional
   `bank_account_id` scopes it to one bank account of that group (both validated
   against active membership; a foreign or unknown bank account is `not_found`,
@@ -87,7 +88,9 @@ rendered.
 - `widget_summary(uid)` is not an HTTP route: migration `1.5.0` installs the
   module's SQL resolver for the `finances.summary` app home widget (month
   spending and recent imports), extended with budgets in `1.9.0` and scoped to
-  the first active group by name in `1.12.0`. `widget_imports(uid)` (migration `1.4.0`) feeds
+  the first active group by name in `1.12.0`. The closed catalogue gains the
+  eight shopping leaves in `1.13.0` (`014-shopping-categories.sql`).
+  `widget_imports(uid)` (migration `1.4.0`) feeds
   the panel metric `finances.metric` (imports this month and monthly
   consumption spend).
 
@@ -129,6 +132,62 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   full statement, already-imported rows included) and batch-only fields such as
   `identical_in_batch` are recalculated over the remaining new rows. Checksum,
   rules, confidence and AI metadata still describe the full parsed statement.
+  `?deterministic=1` (same auth and scope, client-only) skips AI and returns
+  the deterministic parse with the `deterministic_fallback` warning; the new
+  clients call it when a chunked extraction cannot be recovered. PDFs and old
+  app builds keep the single-call contract unchanged.
+- `POST /extractions`, `POST /extractions/part` and `POST /extractions/complete`
+  (`finances:read_write`): the stateless three-phase extraction for CSV/XLSX
+  statements. The server never stores the statement, its chunks or extraction
+  rows, so there is nothing to clean and no cleanup job exists; only the Core
+  gateway's `ai_usage` rows are written by the part phase.
+  - `POST /extractions` is multipart (`account_id`, `bank_account_id`, `file`,
+    same `finances.max_file_mb` limit). It validates access, detects the
+    format and returns HTTP 200 `{ mode: "single" }` for PDFs, when no AI is
+    configured, or when the chunks are too large to send back (a part over
+    700 KiB or more than 3 MiB of chunk JSON). For CSV/XLSX it builds the same
+    chunk plan as `/extract` (`aiRowsPerChunk` from the selected model's
+    `maxOutputTokens`, `splitStatementForAi`, `MAX_AI_MOVEMENTS` check) and
+    returns `{ mode: "chunked", extraction_id, plan_token, expires_at,
+    chunk_count, chunks: [{ index, text }] }`, where each chunk text is exactly
+    the planned chunk text. The `plan_token` is HMAC-signed with a key derived
+    via HKDF from `SETTINGS_ENCRYPTION_KEY` under `finances.extraction.plan`
+    (never the review context) and expires in 30 minutes; it binds the purpose,
+    extraction id, account id, bank account id, user id, format, currency,
+    locale, chunk count and the SHA-256 hash of every chunk text. A missing or
+    malformed master key fails closed with `review_token_unavailable`. The
+    bucket is 20 requests per hour per user. Part and complete read the
+    membership, bank account, rules, concepts and (for part) AI selection fresh
+    from the database, like `/extract` does for a single call.
+  - `POST /extractions/part` takes JSON `{ plan_token, index, text }` (body
+    capped at 1 MB by the door and bounded by the route schema), is limited to
+    60 requests per hour per user and may run an AI call (300 s max duration).
+    It verifies the plan token signature, expiry, purpose and caller binding
+    (`conflict` with `extraction_token_invalid`, `extraction_expired` or
+    `forbidden`), checks `index` is an integer in `0..chunk_count-1`
+    (`chunk_index_invalid`) and compares `sha256(text)` with the signed chunk
+    hash in constant time (`conflict` `chunk_mismatch`). It runs one chunk with
+    the existing prompt, schema, parser and the retry + half-split semantics
+    (`runStatementChunk`), rebuilding the chunk header/rows from the chunk text
+    so a split half matches the legacy plan. It returns `{ index, outcome,
+    part_token, expires_at }`: `outcome` carries the parsed `answers` (one per
+    half, each with `connectorId`, `model` and the validated
+    `ParsedAiStatementPart`), and `part_token` is HMAC-signed under
+    `finances.extraction.part` binding the extraction id, index, chunk hash and
+    `sha256(canonical JSON of outcome)` with a 30-minute expiry. AI errors
+    keep their existing codes and reasons (`ai_unavailable`, `ai_key_unavailable`,
+    `ai_cap_exceeded`, `ai_invalid_output`, `statement_too_large_for_connector`).
+  - `POST /extractions/complete` takes JSON `{ plan_token, parts: [{ index,
+    outcome, part_token }] }`, is limited to 20 requests per hour per user and
+    returns the same `StatementReview` JSON as `/extract`. It verifies the plan
+    and every part token (signature, expiry, purpose, extraction id, index,
+    chunk hash) and the outcome hash, rejects missing, duplicate or
+    out-of-range indexes (`parts_incomplete` / `parts_invalid`), re-validates
+    every outcome with zod (`invalid_part_outcome`), orders the parts by index
+    regardless of client order and merges them with the legacy `mergeParts`.
+    It then calls the same `finalizeExtraction` as `/extract` (rules,
+    confidence, checksum, already-imported counts, review token), so identical
+    parts yield the identical review.
 - `POST /imports` (`finances:read_write`): confirms the reviewed rows and review
   token in one transaction. The `Idempotency-Key` header is **mandatory**; the
   same key and payload replay the stored `{ import_id, created, skipped }`
@@ -139,11 +198,14 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
   token's `row_count`, so an all-already-imported token cannot create anything.
   It uses the Core `withIdempotency` contract over
   `public.api_idempotency` with endpoint `finances/imports`. The panel, PWA
-  and Android present the in-memory review in two client-side steps: step 1
-  shows and resolves only the blocking rows (uncategorised rows, missing
-  attributes) plus the checksum acknowledgement, and step 2 shows the
-  confirmation summary with the remaining non-blocking rows before sending this
-  same payload; the server contract is unchanged.
+  and Android present the in-memory review in two or three client-side steps
+  (step 3 appears only for movements resolved individually): step 1 shows and
+  resolves only the blocking concepts (uncategorised rows, missing attributes,
+  mixed proposals) plus the checksum acknowledgement, and step 2 shows the
+  compact confirmation summary with the remaining non-blocking concept cards
+  before sending this same payload; the server contract is unchanged. While a
+  review is active the PWA and Android hide the module tabs and group chrome so
+  the concept cards lead the screen.
 - `GET /imports` (`finances:read`): confirmed imports visible to the caller
   through active membership, newest first; optional `account_id` filter.
 - `GET /imports/{id}` (`finances:read`): one import with its
@@ -233,12 +295,35 @@ AI interprets every statement first through the Core gateway operation
 `extract_statement`: PDFs (with or without a text layer) are attached, CSV is
 sent as decoded text (BOM/encoding handled) and XLSX as the visible workbook
 rows converted to TSV (bounded), never the raw CSV/XLSX file. All formats use
-the same extraction prompt v3 (any bank or language, decimal comma or dot,
+the same extraction prompt v5 (any bank or language, decimal comma or dot,
 thousands separators, currency symbols or suffixes, `dd/MM/yyyy` or other
 dates, preamble/footer lines, newest-first or oldest-first rows, never invent
-data) and the same zod validation. Prompt v3 also requires each movement's
+data) and the same zod validation. Prompt v5 requires each movement's
 `model_estimate` as the model's own confidence (0..1) in its proposed category
 and attributes, calibrated from how identifiable the merchant or concept is.
+For a chunked statement each part asks the model to keep movements in the
+exact order they appear in that part (including repeated dates, without
+reordering or reversing) and to fill `opening_balance_minor`,
+`closing_balance_minor`, `total_in_minor` and `total_out_minor` only when the
+part literally labels them as statement-level values, never from row balances,
+the running `Saldo` column or an available-balance header such as
+`Saldo disponible`, otherwise returning null. Large
+CSV/XLSX statements are split into chunks sized from the selected model's
+`maxOutputTokens` (20–80 rows per chunk), repeating the preamble and header
+rows in each part. Parts are interpreted in parallel under a bounded pool (at
+most five chunks in flight), so a 380-row statement takes about the wall time
+of a single model call. Each part retries once and splits in half on an
+invalid/truncated answer (left before right); results merge in original chunk
+order regardless of completion order (rows, source offsets, metadata
+opening/closing, checksum and deduplicated warnings). Merged opening/closing
+are kept only when every non-null value across parts agrees, and totals only
+when every part reports the same non-null value; differing or partial
+per-slice metadata drops to null instead of being summed, so the checksum
+derives balances from the rows and checks running-balance continuity without
+fabricating a mismatch. A chunk that still fails
+throws the AI error after in-flight chunks settle, and the service falls back
+deterministically with the `deterministic_fallback` warning. A statement over
+`MAX_AI_MOVEMENTS` (500) fails cleanly into the deterministic fallback.
 The review keeps the original `format` (`csv`, `xlsx` or `pdf`), records the
 connector, model and prompt version in the signed token, drops invalid rows
 (`ai_rows_dropped:N`) and applies the calculated confidence. Only a scanned
@@ -256,7 +341,9 @@ proposal and keep the rule confidence (`high` with an ok checksum); a concept
 flagged `category_variable` never goes above `medium` even with a high
 estimate. If the AI call fails, CSV/XLSX and text-layer PDFs fall back to the
 deterministic parser when it succeeds and the review carries the
-`deterministic_fallback` warning; otherwise the AI error is surfaced. Without
+`deterministic_fallback` warning, which the panel, PWA and Android app show as
+a compact notice at the top of every review step (categories may be missing);
+otherwise the AI error is surfaced. Without
 AI configured, CSV/XLSX and text-layer PDFs are parsed locally as before and a
 scanned PDF fails with `pdf_requires_vision`. Empty, corrupt, legacy
 `.xls`/password-protected and oversized files are rejected before any provider
@@ -273,9 +360,12 @@ are discarded with the request.
 ## Catalogue
 
 - `GET /catalogue` (`finances:read`): the closed catalogue with 14 groups and
-  60 leaves localized in the request locale (`Accept-Language` or `?locale=`),
-  including the `banca` savings/investment root and leaving `finance.fees` in
-  `finance`, plus the five closed attribute domains (`attribute_domains`:
+  68 leaves localized in the request locale (`Accept-Language` or `?locale=`),
+  including the `banca` savings/investment root, leaving `finance.fees` in
+  `finance` and, since Finances 1.13.0, adding `shopping.home`,
+  `shopping.sports`, `shopping.toys`, `shopping.books`, `shopping.gifts`,
+  `shopping.jewelry`, `shopping.pets` and `shopping.general` after
+  `shopping.personal_care`, plus the five closed attribute domains (`attribute_domains`:
   `nature`, `recurring`, `cost_type`, `beneficiary`, `reimbursable`). Every
   group also carries `color_slot` (one of `teal`, `cyan`, `amber`, `orange`,
   `rose`, `emerald`, `violet`, `fuchsia`, `blue`, `sky`, `slate`, `red`,
@@ -559,8 +649,9 @@ not depend on the wall clock.
 
 - Every route declares its per-identity rate limit (`120/min` reads, `30/min`
   writes, `60/min` CSV export); `POST /extract` uses its own bucket of 10
-  requests per hour per user. Extract does not take an idempotency key and
-  writes only `ai_usage` when an AI path runs.
+  requests per hour per user, `POST /extractions` 20, `POST
+  /extractions/part` 60 and `POST /extractions/complete` 20. Extraction does
+  not take an idempotency key and writes only `ai_usage` when an AI path runs.
 - `POST /accounts`, `POST /accounts/{id}/archive`, `POST /accounts/{id}/reset`,
   `POST /accounts/{id}/owner`,
   `POST /accounts/{id}/bank-accounts`, `POST /imports`, `PATCH

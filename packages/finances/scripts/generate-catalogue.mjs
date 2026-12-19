@@ -6,10 +6,13 @@
  * - packages/finances/src/icons.generated.ts (curated single-tone icon paths)
  * - packages/finances/locales/<locale>.json (the nine locale maps, preserving
  *   the module's other UI strings)
- * - the SQL seed block in packages/finances/sql/001-init.sql
- * - packages/finances/sql/008-category-icons.sql (the 1.7.0 upgrade, frozen)
- * - packages/finances/sql/009-category-palette.sql and its down (the 1.8.0
- *   upgrade to 14 distinct group colours)
+ * - packages/finances/sql/014-shopping-categories.sql and its down (the
+ *   1.13.0 upgrade that adds the shopping leaves on top of the frozen seed)
+ * - packages/finances/manifest.json digests (including the 1.13.0 migration)
+ *
+ * The applied migrations 001-init.sql, 008-category-icons.sql and
+ * 009-category-palette.sql (with their down files) are frozen: their bytes and
+ * digests must never change, so this script only verifies their digests.
  *
  * The spec table is the source for keys, labels, colours and icon keys; the
  * icon palette in scripts/icon-palette.mjs is the source for the artwork. This
@@ -42,27 +45,36 @@ const COLOR_SLOTS = [
   "indigo",
   "lime",
 ];
-// Historical palette of envelopes and of the 1.7.0 migration; frozen so an
-// applied 1.7.0 migration keeps its digest and envelopes keep their check.
-const LEGACY_COLOR_SLOTS = ["teal", "indigo", "violet", "amber", "rose", "emerald", "sky", "slate"];
-const LEGACY_GROUP_COLORS = {
-  home: "teal",
-  utilities: "sky",
-  food: "amber",
-  vehicle: "slate",
-  health: "rose",
-  family: "emerald",
-  leisure: "violet",
-  shopping: "indigo",
-  finance: "teal",
-  banca: "emerald",
-  internal: "slate",
-  income: "emerald",
-  otros: "slate",
-  trabajo: "violet",
-};
 const EXPECTED_GROUPS = 14;
-const EXPECTED_CATEGORIES = 60;
+const EXPECTED_CATEGORIES = 68;
+// The 60 leaves seeded by the frozen 1.0.0 migration; anything else in the
+// spec is added by the 1.13.0 shopping migration on top of it.
+const FROZEN_BASE_CATEGORY_KEYS = [
+  "home.rent", "home.mortgage", "home.community", "home.insurance", "home.repairs", "home.goods",
+  "utilities.electricity", "utilities.gas", "utilities.water", "utilities.internet", "utilities.mobile",
+  "food.groceries", "food.restaurants", "food.cafes",
+  "vehicle.fuel", "vehicle.maintenance", "vehicle.insurance", "vehicle.taxes", "vehicle.parking", "vehicle.public",
+  "health.pharmacy", "health.doctor", "health.dental", "health.insurance", "health.physiotherapy",
+  "family.education", "family.childcare", "family.extracurriculars", "family.pets", "family.care",
+  "leisure.subscriptions", "leisure.travel", "leisure.events", "leisure.sport",
+  "shopping.clothing", "shopping.electronics", "shopping.personal_care",
+  "finance.fees", "finance.interest", "finance.taxes",
+  "banca.savings", "banca.pots", "banca.investment", "banca.pensions",
+  "internal.transfer", "internal.cash", "internal.adjustment",
+  "income.salary", "income.pension", "income.benefits", "income.refund",
+  "otros.donaciones", "otros.varios",
+  "trabajo.travel", "trabajo.trips", "trabajo.meals", "trabajo.equipment", "trabajo.training",
+  "trabajo.software", "trabajo.other",
+];
+// Applied migrations are immutable: their bytes must keep these sha256 digests.
+const FROZEN_MIGRATION_DIGESTS = {
+  "sql/001-init.sql": "sha256:ad811abc2f9f9e87bc69147798df0f7311930b8a86a2c169e51344ceb1e7fb7c",
+  "sql/001-init.down.sql": "sha256:6e5f5bb5039c43d86b585f38b6025af86f69722cf3c1b084424ae72e5bb563e9",
+  "sql/008-category-icons.sql": "sha256:71971b74a4f225a50a66fdcc85721288475212ef776c731bdade024dd99539ab",
+  "sql/008-category-icons.down.sql": "sha256:51e6a0e8af50c70a19c7aeea6aac5c4f395c7d9a0527750dcdf437ec584a924d",
+  "sql/009-category-palette.sql": "sha256:b414d047acc41f892ba3f8939dac5dc966f81cfc122e0812f5128cca75ff015c",
+  "sql/009-category-palette.down.sql": "sha256:0ea5ad2e83204fda2333d47caeb3dbec84928608c84e0a347d8b093d044a6496",
+};
 
 /** Reads one markdown table whose first column is a backticked key. */
 function parseTable(markdown, heading, extras) {
@@ -118,7 +130,7 @@ function plainIconKey(value) {
 
 const markdown = readFileSync(SPEC, "utf8");
 const groupRows = parseTable(markdown, "**Grupos (14).**", ["color_slot", "icon"]);
-const categoryRows = parseTable(markdown, "**Hojas (60).**", ["icon"]);
+const categoryRows = parseTable(markdown, "**Hojas (68).**", ["icon"]);
 
 if (groupRows.length !== EXPECTED_GROUPS) {
   throw new Error(`expected ${EXPECTED_GROUPS} groups, parsed ${groupRows.length}`);
@@ -186,6 +198,13 @@ if (new Set(groups.map((row) => row.color_slot)).size !== groups.length) {
 if (new Set(categories.map((row) => row.key)).size !== categories.length) {
   throw new Error("duplicate category key in spec");
 }
+const baseKeySet = new Set(FROZEN_BASE_CATEGORY_KEYS);
+if (baseKeySet.size !== 60) throw new Error("frozen base catalogue must list 60 keys");
+for (const key of baseKeySet) {
+  if (!categoryKeys.has(key)) throw new Error(`frozen base category missing from spec: ${key}`);
+}
+const newCategories = categories.filter((row) => !baseKeySet.has(row.key));
+if (newCategories.length === 0) throw new Error("no new categories to add in 1.13.0");
 const unusedIcons = Object.keys(ICON_PALETTE).filter((icon) => !usedIcons.has(icon));
 if (unusedIcons.length > 0) {
   throw new Error(`icon palette has unused icons: ${unusedIcons.join(", ")}`);
@@ -255,122 +274,66 @@ for (const locale of LOCALES) {
   writeFileSync(localePath, `${JSON.stringify(map, null, 2)}\n`);
 }
 
+// Applied migrations 001, 008 and 009 are frozen: fail loudly if their bytes
+// changed instead of silently rewriting them below.
+const digestOf = (relative) =>
+  `sha256:${createHash("sha256")
+    .update(readFileSync(resolve(PACKAGE, relative)))
+    .digest("hex")}`;
+for (const [relative, expected] of Object.entries(FROZEN_MIGRATION_DIGESTS)) {
+  const actual = digestOf(relative);
+  if (actual !== expected) {
+    throw new Error(`frozen migration changed: ${relative} (${actual}, expected ${expected})`);
+  }
+}
+
 const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
-const seed = [
-  "-- Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 by",
-  "-- packages/finances/scripts/generate-catalogue.mjs; edit the spec, regenerate.",
-  "insert into category_groups (key, label, sort_order, color_slot, icon) values",
-  groups
-    .map(
-      (row) =>
-        `  (${quote(row.key)}, ${quote(row.label)}, ${row.sort_order}, ${quote(row.color_slot)}, ${quote(row.icon)})`,
-    )
-    .join(",\n") + ";",
-  "",
-  "insert into categories (key, group_key, label, direction, sort_order, icon) values",
-  categories
-    .map(
-      (row) =>
-        `  (${quote(row.key)}, ${quote(row.group_key)}, ${quote(row.label)}, ${quote(row.direction)}, ${row.sort_order}, ${quote(row.icon)})`,
-    )
-    .join(",\n") + ";",
-].join("\n");
-
-const sqlPath = resolve(PACKAGE, "sql/001-init.sql");
-const current = readFileSync(sqlPath, "utf8");
-const BEGIN = "-- BEGIN GENERATED CATALOGUE SEED";
-const END = "-- END GENERATED CATALOGUE SEED";
-const start = current.indexOf(BEGIN);
-const end = current.indexOf(END);
-if (start === -1 || end === -1) throw new Error("missing catalogue seed markers in sql/001-init.sql");
-const updated = current.slice(0, start + BEGIN.length) + "\n" + seed + "\n" + current.slice(end);
-writeFileSync(sqlPath, updated);
-
-const legacyUpgrade = `-- Finances 1.7.0 (staging review 2026-12-15): icon and colour slot for the
--- closed catalogue. Generated by packages/finances/scripts/generate-catalogue.mjs
--- from docs/tasks/sprint-26-finanzas/spec.md §5.1 and scripts/icon-palette.mjs;
--- edit those sources and regenerate.
+const shoppingUpgrade = `-- Finances 1.13.0 (owner feedback item 176): add eight shopping leaves
+-- to the closed catalogue (home, sports, toys, books, gifts, jewelry, pets and
+-- general) after shopping.personal_care inside the shopping group. Generated
+-- by packages/finances/scripts/generate-catalogue.mjs from
+-- docs/tasks/sprint-26-finanzas/spec.md §5.1; edit the spec and regenerate.
 --
--- Fresh installs already create these columns in 1.0.0 (pre-release migrations
--- 1.0.0-1.6.0 were edited in place); this migration upgrades an existing 1.6.0
--- installation in staging without touching any other data.
-alter table category_groups
-  add column if not exists color_slot text not null default 'slate'
-    check (color_slot in (${LEGACY_COLOR_SLOTS.map(quote).join(", ")}));
-alter table category_groups
-  add column if not exists icon text not null default 'shapes';
-alter table categories
-  add column if not exists icon text not null default 'shapes';
-
-update category_groups as g
-   set color_slot = v.color_slot, icon = v.icon
+-- Purely additive: existing categories, labels, icons and sort_order values
+-- stay untouched, the eight rows reuse palette icons and sort_order places
+-- them after shopping.personal_care within the shopping group.
+insert into categories (key, group_key, label, direction, sort_order, icon)
+select v.key, v.group_key, v.label, v.direction, v.sort_order, v.icon
   from (values
-${groups.map((row) => `    (${quote(row.key)}, ${quote(LEGACY_GROUP_COLORS[row.key])}, ${quote(row.icon)})`).join(",\n")}
-  ) as v(key, color_slot, icon)
- where g.key = v.key;
-
-update categories as c
-   set icon = v.icon
-  from (values
-${categories.map((row) => `    (${quote(row.key)}, ${quote(row.icon)})`).join(",\n")}
-  ) as v(key, icon)
- where c.key = v.key;
+${newCategories.map((row) => `    (${quote(row.key)}, ${quote(row.group_key)}, ${quote(row.label)}, ${quote(row.direction)}, ${row.sort_order}, ${quote(row.icon)})`).join(",\n")}
+  ) as v(key, group_key, label, direction, sort_order, icon)
+ where not exists (select 1 from categories c where c.key = v.key);
 `;
-writeFileSync(resolve(PACKAGE, "sql/008-category-icons.sql"), legacyUpgrade);
+writeFileSync(resolve(PACKAGE, "sql/014-shopping-categories.sql"), shoppingUpgrade);
 
-const paletteUpgrade = `-- Finances 1.8.0 (owner review of #427, 2026-12-15): widen the category group
--- colour palette to 14 distinct slots and give every group its own colour.
--- Generated by packages/finances/scripts/generate-catalogue.mjs from
--- docs/tasks/sprint-26-finanzas/spec.md §5.1; edit those sources and
--- regenerate.
---
--- Fresh installs already create the 14-slot check and the unique mapping in
--- 1.0.0 (pre-release migrations 1.0.0-1.7.0 were edited in place); this
--- migration upgrades an existing 1.7.0 installation without touching any other
--- data. Envelopes keep their own eight-slot palette.
-alter table category_groups
-  drop constraint if exists category_groups_color_slot_check;
-alter table category_groups
-  add constraint category_groups_color_slot_check
-    check (color_slot in (${COLOR_SLOTS.map(quote).join(", ")}));
-
-update category_groups as g
-   set color_slot = v.color_slot
-  from (values
-${groups.map((row) => `    (${quote(row.key)}, ${quote(row.color_slot)})`).join(",\n")}
-  ) as v(key, color_slot)
- where g.key = v.key;
+const shoppingDowngrade = `-- Reverse 014-shopping-categories.sql (Finances 1.13.0): remove the eight
+-- shopping leaves added in 1.13.0 only when no rule or movement uses them, so
+-- a downgrade never breaks existing data. Existing categories are untouched.
+delete from categories c
+ where c.key in (
+${newCategories.map((row) => `    ${quote(row.key)}`).join(",\n")}
+   )
+   and not exists (select 1 from rules r where r.category_key = c.key)
+   and not exists (select 1 from movements m where m.category_key = c.key);
 `;
-writeFileSync(resolve(PACKAGE, "sql/009-category-palette.sql"), paletteUpgrade);
+writeFileSync(resolve(PACKAGE, "sql/014-shopping-categories.down.sql"), shoppingDowngrade);
 
-const paletteDowngrade = `-- Reverse 009-category-palette.sql (Finances 1.8.0): restore the eight shared
--- envelope tokens and the 1.7.0 group colours without touching any other data.
-update category_groups as g
-   set color_slot = v.color_slot
-  from (values
-${groups.map((row) => `    (${quote(row.key)}, ${quote(LEGACY_GROUP_COLORS[row.key])})`).join(",\n")}
-  ) as v(key, color_slot)
- where g.key = v.key;
-
-alter table category_groups
-  drop constraint if exists category_groups_color_slot_check;
-alter table category_groups
-  add constraint category_groups_color_slot_check
-    check (color_slot in (${LEGACY_COLOR_SLOTS.map(quote).join(", ")}));
-`;
-writeFileSync(resolve(PACKAGE, "sql/009-category-palette.down.sql"), paletteDowngrade);
-
-// Keep the manifest digests in step with the generated SQL files.
+// Keep the manifest in step with the generated SQL files.
 const manifestPath = resolve(PACKAGE, "manifest.json");
 const manifestText = readFileSync(manifestPath, "utf8");
 const manifest = JSON.parse(manifestText);
-const digestOf = (relative) =>
-  `sha256:${createHash("sha256")
-    .update(readFileSync(resolve(PACKAGE, relative.replace(/^\.\//, ""))))
-    .digest("hex")}`;
+if (!manifest.migrations.some((migration) => migration.version === "1.13.0")) {
+  manifest.migrations.push({
+    version: "1.13.0",
+    up: "./sql/014-shopping-categories.sql",
+    down: "./sql/014-shopping-categories.down.sql",
+    digest: "",
+    down_digest: "",
+  });
+}
 for (const migration of manifest.migrations) {
-  migration.digest = digestOf(migration.up);
-  migration.down_digest = digestOf(migration.down);
+  migration.digest = digestOf(migration.up.replace(/^\.\//, ""));
+  migration.down_digest = digestOf(migration.down.replace(/^\.\//, ""));
 }
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 

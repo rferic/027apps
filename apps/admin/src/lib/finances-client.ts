@@ -209,19 +209,293 @@ async function requestJson<T>(
   }
 }
 
-/** POST /api/v1/finances/extract — multipart, returns the in-memory review. */
-export function requestExtractStatement(
-  input: { accountId: string; bankAccountId: string; file: File },
+export interface ExtractionProgress {
+  completed: number;
+  total: number;
+  stage: "plan" | "parts" | "complete" | "fallback" | "legacy";
+}
+
+export interface ExtractionPlanChunk {
+  index: number;
+  text: string;
+}
+
+export type ExtractionPlanResponse =
+  | { mode: "single" }
+  | {
+      mode: "chunked";
+      extraction_id: string;
+      plan_token: string;
+      expires_at: string;
+      chunk_count: number;
+      chunks: ExtractionPlanChunk[];
+    };
+
+export interface ExtractionPartOutcome {
+  answers: Array<{
+    connectorId: string;
+    model: string;
+    part: unknown;
+  }>;
+}
+
+export interface ExtractionPartResponse {
+  index: number;
+  outcome: ExtractionPartOutcome;
+  part_token: string;
+  expires_at: string;
+}
+
+export interface ExtractionPartResult {
+  index: number;
+  outcome: ExtractionPartOutcome;
+  part_token: string;
+}
+
+export interface ExtractStatementInput {
+  accountId: string;
+  bankAccountId: string;
+  file: File;
+  onProgress?: (progress: ExtractionProgress) => void;
+}
+
+/** Bounded concurrency for the chunk calls; the server allows 300 s per part. */
+export const EXTRACTION_PART_CONCURRENCY = 3;
+
+const PDF_SIGNATURE = "%PDF-";
+
+async function isPdfFile(file: File): Promise<boolean> {
+  try {
+    const head = new Uint8Array(await file.slice(0, PDF_SIGNATURE.length).arrayBuffer());
+    return new TextDecoder("ascii").decode(head) === PDF_SIGNATURE;
+  } catch {
+    return false;
+  }
+}
+
+function extractForm(accountId: string, bankAccountId: string, file: File): FormData {
+  const form = new FormData();
+  form.set("account_id", accountId);
+  form.set("bank_account_id", bankAccountId);
+  form.set("file", file);
+  return form;
+}
+
+/** Legacy single-call extraction; `deterministic` asks for the no-AI fallback. */
+export function requestLegacyExtract(
+  input: { accountId: string; bankAccountId: string; file: File; deterministic?: boolean },
   fetchImpl: FetchLike = fetch,
 ): Promise<FinancesResult<StatementReview>> {
-  const form = new FormData();
-  form.set("account_id", input.accountId);
-  form.set("bank_account_id", input.bankAccountId);
-  form.set("file", input.file);
-  return requestJson<StatementReview>(fetchImpl, "/api/v1/finances/extract", {
+  const url = input.deterministic
+    ? "/api/v1/finances/extract?deterministic=1"
+    : "/api/v1/finances/extract";
+  return requestJson<StatementReview>(fetchImpl, url, {
     method: "POST",
-    body: form,
+    body: extractForm(input.accountId, input.bankAccountId, input.file),
   });
+}
+
+function planFailureNeedsDeterministic(failure: FinancesFailure): boolean {
+  return failure.code === "validation_failed" && failure.reason === "ai_invalid_output";
+}
+
+function transientPartFailure(failure: FinancesFailure): boolean {
+  return (
+    failure.code === "network" ||
+    failure.code === "internal" ||
+    failure.code === "rate_limited" ||
+    failure.reason === "ai_unavailable"
+  );
+}
+
+function requestExtractionPart(
+  planToken: string,
+  chunk: ExtractionPlanChunk,
+  fetchImpl: FetchLike,
+): Promise<FinancesResult<ExtractionPartResponse>> {
+  return requestJson<ExtractionPartResponse>(
+    fetchImpl,
+    "/api/v1/finances/extractions/part",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plan_token: planToken, index: chunk.index, text: chunk.text }),
+    },
+  );
+}
+
+async function requestPartWithRetry(
+  planToken: string,
+  chunk: ExtractionPlanChunk,
+  fetchImpl: FetchLike,
+): Promise<FinancesResult<ExtractionPartResponse>> {
+  const first = await requestExtractionPart(planToken, chunk, fetchImpl);
+  if (first.ok || !transientPartFailure(first.failure)) return first;
+  return requestExtractionPart(planToken, chunk, fetchImpl);
+}
+
+/**
+ * Title of the blocking progress modal: batch progress while chunked phases
+ * run, the existing "Analyzing statement…" text otherwise.
+ */
+export function extractionProgressTitle(
+  progress: ExtractionProgress | null | undefined,
+  translate: (text: string, params?: Record<string, string | number>) => string,
+): string {
+  if (
+    progress &&
+    progress.total > 0 &&
+    (progress.stage === "parts" || progress.stage === "complete")
+  ) {
+    const current = Math.min(progress.completed + 1, progress.total);
+    return translate("Interpreting batch {current} of {total}", {
+      current,
+      total: progress.total,
+    });
+  }
+  return translate("Analyzing statement…");
+}
+
+/**
+ * Extracts a statement into the in-memory review.
+ *
+ * PDFs keep the legacy single call (the server reads the document). CSV/XLSX
+ * statements go through the stateless phases: a chunk plan, bounded parallel
+ * part calls (at most three in flight, each retried once on a transient
+ * failure) and a completion call that merges and finalizes exactly like the
+ * legacy route. A statement that cannot be chunked (`mode: "single"`) uses the
+ * legacy route; when a part still fails after its retry the deterministic
+ * fallback route returns the review marked with `deterministic_fallback`.
+ * Nothing is written to localStorage, sessionStorage, cookies or the URL.
+ */
+async function runExtractionPartPool(
+  plan: Extract<ExtractionPlanResponse, { mode: "chunked" }>,
+  fetchImpl: FetchLike,
+  onProgress?: (progress: ExtractionProgress) => void,
+): Promise<ExtractionPartResult[] | null> {
+  const total = plan.chunk_count;
+  onProgress?.({ completed: 0, total, stage: "parts" });
+  const results = new Array<ExtractionPartResult | undefined>(total);
+  let failed = false;
+  let nextIndex = 0;
+  let completed = 0;
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      if (failed) return;
+      const position = nextIndex;
+      if (position >= plan.chunks.length) return;
+      nextIndex += 1;
+      const chunk = plan.chunks[position]!;
+      const result = await requestPartWithRetry(plan.plan_token, chunk, fetchImpl);
+      if (!result.ok) {
+        failed = true;
+        return;
+      }
+      results[chunk.index] = {
+        index: chunk.index,
+        outcome: result.value.outcome,
+        part_token: result.value.part_token,
+      };
+      completed += 1;
+      onProgress?.({ completed, total, stage: "parts" });
+    }
+  };
+  const workers = Array.from(
+    { length: Math.min(EXTRACTION_PART_CONCURRENCY, plan.chunks.length) },
+    () => worker(),
+  );
+  await Promise.all(workers);
+  if (failed || results.some((entry) => entry === undefined)) return null;
+  return results as ExtractionPartResult[];
+}
+
+async function completeChunkedExtraction(
+  plan: Extract<ExtractionPlanResponse, { mode: "chunked" }>,
+  input: ExtractStatementInput,
+  fetchImpl: FetchLike,
+): Promise<FinancesResult<StatementReview>> {
+  const total = plan.chunk_count;
+  const parts = await runExtractionPartPool(plan, fetchImpl, input.onProgress);
+  if (!parts) {
+    input.onProgress?.({ completed: 0, total: 0, stage: "fallback" });
+    return requestLegacyExtract(
+      { accountId: input.accountId, bankAccountId: input.bankAccountId, file: input.file, deterministic: true },
+      fetchImpl,
+    );
+  }
+  input.onProgress?.({ completed: total, total, stage: "complete" });
+  return requestJson<StatementReview>(fetchImpl, "/api/v1/finances/extractions/complete", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ plan_token: plan.plan_token, parts }),
+  });
+}
+
+function planShapeInvalid(plan: Extract<ExtractionPlanResponse, { mode: "chunked" }>): boolean {
+  if (plan.chunk_count < 1) return true;
+  if (!Array.isArray(plan.chunks) || plan.chunks.length !== plan.chunk_count) return true;
+  return typeof plan.plan_token !== "string";
+}
+
+async function extractAfterPlan(
+  plan: ExtractionPlanResponse,
+  input: ExtractStatementInput,
+  fetchImpl: FetchLike,
+): Promise<FinancesResult<StatementReview>> {
+  if (plan.mode === "single") {
+    input.onProgress?.({ completed: 0, total: 0, stage: "legacy" });
+    return requestLegacyExtract(input, fetchImpl);
+  }
+  if (planShapeInvalid(plan)) {
+    return { ok: false, failure: { code: "internal", reason: "extraction_plan_invalid", requestId: null } };
+  }
+  return completeChunkedExtraction(plan, input, fetchImpl);
+}
+
+/**
+ * Extracts a statement into the in-memory review.
+ *
+ * PDFs keep the legacy single call (the server reads the document). CSV/XLSX
+ * statements go through the stateless phases: a chunk plan, bounded parallel
+ * part calls (at most three in flight, each retried once on a transient
+ * failure) and a completion call that merges and finalizes exactly like the
+ * legacy route. A statement that cannot be chunked (`mode: "single"`) uses the
+ * legacy route; when a part still fails after its retry the deterministic
+ * fallback route returns the review marked with `deterministic_fallback`.
+ * Nothing is written to localStorage, sessionStorage, cookies or the URL.
+ */
+export async function requestExtractStatement(
+  input: ExtractStatementInput,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<StatementReview>> {
+  if (await isPdfFile(input.file)) {
+    input.onProgress?.({ completed: 0, total: 0, stage: "legacy" });
+    return requestLegacyExtract(input, fetchImpl);
+  }
+  input.onProgress?.({ completed: 0, total: 0, stage: "plan" });
+  const planResult = await requestJson<ExtractionPlanResponse>(
+    fetchImpl,
+    "/api/v1/finances/extractions",
+    {
+      method: "POST",
+      body: extractForm(input.accountId, input.bankAccountId, input.file),
+    },
+  );
+  if (!planResult.ok) {
+    return planFailureNeedsDeterministic(planResult.failure) ? fallbackLegacy(input, fetchImpl) : planResult;
+  }
+  return extractAfterPlan(planResult.value, input, fetchImpl);
+}
+
+function fallbackLegacy(
+  input: ExtractStatementInput,
+  fetchImpl: FetchLike,
+): Promise<FinancesResult<StatementReview>> {
+  input.onProgress?.({ completed: 0, total: 0, stage: "fallback" });
+  return requestLegacyExtract(
+    { accountId: input.accountId, bankAccountId: input.bankAccountId, file: input.file, deterministic: true },
+    fetchImpl,
+  );
 }
 
 /** POST /api/v1/finances/imports — one confirmed batch with an Idempotency-Key. */

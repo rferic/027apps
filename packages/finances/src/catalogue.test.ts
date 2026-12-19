@@ -15,7 +15,7 @@ import {
 import { FINANCES_ICON_KEYS, FINANCES_ICON_PATHS, financesIconPaths, isFinancesIconKey } from "./icons";
 
 /**
- * The closed catalogue is content from the spec (§5.1): 14 groups and 60 leaves
+ * The closed catalogue is content from the spec (§5.1): 14 groups and 68 leaves
  * with their keys, directions and nine-locale labels. The generated files are
  * compared against the spec table itself so a typo or a missing leaf fails here,
  * and the SQL seed must carry every key exactly once.
@@ -23,6 +23,117 @@ import { FINANCES_ICON_KEYS, FINANCES_ICON_PATHS, financesIconPaths, isFinancesI
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SPEC = resolve(ROOT, "../../docs/tasks/sprint-26-finanzas/spec.md");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"] as const;
+const NEW_SHOPPING_KEYS = [
+  "shopping.home",
+  "shopping.sports",
+  "shopping.toys",
+  "shopping.books",
+  "shopping.gifts",
+  "shopping.jewelry",
+  "shopping.pets",
+  "shopping.general",
+] as const;
+const NEW_SHOPPING_KEY_SET = new Set<string>(NEW_SHOPPING_KEYS);
+const NEW_SHOPPING_LABELS: Record<string, Record<string, string>> = {
+  "shopping.home": {
+    en: "Home and furniture",
+    es: "Hogar y muebles",
+    ca: "Llar i mobles",
+    it: "Casa e arredamento",
+    fr: "Maison et mobilier",
+    de: "Haus und Möbel",
+    pt: "Casa e mobília",
+    gl: "Lar e mobles",
+    eu: "Etxea eta altzariak",
+  },
+  "shopping.sports": {
+    en: "Sports and outdoor",
+    es: "Deporte y aire libre",
+    ca: "Esport i aire lliure",
+    it: "Sport e aria aperta",
+    fr: "Sport et plein air",
+    de: "Sport und Outdoor",
+    pt: "Desporto e ar livre",
+    gl: "Deporte e aire libre",
+    eu: "Kirola eta aire zabala",
+  },
+  "shopping.toys": {
+    en: "Toys and games",
+    es: "Juguetes y juegos",
+    ca: "Joguines i jocs",
+    it: "Giocattoli e giochi",
+    fr: "Jouets et jeux",
+    de: "Spielzeug und Spiele",
+    pt: "Brinquedos e jogos",
+    gl: "Xoguetes e xogos",
+    eu: "Jostailuak eta jolasak",
+  },
+  "shopping.books": {
+    en: "Books and stationery",
+    es: "Libros y papelería",
+    ca: "Llibres i papereria",
+    it: "Libri e cartoleria",
+    fr: "Livres et papeterie",
+    de: "Bücher und Schreibwaren",
+    pt: "Livros e papelaria",
+    gl: "Libros e papelería",
+    eu: "Liburuak eta papergintza",
+  },
+  "shopping.gifts": {
+    en: "Gifts and flowers",
+    es: "Regalos y flores",
+    ca: "Regals i flors",
+    it: "Regali e fiori",
+    fr: "Cadeaux et fleurs",
+    de: "Geschenke und Blumen",
+    pt: "Presentes e flores",
+    gl: "Regalos e flores",
+    eu: "Opariak eta loreak",
+  },
+  "shopping.jewelry": {
+    en: "Jewellery and accessories",
+    es: "Joyería y complementos",
+    ca: "Joieria i complements",
+    it: "Gioielleria e accessori",
+    fr: "Bijoux et accessoires",
+    de: "Schmuck und Accessoires",
+    pt: "Joalharia e acessórios",
+    gl: "Xoiería e complementos",
+    eu: "Bitxiak eta osagarriak",
+  },
+  "shopping.pets": {
+    en: "Pet supplies",
+    es: "Artículos para mascotas",
+    ca: "Articles per a mascotes",
+    it: "Prodotti per animali",
+    fr: "Fournitures pour animaux",
+    de: "Tierbedarf",
+    pt: "Artigos para animais",
+    gl: "Artigos para mascotas",
+    eu: "Maskoten osagarriak",
+  },
+  "shopping.general": {
+    en: "General shopping",
+    es: "Compras generales",
+    ca: "Compres generals",
+    it: "Acquisti generali",
+    fr: "Achats divers",
+    de: "Allgemeine Einkäufe",
+    pt: "Compras gerais",
+    gl: "Compras xerais",
+    eu: "Erosketa orokorrak",
+  },
+};
+const NEW_SHOPPING_ICONS: Record<string, string> = {
+  "shopping.home": "armchair",
+  "shopping.sports": "dumbbell",
+  "shopping.toys": "shapes",
+  "shopping.books": "book-open",
+  "shopping.gifts": "heart",
+  "shopping.jewelry": "sparkles",
+  "shopping.pets": "paw",
+  "shopping.general": "shopping-bag",
+};
 
 function specTable(
   heading: string,
@@ -60,18 +171,18 @@ function specTable(
 }
 
 describe("finances category catalogue", () => {
-  it("seeds exactly 14 groups and 60 leaves with unique keys", () => {
+  it("seeds exactly 14 groups and 68 leaves with unique keys", () => {
     expect(FINANCES_GROUPS).toHaveLength(14);
-    expect(FINANCES_CATEGORIES).toHaveLength(60);
+    expect(FINANCES_CATEGORIES).toHaveLength(68);
     expect(new Set(FINANCES_GROUPS.map((row) => row.key)).size).toBe(14);
-    expect(new Set(FINANCES_CATEGORIES.map((row) => row.key)).size).toBe(60);
+    expect(new Set(FINANCES_CATEGORIES.map((row) => row.key)).size).toBe(68);
   });
 
   it("matches the spec table key by key, label by label and icon/colour by icon/colour", () => {
     const groups = specTable("**Grupos (14).**", ["color_slot", "icon"]);
-    const categories = specTable("**Hojas (60).**", ["icon"]);
+    const categories = specTable("**Hojas (68).**", ["icon"]);
     expect(groups).toHaveLength(14);
-    expect(categories).toHaveLength(60);
+    expect(categories).toHaveLength(68);
     expect(
       FINANCES_GROUPS.map((row) => ({
         key: row.key,
@@ -154,6 +265,33 @@ describe("finances category catalogue", () => {
     }
   });
 
+  it("adds the eight shopping leaves after personal_care with expense direction and their labels and icons", () => {
+    const shopping = FINANCES_CATEGORIES.filter((category) => category.group_key === "shopping");
+    expect(shopping.map((category) => category.key)).toEqual([
+      "shopping.clothing",
+      "shopping.electronics",
+      "shopping.personal_care",
+      ...NEW_SHOPPING_KEYS,
+    ]);
+    const personalCare = shopping.find((category) => category.key === "shopping.personal_care")!;
+    const ordered = [...shopping].sort((left, right) => left.sort_order - right.sort_order);
+    expect(ordered.map((category) => category.key)).toEqual(shopping.map((category) => category.key));
+    for (const key of NEW_SHOPPING_KEYS) {
+      const category = FINANCES_CATEGORIES.find((row) => row.key === key);
+      expect(category, key).toBeDefined();
+      expect(category!.group_key).toBe("shopping");
+      expect(category!.direction).toBe("expense");
+      expect(category!.labels).toEqual(NEW_SHOPPING_LABELS[key]);
+      expect(category!.label).toBe(NEW_SHOPPING_LABELS[key]!.en);
+      expect(category!.icon).toBe(NEW_SHOPPING_ICONS[key]);
+      expect(category!.sort_order).toBeGreaterThan(personalCare.sort_order);
+    }
+    const shoppingSorted = FINANCES_CATEGORIES.filter((category) => category.group_key === "shopping").sort(
+      (left, right) => left.sort_order - right.sort_order,
+    );
+    expect(shoppingSorted.map((category) => category.key)).toEqual(shopping.map((category) => category.key));
+  });
+
   it("has every label translated in all nine locale files", () => {
     expect([...FINANCES_LOCALES].sort()).toEqual([...LOCALES].sort());
     for (const locale of LOCALES) {
@@ -173,7 +311,7 @@ describe("finances category catalogue", () => {
     const spanish = localizedCatalogue("es-ES");
     expect(spanish.locale).toBe("es");
     expect(spanish.groups).toHaveLength(14);
-    expect(spanish.leaves).toHaveLength(60);
+    expect(spanish.leaves).toHaveLength(68);
     expect(spanish.categories).toBe(spanish.leaves);
     expect(spanish.groups[0]).toEqual({
       key: "home",
@@ -255,8 +393,12 @@ describe("finances category catalogue", () => {
     for (const group of FINANCES_GROUPS) {
       expect(legacy).toContain(`('${group.key}', '${legacyColors[group.key]}', '${group.icon}')`);
     }
-    for (const category of FINANCES_CATEGORIES) {
+    // 008 is frozen at the 1.7.0 catalogue: it carries the 60 base leaves only.
+    for (const category of FINANCES_CATEGORIES.filter((row) => !NEW_SHOPPING_KEY_SET.has(row.key))) {
       expect(legacy).toContain(`('${category.key}', '${category.icon}')`);
+    }
+    for (const key of NEW_SHOPPING_KEYS) {
+      expect(legacy).not.toContain(key);
     }
 
     const upgrade = readFileSync(resolve(ROOT, "sql/009-category-palette.sql"), "utf8");
@@ -350,7 +492,7 @@ describe("finances category catalogue", () => {
     expect(new Set(dark.values()).size).toBe(14);
   });
 
-  it("keeps the SQL seed in sync with the generated catalogue", () => {
+  it("keeps the frozen SQL seed and the 1.13.0 migration in sync with the generated catalogue", () => {
     const sql = readFileSync(resolve(ROOT, "sql/001-init.sql"), "utf8");
     const groupsBlock = sql.slice(
       sql.indexOf("insert into category_groups"),
@@ -366,14 +508,36 @@ describe("finances category catalogue", () => {
         `('${group.key}', '${group.label}', ${group.sort_order}, '${group.color_slot}', '${group.icon}')`,
       );
     }
-    for (const category of FINANCES_CATEGORIES) {
+    // The 1.0.0 seed is frozen at the 60 base leaves with their original order.
+    const baseCategories = FINANCES_CATEGORIES.filter(
+      (category) => !NEW_SHOPPING_KEY_SET.has(category.key),
+    );
+    expect(baseCategories).toHaveLength(60);
+    for (const [index, category] of baseCategories.entries()) {
       expect(categoriesBlock).toContain(
-        `('${category.key}', '${category.group_key}', '${category.label}', '${category.direction}', ${category.sort_order}, '${category.icon}')`,
+        `('${category.key}', '${category.group_key}', '${category.label}', '${category.direction}', ${index + 1}, '${category.icon}')`,
       );
     }
     const groupTuples = groupsBlock.match(/^\s+\(/gm) ?? [];
     const categoryTuples = categoriesBlock.match(/^\s+\(/gm) ?? [];
     expect(groupTuples).toHaveLength(14);
     expect(categoryTuples).toHaveLength(60);
+
+    const upgrade = readFileSync(resolve(ROOT, "sql/014-shopping-categories.sql"), "utf8");
+    const downgrade = readFileSync(resolve(ROOT, "sql/014-shopping-categories.down.sql"), "utf8");
+    expect(upgrade).not.toMatch(/\bdo\b/i);
+    expect(upgrade).toContain("insert into categories");
+    expect(upgrade).toContain("where not exists");
+    const upgradeTuples = upgrade.match(/^\s+\(/gm) ?? [];
+    expect(upgradeTuples).toHaveLength(8);
+    for (const key of NEW_SHOPPING_KEYS) {
+      const category = FINANCES_CATEGORIES.find((row) => row.key === key)!;
+      expect(upgrade).toContain(
+        `('${category.key}', '${category.group_key}', '${category.label}', '${category.direction}', ${category.sort_order}, '${category.icon}')`,
+      );
+      expect(downgrade).toContain(`'${key}'`);
+    }
+    expect(downgrade).toContain("not exists (select 1 from rules");
+    expect(downgrade).toContain("not exists (select 1 from movements");
   });
 });

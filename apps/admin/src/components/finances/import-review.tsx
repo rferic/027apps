@@ -1,8 +1,8 @@
 "use client";
 
-import { CategoryIcon } from "@/components/finances/category-icon";
-import { financesCategoryLookup } from "@/lib/finances-category";
-import { useMemo, useState, type ReactNode } from "react";
+import { FinancesClassificationChips } from "@/components/finances/classification-chips";
+import { financesClassificationLabels } from "@/lib/app/finances-labels";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
@@ -30,36 +30,44 @@ import {
 } from "@/components/finances/import-creation-dialogs";
 import { failureLabel } from "@/lib/finances-errors";
 import {
+  extractionProgressTitle,
   freshIdempotencyKey,
   requestConfirmImport,
   requestExtractStatement,
 } from "@/lib/finances-client";
-import type { FinancesFailure } from "@/lib/finances-client";
+import type { ExtractionProgress, FinancesFailure } from "@/lib/finances-client";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { Dialog } from "@/components/ui/dialog";
 import {
   ClassificationFields,
-  attributeSummary,
-  categoryLabel,
+  type ClassificationPatch,
 } from "@/components/finances/classification-fields";
 import {
-  blockingRows,
+  applyRowPatch,
+  blockingConceptGroups,
   buildConfirmPayload,
   canConfirm,
   canContinue,
+  canContinueToIndividual,
   confirmBlockers,
+  confirmableConceptGroups,
   extractionOutcome,
   hasReviewBlockers,
-  nonBlockingRows,
+  invalidIndividualRows,
+  needsIndividualStep,
   reviewBlockers,
   reviewReducer,
+  reviewConceptGroups,
+  reviewStepTotal,
   reviewSummary,
-  visibleNonBlockingRows,
   type ConfirmResultView,
   type ReviewAction,
   type ReviewBlocker,
+  type ReviewConceptGroup,
   type ReviewRowDraft,
+  type ReviewRowPatch,
   type ReviewState,
 } from "@/components/finances/review-state";
 import { reviewWarningText } from "@/components/finances/review-warning";
@@ -86,6 +94,192 @@ function confidenceLabel(level: ConfidenceLevel, tr: Translate): string {
   if (level === "high") return tr("High");
   if (level === "medium") return tr("Medium");
   return tr("Low");
+}
+
+/** Locks the page behind a modal dialog while it is open. */
+function useBodyScrollLock(open: boolean) {
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+}
+
+/**
+ * Full-screen blocking progress modal. Escape and backdrop clicks are
+ * prevented so an in-flight extraction or confirmation cannot be dismissed.
+ */
+function BlockingProgressDialog({
+  titleId,
+  title,
+  hint,
+  hintTestId,
+  testId,
+}: {
+  titleId: string;
+  title: string;
+  hint?: string;
+  hintTestId?: string;
+  testId: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+  return (
+    <Dialog
+      ref={dialogRef}
+      variant="fullscreen"
+      labelledBy={titleId}
+      onCancel={(event) => event.preventDefault()}
+    >
+      <div
+        data-testid={testId}
+        aria-busy="true"
+        className="flex min-h-[100dvh] w-full flex-col items-center justify-center gap-3 px-6 py-10 text-center"
+      >
+        <span
+          aria-hidden="true"
+          className="h-10 w-10 animate-spin rounded-full border-2 border-muted border-t-accent motion-reduce:animate-none"
+        />
+        <h2 id={titleId} className="text-base font-bold">
+          {title}
+        </h2>
+        {hint ? (
+          <p
+            role="status"
+            data-testid={hintTestId}
+            className="max-w-md text-xs text-muted-foreground"
+          >
+            {hint}
+          </p>
+        ) : null}
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * Centered (large) or mobile-friendly edit modal shared by concept and
+ * individual movement edits. Fields update a local draft; Save dispatches the
+ * accumulated patch once and Cancel/Escape discard it without touching state.
+ */
+function ClassificationEditDialog({
+  eyebrow,
+  title,
+  summary,
+  titleId,
+  testId,
+  idPrefix,
+  initial,
+  catalogue,
+  envelopes,
+  messages,
+  onSave,
+  onCancel,
+}: {
+  eyebrow: string;
+  title: string;
+  summary: ReactNode;
+  titleId: string;
+  testId: string;
+  idPrefix: string;
+  initial: ReviewRowDraft;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  messages: TranslationMap;
+  onSave: (patch: ReviewRowPatch) => void;
+  onCancel: () => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const labels = financesClassificationLabels(tr);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState<ReviewRowDraft>(() => ({ ...initial }));
+  const [patch, setPatch] = useState<ReviewRowPatch>({});
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    const firstField = dialog.querySelector<HTMLElement>("select, input, textarea");
+    firstField?.focus();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+  function change(next: ClassificationPatch) {
+    const rowPatch = next as ReviewRowPatch;
+    setPatch((current) => ({ ...current, ...rowPatch }));
+    setDraft((current) => applyRowPatch(current, rowPatch));
+  }
+  return (
+    <Dialog
+      ref={dialogRef}
+      variant="wide"
+      labelledBy={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
+      }}
+      onBackdropClick={onCancel}
+    >
+      <div data-testid={testId} className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+        <header className="flex min-w-0 flex-col gap-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">{eyebrow}</p>
+          <h2 id={titleId} className="break-words text-base font-bold">
+            {title}
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+            {summary}
+          </div>
+        </header>
+        <FinancesClassificationChips
+          value={draft}
+          catalogue={catalogue}
+          labels={labels}
+          envelopes={envelopes}
+          variant="panel"
+          testIdPrefix="finances-edit-classification"
+        />
+        <ClassificationFields
+          idPrefix={idPrefix}
+          value={draft}
+          catalogue={catalogue}
+          envelopes={envelopes}
+          messages={messages}
+          onChange={change}
+        />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11"
+            data-testid="finances-edit-cancel"
+            onClick={onCancel}
+          >
+            {tr("Cancel")}
+          </Button>
+          <Button
+            type="button"
+            className="min-h-11"
+            data-testid="finances-edit-save"
+            onClick={() => onSave(patch)}
+          >
+            {tr("Save changes")}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
 }
 
 export function FailureAlert({
@@ -136,6 +330,7 @@ export interface UploadStepProps {
   bankAccountId: string;
   file: File | null;
   busy: boolean;
+  extractProgress?: ExtractionProgress | null;
   failure: FinancesFailure | null;
   alreadyImportedAllCount?: number | null;
   onAccountChange: (accountId: string) => void;
@@ -286,15 +481,6 @@ function UploadActions({
           </span>
         ) : null}
       </div>
-      {busy ? (
-        <p
-          role="status"
-          data-testid="finances-extract-hint"
-          className="text-xs text-muted-foreground"
-        >
-          {tr("AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running.")}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -395,6 +581,7 @@ export function UploadStep({
   bankAccountId,
   file,
   busy,
+  extractProgress = null,
   failure,
   alreadyImportedAllCount = null,
   onCreateAccount,
@@ -411,7 +598,8 @@ export function UploadStep({
   const state = uploadAccountState(options, accountId);
   const ready = uploadReady({ accountId, bankAccountId, file, busy, viewer: state.viewer });
   return (
-    <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
+    <>
+      <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
       <header className="flex flex-col gap-1">
         <h2 className="text-sm font-bold">{tr("Import a statement")}</h2>
         <p className="text-xs text-muted-foreground">
@@ -469,7 +657,17 @@ export function UploadStep({
         messages={messages}
         onExtract={onExtract}
       />
-    </section>
+      </section>
+      {busy ? (
+        <BlockingProgressDialog
+          titleId="finances-extract-progress-title"
+          testId="finances-extract-progress"
+          title={extractionProgressTitle(extractProgress, tr)}
+          hint={tr("AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running.")}
+          hintTestId="finances-extract-hint"
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -558,12 +756,29 @@ function ChecksumPanel({
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const { checksum, currency } = state.source;
-  if (checksum.status === "ok") return null;
+  const needsAck = checksum.ack_required || checksum.status !== "ok";
+  if (!needsAck) {
+    return (
+      <details
+        data-testid="finances-checksum-ok"
+        aria-label={tr("Statement check")}
+        className="rounded-control border border-success/30 bg-success-subtle px-2.5 py-1.5 text-[11px] leading-[15px] text-success"
+      >
+        <summary className="cursor-pointer font-semibold">
+          {tr("Statement check")}: {tr("Adds up")}
+        </summary>
+        <div className="mt-1.5">
+          <ChecksumChecks state={state} messages={messages} locale={locale} />
+        </div>
+      </details>
+    );
+  }
   const mismatch = checksum.status === "mismatch";
   return (
     <section
       role="group"
-      aria-label={tr("Statement checksum")}
+      data-testid="finances-checksum-full"
+      aria-label={tr("Statement check")}
       className={`flex flex-col gap-3 rounded-card border p-4 ${
         mismatch
           ? "border-destructive bg-destructive/10"
@@ -573,8 +788,8 @@ function ChecksumPanel({
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-bold text-foreground">
           {mismatch
-            ? tr("The statement does not add up.")
-            : tr("The statement cannot be verified.")}
+            ? tr("Does not add up")
+            : tr("Cannot be checked")}
         </h3>
         <p className="text-xs text-muted-foreground">
           {mismatch
@@ -682,23 +897,6 @@ function BulkToolbar({
   );
 }
 
-function Cell({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <td className="block py-1 sm:table-cell sm:border-b sm:border-border sm:px-2 sm:py-2 sm:align-top">
-      <span className="mr-2 text-[11px] font-semibold uppercase text-muted-foreground sm:hidden">
-        {label}
-      </span>
-      {children}
-    </td>
-  );
-}
-
 function IdenticalWarning({
   row,
   messages,
@@ -729,11 +927,416 @@ function IdenticalWarning({
   );
 }
 
-function ReviewRow({
+function ConceptClassificationSummary({
+  row,
+  catalogue,
+  envelopes,
+  messages,
+}: {
+  row: ReviewRowDraft;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  messages: TranslationMap;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const labels = financesClassificationLabels(tr);
+  return (
+    <FinancesClassificationChips
+      value={row}
+      catalogue={catalogue}
+      labels={labels}
+      envelopes={envelopes}
+      variant="panel"
+      testIdPrefix={`finances-concept-${row.row_id}`}
+      categoryIconTestId={`finances-concept-category-icon-${row.row_id}`}
+    />
+  );
+}
+
+function ConceptMovementList({
+  group,
+  currency,
+  messages,
+  locale,
+  onAction,
+}: {
+  group: ReviewConceptGroup;
+  currency: string;
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  return (
+    <ul role="list" className="flex flex-col gap-2">
+      {group.rows.map((row) => (
+        <li
+          key={row.row_id}
+          data-testid={`review-row-${row.row_id}`}
+          className="flex flex-col gap-1 rounded-control border border-border bg-background px-2 py-2 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex min-h-11 items-center gap-2 font-semibold">
+              <input
+                type="checkbox"
+                aria-label={tr("Include {concept}", { concept: row.concept })}
+                className="h-5 w-5"
+                checked={row.selected}
+                onChange={() => onAction({ type: "toggleSelected", rowId: row.row_id })}
+              />
+              <span>{formatCalendarDate(row.occurred_on, locale)}</span>
+            </label>
+            <span className="min-w-0 break-words font-semibold">{row.concept}</span>
+            <span className="text-[11px] text-muted-foreground">
+              {row.direction === "debit" ? tr("Out") : tr("In")}
+            </span>
+            <MoneyCell value={row.amount_minor} currency={currency} locale={locale} />
+            <Badge
+              variant={confidenceVariant(row.confidence)}
+              data-testid={`finances-confidence-${row.row_id}`}
+            >
+              {confidenceLabel(row.confidence, tr)}
+            </Badge>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-9 px-2"
+              data-testid={`finances-drop-${row.row_id}`}
+              onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
+            >
+              {tr("Drop")}
+            </Button>
+          </div>
+          {row.model_estimate !== null ? (
+            <span className="text-[11px] text-muted-foreground">
+              {tr("Model estimate: {value}%", { value: Math.round(row.model_estimate * 100) })}
+            </span>
+          ) : null}
+          <IdenticalWarning
+            row={row}
+            messages={messages}
+            onDropOne={() => onAction({ type: "dropOneIdentical", rowId: row.row_id })}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Movements of one concept in a modal on top of the review, matching the
+ * edit dialog: Escape, backdrop and Close dismiss it without touching the
+ * review or its scroll position.
+ */
+function ConceptMovementsDialog({
+  group,
+  currency,
+  messages,
+  locale,
+  onAction,
+  onClose,
+}: {
+  group: ReviewConceptGroup;
+  currency: string;
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+  onClose: () => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-testid="finances-movements-close"]')?.focus();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+  return (
+    <Dialog
+      ref={dialogRef}
+      variant="wide"
+      labelledBy="finances-concept-movements-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onBackdropClick={onClose}
+    >
+      <div data-testid="finances-concept-movements-dialog" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+        <header className="flex min-w-0 flex-col gap-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">
+            {tr("Movements")}
+          </p>
+          <h2 id="finances-concept-movements-title" className="break-words text-base font-bold">
+            {group.concept}
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+            <span>{group.direction === "debit" ? tr("Out") : tr("In")}</span>
+            <span>{tr("Movements")}: {group.count}</span>
+            {group.selectedCount !== group.count ? (
+              <span>
+                {tr("{selected} of {total} selected", {
+                  selected: group.selectedCount,
+                  total: group.count,
+                })}
+              </span>
+            ) : null}
+            <span className="font-mono tabular-nums">
+              {tr("Total")}: <MoneyCell value={group.totalMinor} currency={currency} locale={locale} />
+            </span>
+          </div>
+        </header>
+        <ConceptMovementList
+          group={group}
+          currency={currency}
+          messages={messages}
+          locale={locale}
+          onAction={onAction}
+        />
+        <div className="flex items-center justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11"
+            data-testid="finances-movements-close"
+            onClick={onClose}
+          >
+            {tr("Close")}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+// eslint-disable-next-line complexity
+const ConceptCard = memo(function ConceptCard({
+  group,
+  mode,
+  currency,
+  catalogue,
+  envelopes,
+  accountEnvelopes,
+  messages,
+  locale,
+  onAction,
+}: {
+  group: ReviewConceptGroup;
+  mode: "blocking" | "confirm";
+  currency: string;
+  catalogue: LocalizedCatalogue;
+  envelopes: EnvelopeOption[];
+  accountEnvelopes: EnvelopeOption[];
+  messages: TranslationMap;
+  locale: Locale;
+  onAction: (action: ReviewAction) => void;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const [editing, setEditing] = useState(false);
+  const [movementsOpen, setMovementsOpen] = useState(false);
+  const representative = group.representative;
+  if (!representative) return null;
+  const learnLabel = group.learnRule
+    ? tr("Learn rule")
+    : group.hasMatchedRule
+      ? tr("Existing rule")
+      : tr("Do not remember");
+  return (
+    <article
+      role="group"
+      aria-label={`${tr("Concept")}: ${group.concept}`}
+      data-testid={`finances-concept-card-${group.key}`}
+      className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3 text-xs"
+    >
+      <header className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="min-w-0 break-words text-sm font-bold">{group.concept}</h3>
+          <Badge variant={confidenceVariant(group.confidence)}>
+            {confidenceLabel(group.confidence, tr)}
+          </Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <span>{group.direction === "debit" ? tr("Out") : tr("In")}</span>
+          <span>{tr("Movements")}: {group.count}</span>
+          {group.selectedCount !== group.count ? (
+            <span>
+              {tr("{selected} of {total} selected", {
+                selected: group.selectedCount,
+                total: group.count,
+              })}
+            </span>
+          ) : null}
+          <span className="font-mono tabular-nums">
+            {tr("Total")}: <MoneyCell value={group.totalMinor} currency={currency} locale={locale} />
+          </span>
+          <span>
+            {tr("{high} high · {medium} medium · {low} low", {
+              high: group.confidenceCounts.high,
+              medium: group.confidenceCounts.medium,
+              low: group.confidenceCounts.low,
+            })}
+          </span>
+        </div>
+      </header>
+      <ConceptClassificationSummary
+        row={representative}
+        catalogue={catalogue}
+        envelopes={envelopes}
+        messages={messages}
+      />
+      {group.mixed ? (
+        <div role="alert" data-testid={`finances-concept-mixed-${group.key}`} className="flex flex-col gap-2 rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-destructive">
+          <p className="font-semibold">
+            {tr("Mixed proposals: apply one classification to all or resolve them individually.")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              onClick={() =>
+                onAction({
+                  type: "applyConceptClassification",
+                  conceptKey: group.key,
+                  sourceRowId: representative.row_id,
+                })
+              }
+            >
+              {tr("Apply this classification to all")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11"
+              data-testid={`finances-concept-individual-${group.key}`}
+              onClick={() =>
+                onAction({ type: "individualizeConcept", conceptKey: group.key })
+              }
+            >
+              {tr("Resolve individually")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {mode === "confirm" ? (
+        <div className="flex flex-col gap-2">
+          <label className="flex min-h-11 items-center gap-2 font-semibold">
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={group.learnRule}
+              aria-label={learnLabel}
+              onChange={() =>
+                onAction({ type: "toggleConceptLearnRule", conceptKey: group.key })
+              }
+            />
+            <span>{learnLabel}</span>
+          </label>
+          <span className="text-[11px] text-muted-foreground">
+            {group.learnRule
+              ? tr("Will be learned")
+              : group.hasMatchedRule
+                ? tr("Existing rule")
+                : tr("Movements reviewed individually do not learn a rule.")}
+          </span>
+          {!group.categoryVariable ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-10 self-start"
+              onClick={() =>
+                onAction({
+                  type: "setConceptVariable",
+                  conceptKey: group.key,
+                  variable: true,
+                })
+              }
+            >
+              {tr("Mark as variable category")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-10"
+          data-testid={`finances-concept-edit-${group.key}`}
+          onClick={() => setEditing(true)}
+        >
+          {tr("Edit")}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-10"
+          data-testid={`finances-concept-movements-${group.key}`}
+          aria-haspopup="dialog"
+          onClick={() => setMovementsOpen(true)}
+        >
+          {tr("See movements")}
+        </Button>
+      </div>
+      {editing ? (
+        <ClassificationEditDialog
+          eyebrow={tr("Edit")}
+          title={group.concept}
+          summary={
+            <>
+              <span>{group.direction === "debit" ? tr("Out") : tr("In")}</span>
+              <span>{tr("Movements")}: {group.count}</span>
+              {group.selectedCount !== group.count ? (
+                <span>
+                  {tr("{selected} of {total} selected", {
+                    selected: group.selectedCount,
+                    total: group.count,
+                  })}
+                </span>
+              ) : null}
+              <span className="font-mono tabular-nums">
+                {tr("Total")}:{" "}
+                <MoneyCell value={group.totalMinor} currency={currency} locale={locale} />
+              </span>
+            </>
+          }
+          titleId="finances-concept-edit-title"
+          testId="finances-concept-edit-dialog"
+          idPrefix={`review-concept-edit-${group.key.replace(/[^a-z0-9]+/gi, "-")}`}
+          initial={representative}
+          catalogue={catalogue}
+          envelopes={accountEnvelopes}
+          messages={messages}
+          onSave={(patch) => {
+            onAction({ type: "updateConcept", conceptKey: group.key, patch });
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : null}
+      {movementsOpen ? (
+        <ConceptMovementsDialog
+          group={group}
+          currency={currency}
+          messages={messages}
+          locale={locale}
+          onAction={onAction}
+          onClose={() => setMovementsOpen(false)}
+        />
+      ) : null}
+    </article>
+  );
+});
+
+function IndividualRowCard({
   row,
   state,
   catalogue,
-  envelopes,
+  accountEnvelopes,
   messages,
   locale,
   onAction,
@@ -741,141 +1344,171 @@ function ReviewRow({
   row: ReviewRowDraft;
   state: ReviewState;
   catalogue: LocalizedCatalogue;
-  envelopes: EnvelopeOption[];
+  accountEnvelopes: EnvelopeOption[];
   messages: TranslationMap;
   locale: Locale;
   onAction: (action: ReviewAction) => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const envelope = envelopes.find((entry) => entry.id === row.envelope_id) ?? null;
-  const rowEnvelopes = envelopes.filter((entry) => entry.account_id === state.source.account_id);
+  const labels = financesClassificationLabels(tr);
+  const [editing, setEditing] = useState(false);
   return (
-    <tr data-testid={`review-row-${row.row_id}`} className="block border-b border-border py-3 sm:table-row sm:border-0">
-      <Cell label={tr("Include")}>
-        <input
-          type="checkbox"
-          aria-label={tr("Include {concept}", { concept: row.concept })}
-          className="h-5 w-5"
-          checked={row.selected}
-          onChange={() => onAction({ type: "toggleSelected", rowId: row.row_id })}
-        />
-      </Cell>
-      <Cell label={tr("Date")}>
-        <span className="whitespace-nowrap">{formatCalendarDate(row.occurred_on, locale)}</span>
-      </Cell>
-      <Cell label={tr("Concept")}>
-        <div className="flex min-w-40 flex-col gap-1">
-          <span className="font-semibold">{row.concept}</span>
-          <span className="text-[11px] text-muted-foreground">
-            {row.direction === "debit" ? tr("Out") : tr("In")}
-          </span>
-          <IdenticalWarning
-            row={row}
-            messages={messages}
-            onDropOne={() => onAction({ type: "dropOneIdentical", rowId: row.row_id })}
+    <article
+      data-testid={`review-row-${row.row_id}`}
+      className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3 text-xs"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2 font-semibold">
+          <input
+            type="checkbox"
+            aria-label={tr("Include {concept}", { concept: row.concept })}
+            className="h-5 w-5"
+            checked={row.selected}
+            onChange={() => onAction({ type: "toggleSelected", rowId: row.row_id })}
           />
-        </div>
-      </Cell>
-      <Cell label={tr("Amount")}>
+          <span>{formatCalendarDate(row.occurred_on, locale)}</span>
+        </label>
+        <span className="min-w-0 break-words text-sm font-bold">{row.concept}</span>
+        <span className="text-[11px] text-muted-foreground">
+          {row.direction === "debit" ? tr("Out") : tr("In")}
+        </span>
         <MoneyCell value={row.amount_minor} currency={state.source.currency} locale={locale} />
-      </Cell>
-      <Cell label={tr("Category and attributes")}>
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-0.5">
-            <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-semibold">
-              {(() => {
-                const selected = financesCategoryLookup(row.category_key, catalogue);
-                return selected ? (
-                  <CategoryIcon
-                    icon={selected.leaf.icon}
-                    colorSlot={selected.group.color_slot}
-                    size={22}
-                    iconSize={13}
-                    testId={`finances-review-category-icon-${row.row_id}`}
-                  />
-                ) : null;
-              })()}
-              <span>{categoryLabel(row.category_key, catalogue, tr)}</span>
-            </span>
-            <span className="text-[11px] text-muted-foreground">
-              {attributeSummary(row, tr)}
-            </span>
-          </div>
-          <details className="rounded-control border border-border bg-background px-2 py-1">
-            <summary className="min-h-9 cursor-pointer py-1.5 text-xs font-semibold text-accent">
-              {tr("Correct")}
-            </summary>
-            <div className="pb-2">
-              <ClassificationFields
-                idPrefix={`review-${row.row_id}`}
-                value={row}
-                catalogue={catalogue}
-                envelopes={rowEnvelopes}
-                messages={messages}
-                onChange={(patch) =>
-                  onAction({ type: "updateRow", rowId: row.row_id, patch })
-                }
-              />
-            </div>
-          </details>
-        </div>
-      </Cell>
-      <Cell label={tr("Confidence")}>
-        <div className="flex flex-col items-start gap-1">
-          <Badge
-            variant={confidenceVariant(row.confidence)}
-            data-testid={`finances-confidence-${row.row_id}`}
-          >
-            {confidenceLabel(row.confidence, tr)}
-          </Badge>
-          {row.model_estimate !== null ? (
-            <span className="text-[11px] text-muted-foreground">
-              {tr("Model estimate: {value}%", {
-                value: Math.round(row.model_estimate * 100),
-              })}
-            </span>
-          ) : null}
-        </div>
-      </Cell>
-      <Cell label={tr("Envelope")}>
-        <span>{envelope ? envelope.name : tr("No envelope")}</span>
-      </Cell>
-      <Cell label={tr("Actions")}>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
-            <input
-              type="checkbox"
-              className="h-5 w-5"
-              checked={row.learn_rule}
-              onChange={() => onAction({ type: "toggleLearnRule", rowId: row.row_id })}
-            />
-            {tr("Learn rule")}
-          </label>
-          <Button
-            type="button"
-            variant="destructive"
-            className="min-h-11"
-            data-testid={`finances-drop-${row.row_id}`}
-            onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
-          >
-            {tr("Drop")}
-          </Button>
-        </div>
-      </Cell>
-    </tr>
+        <Badge
+          variant={confidenceVariant(row.confidence)}
+          data-testid={`finances-confidence-${row.row_id}`}
+        >
+          {confidenceLabel(row.confidence, tr)}
+        </Badge>
+        <Button
+          type="button"
+          variant="destructive"
+          className="min-h-11"
+          data-testid={`finances-drop-${row.row_id}`}
+          onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
+        >
+          {tr("Drop")}
+        </Button>
+      </div>
+      <FinancesClassificationChips
+        value={row}
+        catalogue={catalogue}
+        labels={labels}
+        envelopes={accountEnvelopes}
+        variant="panel"
+        testIdPrefix={`finances-row-${row.row_id}`}
+      />
+      {row.model_estimate !== null ? (
+        <span className="text-[11px] text-muted-foreground">
+          {tr("Model estimate: {value}%", { value: Math.round(row.model_estimate * 100) })}
+        </span>
+      ) : null}
+      <IdenticalWarning
+        row={row}
+        messages={messages}
+        onDropOne={() => onAction({ type: "dropOneIdentical", rowId: row.row_id })}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-10"
+          data-testid={`finances-row-edit-${row.row_id}`}
+          onClick={() => setEditing(true)}
+        >
+          {tr("Edit")}
+        </Button>
+      </div>
+      {editing ? (
+        <ClassificationEditDialog
+          eyebrow={tr("Edit")}
+          title={row.concept}
+          summary={
+            <>
+              <span>{formatCalendarDate(row.occurred_on, locale)}</span>
+              <span>{row.direction === "debit" ? tr("Out") : tr("In")}</span>
+              <MoneyCell value={row.amount_minor} currency={state.source.currency} locale={locale} />
+            </>
+          }
+          titleId="finances-movement-edit-title"
+          testId="finances-movement-edit-dialog"
+          idPrefix={`review-individual-edit-${row.row_id}`}
+          initial={row}
+          catalogue={catalogue}
+          envelopes={accountEnvelopes}
+          messages={messages}
+          onSave={(patch) => {
+            onAction({ type: "updateRow", rowId: row.row_id, patch });
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : null}
+    </article>
   );
 }
 
-function ReviewStepIndicator({ step, messages }: { step: 1 | 2; messages: TranslationMap }) {
+function reviewStepLabel(step: 1 | 2 | 3, total: 2 | 3, tr: Translate): string {
+  return step === 1
+    ? total === 3
+      ? tr("Step 1 of 3 · Blocking issues")
+      : tr("Step 1 of 2 · Blocking issues")
+    : step === 2
+      ? total === 3
+        ? tr("Step 2 of 3 · Confirmations")
+        : tr("Step 2 of 2 · Confirmations")
+      : tr("Step 3 of 3 · Individual movements");
+}
+
+function ReviewHeader({
+  state,
+  options,
+  messages,
+  locale,
+  step,
+  total,
+  onReset,
+}: {
+  state: ReviewState;
+  options: ImportOptions;
+  messages: TranslationMap;
+  locale: Locale;
+  step: 1 | 2 | 3;
+  total: 2 | 3;
+  onReset: () => void;
+}) {
   const tr: Translate = (text, params) => t(text, messages, params);
+  const { accountName, bankName } = importDestination(
+    options,
+    state.source.account_id,
+    state.source.bank_account_id,
+  );
+  const period = `${formatCalendarDate(state.source.period_start, locale)} – ${formatCalendarDate(state.source.period_end, locale)}`;
   return (
-    <header data-testid="finances-review-step" className="flex flex-col gap-0.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        {step === 1 ? tr("Step 1 of 2 · Blocking issues") : tr("Step 2 of 2 · Confirmations")}
+    <header data-testid="finances-review-header" className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-base font-bold">{tr("Review statement")}</h2>
+        <span
+          data-testid="finances-review-step"
+          className="inline-flex items-center rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent"
+        >
+          {reviewStepLabel(step, total, tr)}
+        </span>
+        <button
+          type="button"
+          data-testid="finances-review-discard"
+          disabled={state.status === "submitting"}
+          onClick={onReset}
+          className="ml-auto min-h-9 rounded-control px-2 text-[11px] font-semibold text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+        >
+          {tr("Discard review")}
+        </button>
+      </div>
+      <p
+        data-testid="finances-review-meta"
+        className="break-words text-[11px] leading-[15px] text-muted-foreground"
+      >
+        {accountName} · {bankName} · {period}
       </p>
-      <h2 className="text-sm font-bold">
-        {step === 1 ? tr("Blocking issues") : tr("Confirmation summary")}
-      </h2>
     </header>
   );
 }
@@ -888,8 +1521,10 @@ function blockerText(blocker: ReviewBlocker, tr: Translate): string {
       return tr("{count} selected rows have no category.", { count: blocker.count ?? 0 });
     case "missingAttributes":
       return tr("{count} selected rows are missing attributes.", { count: blocker.count ?? 0 });
+    case "mixedProposal":
+      return tr("Mixed proposals: apply one classification to all or resolve them individually.");
     case "checksumAck":
-      return tr("Acknowledge the statement checksum before confirming.");
+      return tr("Review the statement check before confirming.");
   }
 }
 
@@ -904,34 +1539,27 @@ function BlockersList({
   const blockers = reviewBlockers(state);
   const showBlockedNotice = state.stepNotice === "blocked" || state.step === 2;
   return (
-    <section
+    <div
       id="finances-review-blockers"
       data-testid="finances-review-blockers"
       aria-live="polite"
-      className={`flex flex-col gap-2 rounded-card border p-4 ${
-        blockers.length > 0 ? "border-destructive bg-destructive/10" : "border-border bg-surface"
-      }`}
+      className="flex flex-col gap-0.5 text-[11px] leading-[15px]"
     >
       {showBlockedNotice ? (
-        <p role="alert" className="text-xs font-semibold text-destructive">
+        <p role="alert" className="font-semibold text-destructive">
           {tr("Resolve the blocking issues before confirming.")}
         </p>
       ) : null}
       {blockers.length === 0 ? (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-muted-foreground">
           {tr("No blocking issues remain.")}
         </p>
       ) : (
-        <>
-          <h3 className="text-xs font-semibold text-destructive">{tr("Blocking issues")}</h3>
-          <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-destructive">
-            {blockers.map((blocker) => (
-              <li key={blocker.kind}>{blockerText(blocker, tr)}</li>
-            ))}
-          </ul>
-        </>
+        <p className="text-destructive">
+          {blockers.map((blocker) => blockerText(blocker, tr)).join(" · ")}
+        </p>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -957,9 +1585,31 @@ function AlreadyImportedSkippedNotice({
     <p
       role="status"
       data-testid="finances-already-imported-skipped"
-      className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs font-semibold text-foreground"
+      className="text-[11px] font-semibold leading-[15px] text-warning"
     >
       {tr("Skipped {count} movements that were already imported.", { count })}
+    </p>
+  );
+}
+
+function ReviewFallbackNotice({
+  state,
+  messages,
+}: {
+  state: ReviewState;
+  messages: TranslationMap;
+}) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  if (!state.source.warnings.includes("deterministic_fallback")) return null;
+  return (
+    <p
+      role="status"
+      data-testid="finances-review-fallback-warning"
+      className="rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground"
+    >
+      {tr(
+        "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.",
+      )}
     </p>
   );
 }
@@ -967,77 +1617,16 @@ function AlreadyImportedSkippedNotice({
 function MemoryWarning({ messages }: { messages: TranslationMap }) {
   const tr: Translate = (text, params) => t(text, messages, params);
   return (
-    <section
+    <p
       role="status"
-      className="rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground"
+      data-testid="finances-memory-note"
+      className="text-[11px] leading-[15px] text-muted-foreground"
     >
-      <p className="font-semibold">
+      <strong className="font-semibold text-foreground">
         {tr("This review lives only in this browser tab.")}
-      </p>
-      <p className="mt-1 text-muted-foreground">
-        {tr("Closing or reloading the page loses it and you will have to upload the statement again.")}
-      </p>
-    </section>
-  );
-}
-
-function ReviewRowTable({
-  rows,
-  state,
-  catalogue,
-  envelopes,
-  messages,
-  locale,
-  onAction,
-}: {
-  rows: ReviewRowDraft[];
-  state: ReviewState;
-  catalogue: LocalizedCatalogue;
-  envelopes: EnvelopeOption[];
-  messages: TranslationMap;
-  locale: Locale;
-  onAction: (action: ReviewAction) => void;
-}) {
-  const tr: Translate = (text, params) => t(text, messages, params);
-  if (rows.length === 0) {
-    return (
-      <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
-        {tr("No rows match this filter.")}
-      </p>
-    );
-  }
-  return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface p-3">
-      <table className="block w-full border-collapse text-left text-xs sm:table">
-        <caption className="sr-only">{tr("Statement review")}</caption>
-        <thead className="hidden text-[11px] uppercase text-muted-foreground sm:table-header-group">
-          <tr>
-            <th scope="col" className="px-2 py-2">{tr("Include")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Date")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Concept")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Amount")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Category and attributes")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Confidence")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Envelope")}</th>
-            <th scope="col" className="px-2 py-2">{tr("Actions")}</th>
-          </tr>
-        </thead>
-        <tbody className="block sm:table-row-group">
-          {rows.map((row) => (
-            <ReviewRow
-              key={row.row_id}
-              row={row}
-              state={state}
-              catalogue={catalogue}
-              envelopes={envelopes}
-              messages={messages}
-              locale={locale}
-              onAction={onAction}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+      </strong>{" "}
+      {tr("Closing or reloading the page loses it and you will have to upload the statement again.")}
+    </p>
   );
 }
 
@@ -1052,16 +1641,25 @@ function ReviewBlockersStep({
   onReset,
 }: ReviewStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
-  const blocking = blockingRows(state);
-  const { accountName, bankName } = importDestination(
-    options,
-    state.source.account_id,
-    state.source.bank_account_id,
+  const blocking = blockingConceptGroups(state);
+  const total = reviewStepTotal(state);
+  const accountId = state.source.account_id;
+  const accountEnvelopes = useMemo(
+    () => envelopes.filter((entry) => entry.account_id === accountId),
+    [envelopes, accountId],
   );
   return (
     <div className="flex flex-col gap-4">
-      <ReviewStepIndicator step={1} messages={messages} />
-      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
+      <ReviewHeader
+        state={state}
+        options={options}
+        messages={messages}
+        locale={locale}
+        step={1}
+        total={total}
+        onReset={onReset}
+      />
+      <ReviewFallbackNotice state={state} messages={messages} />
       <MemoryWarning messages={messages} />
       <AlreadyImportedSkippedNotice
         count={state.source.already_imported_count}
@@ -1077,18 +1675,23 @@ function ReviewBlockersStep({
       {blocking.length > 0 ? (
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs">
-            <h3 className="font-semibold">{tr("Blocking rows")}</h3>
+            <h3 className="font-semibold">{tr("Blocking concepts")}</h3>
             <span className="text-muted-foreground">{blocking.length}</span>
           </div>
-          <ReviewRowTable
-            rows={blocking}
-            state={state}
-            catalogue={catalogue}
-            envelopes={envelopes}
-            messages={messages}
-            locale={locale}
-            onAction={onAction}
-          />
+          {blocking.map((group) => (
+            <ConceptCard
+              key={group.key}
+              group={group}
+              mode="blocking"
+              currency={state.source.currency}
+              catalogue={catalogue}
+              envelopes={envelopes}
+              accountEnvelopes={accountEnvelopes}
+              messages={messages}
+              locale={locale}
+              onAction={onAction}
+            />
+          ))}
         </section>
       ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
@@ -1121,14 +1724,14 @@ function ReviewBlockersStep({
 function reviewChecksumValue(summary: ReturnType<typeof reviewSummary>, tr: Translate): string {
   const label =
     summary.checksumStatus === "ok"
-      ? tr("Checksum OK")
+      ? tr("Adds up")
       : summary.checksumStatus === "mismatch"
-        ? tr("The statement does not add up.")
-        : tr("The statement cannot be verified.");
+        ? tr("Does not add up")
+        : tr("Cannot be checked");
   if (!summary.ackRequired) return label;
   const acknowledgement = summary.acknowledged
-    ? tr("Acknowledged")
-    : tr("Acknowledge the statement checksum before confirming.");
+    ? tr("Reviewed")
+    : tr("Review the statement check before confirming.");
   return `${label} · ${acknowledgement}`;
 }
 
@@ -1148,25 +1751,47 @@ function ReviewConfirmSummary({
       id="finances-review-summary"
       data-testid="finances-review-summary"
       aria-label={tr("Confirmation summary")}
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
+      className="rounded-card border border-border bg-surface px-3 py-2.5 text-xs"
     >
-      <h3 className="text-sm font-bold">{tr("Confirmation summary")}</h3>
-      <AlreadyImportedSkippedNotice
-        count={state.source.already_imported_count}
-        messages={messages}
-      />
+      <details>
+        <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="text-sm font-bold">{tr("Confirmation summary")}</span>
+          <span
+            data-testid="finances-review-summary-chips"
+            className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] leading-[15px] text-muted-foreground"
+          >
+            <span>{tr("Concepts")}: {summary.conceptCount}</span>
+            <span>{tr("Movements to create")}: {summary.selectedCount}</span>
+            <span>{tr("Total")}: {formatMoney(summary.selectedTotalMinor, state.source.currency, locale)}</span>
+            <span>{tr("Rules to learn or update")}: {summary.learnRuleCount}</span>
+            <span>
+              {tr("Confidence")}:{" "}
+              {tr("{high} high · {medium} medium · {low} low", {
+                high: summary.highCount,
+                medium: summary.mediumCount,
+                low: summary.lowCount,
+              })}
+            </span>
+          </span>
+        </summary>
+        <div className="mt-2 flex flex-col gap-3">
       <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
         <SummaryItem
           label={tr("Period")}
           value={`${formatCalendarDate(state.source.period_start, locale)} – ${formatCalendarDate(state.source.period_end, locale)}`}
         />
         <SummaryItem label={tr("Currency")} value={state.source.currency} />
+        <SummaryItem label={tr("Concepts")} value={String(summary.conceptCount)} />
         <SummaryItem
           label={tr("Movements to create")}
           value={`${summary.selectedCount} · ${tr("{selected} of {total} selected", {
             selected: summary.selectedCount,
             total: state.rows.length,
           })}`}
+        />
+        <SummaryItem
+          label={tr("Total")}
+          value={formatMoney(summary.selectedTotalMinor, state.source.currency, locale)}
         />
         {summary.omittedCount > 0 ? (
           <SummaryItem label={tr("Rows omitted")} value={String(summary.omittedCount)} />
@@ -1177,6 +1802,12 @@ function ReviewConfirmSummary({
           label={tr("Matched to an existing rule")}
           value={String(summary.matchedRuleCount)}
         />
+        {summary.individualCount > 0 ? (
+          <SummaryItem
+            label={tr("Movements reviewed individually")}
+            value={String(summary.individualCount)}
+          />
+        ) : null}
         {summary.identicalCount > 0 ? (
           <SummaryItem label={tr("Identical rows")} value={String(summary.identicalCount)} />
         ) : null}
@@ -1188,7 +1819,7 @@ function ReviewConfirmSummary({
             low: summary.lowCount,
           })}
         />
-        <SummaryItem label={tr("Statement checksum")} value={reviewChecksumValue(summary, tr)} />
+        <SummaryItem label={tr("Statement check")} value={reviewChecksumValue(summary, tr)} />
       </dl>
       {summary.identicalCount > 0 ? (
         <p
@@ -1208,6 +1839,8 @@ function ReviewConfirmSummary({
           </ul>
         </div>
       ) : null}
+        </div>
+      </details>
     </section>
   );
 }
@@ -1225,39 +1858,78 @@ function ReviewConfirmStep({
 }: ReviewStepProps) {
   const tr: Translate = (text, params) => t(text, messages, params);
   const submitting = state.status === "submitting";
-  const confirmable = nonBlockingRows(state);
-  const rows = visibleNonBlockingRows(state);
-  const { accountName, bankName } = importDestination(
-    options,
-    state.source.account_id,
-    state.source.bank_account_id,
+  const individual = needsIndividualStep(state);
+  const total = reviewStepTotal(state);
+  const accountId = state.source.account_id;
+  const accountEnvelopes = useMemo(
+    () => envelopes.filter((entry) => entry.account_id === accountId),
+    [envelopes, accountId],
+  );
+  const filterActive =
+    state.filters.confidence !== "all" || state.filters.identicalOnly;
+  const groups = useMemo(
+    () =>
+      confirmableConceptGroups(
+        state,
+        filterActive
+          ? (row) => {
+              if (
+                state.filters.confidence !== "all" &&
+                row.confidence !== state.filters.confidence
+              ) {
+                return false;
+              }
+              if (state.filters.identicalOnly && !row.identical_in_batch) return false;
+              return true;
+            }
+          : undefined,
+      ),
+    [state, filterActive],
   );
   return (
-    <div className="flex flex-col gap-4">
-      <ReviewStepIndicator step={2} messages={messages} />
-      <ImportDestination accountName={accountName} bankName={bankName} messages={messages} />
+    <>
+      <div className="flex flex-col gap-4">
+      <ReviewHeader
+        state={state}
+        options={options}
+        messages={messages}
+        locale={locale}
+        step={2}
+        total={total}
+        onReset={onReset}
+      />
+      <ReviewFallbackNotice state={state} messages={messages} />
       <MemoryWarning messages={messages} />
+      <AlreadyImportedSkippedNotice
+        count={state.source.already_imported_count}
+        messages={messages}
+      />
       <ReviewConfirmSummary state={state} messages={messages} locale={locale} />
       <BulkToolbar state={state} messages={messages} onAction={onAction} />
-      {confirmable.length === 0 ? (
+      {groups.length === 0 ? (
         <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
           {tr("No rows to confirm.")}
         </p>
       ) : (
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs">
-            <h3 className="font-semibold">{tr("Rows to confirm")}</h3>
-            <span className="text-muted-foreground">{rows.length}</span>
+            <h3 className="font-semibold">{tr("Concepts to confirm")}</h3>
+            <span className="text-muted-foreground">{groups.length}</span>
           </div>
-          <ReviewRowTable
-            rows={rows}
-            state={state}
-            catalogue={catalogue}
-            envelopes={envelopes}
-            messages={messages}
-            locale={locale}
-            onAction={onAction}
-          />
+          {groups.map((group) => (
+            <ConceptCard
+              key={group.key}
+              group={group}
+              mode="confirm"
+              currency={state.source.currency}
+              catalogue={catalogue}
+              envelopes={envelopes}
+              accountEnvelopes={accountEnvelopes}
+              messages={messages}
+              locale={locale}
+              onAction={onAction}
+            />
+          ))}
         </section>
       )}
       {hasReviewBlockers(state) ? (
@@ -1291,6 +1963,193 @@ function ReviewConfirmStep({
           >
             {tr("Discard review")}
           </Button>
+          {individual ? (
+            <Button
+              type="button"
+              className="min-h-11 w-full sm:w-auto"
+              data-testid="finances-review-continue-individual"
+              disabled={!canContinueToIndividual(state)}
+              aria-describedby="finances-review-summary"
+              onClick={() => onAction({ type: "setStep", step: 3 })}
+            >
+              {tr("Continue to individual movements")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              className="min-h-11 w-full sm:w-auto"
+              data-testid="finances-import-confirm"
+              disabled={!canConfirm(state)}
+              aria-busy={submitting}
+              aria-describedby="finances-review-summary"
+              onClick={onConfirm}
+            >
+              {submitting ? tr("Confirming…") : tr("Confirm import")}
+            </Button>
+          )}
+        </div>
+      </div>
+      </div>
+      {submitting ? (
+        <BlockingProgressDialog
+          titleId="finances-confirm-progress-title"
+          testId="finances-confirm-progress"
+          title={tr("Confirming…")}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function ReviewIndividualStep({
+  state,
+  catalogue,
+  envelopes,
+  options,
+  messages,
+  locale,
+  onAction,
+  onConfirm,
+  onReset,
+}: ReviewStepProps) {
+  const tr: Translate = (text, params) => t(text, messages, params);
+  const submitting = state.status === "submitting";
+  const accountEnvelopes = envelopes.filter(
+    (entry) => entry.account_id === state.source.account_id,
+  );
+  const groups = confirmableGroupsInIndividualStep(state);
+  const invalid = invalidIndividualRows(state);
+  return (
+    <>
+      <div className="flex flex-col gap-4">
+      <ReviewHeader
+        state={state}
+        options={options}
+        messages={messages}
+        locale={locale}
+        step={3}
+        total={3}
+        onReset={onReset}
+      />
+      <ReviewFallbackNotice state={state} messages={messages} />
+      <MemoryWarning messages={messages} />
+      <AlreadyImportedSkippedNotice
+        count={state.source.already_imported_count}
+        messages={messages}
+      />
+      <p className="text-[11px] leading-[15px] text-muted-foreground">
+        {tr("Movements reviewed individually do not learn a rule.")}
+      </p>
+      {groups.map((group) => (
+        <section
+          key={group.key}
+          data-testid={`finances-individual-group-${group.key}`}
+          className="flex flex-col gap-2 rounded-card border border-border bg-background p-3"
+        >
+          <header className="flex flex-col gap-1">
+            <h3 className="break-words text-sm font-bold">{group.concept}</h3>
+            <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-muted-foreground">
+              <span>{group.direction === "debit" ? tr("Out") : tr("In")}</span>
+              <span>{tr("Movements")}: {group.count}</span>
+              <span className="font-mono tabular-nums">
+                {tr("Total")}: <MoneyCell value={group.totalMinor} currency={state.source.currency} locale={locale} />
+              </span>
+            </div>
+            {group.categoryVariable ? (
+              <div className="flex flex-col gap-1">
+                <p className="text-xs text-warning">
+                  {tr("Variable category: it will not be remembered")}
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="min-h-11 self-start"
+                  onClick={() =>
+                    onAction({
+                      type: "setConceptVariable",
+                      conceptKey: group.key,
+                      variable: false,
+                    })
+                  }
+                >
+                  {tr("This concept is always this category (remember it)")}
+                </Button>
+              </div>
+            ) : group.individuallyChosen ? (
+              <Button
+                type="button"
+                variant="secondary"
+                className="min-h-11 self-start"
+                onClick={() =>
+                  onAction({ type: "returnConceptToLevel", conceptKey: group.key })
+                }
+              >
+                {tr("Review by concept")}
+              </Button>
+            ) : (
+              <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={group.learnRule}
+                  aria-label={group.learnRule ? tr("Learn rule") : tr("Do not remember")}
+                  onChange={() =>
+                    onAction({ type: "toggleConceptLearnRule", conceptKey: group.key })
+                  }
+                />
+                <span>{group.learnRule ? tr("Learn rule") : tr("Do not remember")}</span>
+              </label>
+            )}
+          </header>
+          <div className="flex flex-col gap-2">
+            {group.rows
+              .filter((row) => row.selected)
+              .map((row) => (
+                <IndividualRowCard
+                  key={row.row_id}
+                  row={row}
+                  state={state}
+                  catalogue={catalogue}
+                  accountEnvelopes={accountEnvelopes}
+                  messages={messages}
+                  locale={locale}
+                  onAction={onAction}
+                />
+              ))}
+          </div>
+        </section>
+      ))}
+      {invalid.length > 0 ? (
+        <p
+          role="alert"
+          data-testid="finances-individual-blocked"
+          className="rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+        >
+          {tr("Resolve these movements individually before confirming.")}
+        </p>
+      ) : null}
+      {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
+      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-11 w-full sm:w-auto"
+          data-testid="finances-review-back"
+          disabled={submitting}
+          onClick={() => onAction({ type: "setStep", step: 2 })}
+        >
+          {tr("Back")}
+        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11 w-full sm:w-auto"
+            onClick={onReset}
+            disabled={submitting}
+          >
+            {tr("Discard review")}
+          </Button>
           <Button
             type="button"
             className="min-h-11 w-full sm:w-auto"
@@ -1304,7 +2163,21 @@ function ReviewConfirmStep({
           </Button>
         </div>
       </div>
-    </div>
+      </div>
+      {submitting ? (
+        <BlockingProgressDialog
+          titleId="finances-confirm-progress-title"
+          testId="finances-confirm-progress"
+          title={tr("Confirming…")}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function confirmableGroupsInIndividualStep(state: ReviewState): ReviewConceptGroup[] {
+  return reviewConceptGroups(state, (row) => row.selected).filter(
+    (group) => group.inIndividualStep && group.rows.length > 0,
   );
 }
 
@@ -1320,10 +2193,12 @@ export interface ReviewStepProps {
   onReset: () => void;
 }
 
-/** The in-memory review: step 1 resolves blocking issues, step 2 confirms. */
+/** The in-memory review: step 1 blocking concepts, step 2 confirm, optional step 3 individuals. */
 export function ReviewStep(props: ReviewStepProps) {
-  const effectiveStep = props.state.step === 2 ? 2 : 1;
-  if (effectiveStep === 2) return <ReviewConfirmStep {...props} />;
+  if (props.state.step === 3 && needsIndividualStep(props.state)) {
+    return <ReviewIndividualStep {...props} />;
+  }
+  if (props.state.step === 2) return <ReviewConfirmStep {...props} />;
   return <ReviewBlockersStep {...props} />;
 }
 
@@ -1547,10 +2422,12 @@ export function FinancesImportReview({
   const [bankOpen, setBankOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [extractProgress, setExtractProgress] = useState<ExtractionProgress | null>(null);
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
   const [alreadyImportedAllCount, setAlreadyImportedAllCount] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [inputVersion, setInputVersion] = useState(0);
+  const confirmingRef = useRef(false);
 
   function chooseFile(nextFile: File | null) {
     setAlreadyImportedAllCount(null);
@@ -1614,9 +2491,16 @@ export function FinancesImportReview({
   async function extract() {
     if (!canExtract({ busy, accountId, bankAccountId, file }) || !file) return;
     setBusy(true);
+    setExtractProgress({ completed: 0, total: 0, stage: "plan" });
     setFailure(null);
     setAlreadyImportedAllCount(null);
-    const result = await requestExtractStatement({ accountId, bankAccountId, file });
+    const result = await requestExtractStatement({
+      accountId,
+      bankAccountId,
+      file,
+      onProgress: setExtractProgress,
+    });
+    setExtractProgress(null);
     setBusy(false);
     if (!result.ok) {
       setFailure(result.failure);
@@ -1638,9 +2522,9 @@ export function FinancesImportReview({
     setReview(outcome.state);
   }
 
-  function dispatch(action: ReviewAction) {
+  const dispatch = useCallback((action: ReviewAction) => {
     setReview((current) => (current ? reviewReducer(current, action) : current));
-  }
+  }, []);
 
   function reset() {
     setReview(null);
@@ -1656,15 +2540,23 @@ export function FinancesImportReview({
       dispatch({ type: "setStep", step: 2 });
       return;
     }
-    if (!canConfirm(review)) return;
-    const payload = buildConfirmPayload(review);
+    if (!canConfirm(review) || confirmingRef.current) return;
+    confirmingRef.current = true;
+    // Show the blocking progress modal before building the payload or awaiting
+    // the network, so a large review reacts on the next paint.
     dispatch({ type: "startSubmit" });
-    const result = await requestConfirmImport(payload, freshIdempotencyKey());
-    if (result.ok) {
-      dispatch({ type: "submitSucceeded", result: result.value });
-      router.refresh();
-    } else {
-      dispatch({ type: "submitFailed", failure: result.failure });
+    await Promise.resolve();
+    try {
+      const payload = buildConfirmPayload(review);
+      const result = await requestConfirmImport(payload, freshIdempotencyKey());
+      if (result.ok) {
+        dispatch({ type: "submitSucceeded", result: result.value });
+        router.refresh();
+      } else {
+        dispatch({ type: "submitFailed", failure: result.failure });
+      }
+    } finally {
+      confirmingRef.current = false;
     }
   }
 
@@ -1706,6 +2598,7 @@ export function FinancesImportReview({
       bankAccountId={bankAccountId}
       file={file}
       busy={busy}
+      extractProgress={extractProgress}
       failure={failure}
       alreadyImportedAllCount={alreadyImportedAllCount}
       messages={messages}
@@ -1734,6 +2627,7 @@ interface UploadScreenProps {
   bankAccountId: string;
   file: File | null;
   busy: boolean;
+  extractProgress: ExtractionProgress | null;
   failure: FinancesFailure | null;
   alreadyImportedAllCount: number | null;
   messages: TranslationMap;
@@ -1760,6 +2654,7 @@ function UploadScreen({
   bankAccountId,
   file,
   busy,
+  extractProgress,
   failure,
   alreadyImportedAllCount,
   messages,
@@ -1791,6 +2686,7 @@ function UploadScreen({
         bankAccountId={bankAccountId}
         file={file}
         busy={busy}
+        extractProgress={extractProgress}
         failure={failure}
         alreadyImportedAllCount={alreadyImportedAllCount}
         onCreateAccount={onCreateAccount}

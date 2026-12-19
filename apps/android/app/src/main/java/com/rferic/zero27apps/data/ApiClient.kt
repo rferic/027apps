@@ -91,16 +91,18 @@ class ApiClient(
 
     /**
      * The engine's socket timeout fired while AI extraction was still
-     * interpreting a statement: the server answered 200 after 59-99 s, but the
-     * app had already reported the instance as unreachable. The default
-     * stays short enough for ordinary requests; extraction gets its own
-     * request-bound wait, and production engines send HTTP/2 keepalive pings
-     * so NAT and proxies do not drop the idle connection during the wait.
+     * interpreting a statement: large CSV/XLSX statements are read in parallel
+     * chunks and the extraction route allows up to 300 s (`maxDuration`). The
+     * client must wait for that response or the server's 504 instead of
+     * reporting the instance as unreachable while the AI is still working.
+     * Ordinary requests keep the short 30 s timeout, and production engines
+     * send HTTP/2 keepalive pings so NAT and proxies do not drop the idle
+     * connection during the long wait.
      */
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 15_000L
         const val REQUEST_TIMEOUT_MILLIS = 30_000L
-        const val EXTRACT_TIMEOUT_MILLIS = 180_000L
+        const val EXTRACT_TIMEOUT_MILLIS = 320_000L
     }
 
     private val http = HttpClient(engine) {
@@ -670,15 +672,15 @@ class ApiClient(
         ).imports
     }
 
-    suspend fun financesExtract(
+    private fun statementMultipart(
         accountId: String,
         bankAccountId: String,
         fileName: String,
         mime: String,
         bytes: ByteArray,
-    ): FinancesReviewDto {
+    ): MultiPartFormDataContent {
         val safeName = fileName.replace("\"", "").ifBlank { "extracto" }
-        val content = MultiPartFormDataContent(
+        return MultiPartFormDataContent(
             formData {
                 append("account_id", accountId)
                 append("bank_account_id", bankAccountId)
@@ -692,16 +694,81 @@ class ApiClient(
                 )
             },
         )
+    }
+
+    /**
+     * Legacy single-call extraction, used for PDFs, old servers/plans that
+     * answer `single` and as the deterministic fallback (`deterministic=true`
+     * maps to `?deterministic=1`).
+     */
+    suspend fun financesExtract(
+        accountId: String,
+        bankAccountId: String,
+        fileName: String,
+        mime: String,
+        bytes: ByteArray,
+        deterministic: Boolean = false,
+    ): FinancesReviewDto {
+        val path = if (deterministic) {
+            "/api/v1/finances/extract?deterministic=1"
+        } else {
+            "/api/v1/finances/extract"
+        }
         return read(
             request(
                 HttpMethod.Post,
-                "/api/v1/finances/extract",
-                content,
+                path,
+                statementMultipart(accountId, bankAccountId, fileName, mime, bytes),
                 multipart = true,
                 timeoutMillis = EXTRACT_TIMEOUT_MILLIS,
             ),
         )
     }
+
+    /** Stateless extraction phase 1: upload once and receive the chunk plan. */
+    suspend fun financesExtractionPlan(
+        accountId: String,
+        bankAccountId: String,
+        fileName: String,
+        mime: String,
+        bytes: ByteArray,
+    ): FinancesExtractionPlanDto =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/extractions",
+                statementMultipart(accountId, bankAccountId, fileName, mime, bytes),
+                multipart = true,
+            ),
+        )
+
+    /** Stateless extraction phase 2: interpret one chunk (up to 300 s server-side). */
+    suspend fun financesExtractionPart(
+        planToken: String,
+        index: Int,
+        text: String,
+    ): FinancesExtractionPartResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/extractions/part",
+                FinancesExtractionPartBody(planToken, index, text),
+                timeoutMillis = EXTRACT_TIMEOUT_MILLIS,
+            ),
+        )
+
+    /** Stateless extraction phase 3: merge and finalize the offers into the review. */
+    suspend fun financesExtractionComplete(
+        planToken: String,
+        parts: List<FinancesExtractionPartResultDto>,
+    ): FinancesReviewDto =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/finances/extractions/complete",
+                FinancesExtractionCompleteBody(planToken, parts),
+            ),
+        )
 
     suspend fun financesConfirm(
         body: FinancesConfirmBody,
@@ -1386,6 +1453,37 @@ class ApiClient(
         read<AdminSettingResponseDto>(
             request(HttpMethod.Patch, "/api/v1/settings/$category/$key", AdminSettingPatch(value)),
         ).setting
+
+    // --- Administración: IA (conectores, modelos y uso) ----------------------
+    /** Masked connector list: never a key, only the last four and its status. */
+    suspend fun adminAiConnectors(): List<AiConnectorDto> =
+        read<AiConnectorListDto>(request(HttpMethod.Get, "/api/v1/settings/ai/connectors")).connectors
+
+    /** Creates a connector; the key travels once and the server returns only last4. */
+    suspend fun adminCreateAiConnector(body: AiConnectorCreateBody): AiConnectorDto =
+        read<AiConnectorResponseDto>(
+            request(HttpMethod.Post, "/api/v1/settings/ai/connectors", body),
+        ).connector
+
+    suspend fun adminUpdateAiConnector(id: String, body: AiConnectorUpdateBody): AiConnectorDto =
+        read<AiConnectorResponseDto>(
+            request(HttpMethod.Patch, "/api/v1/settings/ai/connectors/$id", body),
+        ).connector
+
+    /** Archives (never deletes) and reports whether a module still references it. */
+    suspend fun adminArchiveAiConnector(id: String): AiConnectorArchiveDto =
+        read(request(HttpMethod.Delete, "/api/v1/settings/ai/connectors/$id"))
+
+    suspend fun adminTestAiConnector(id: String): AiConnectorTestResponseDto =
+        read(request(HttpMethod.Post, "/api/v1/settings/ai/connectors/$id/test"))
+
+    /** Provider catalogue through the connector, with the curated fallback. */
+    suspend fun adminAiConnectorModels(id: String): AiConnectorModelsDto =
+        read(request(HttpMethod.Get, "/api/v1/settings/ai/connectors/$id/models"))
+
+    /** Read-only usage ledger metadata; filters and offset are clamped server-side. */
+    suspend fun adminAiUsage(query: AiUsageQuery = AiUsageQuery()): AiUsageReportDto =
+        read(request(HttpMethod.Get, query.path()))
 
     // --- Administración: copias (sprint 20, llevadas a la app en el 21) ------
     /** The engine's state, the history and the maintenance flag. */

@@ -96,6 +96,7 @@ fun AdminHomeScreen(
             Shortcut(strings.adminInvitations) { onOpenSection(AdminSection.INVITATIONS) }
             Shortcut(strings.adminPeople) { onOpenSection(AdminSection.PEOPLE) }
             Shortcut(strings.adminModules) { onOpenSection(AdminSection.MODULES) }
+            Shortcut(strings.adminAi) { onOpenSection(AdminSection.AI) }
             Shortcut(strings.adminRequests) { onOpenSection(AdminSection.REQUESTS) }
         }
     }

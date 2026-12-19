@@ -1,5 +1,51 @@
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { AccountReport, ReportMonthlyCategoryRow } from "@027apps/finances/report.js";
+import type { Locale } from "@027apps/i18n/types.js";
+
+/**
+ * Evenly spaced y-axis ticks from 0 to a rounded maximum at least [maxMinor],
+ * with two or three intervals (3–4 labels) using nice 1/2/2.5/5 steps.
+ */
+export function financesAxisTicks(maxMinor: number): number[] {
+  const target = Math.max(1, maxMinor);
+  const exponent = Math.floor(Math.log10(target));
+  const steps: number[] = [];
+  for (let power = exponent - 2; power <= exponent + 1; power += 1) {
+    const magnitude = 10 ** power;
+    for (const multiplier of [1, 2, 2.5, 5]) {
+      const step = multiplier * magnitude;
+      if (step >= 1) steps.push(step);
+    }
+  }
+  for (const step of steps.sort((left, right) => left - right)) {
+    const intervals = Math.ceil(target / step);
+    if (intervals >= 2 && intervals <= 3) {
+      const rounded = Math.max(1, Math.round(step));
+      return Array.from({ length: intervals + 1 }, (_, index) => rounded * index);
+    }
+  }
+  const fallback = Math.max(1, Math.ceil(target / 2));
+  return [0, fallback, fallback * 2];
+}
+
+/** Compact axis money ("0 €", "1,5 mil €") using the locale's notation. */
+export function formatCompactMoney(
+  amountMinor: number,
+  currency: string,
+  locale: Locale,
+): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      notation: "compact",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    }).format(amountMinor / 100);
+  } catch {
+    return `${amountMinor / 100} ${currency}`;
+  }
+}
 
 /**
  * Two-level category breakdown for the PWA report (owner decision,
@@ -184,6 +230,48 @@ export function financesGroupLeaves(
   return catalogue.leaves
     .filter((leaf) => leaf.group_key === groupKey)
     .map((leaf) => leaf.key);
+}
+
+/** The drill-down target behind a report URL's detail param (group or leaf key). */
+export interface FinancesReportDetailResolution {
+  kind: "group" | "leaf";
+  /** The group or leaf key that identifies the detail view. */
+  detailKey: string;
+  groupKey: string;
+  /** Report categories to fetch for the detail: group leaves or the single leaf. */
+  categories: string[];
+}
+
+/**
+ * Resolves the report detail key against the localized catalogue. A group key
+ * opens its leaves narrowed by the active category filter; a leaf key opens
+ * that leaf only when the leaf is visible within the filtered group detail.
+ */
+export function financesReportDetail(
+  catalogue: Pick<LocalizedCatalogue, "groups" | "leaves">,
+  detailKey: string | null | undefined,
+  activeCategories: readonly string[],
+): FinancesReportDetailResolution | null {
+  if (!detailKey) return null;
+  const group = catalogue.groups.find((entry) => entry.key === detailKey);
+  if (group) {
+    return {
+      kind: "group",
+      detailKey: group.key,
+      groupKey: group.key,
+      categories: financesActiveGroupLeaves(catalogue, group.key, activeCategories),
+    };
+  }
+  const leaf = catalogue.leaves.find((entry) => entry.key === detailKey);
+  if (!leaf) return null;
+  const allowed = financesActiveGroupLeaves(catalogue, leaf.group_key, activeCategories);
+  if (!allowed.includes(leaf.key)) return null;
+  return {
+    kind: "leaf",
+    detailKey: leaf.key,
+    groupKey: leaf.group_key,
+    categories: [leaf.key],
+  };
 }
 
 /** One positive category-group segment of a monthly bar, bottom-up by group order. */

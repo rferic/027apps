@@ -126,6 +126,7 @@ private fun sectionTitle(section: AdminSection, strings: com.rferic.zero27apps.u
         AdminSection.ACCESS -> strings.adminAccess
         AdminSection.KEYS -> strings.adminKeys
         AdminSection.BACKUPS -> strings.adminBackups
+        AdminSection.AI -> strings.adminAi
         AdminSection.SETTINGS -> strings.adminSettings
         AdminSection.REQUESTS -> strings.adminRequests
     }

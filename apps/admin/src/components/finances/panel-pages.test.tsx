@@ -408,7 +408,7 @@ describe("Finances panel pages", () => {
     expect(html).toContain("Familia");
     expect(html).toContain("Cuenta nómina");
     expect(html).toContain("OpenAI primary · gpt-5");
-    expect(html).toContain("No verificable aceptado");
+    expect(html).toContain("No se puede comprobar (revisado)");
     expect(html).toContain("Aquí no se guarda ni se muestra ningún fichero de extracto");
   });
 
@@ -536,7 +536,7 @@ describe("Finances panel pages", () => {
       }),
     );
     expect(html).toContain("Categorías");
-    expect(html).toContain("Catálogo cerrado de 14 grupos y 60 hojas con sus iconos y colores.");
-    expect(html).toContain("categories:14:60:Hogar:teal:house:key");
+    expect(html).toContain("Catálogo cerrado de 14 grupos y 68 hojas con sus iconos y colores.");
+    expect(html).toContain("categories:14:68:Hogar:teal:house:key");
   });
 });

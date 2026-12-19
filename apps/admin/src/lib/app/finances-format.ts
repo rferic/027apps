@@ -19,9 +19,16 @@ export interface FinancesClassificationLabels {
   recurring: string;
   costType: string;
   uncategorised: string;
+  noCategory: string;
   noEnvelope: string;
   envelopeHint: string;
   notSet: string;
+  categorySearch: string;
+  categorySearchEmpty: string;
+  clearSearch: string;
+  subscriptionHint: string;
+  recurringSubscription: string;
+  fixedSubscription: string;
   natureOption: Record<string, string>;
   recurringOption: Record<string, string>;
   costTypeOption: Record<string, string>;

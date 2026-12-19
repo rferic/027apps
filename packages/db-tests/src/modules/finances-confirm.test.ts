@@ -851,6 +851,72 @@ describe("finances import confirmation", () => {
     });
   });
 
+  it("learns one rule when several confirmed movements share a concept", async () => {
+    await inRollback(async (c) => {
+      const { accountId, bankAccountId, owner } = await setup(c);
+      const ids = { accountId, bankAccountId, userId: owner.userId };
+      const review = await extract(c, ids, BALANCED_CAFE_CSV);
+      expect(review.rows).toHaveLength(2);
+      const result = await confirmImport(useCaseDeps(c), owner.userId, {
+        review_token: review.review_token,
+        rows: confirmRows(review.rows, () => ({
+          category_key: "food.cafes",
+          learn_rule: true,
+        })),
+      });
+      expect(result.created).toBe(2);
+      expect(await counts(c, accountId)).toEqual({ imports: 1, movements: 2, rules: 1 });
+      const { rows: rules } = await query(
+        c,
+        `select pattern, category_key, match, origin, bank_account_id
+           from module_finances.rules where account_id = $1`,
+        [accountId],
+      );
+      expect(rules).toHaveLength(1);
+      expect(rules[0]).toMatchObject({
+        pattern: "cafe central",
+        category_key: "food.cafes",
+        match: "exact",
+        origin: "confirmation",
+        bank_account_id: null,
+      });
+    });
+  });
+
+  it("creates no rule from rows marked do-not-remember or variable", async () => {
+    await inRollback(async (c) => {
+      const { accountId, bankAccountId, owner } = await setup(c);
+      const ids = { accountId, bankAccountId, userId: owner.userId };
+      const review = await extract(c, ids, BALANCED_CAFE_CSV);
+      const result = await confirmImport(useCaseDeps(c), owner.userId, {
+        review_token: review.review_token,
+        rows: confirmRows(review.rows, () => ({
+          category_key: "food.cafes",
+          learn_rule: false,
+        })),
+      });
+      expect(result.created).toBe(2);
+      expect(await counts(c, accountId)).toEqual({ imports: 1, movements: 2, rules: 0 });
+    });
+  });
+
+  it("does not overwrite one concept rule with conflicting destinations", async () => {
+    await inRollback(async (c) => {
+      const { accountId, bankAccountId, owner } = await setup(c);
+      const ids = { accountId, bankAccountId, userId: owner.userId };
+      const review = await extract(c, ids, BALANCED_CAFE_CSV);
+      const result = await confirmImport(useCaseDeps(c), owner.userId, {
+        review_token: review.review_token,
+        rows: confirmRows(review.rows, (row, index) => ({
+          category_key: index === 0 ? "food.cafes" : "food.restaurants",
+          learn_rule: true,
+        })),
+      });
+      expect(result.created).toBe(2);
+      expect(await counts(c, accountId)).toEqual({ imports: 1, movements: 2, rules: 0 });
+    });
+  });
+
   it("creates the rule from a changed category when no rule matched yet", async () => {
     await inRollback(async (c) => {
       const { accountId, bankAccountId, owner } = await setup(c);

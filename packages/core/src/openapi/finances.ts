@@ -190,6 +190,83 @@ export const financeStatementReviewSchema = component(
     .strict(),
 );
 
+export const financeExtractionPlanChunkSchema = component(
+  "FinanceExtractionPlanChunk",
+  z
+    .object({
+      index: z.number().int().min(0),
+      text: z.string(),
+    })
+    .strict(),
+);
+
+export const financeExtractionPlanSchema = component(
+  "FinanceExtractionPlan",
+  z.union([
+    z
+      .object({
+        mode: z.literal("single"),
+      })
+      .strict(),
+    z
+      .object({
+        mode: z.literal("chunked"),
+        extraction_id: uuid,
+        plan_token: z.string(),
+        expires_at: isoStamp,
+        chunk_count: z.number().int().min(1),
+        chunks: z.array(financeExtractionPlanChunkSchema),
+      })
+      .strict(),
+  ]),
+);
+
+export const financeExtractionPartRequestSchema = component(
+  "FinanceExtractionPartRequest",
+  z
+    .object({
+      plan_token: z.string(),
+      index: z.number().int().min(0),
+      text: z.string(),
+    })
+    .strict(),
+);
+
+export const financeExtractionPartResponseSchema = component(
+  "FinanceExtractionPartResponse",
+  z
+    .object({
+      index: z.number().int().min(0),
+      outcome: z.object({
+        answers: z.array(z.record(z.string(), z.unknown())),
+      }),
+      part_token: z.string(),
+      expires_at: isoStamp,
+    })
+    .strict(),
+);
+
+export const financeExtractionCompletePartSchema = component(
+  "FinanceExtractionCompletePart",
+  z
+    .object({
+      index: z.number().int().min(0),
+      outcome: z.record(z.string(), z.unknown()),
+      part_token: z.string(),
+    })
+    .strict(),
+);
+
+export const financeExtractionCompleteRequestSchema = component(
+  "FinanceExtractionCompleteRequest",
+  z
+    .object({
+      plan_token: z.string(),
+      parts: z.array(financeExtractionCompletePartSchema).min(1),
+    })
+    .strict(),
+);
+
 export const financeConfirmRowSchema = component(
   "FinanceConfirmRow",
   z
@@ -502,7 +579,7 @@ export const financeMovementBulkRequestSchema = component(
           from: isoDate.optional(),
           to: isoDate.optional(),
           bank_account_id: uuid.optional(),
-          categories: z.array(z.string().min(1).max(64)).max(60).optional(),
+          categories: z.array(z.string().min(1).max(64)).max(68).optional(),
           nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
           recurring: z.enum(["yes", "no"]).optional(),
           cost_type: z.enum(["fixed", "variable"]).optional(),
@@ -1231,8 +1308,37 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     method: "post",
     path: "/finances/extract",
     summary:
-      "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token, excluding movements already imported; writes only ai_usage.",
+      "Extract a multipart statement (account_id, bank_account_id, file) into a client-side review plus signed review token, excluding movements already imported; writes only ai_usage. Legacy single-call contract kept for PDFs and old app builds; ?deterministic=1 skips AI and returns the deterministic parse marked with deterministic_fallback.",
     scopes: ["finances:read_write"],
+    response: financeStatementReviewSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/extractions",
+    summary:
+      "Phase 1 of the stateless chunked extraction for CSV/XLSX statements: multipart account_id, bank_account_id and file. Returns mode single for PDFs or statements that should use /extract, or a signed short-lived plan token plus the chunk texts; stores nothing.",
+    scopes: ["finances:read_write"],
+    response: financeExtractionPlanSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/extractions/part",
+    summary:
+      "Phase 2 of the stateless chunked extraction: verifies the signed plan token, caller binding, chunk index and chunk hash, interprets one chunk and returns its validated outcome plus a signed part token; writes only ai_usage.",
+    scopes: ["finances:read_write"],
+    request: financeExtractionPartRequestSchema,
+    response: financeExtractionPartResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/extractions/complete",
+    summary:
+      "Phase 3 of the stateless chunked extraction: verifies the plan and every part token, re-validates each outcome, merges in index order and returns the same client-side review and signed review token as /extract; stores nothing.",
+    scopes: ["finances:read_write"],
+    request: financeExtractionCompleteRequestSchema,
     response: financeStatementReviewSchema,
     auth: "session",
   },
@@ -1305,7 +1411,7 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
     path: "/finances/catalogue",
-    summary: "Closed category catalogue (14 groups, 60 leaves) and attribute domains in the request locale.",
+    summary: "Closed category catalogue (14 groups, 68 leaves) and attribute domains in the request locale.",
     scopes: ["finances:read"],
     response: financeCatalogueSchema,
     auth: "session",

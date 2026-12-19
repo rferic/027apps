@@ -7,12 +7,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.ui.i18n.AppStrings
@@ -32,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Every group tab, including Presupuestos, is visible at a narrow 320 dp width. */
+/** Every group tab lives in one sliding row at a narrow 320 dp width. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "es-rES-w320dp-h800dp-xxhdpi", sdk = [35], application = Application::class)
@@ -78,7 +79,7 @@ class FinancesNarrowTabsTest {
     }
 
     @Test
-    fun allGroupTabsIncludingBudgetsAreVisibleWithoutHorizontalScrolling() {
+    fun allGroupTabsSlideInOneRowAndReachEveryTab() {
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -95,33 +96,47 @@ class FinancesNarrowTabsTest {
         compose.onNodeWithTag("finances-group-a1").performClick()
         compose.waitForIdle()
 
-        val rootWidth = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
         val tabs = listOf(
             "movements",
             "report",
             "budgets",
             "recurring",
-            "import",
             "bank-accounts",
             "members",
         )
         assertTrue(compose.onAllNodesWithTag("finances-tab-home").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("finances-tab-import").fetchSemanticsNodes().isEmpty())
+        // Import is a general action inside the group, not a seventh tab.
+        compose.onNodeWithTag("finances-open-import").assertIsDisplayed()
+        val first = compose.onNodeWithTag("finances-tab-movements").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("finances-tab-movements").assertIsDisplayed()
+        val second = compose.onNodeWithTag("finances-tab-report").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("finances-tab-report").assertIsDisplayed()
+        assertTrue(
+            "the first tabs must share one row (${first.top} vs ${second.top})",
+            kotlin.math.abs(first.top - second.top) <= 1f,
+        )
         for (tab in tabs) {
-            val node = compose.onNodeWithTag("finances-tab-$tab")
-            node.assertIsDisplayed()
-            val bounds = node.fetchSemanticsNode().boundsInRoot
             assertTrue(
-                "tab $tab right edge ${bounds.right} must stay inside the $rootWidth px viewport",
-                bounds.right <= rootWidth + 0.5f,
+                "tab $tab must exist in the sliding row",
+                compose.onAllNodesWithTag("finances-tab-$tab").fetchSemanticsNodes().isNotEmpty(),
             )
         }
+        // The last tab starts off the 320 dp viewport; sliding reveals it in the same row.
+        compose.onNodeWithTag("finances-tab-members").assertIsNotDisplayed()
         // Entering the group starts on Movimientos, not on a Home tab.
         assertTrue(
             compose.onAllNodesWithText("Movimientos").fetchSemanticsNodes().isNotEmpty(),
         )
 
-        // Presupuestos is visible and opens the full budget management.
-        compose.onNodeWithTag("finances-tab-budgets").performClick()
+        // Tabs beyond the viewport slide into view and open their screen.
+        compose.onNodeWithTag("finances-tab-members").performScrollTo().assertIsDisplayed()
+        val last = compose.onNodeWithTag("finances-tab-members").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "scrolled tab must stay on the single row (${last.top} vs ${first.top})",
+            kotlin.math.abs(last.top - first.top) <= 1f,
+        )
+        compose.onNodeWithTag("finances-tab-budgets").performScrollTo().performClick()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithTag("finances-budget-row-food").fetchSemanticsNodes().isNotEmpty()

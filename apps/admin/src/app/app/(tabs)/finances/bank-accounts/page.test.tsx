@@ -94,6 +94,9 @@ describe("/app/finances/bank-accounts", () => {
       `href="/app/finances/movements?account=${ACCOUNT}"`,
     );
     expect(html).toContain(`href="/app/finances/report?account=${ACCOUNT}"`);
+    expect(html).toContain('data-testid="finances-open-import"');
+    expect(html).toContain(`href="/app/finances/import?account=${ACCOUNT}"`);
+    expect(html).toContain("Import statement");
     expect(html).not.toContain("Overview");
   });
 

@@ -634,6 +634,7 @@ class Strings(private val values: Map<String, String>) {
     val financesTabHome: String get() = values.getValue("financesTabHome")
     val financesTabMovements: String get() = values.getValue("financesTabMovements")
     val financesTabImport: String get() = values.getValue("financesTabImport")
+    val financesImportAction: String get() = values.getValue("financesImportAction")
     val financesTabReport: String get() = values.getValue("financesTabReport")
     val financesTabMembers: String get() = values.getValue("financesTabMembers")
     val financesAccountSelector: String get() = values.getValue("financesAccountSelector")
@@ -690,7 +691,11 @@ class Strings(private val values: Map<String, String>) {
     val financesSelectedFile: String get() = values.getValue("financesSelectedFile")
     val financesExtract: String get() = values.getValue("financesExtract")
     val financesExtracting: String get() = values.getValue("financesExtracting")
+    val financesExtractingBatch: String get() = values.getValue("financesExtractingBatch")
     val financesExtractingHint: String get() = values.getValue("financesExtractingHint")
+    val financesErrorExtractionInvalid: String get() = values.getValue("financesErrorExtractionInvalid")
+    val financesErrorExtractionExpired: String get() = values.getValue("financesErrorExtractionExpired")
+    val financesErrorChunkMismatch: String get() = values.getValue("financesErrorChunkMismatch")
     val financesFileTooBig: String get() = values.getValue("financesFileTooBig")
     val financesFileReadError: String get() = values.getValue("financesFileReadError")
     val financesFileTypes: String get() = values.getValue("financesFileTypes")
@@ -747,6 +752,27 @@ class Strings(private val values: Map<String, String>) {
     val financesAlreadyImportedSkipped: String get() = values.getValue("financesAlreadyImportedSkipped")
     val financesAlreadyImportedAll: String get() = values.getValue("financesAlreadyImportedAll")
     val financesReviewContinue: String get() = values.getValue("financesReviewContinue")
+    val financesReviewStepBlockers3: String get() = values.getValue("financesReviewStepBlockers3")
+    val financesReviewStepConfirm3: String get() = values.getValue("financesReviewStepConfirm3")
+    val financesReviewStepIndividual3: String get() = values.getValue("financesReviewStepIndividual3")
+    val financesReviewBlockingConcepts: String get() = values.getValue("financesReviewBlockingConcepts")
+    val financesReviewConceptsToConfirm: String get() = values.getValue("financesReviewConceptsToConfirm")
+    val financesReviewConcepts: String get() = values.getValue("financesReviewConcepts")
+    val financesReviewSeeMovements: String get() = values.getValue("financesReviewSeeMovements")
+    val financesReviewApplyAll: String get() = values.getValue("financesReviewApplyAll")
+    val financesReviewResolveIndividually: String get() = values.getValue("financesReviewResolveIndividually")
+    val financesReviewMixedProposal: String get() = values.getValue("financesReviewMixedProposal")
+    val financesReviewDoNotRemember: String get() = values.getValue("financesReviewDoNotRemember")
+    val financesReviewReviewByConcept: String get() = values.getValue("financesReviewReviewByConcept")
+    val financesReviewIndividualNote: String get() = values.getValue("financesReviewIndividualNote")
+    val financesReviewContinueIndividual: String get() = values.getValue("financesReviewContinueIndividual")
+    val financesReviewResolveIndividual: String get() = values.getValue("financesReviewResolveIndividual")
+    val financesReviewIndividualReviewed: String get() = values.getValue("financesReviewIndividualReviewed")
+    val financesReviewIndividualMovements: String get() = values.getValue("financesReviewIndividualMovements")
+    val financesReviewEdit: String get() = values.getValue("financesReviewEdit")
+    val financesReviewCollapse: String get() = values.getValue("financesReviewCollapse")
+    val financesOut: String get() = values.getValue("financesOut")
+    val financesIn: String get() = values.getValue("financesIn")
     val financesReviewBlockedNotice: String get() = values.getValue("financesReviewBlockedNotice")
     val financesReviewNoBlockers: String get() = values.getValue("financesReviewNoBlockers")
     val financesReviewNoRows: String get() = values.getValue("financesReviewNoRows")
@@ -762,6 +788,7 @@ class Strings(private val values: Map<String, String>) {
     val financesReviewWarnings: String get() = values.getValue("financesReviewWarnings")
     val financesReviewConfidenceBreakdown: String get() = values.getValue("financesReviewConfidenceBreakdown")
     val financesReviewWarningFallback: String get() = values.getValue("financesReviewWarningFallback")
+    val financesReviewFallbackNotice: String get() = values.getValue("financesReviewFallbackNotice")
     val financesReviewWarningRowsSkipped: String get() = values.getValue("financesReviewWarningRowsSkipped")
     val financesReviewWarningAmbiguousDate: String get() = values.getValue("financesReviewWarningAmbiguousDate")
     val financesReviewWarningAmbiguousAmount: String get() = values.getValue("financesReviewWarningAmbiguousAmount")
@@ -792,6 +819,13 @@ class Strings(private val values: Map<String, String>) {
     val financesCostType: String get() = values.getValue("financesCostType")
     val financesBeneficiary: String get() = values.getValue("financesBeneficiary")
     val financesReimbursable: String get() = values.getValue("financesReimbursable")
+    val financesNoCategory: String get() = values.getValue("financesNoCategory")
+    val financesCategorySearch: String get() = values.getValue("financesCategorySearch")
+    val financesCategorySearchEmpty: String get() = values.getValue("financesCategorySearchEmpty")
+    val financesCategorySearchClear: String get() = values.getValue("financesCategorySearchClear")
+    val financesSubscriptionHint: String get() = values.getValue("financesSubscriptionHint")
+    val financesYesSubscription: String get() = values.getValue("financesYesSubscription")
+    val financesFixedSubscription: String get() = values.getValue("financesFixedSubscription")
     val financesFilters: String get() = values.getValue("financesFilters")
     val financesFiltersCount: String get() = values.getValue("financesFiltersCount")
     val financesApply: String get() = values.getValue("financesApply")
@@ -833,6 +867,10 @@ class Strings(private val values: Map<String, String>) {
     val financesYearlyCost: String get() = values.getValue("financesYearlyCost")
     val financesMonthlyTrend: String get() = values.getValue("financesMonthlyTrend")
     val financesMonthlyTrendNote: String get() = values.getValue("financesMonthlyTrendNote")
+    val financesChartClearSelection: String get() = values.getValue("financesChartClearSelection")
+    val financesChartTapHint: String get() = values.getValue("financesChartTapHint")
+    val financesChartAmountAxis: String get() = values.getValue("financesChartAmountAxis")
+    val financesChartSelected: String get() = values.getValue("financesChartSelected")
     val financesMonth: String get() = values.getValue("financesMonth")
     val financesViewMonthlyData: String get() = values.getValue("financesViewMonthlyData")
     val financesLast12Months: String get() = values.getValue("financesLast12Months")
@@ -983,6 +1021,140 @@ class Strings(private val values: Map<String, String>) {
     val financesErrorAiCap: String get() = values.getValue("financesErrorAiCap")
     val financesErrorAiInvalid: String get() = values.getValue("financesErrorAiInvalid")
     val financesErrorTooLargeConnector: String get() = values.getValue("financesErrorTooLargeConnector")
+    val adminAi: String get() = values.getValue("adminAi")
+    val aiTabConnectors: String get() = values.getValue("aiTabConnectors")
+    val aiTabUsage: String get() = values.getValue("aiTabUsage")
+    val aiActiveConnectors: String get() = values.getValue("aiActiveConnectors")
+    val aiNewConnector: String get() = values.getValue("aiNewConnector")
+    val aiArchivedConnectors: String get() = values.getValue("aiArchivedConnectors")
+    val aiArchivedNote: String get() = values.getValue("aiArchivedNote")
+    val aiNoConnectors: String get() = values.getValue("aiNoConnectors")
+    val aiInUse: String get() = values.getValue("aiInUse")
+    val aiKeyOk: String get() = values.getValue("aiKeyOk")
+    val aiKeyUnreadable: String get() = values.getValue("aiKeyUnreadable")
+    val aiStatusActive: String get() = values.getValue("aiStatusActive")
+    val aiStatusNoBalance: String get() = values.getValue("aiStatusNoBalance")
+    val aiStatusError: String get() = values.getValue("aiStatusError")
+    val aiArchived: String get() = values.getValue("aiArchived")
+    val aiMonthlySpend: String get() = values.getValue("aiMonthlySpend")
+    val aiNoCap: String get() = values.getValue("aiNoCap")
+    val aiCapProgress: String get() = values.getValue("aiCapProgress")
+    val aiNeverTested: String get() = values.getValue("aiNeverTested")
+    val aiLastTestOk: String get() = values.getValue("aiLastTestOk")
+    val aiLastTestFailed: String get() = values.getValue("aiLastTestFailed")
+    val aiSince: String get() = values.getValue("aiSince")
+    val aiArchivedOn: String get() = values.getValue("aiArchivedOn")
+    val aiTest: String get() = values.getValue("aiTest")
+    val aiTesting: String get() = values.getValue("aiTesting")
+    val aiEdit: String get() = values.getValue("aiEdit")
+    val aiArchive: String get() = values.getValue("aiArchive")
+    val aiArchiving: String get() = values.getValue("aiArchiving")
+    val aiRestore: String get() = values.getValue("aiRestore")
+    val aiRestoring: String get() = values.getValue("aiRestoring")
+    val aiArchiveQuestion: String get() = values.getValue("aiArchiveQuestion")
+    val aiArchiveCopy: String get() = values.getValue("aiArchiveCopy")
+    val aiArchiveInUseCopy: String get() = values.getValue("aiArchiveInUseCopy")
+    val aiArchivedNotice: String get() = values.getValue("aiArchivedNotice")
+    val aiArchivedInUseNotice: String get() = values.getValue("aiArchivedInUseNotice")
+    val aiArchiveRefusedPrimary: String get() = values.getValue("aiArchiveRefusedPrimary")
+    val aiArchiveFailed: String get() = values.getValue("aiArchiveFailed")
+    val aiRestoreFailed: String get() = values.getValue("aiRestoreFailed")
+    val aiRestoredNotice: String get() = values.getValue("aiRestoredNotice")
+    val aiTestSucceeded: String get() = values.getValue("aiTestSucceeded")
+    val aiTestFailed: String get() = values.getValue("aiTestFailed")
+    val aiSaveFailed: String get() = values.getValue("aiSaveFailed")
+    val aiConnectorSaved: String get() = values.getValue("aiConnectorSaved")
+    val aiConnectorNameTaken: String get() = values.getValue("aiConnectorNameTaken")
+    val aiProvider: String get() = values.getValue("aiProvider")
+    val aiName: String get() = values.getValue("aiName")
+    val aiNameHint: String get() = values.getValue("aiNameHint")
+    val aiApiKey: String get() = values.getValue("aiApiKey")
+    val aiEditKeyHint: String get() = values.getValue("aiEditKeyHint")
+    val aiShowKey: String get() = values.getValue("aiShowKey")
+    val aiHideKey: String get() = values.getValue("aiHideKey")
+    val aiAdvancedOptions: String get() = values.getValue("aiAdvancedOptions")
+    val aiMonthlyCap: String get() = values.getValue("aiMonthlyCap")
+    val aiMonthlyCapHint: String get() = values.getValue("aiMonthlyCapHint")
+    val aiNoLimit: String get() = values.getValue("aiNoLimit")
+    val aiBillingCurrency: String get() = values.getValue("aiBillingCurrency")
+    val aiBillingCurrencyHint: String get() = values.getValue("aiBillingCurrencyHint")
+    val aiCreateConnector: String get() = values.getValue("aiCreateConnector")
+    val aiEditConnector: String get() = values.getValue("aiEditConnector")
+    val aiSaveChanges: String get() = values.getValue("aiSaveChanges")
+    val aiSaving: String get() = values.getValue("aiSaving")
+    val aiZeroRetentionLabel: String get() = values.getValue("aiZeroRetentionLabel")
+    val aiZeroRetentionRequired: String get() = values.getValue("aiZeroRetentionRequired")
+    val aiProviderOpenaiDescription: String get() = values.getValue("aiProviderOpenaiDescription")
+    val aiProviderGeminiDescription: String get() = values.getValue("aiProviderGeminiDescription")
+    val aiProviderAnthropicDescription: String get() = values.getValue("aiProviderAnthropicDescription")
+    val aiProviderOpenRouterDescription: String get() = values.getValue("aiProviderOpenRouterDescription")
+    val aiProviderOpencodeDescription: String get() = values.getValue("aiProviderOpencodeDescription")
+    val aiErrNameTooLong: String get() = values.getValue("aiErrNameTooLong")
+    val aiErrCurrency: String get() = values.getValue("aiErrCurrency")
+    val aiErrSelectProvider: String get() = values.getValue("aiErrSelectProvider")
+    val aiErrInvalidNumbers: String get() = values.getValue("aiErrInvalidNumbers")
+    val aiErrEnterKey: String get() = values.getValue("aiErrEnterKey")
+    val aiErrKeyShort: String get() = values.getValue("aiErrKeyShort")
+    val aiErrKeyLong: String get() = values.getValue("aiErrKeyLong")
+    val aiUsageNote: String get() = values.getValue("aiUsageNote")
+    val aiUsageThisMonthByConnector: String get() = values.getValue("aiUsageThisMonthByConnector")
+    val aiUsageThisMonthByModule: String get() = values.getValue("aiUsageThisMonthByModule")
+    val aiUsageNoCallsThisMonth: String get() = values.getValue("aiUsageNoCallsThisMonth")
+    val aiUsageCalls: String get() = values.getValue("aiUsageCalls")
+    val aiUsageReserved: String get() = values.getValue("aiUsageReserved")
+    val aiUsageRealCost: String get() = values.getValue("aiUsageRealCost")
+    val aiUsageNoCallsMatch: String get() = values.getValue("aiUsageNoCallsMatch")
+    val aiUsageShowing: String get() = values.getValue("aiUsageShowing")
+    val aiUsageLoadMore: String get() = values.getValue("aiUsageLoadMore")
+    val aiUsageLoadingMore: String get() = values.getValue("aiUsageLoadingMore")
+    val aiUsageConnector: String get() = values.getValue("aiUsageConnector")
+    val aiUsageModule: String get() = values.getValue("aiUsageModule")
+    val aiUsageModel: String get() = values.getValue("aiUsageModel")
+    val aiUsageOperation: String get() = values.getValue("aiUsageOperation")
+    val aiUsageOutcome: String get() = values.getValue("aiUsageOutcome")
+    val aiUsageInputTokens: String get() = values.getValue("aiUsageInputTokens")
+    val aiUsageOutputTokens: String get() = values.getValue("aiUsageOutputTokens")
+    val aiUsageWhen: String get() = values.getValue("aiUsageWhen")
+    val aiUsageAllModules: String get() = values.getValue("aiUsageAllModules")
+    val aiUsageAllConnectors: String get() = values.getValue("aiUsageAllConnectors")
+    val aiUsageAllOutcomes: String get() = values.getValue("aiUsageAllOutcomes")
+    val aiUsageApplyFilters: String get() = values.getValue("aiUsageApplyFilters")
+    val aiUsageClear: String get() = values.getValue("aiUsageClear")
+    val aiUsageFailed: String get() = values.getValue("aiUsageFailed")
+    val aiUsageFilters: String get() = values.getValue("aiUsageFilters")
+    val aiFinancesNoConnectors: String get() = values.getValue("aiFinancesNoConnectors")
+    val aiFinancesManageConnectors: String get() = values.getValue("aiFinancesManageConnectors")
+    val aiFinancesPrimary: String get() = values.getValue("aiFinancesPrimary")
+    val aiFinancesFallback: String get() = values.getValue("aiFinancesFallback")
+    val aiFinancesAddFallback: String get() = values.getValue("aiFinancesAddFallback")
+    val aiFinancesConnector: String get() = values.getValue("aiFinancesConnector")
+    val aiFinancesChooseConnector: String get() = values.getValue("aiFinancesChooseConnector")
+    val aiFinancesModel: String get() = values.getValue("aiFinancesModel")
+    val aiFinancesChooseModel: String get() = values.getValue("aiFinancesChooseModel")
+    val aiFinancesLoadingModels: String get() = values.getValue("aiFinancesLoadingModels")
+    val aiFinancesOtherModel: String get() = values.getValue("aiFinancesOtherModel")
+    val aiFinancesModelId: String get() = values.getValue("aiFinancesModelId")
+    val aiFinancesRecommended: String get() = values.getValue("aiFinancesRecommended")
+    val aiFinancesModelsFailed: String get() = values.getValue("aiFinancesModelsFailed")
+    val aiFinancesCurated: String get() = values.getValue("aiFinancesCurated")
+    val aiFinancesManualPriceNotice: String get() = values.getValue("aiFinancesManualPriceNotice")
+    val aiFinancesPricesNote: String get() = values.getValue("aiFinancesPricesNote")
+    val aiFinancesInputPrice: String get() = values.getValue("aiFinancesInputPrice")
+    val aiFinancesOutputPrice: String get() = values.getValue("aiFinancesOutputPrice")
+    val aiFinancesMaxInput: String get() = values.getValue("aiFinancesMaxInput")
+    val aiFinancesMaxOutput: String get() = values.getValue("aiFinancesMaxOutput")
+    val aiFinancesMoveUp: String get() = values.getValue("aiFinancesMoveUp")
+    val aiFinancesMoveDown: String get() = values.getValue("aiFinancesMoveDown")
+    val aiFinancesRemove: String get() = values.getValue("aiFinancesRemove")
+    val aiFinancesSaved: String get() = values.getValue("aiFinancesSaved")
+    val aiFinancesSaveFailed: String get() = values.getValue("aiFinancesSaveFailed")
+    val aiFinancesNotConfigured: String get() = values.getValue("aiFinancesNotConfigured")
+    val aiErrChooseConnectorModel: String get() = values.getValue("aiErrChooseConnectorModel")
+    val aiErrChooseModel: String get() = values.getValue("aiErrChooseModel")
+    val aiErrChooseFallbackModel: String get() = values.getValue("aiErrChooseFallbackModel")
+    val aiErrPrices: String get() = values.getValue("aiErrPrices")
+    val aiErrLimits: String get() = values.getValue("aiErrLimits")
+
 }
 
 object AppStrings {
@@ -1639,7 +1811,7 @@ object AppStrings {
         "adminOverviewPeople" to "People",
         "adminOverviewModules" to "Modules",
         "adminOverviewRequests" to "Pending requests",
-        ) + financesStrings("en"),
+        ) + financesStrings("en") + aiStrings("en"),
     )
 
     private fun locale_es(): Strings = Strings(
@@ -2266,7 +2438,7 @@ object AppStrings {
         "adminOverviewPeople" to "Personas",
         "adminOverviewModules" to "Módulos",
         "adminOverviewRequests" to "Peticiones pendientes",
-        ) + financesStrings("es"),
+        ) + financesStrings("es") + aiStrings("es"),
     )
 
     private fun locale_ca(): Strings = Strings(
@@ -2893,7 +3065,7 @@ object AppStrings {
         "adminOverviewPeople" to "Persones",
         "adminOverviewModules" to "Mòduls",
         "adminOverviewRequests" to "Peticions pendents",
-        ) + financesStrings("ca"),
+        ) + financesStrings("ca") + aiStrings("ca"),
     )
 
     private fun locale_gl(): Strings = Strings(
@@ -3520,7 +3692,7 @@ object AppStrings {
         "adminOverviewPeople" to "Persoas",
         "adminOverviewModules" to "Módulos",
         "adminOverviewRequests" to "Peticións pendentes",
-        ) + financesStrings("gl"),
+        ) + financesStrings("gl") + aiStrings("gl"),
     )
 
     private fun locale_eu(): Strings = Strings(
@@ -4147,7 +4319,7 @@ object AppStrings {
         "adminOverviewPeople" to "Pertsonak",
         "adminOverviewModules" to "Moduluak",
         "adminOverviewRequests" to "Eskaera zain",
-        ) + financesStrings("eu"),
+        ) + financesStrings("eu") + aiStrings("eu"),
     )
 
     private fun locale_fr(): Strings = Strings(
@@ -4774,7 +4946,7 @@ object AppStrings {
         "adminOverviewPeople" to "Personnes",
         "adminOverviewModules" to "Modules",
         "adminOverviewRequests" to "Demandes en attente",
-        ) + financesStrings("fr"),
+        ) + financesStrings("fr") + aiStrings("fr"),
     )
 
     private fun locale_de(): Strings = Strings(
@@ -5401,7 +5573,7 @@ object AppStrings {
         "adminOverviewPeople" to "Personen",
         "adminOverviewModules" to "Module",
         "adminOverviewRequests" to "Offene Anfragen",
-        ) + financesStrings("de"),
+        ) + financesStrings("de") + aiStrings("de"),
     )
 
     private fun locale_it(): Strings = Strings(
@@ -6028,7 +6200,7 @@ object AppStrings {
         "adminOverviewPeople" to "Persone",
         "adminOverviewModules" to "Moduli",
         "adminOverviewRequests" to "Richieste in attesa",
-        ) + financesStrings("it"),
+        ) + financesStrings("it") + aiStrings("it"),
     )
 
     private fun locale_pt(): Strings = Strings(
@@ -6655,7 +6827,7 @@ object AppStrings {
         "adminOverviewPeople" to "Pessoas",
         "adminOverviewModules" to "Módulos",
         "adminOverviewRequests" to "Pedidos pendentes",
-        ) + financesStrings("pt"),
+        ) + financesStrings("pt") + aiStrings("pt"),
     )
 
 }

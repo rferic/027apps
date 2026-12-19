@@ -132,11 +132,79 @@ describe("FinancesReportView", () => {
     expect(html).toContain("Work block");
   });
 
+  it("links group detail leaves to the leaf detail and renders the leaf detail with back to the group", () => {
+    const catalogue = localizedCatalogue("en");
+    const groups = financesCategoryGroups(catalogue, REPORT);
+    const detail = render({
+      detail: {
+        group: {
+          ...groups[0]!,
+          leaves: [
+            { key: "vehicle.fuel", label: "Fuel", amount_minor: 9000, share: 0.75 },
+            { key: "vehicle.maintenance", label: "Maintenance", amount_minor: 3000, share: 0.25 },
+          ],
+          amount_minor: 12000,
+        },
+        backHref: "/app/finances/report?from=2026-01-01&to=2026-12-31",
+      },
+      leafHref: (key) => `/app/finances/report?detail=${key}&categories=${key}`,
+    });
+    expect(detail).toContain('data-testid="finances-report-leaf-link-vehicle.fuel"');
+    expect(detail).toContain(
+      'href="/app/finances/report?detail=vehicle.fuel&amp;categories=vehicle.fuel"',
+    );
+    expect(detail).toContain("Back to report");
+
+    const leafHtml = render({
+      report: {
+        ...REPORT,
+        personal_total_minor: 9000,
+        by_category: [{ key: "vehicle.fuel", amount_minor: 9000, count: 3 }],
+      },
+      detailLeaf: {
+        key: "vehicle.fuel",
+        label: "Fuel",
+        groupKey: "vehicle",
+        groupLabel: "Vehicle",
+        amountMinor: 9000,
+        share: 0.75,
+        movementCount: 3,
+        backHref: "/app/finances/report?category=vehicle",
+      },
+    });
+    expect(leafHtml).toContain('data-testid="finances-report-leaf-detail"');
+    expect(leafHtml).toContain('data-testid="finances-pwa-report-leaf-detail-icon-vehicle.fuel"');
+    expect(leafHtml).toContain('data-testid="finances-report-leaf-group"');
+    expect(leafHtml).toContain("Vehicle");
+    expect(leafHtml).toContain("€90.00");
+    expect(leafHtml).toContain("75%");
+    expect(leafHtml).toContain("3 movements");
+    expect(leafHtml).toContain('href="/app/finances/report?category=vehicle"');
+    expect(leafHtml).toContain("Back to Vehicle");
+    // The report filtered to the leaf renders below and the category list is hidden.
+    expect(leafHtml).toContain('data-testid="finances-report-monthly"');
+    expect(leafHtml).toContain("Spend per envelope");
+    expect(leafHtml).not.toContain('data-testid="finances-report-category-vehicle"');
+    // The monthly-trend legend uses the leaf name instead of the parent group.
+    const leafLegend = /data-testid="finances-report-monthly-legend"[\s\S]*?<\/ul>/.exec(leafHtml)?.[0] ?? "";
+    expect(leafLegend).toContain("Fuel");
+    expect(leafLegend).not.toContain("Vehicle");
+  });
+
   it("renders twelve monthly buckets per envelope in the yearly block and the work breakdown", () => {
     const html = render();
     expect(html).toContain("Yearly cost per envelope · 2026");
     expect((html.match(/app-fin-year-col/g) ?? []).length).toBe(12);
     expect(html).toContain("€182.70");
+    // Each envelope carries its 0..max axis and interactive month buttons.
+    expect(html).toContain(`data-testid="finances-report-yearly-axis-${ENVELOPE}"`);
+    expect(html).toContain("€0");
+    expect(html).toContain("€200");
+    expect(html).toContain(`data-testid="finances-report-yearly-month-${ENVELOPE}-10"`);
+    expect(html).toContain('aria-label="November 2026: €182.70"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain(`aria-controls="finances-year-detail-${ENVELOPE}"`);
+    expect(html).toContain("Tap a month to see its amount.");
     expect(html).toContain("Work block");
     expect(html).toContain("Meals");
     expect(html).toContain("Reimbursable advance");
@@ -233,6 +301,13 @@ describe("FinancesReportView", () => {
     expect(html).toContain("Monthly trend");
     expect(html).toContain("Personal spending per month, stacked by category group.");
     expect(html).toContain('data-testid="finances-report-monthly-month-2026-01"');
+    // The monthly chart has a y-axis with compact tick labels and a detail region.
+    expect(html).toContain('data-testid="finances-report-monthly-axis"');
+    expect(html).toContain('data-testid="finances-report-monthly-axis-0"');
+    expect(html).toContain('aria-label="Amount axis: €200"');
+    expect(html).toContain('aria-controls="finances-report-monthly-detail"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("Tap a month to see its amount.");
     expect(html).toContain('data-testid="finances-report-monthly-segment-2026-01-vehicle"');
     expect(html).toContain('data-testid="finances-report-monthly-segment-2026-01-home"');
     expect(html).toContain('data-testid="finances-report-monthly-month-2026-02"');

@@ -18,6 +18,9 @@ import {
 import { failureLabel } from "@/lib/finances-errors";
 import { Badge } from "@/components/ui/badge";
 import { CategoryIcon } from "@/components/finances/category-icon";
+import { normalizeClassificationCoherence } from "@027apps/finances/domain/coherence.js";
+import { FinancesClassificationChips } from "@/components/finances/classification-chips";
+import { financesClassificationLabels } from "@/lib/app/finances-labels";
 import { financesCategoryLookup } from "@/lib/finances-category";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -150,6 +153,7 @@ function EditDialogBody({
   onSave: () => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
+  const labels = financesClassificationLabels(tr);
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
@@ -164,6 +168,14 @@ function EditDialogBody({
           {tr("Only the category, attributes and envelope change. The correction is recorded.")}
         </p>
       </header>
+      <FinancesClassificationChips
+        value={movement}
+        catalogue={catalogue}
+        labels={labels}
+        envelopes={envelopes}
+        variant="panel"
+        testIdPrefix="finances-movement-edit-classification"
+      />
       <ClassificationFields
         idPrefix={`movement-${movement.id}`}
         value={movement}
@@ -220,7 +232,7 @@ function applyMovementPatch(current: MovementView, patch: ClassificationPatch): 
   if (patch.beneficiary) next.beneficiary = patch.beneficiary;
   if (patch.reimbursable) next.reimbursable = patch.reimbursable;
   if (patch.envelope_id !== undefined) next.envelope_id = patch.envelope_id;
-  return next;
+  return normalizeClassificationCoherence(next);
 }
 
 export interface MovementsListProps {

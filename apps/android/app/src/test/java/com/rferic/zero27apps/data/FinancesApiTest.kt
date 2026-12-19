@@ -209,20 +209,21 @@ class FinancesApiTest {
     }
 
     @Test
-    fun `extraction waits up to three minutes for a slow AI answer`() = runTest {
-        // The server answered 200 after 59-99 s in production; the app's
-        // 120 s extract budget was too thin and the 30 s default would expire
-        // long before. Virtual time proves a 150 s answer still lands while
+    fun `extraction waits for the server's five minute budget`() = runTest {
+        // Large statements call the provider in parallel chunks and may take
+        // up to the server's 300 s maxDuration; the client must wait for that
+        // answer or its 504 instead of reporting the instance unreachable at
+        // three minutes. Virtual time proves a 310 s answer still lands while
         // ordinary requests keep their shorter timeout.
-        val slow = delayedOk(150_000)
+        val slow = delayedOk(310_000)
         val review = client(slow).financesExtract(account, bank, "extracto.pdf", "application/pdf", byteArrayOf(1))
 
         assertEquals("token", review.reviewToken)
     }
 
     @Test
-    fun `extraction gives up past its three minute budget`() = runTest {
-        val tooSlow = delayedOk(185_000)
+    fun `extraction gives up past its five minute budget plus margin`() = runTest {
+        val tooSlow = delayedOk(330_000)
         val error = runCatching {
             client(tooSlow).financesExtract(account, bank, "extracto.pdf", "application/pdf", byteArrayOf(1))
         }.exceptionOrNull()

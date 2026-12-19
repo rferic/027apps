@@ -2,6 +2,7 @@ package com.rferic.zero27apps.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** Finances module DTOs; all money is integer cents (ADR 0008). */
 
@@ -264,6 +265,57 @@ data class FinancesReviewDto(
     @SerialName("already_imported_all") val alreadyImportedAll: Boolean = false,
     @SerialName("review_token") val reviewToken: String = "",
     @SerialName("token_expires_at") val tokenExpiresAt: String = "",
+)
+
+/** Phase 1 plan response: `single` keeps the legacy path, `chunked` splits the work. */
+@Serializable
+data class FinancesExtractionPlanChunkDto(
+    val index: Int,
+    val text: String,
+)
+
+@Serializable
+data class FinancesExtractionPlanDto(
+    val mode: String = "single",
+    @SerialName("extraction_id") val extractionId: String? = null,
+    @SerialName("plan_token") val planToken: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("chunk_count") val chunkCount: Int = 0,
+    val chunks: List<FinancesExtractionPlanChunkDto> = emptyList(),
+)
+
+/** Body of `POST /api/v1/finances/extractions/part`. */
+@Serializable
+data class FinancesExtractionPartBody(
+    @SerialName("plan_token") val planToken: String,
+    val index: Int,
+    val text: String,
+)
+
+/**
+ * One chunk outcome. `outcome` is kept as a raw JSON element so the complete
+ * phase posts back the exact bytes the server signed, preserving nulls.
+ */
+@Serializable
+data class FinancesExtractionPartResponse(
+    val outcome: JsonElement,
+    @SerialName("part_token") val partToken: String,
+    val index: Int = 0,
+    @SerialName("extraction_id") val extractionId: String? = null,
+    @SerialName("expires_at") val expiresAt: String = "",
+)
+
+@Serializable
+data class FinancesExtractionPartResultDto(
+    val index: Int,
+    val outcome: JsonElement,
+    @SerialName("part_token") val partToken: String,
+)
+
+@Serializable
+data class FinancesExtractionCompleteBody(
+    @SerialName("plan_token") val planToken: String,
+    val parts: List<FinancesExtractionPartResultDto>,
 )
 
 @Serializable

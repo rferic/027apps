@@ -287,7 +287,7 @@ describe("PDF statement extraction", () => {
       user_id: USER,
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v3",
+      prompt_version: "finances.extract.v5",
       period_start: "2026-11-01",
       period_end: "2026-11-30",
       checksum_ok: true,
@@ -423,7 +423,7 @@ describe("PDF statement extraction", () => {
     expect(payload).toMatchObject({
       connector_id: CONNECTOR,
       model: "gpt-4.1-mini",
-      prompt_version: "finances.extract.v3",
+      prompt_version: "finances.extract.v5",
       period_start: "2026-11-01",
       period_end: "2026-11-30",
       checksum_ok: true,

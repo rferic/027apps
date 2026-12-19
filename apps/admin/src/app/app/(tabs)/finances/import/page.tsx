@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
-import { FinancesGroupBar, FinancesHeader, FinancesTabs } from "@/components/app/finances/header";
+import { FinancesHeader } from "@/components/app/finances/header";
 import { FinancesImportFlow } from "@/components/app/finances/review-flow";
 import { loadFinancesCurrencies, loadFinancesImportOptions } from "@/lib/app/finances";
 import {
@@ -11,7 +12,6 @@ import {
   financesFailureMessages,
   financesHomeLabels,
   financesImportLabels,
-  financesTabLabels,
 } from "@/lib/app/finances-labels";
 import {
   createAccountAction,
@@ -66,19 +66,15 @@ export default async function FinancesImportPage({
         ),
       }
     : { accounts: [], envelopes: [] };
+  // Import is a subpage of the module, not a tab: the upload and result steps
+  // keep a clear way back to the group's Movimientos page and no tab row.
+  const backParams = new URLSearchParams({ account: selectedAccount.id });
+  if (selectedBankId) backParams.set("bank_account", selectedBankId);
+  const backHref = `/app/finances/movements?${backParams.toString()}`;
 
   return (
     <div className="app-page app-fin">
       <FinancesHeader title={title} icon={icon} moduleName={title} backLabel={tr("Back")} />
-      <FinancesTabs
-        current="import"
-        accountId={selectedAccount?.id ?? null}
-        bankAccountId={selectedBankId}
-        labels={financesTabLabels(tr)}
-      />
-      {selectedAccount ? (
-        <FinancesGroupBar groupName={selectedAccount.name} changeLabel={tr("Change group")} />
-      ) : null}
       <FinancesImportFlow
         options={scopedOptions}
         catalogue={localizedCatalogue(locale)}
@@ -90,6 +86,15 @@ export default async function FinancesImportPage({
         createAccountAction={createAccountAction}
         createBankAccountAction={createBankAccountAction}
         initialAccountId={selectedAccount?.id ?? null}
+        chrome={
+          <Link
+            className="app-fin-link-button app-fin-import-back"
+            href={backHref}
+            data-testid="finances-import-back"
+          >
+            ← {tr("Movements")}
+          </Link>
+        }
       />
     </div>
   );

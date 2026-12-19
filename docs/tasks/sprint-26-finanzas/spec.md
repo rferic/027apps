@@ -1,12 +1,13 @@
 # Spec — Sprint 26: módulo de finanzas (extractos, reglas y sobres)
 
-**Fecha:** 2026-12-14 · **Actualizada:** 2026-12-17 (presupuestos mensuales por grupo, decisión del propietario)
+**Fecha:** 2026-12-14 · **Actualizada:** 2026-12-18 (importar como acción general, no pestaña)
 **Estado:** Aprobada por el propietario y actualizada con las decisiones del prototipo clicable.
 Sprint cerrado con 15/15 tareas: T1–T14 están mergeadas en `staging` y la tarea 15 (landing, docs
-del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.9.0
-(migraciones 1.0.0–1.9.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0, icono/color del
-catálogo en 1.7.0, paleta de 14 colores únicos por grupo en 1.8.0 y presupuestos mensuales por
-grupo en 1.9.0, decisión del propietario del 2026-12-17).
+del paquete, demo y auditoría) viaja en su PR de cierre. El manifest vigente es la versión 1.13.0
+(migraciones 1.0.0–1.13.0: hooks de demo `seed_demo`/`clear_demo` en 1.6.0, icono/color del
+catálogo en 1.7.0, paleta de 14 colores únicos por grupo en 1.8.0, presupuestos mensuales por
+grupo en 1.9.0, recurrencias en 1.10.0, avisos de extracto en 1.11.0, widget de inicio por grupo
+en 1.12.0 y 8 hojas nuevas en `shopping` en 1.13.0).
 **Sprint:** [`sprint-26-finanzas`](README.md) · **Rama:** `sprint/26-finanzas`
 **Base:** [sistema de módulos](../../ai/module-system.md) · [spec de diseño](../../superpowers/specs/2026-10-24-027apps-design.md) ·
 [paridad de clientes](../../conventions/client-parity.md) · [DoD](../../conventions/definition-of-done.md) ·
@@ -102,7 +103,7 @@ tarea puede contradecirlas sin una decisión nueva escrita.
 5. **Dos dimensiones más sobres.** Una categoría por movimiento de un catálogo cerrado de dos
    niveles (clave + etiqueta i18n), atributos de dominio cerrado (naturaleza, recurrencia,
    fijo/variable, beneficiario y reembolsable) y sobres libres para informes. Etiquetas libres
-   rechazadas a propósito. El catálogo cerrado tiene **60 hojas en 14 grupos** (§5.1).
+   rechazadas a propósito. El catálogo cerrado tiene **68 hojas en 14 grupos** (§5.1).
 6. **Confianza calculada, no declarada por el modelo.** Alta (regla + checksum bien y concepto que
    no es de categoría variable, o propuesta de la IA con categoría concreta, estimación alta y
    checksum bien), media (comercio nuevo o estimación media/nula, categoría variable, fila
@@ -226,12 +227,15 @@ tarea puede contradecirlas sin una decisión nueva escrita.
   `module_finances.category_budgets` con `unique(account_id, group_key)`, `amount_minor > 0`,
   FK a `category_groups`, RLS de lectura por membresía y `widget_summary` ampliado con
   `budgets` del mes actual; `sql/010-budgets.sql`, con su `down` que restaura `widget_summary` y
-  borra la tabla). Los ficheros son
-  `packages/finances/sql/001-init.sql` … `010-budgets.sql` con su `NNN-*.down.sql`, con
-  `digest` y `down_digest`; el generador del catálogo actualiza ambos digests al regenerar.
-  **Staging:** las migraciones `1.7.0`, `1.8.0` y `1.9.0` y la semilla de iconos/colores exigen
+  borra la tabla). El manifest vigente es `1.13.0` (migración
+  `sql/014-shopping-categories.sql`, que añade las 8 hojas nuevas de `shopping` con su `down`).
+  Los ficheros son `packages/finances/sql/001-init.sql` … `014-shopping-categories.sql` con su
+  `NNN-*.down.sql`, con `digest` y `down_digest`; el generador del catálogo actualiza ambos
+  digests al regenerar sin tocar las migraciones congeladas `001`, `008` y `009`.
+  **Staging:** las migraciones `1.7.0`, `1.8.0`, `1.9.0` y `1.13.0` y la semilla exigen
   actualizar/reinstalar el módulo (no se edita la base de staging a mano); tras desplegar el
-  código hay que actualizar el módulo en el panel para aplicar `010-budgets.sql`.
+  código hay que actualizar el módulo en el panel (`POST /api/v1/modules/finances/upgrade` o
+  «Actualizar módulo») para aplicar `014-shopping-categories.sql`.
   **No hay migración de estados de un extracto**: no existe tabla de propuestas. Las reglas van
   antes que los movimientos porque la extracción las consulta; `movements.matched_rule_id` nace con
   la tabla en `1.2.0`.
@@ -316,7 +320,7 @@ no nulo); la regla vive en el caso de uso y el borrado de un usuario puede dejar
 | `color_slot` | text | not null, `check in ('teal','cyan','amber','orange','rose','emerald','violet','fuchsia','blue','sky','slate','red','indigo','lime')`; 14 tokens propios, uno distinto por grupo (`envelopes.color_slot` conserva sus ocho tokens) |
 | `icon` | text | not null, `~ '^[a-z][a-z0-9-]*$'`; clave estable de la paleta de iconos |
 
-**`categories`** — las 60 hojas del catálogo, sembradas por migración (no editables).
+**`categories`** — las 68 hojas del catálogo, sembradas por migración (no editables).
 
 | Columna | Tipo | Reglas |
 |---|---|---|
@@ -359,7 +363,7 @@ instalador (service) lo siembra.
 | `movements_skipped` | int | not null, `>= 0` (deduplicados) |
 | `ai_connector_id` | uuid | null, sin FK (§4.1); null en CSV/XLSX |
 | `ai_model` | text | null |
-| `ai_prompt_version` | text | null (`finances.extract.v3`) |
+| `ai_prompt_version` | text | null (`finances.extract.v5`) |
 | `checksum_ok` | boolean | null = no verificable |
 | `checksum_ack_reason` | text | null, `check in ('mismatch','unverifiable')` |
 | `created_by` | uuid | `references public.profiles(id) on delete set null` |
@@ -745,7 +749,7 @@ Reglas:
 
 ## 5. Catálogo de categorías y atributos
 
-### 5.1 Catálogo cerrado de dos niveles (60 hojas)
+### 5.1 Catálogo cerrado de dos niveles (68 hojas)
 
 La migración `1.0.0` siembra los grupos (`category_groups`: `key`, `label`, `sort_order`,
 `color_slot`, `icon`) y las hojas (`categories`: `key`, `group_key`, `direction`, `sort_order`,
@@ -757,7 +761,7 @@ asigna un color distinto a cada grupo sobre una instalación existente; su `down
 tokens y los colores de 1.7.0. Las etiquetas de los nueve idiomas viven en
 `packages/finances/locales/<locale>.json` con el texto inglés como clave, tal como exige el sistema
 de módulos. Las tablas siguientes son el contenido exacto de esos ficheros y del generador:
-**14 grupos y 60 hojas**, cada grupo con su `color_slot` (uno de los 14 tokens propios, único por
+**14 grupos y 68 hojas**, cada grupo con su `color_slot` (uno de los 14 tokens propios, único por
 grupo) y su icono, y cada hoja con su icono (el color de la hoja es el del grupo al que pertenece).
 `envelopes.color_slot` mantiene sus ocho tokens independientes. Las columnas `Color` e `Icono` son
 la fuente curada de la que
@@ -786,7 +790,7 @@ además de las etiquetas localizadas (el color de la hoja se deriva de su grupo)
 | `otros` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak | red | `shapes` |
 | `trabajo` | Work | Trabajo | Feina | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana | indigo | `briefcase` |
 
-**Hojas (60).**
+**Hojas (68).**
 
 | Clave | en | es | ca | it | fr | de | pt | gl | eu | Icono |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -827,6 +831,14 @@ además de las etiquetas localizadas (el color de la hoja se deriva de su grupo)
 | `shopping.clothing` | Clothing and footwear | Ropa y calzado | Roba i calçat | Abbigliamento e calzature | Vêtements et chaussures | Kleidung und Schuhe | Roupa e calçado | Roupa e calzado | Arropa eta oinetakoak | `shirt` |
 | `shopping.electronics` | Electronics | Electrónica | Electrònica | Elettronica | Électronique | Elektronik | Eletrónica | Electrónica | Elektronika | `laptop` |
 | `shopping.personal_care` | Personal care | Cuidado personal | Cura personal | Cura personale | Soins personnels | Körperpflege | Cuidados pessoais | Coidados persoais | Norberaren zaintza | `spray` |
+| `shopping.home` | Home and furniture | Hogar y muebles | Llar i mobles | Casa e arredamento | Maison et mobilier | Haus und Möbel | Casa e mobília | Lar e mobles | Etxea eta altzariak | `armchair` |
+| `shopping.sports` | Sports and outdoor | Deporte y aire libre | Esport i aire lliure | Sport e aria aperta | Sport et plein air | Sport und Outdoor | Desporto e ar livre | Deporte e aire libre | Kirola eta aire zabala | `dumbbell` |
+| `shopping.toys` | Toys and games | Juguetes y juegos | Joguines i jocs | Giocattoli e giochi | Jouets et jeux | Spielzeug und Spiele | Brinquedos e jogos | Xoguetes e xogos | Jostailuak eta jolasak | `shapes` |
+| `shopping.books` | Books and stationery | Libros y papelería | Llibres i papereria | Libri e cartoleria | Livres et papeterie | Bücher und Schreibwaren | Livros e papelaria | Libros e papelería | Liburuak eta papergintza | `book-open` |
+| `shopping.gifts` | Gifts and flowers | Regalos y flores | Regals i flors | Regali e fiori | Cadeaux et fleurs | Geschenke und Blumen | Presentes e flores | Regalos e flores | Opariak eta loreak | `heart` |
+| `shopping.jewelry` | Jewellery and accessories | Joyería y complementos | Joieria i complements | Gioielleria e accessori | Bijoux et accessoires | Schmuck und Accessoires | Joalharia e acessórios | Xoiería e complementos | Bitxiak eta osagarriak | `sparkles` |
+| `shopping.pets` | Pet supplies | Artículos para mascotas | Articles per a mascotes | Prodotti per animali | Fournitures pour animaux | Tierbedarf | Artigos para animais | Artigos para mascotas | Maskoten osagarriak | `paw` |
+| `shopping.general` | General shopping | Compras generales | Compres generals | Acquisti generali | Achats divers | Allgemeine Einkäufe | Compras gerais | Compras xerais | Erosketa orokorrak | `shopping-bag` |
 | `finance.fees` | Bank fees and commissions | Comisiones bancarias | Comissions bancàries | Commissioni bancarie | Frais bancaires | Bankgebühren | Comissões bancárias | Comisións bancarias | Banku komisioak | `percent` |
 | `finance.interest` | Interest | Intereses | Interessos | Interessi | Intérêts | Zinsen | Juros | Xuros | Interesak | `coins` |
 | `finance.taxes` | Taxes | Impuestos | Impostos | Tasse | Impôts | Steuern | Impostos | Impostos | Zergak | `receipt` |
@@ -876,16 +888,21 @@ responde el coste anual sin tocar el catálogo.
   comisión es un coste real, no ahorro: no se mueven a `banca`.
 
 **Semillas y tests que cuentan.** La migración `1.0.0` siembra **14 filas en `category_groups` y
-60 en `categories`**, la `1.7.0` reafirma iconos y colores y la `1.8.0` amplía la paleta de grupos
-a 14 tokens únicos; el test del catálogo (en el paquete y en la suite de base de datos) cuenta 14 y
-60 y falla si una clave falta, sobra o no tiene etiqueta en los nueve locales.
-`locales/<locale>.json` tiene 60 claves de hoja y 14 de grupo. El test de la paleta recorre el
-catálogo y comprueba que cada grupo tiene un `color_slot` válido y **distinto** (14 grupos, 14
-tokens), que los 14 tokens tienen su variable y clase CSS en panel/PWA con hex distintos por tema y
-contraste legible, que Android mapea los 14 con colores distintos por tema, y que los 74 iconos (14
-de grupo y 60 de hoja, únicos) existen en `icons.generated.ts` y en el mapa espejo de Android
-(`FinancesIcons.kt`); la semilla SQL, las migraciones `1.7.0` y `1.8.0` y los catálogos generados
-se comparan entre sí.
+60 en `categories`** (histórico congelado), la `1.7.0` reafirma iconos y colores, la `1.8.0` amplía
+la paleta de grupos a 14 tokens únicos y la `1.13.0` (`014-shopping-categories.sql`) añade las 8
+hojas nuevas del grupo `shopping` (`shopping.home`, `shopping.sports`, `shopping.toys`,
+`shopping.books`, `shopping.gifts`, `shopping.jewelry`, `shopping.pets` y `shopping.general`) con
+`insert ... on conflict (key) do nothing`, sin renumerar las filas existentes; su `down` borra solo
+esas 8 claves cuando ninguna regla ni movimiento las usa. El test del catálogo (en el paquete y en
+la suite de base de datos) cuenta 14 grupos y 68 hojas y falla si una clave falta, sobra o no tiene
+etiqueta en los nueve locales. `locales/<locale>.json` tiene 68 claves de hoja y 14 de grupo. El
+test de la paleta recorre el catálogo y comprueba que cada grupo tiene un `color_slot` válido y
+**distinto** (14 grupos, 14 tokens), que los 14 tokens tienen su variable y clase CSS en panel/PWA
+con hex distintos por tema y contraste legible, que Android mapea los 14 con colores distintos por
+tema, y que los 74 iconos (14 de grupo y 68 hojas que reutilizan los trazos existentes) existen en
+`icons.generated.ts` y en el mapa espejo de Android (`FinancesIcons.kt`); las migraciones
+congeladas `1.0.0`, `1.7.0` y `1.8.0`, la `1.13.0` y los catálogos generados se comparan entre
+sí.
 
 ### 5.2 Dominios de atributos (cerrados)
 
@@ -909,6 +926,32 @@ Reglas de coherencia que valida el caso de uso (no la base, para poder mostrar e
 `nature = 'subscription'` ⇒ `recurring = 'yes'` y `cost_type = 'fixed'`;
 `internal.transfer` ⇒ `nature = 'transfer'`; `income.*` ⇒ `nature` distinta de `transfer`;
 `reimbursable in ('yes','pending')` ⇒ la categoría es `trabajo.*`.
+
+**Presentación y coherencia en los clientes (decisión del propietario, 2026-12-18).** Los valores
+de dominio almacenados no cambian (`one_off` sigue siendo `one_off`), pero su etiqueta visible deja
+de ser «Puntual» y pasa a **«Gasto ordinario»** / **«Regular expense»** en los nueve idiomas: un
+gasto ordinario puede ser recurrente (`recurring = 'yes'`), así que la etiqueta anterior parecía
+contradecirlo. La invariante de suscripción (`nature = 'subscription'` ⇒ `recurring = 'yes'` y
+`cost_type = 'fixed'`) vive en un helper puro compartido
+(`normalizeClassificationCoherence` en `packages/finances/src/coherence.ts`, espejo
+`financesNormalizeCoherence` en `FinancesState.kt`) y se aplica al construir las filas de la
+revisión (normaliza propuestas de IA y reglas heredadas antes de pintarlas), en cada edición de
+fila o de concepto, al copiar una clasificación, en el payload de confirmación y en las
+correcciones/reclasificaciones; extracción, confirmación y corrección de movimientos también
+normalizan en servidor para consistencia, sin migración ni rechazo de filas heredadas. En el editor
+elegir Naturaleza = Suscripción fija Recurrente = Sí y Coste = Fijo, muestra esos valores como
+implícitos («Sí (suscripción)» / «Fijo (suscripción)»), deshabilita y bloquea las opciones
+contradictorias y explica el motivo («Una suscripción es siempre recurrente y de coste fijo.»);
+salir de Suscripción vuelve a desbloquearlas conservando el último valor válido. En panel, PWA y
+Android las tarjetas de revisión (pasos 1, 2 y 3 individual) y las cabeceras/editor de los modales
+muestran la categoría como chip destacado con el icono de la hoja y el color de su grupo (o un aviso
+visible «Sin categoría» si no tiene) y cada atributo cerrado como chip propio con icono, etiqueta y
+valor (Naturaleza, Recurrencia, Tipo de coste, Beneficiario, Reembolsable y Sobre), con salto de
+línea sin scroll horizontal. El selector de categoría del editor es buscable en los tres clientes:
+filtra hojas y etiquetas de grupo sin distinguir mayúsculas ni tildes, oculta grupos sin
+coincidencias, mantiene alcanzable «Sin categoría»/sin cambios, muestra «Sin resultados» cuando
+toca y conserva iconos y colores; en panel/PWA es un combobox con diálogo y listbox accesible
+(flechas, Enter, Escape y gestión de foco) y en Android una hoja con buscador y botón de limpiar.
 
 ### 5.3 Por qué no hay etiquetas libres
 
@@ -965,8 +1008,9 @@ una transacción.
   vuelve a subir el fichero; si la revisión se pierde, vuelve a extraer (§6.5).
 
 **«Sin clasificar» es un estado de la revisión, no una categoría.** Una fila del paso 2 sin
-categoría se pinta así y no se puede confirmar; el grupo `otros` (`otros.varios` y
-`otros.donaciones`) son categorías elegidas a propósito y nunca significan «pendiente» (§5.1).
+categoría se pinta con el aviso «Sin categoría» y no se puede confirmar; el grupo `otros`
+(`otros.varios` y `otros.donaciones`) son categorías elegidas a propósito y nunca significan
+«pendiente» (§5.1).
 
 ### 6.2 Extraer y revisar en el cliente
 
@@ -983,15 +1027,42 @@ El servidor:
 3. Interpreta: si `finances.ocr_enabled` está activo y `finances.ai` tiene conector/modelo, la IA
    interpreta primero cualquier extracto (CSV/XLSX y PDF, con o sin capa de texto) con el prompt y
    esquema de §8; el PDF se adjunta y CSV/XLSX se envían como texto en el mensaje de usuario (CSV
-   decodificado o filas XLSX visibles en TSV, nunca el fichero, con tamaño acotado). La revisión
-   conserva el `format` original y solo un PDF escaneado sin capa de texto (leído con OCR/visión)
+   decodificado o filas XLSX visibles en TSV, nunca el fichero, con tamaño acotado). En CSV/XLSX,
+   si el extracto no cabe en una sola respuesta del modelo, se divide en partes de filas acotadas
+   por el presupuesto de salida del modelo seleccionado (`maxOutputTokens`, entre 20 y 80 filas
+   por parte): cada parte repite el preámbulo y la cabecera de la tabla y se llama al gateway una
+   vez por parte. El prompt de cada parte exige devolver los movimientos en el orden exacto en que
+   aparecen en esa parte (incluidas las filas con la misma fecha), sin reordenarlos ni invertirlos,
+   y rellenar `opening_balance_minor`, `closing_balance_minor`, `total_in_minor` y `total_out_minor`
+   solo cuando el texto de la parte los etiqueta literalmente como valores del extracto (por
+   ejemplo «Saldo inicial», «Saldo final», «Total ingresos» o «Total gastos»), nunca derivados de
+   los saldos de las filas, de la columna `Saldo` corriente ni de una cabecera de saldo disponible
+   como «Saldo disponible»; si no, devuelve `null`. Las partes se interpretan en paralelo con un
+   pool acotado (como máximo cinco
+   partes en vuelo), de modo que un extracto de 380 filas tarda aproximadamente lo que una sola
+   llamada al modelo; las respuestas se validan con el mismo esquema y se fusionan en el orden
+   original de las partes, sin importar el orden de finalización, en un solo extracto (filas y
+   `source_row` en orden, periodo, saldos de apertura/cierre, totales, avisos deduplicados y
+   metadatos de IA). La fusión de metadatos solo conserva apertura y cierre si todos los valores no
+   nulos de las partes coinciden (un único valor) y totales solo si todas las partes declaran el
+   mismo valor no nulo; los valores derivados por parte, dispares o parciales se descartan a `null`
+   (nunca se suman) para que el checksum obtenga apertura, cierre y continuidad de los saldos de
+   las filas en lugar de fabricar un descuadre. Cada parte reintenta una vez y, si la respuesta es inválida o está truncada,
+   se reintenta dividida en dos (izquierda antes que derecha); si una parte sigue fallando tras
+   sus intentos se lanza el error de IA (tras dejar que las partes en vuelo terminen) y el
+   servicio cae al parser determinista con `deterministic_fallback`. El tope total de movimientos
+   sigue siendo `MAX_AI_MOVEMENTS` (500) y un fichero mayor cae al parser determinista sin
+   truncar. El cliente móvil espera hasta cinco minutos la respuesta del servidor (o su 504) sin
+   declarar la instancia inaccesible. La revisión conserva el `format` original y solo un PDF escaneado sin capa de texto (leído con OCR/visión)
    recibe la confianza `low` con motivo `ocr`; CSV/XLSX y PDF con capa de texto interpretados por
    la IA calculan la confianza de cada fila propuesta con `model_estimate` según §8.4 (alta con
    estimación ≥ 0.8 y checksum `true`, media con estimación 0.5..< 0.8 o `null`, baja con
    estimación explícita < 0.5), las reglas ganan a la propuesta de categoría del modelo y una
    categoría variable nunca supera `medium`. Si la llamada de IA falla, CSV/XLSX y
    PDF con capa de texto caen al parser determinista (§6.6) si lo consigue, con el aviso no
-   bloqueante `deterministic_fallback`; si no, se devuelve el error de IA. Sin conector/modelo se
+   bloqueante `deterministic_fallback` (que el panel, la PWA y la app muestran como aviso compacto
+   al inicio de la revisión en los pasos 1, 2 y 3, explicando que pueden faltar categorías); si no,
+   se devuelve el error de IA. Sin conector/modelo se
    mantiene el camino determinista actual (CSV/XLSX y PDF con capa de texto) y un PDF escaneado
    falla con `pdf_requires_vision`. Los ficheros vacíos, corruptos, de formato no soportado,
    demasiado grandes o PDF con contraseña se rechazan antes de llamar al proveedor. La llamada al
@@ -1006,6 +1077,46 @@ El servidor:
    como variable, §7.6), checksum y avisos; más un **token de revisión** firmado.
 6. Se descarta el fichero y la respuesta cruda. La única fila escrita es `ai_usage` (coste, sin
    contenido), necesaria para el tope (§4.8).
+
+**Extracción en fases sin estado (mejora posterior, petición 171).** Tras los fallos de
+tiempo de staging, CSV/XLSX dejan de resolverse en una sola invocación y pasan a tres rutas
+cortas que no guardan nada en el servidor (ni extracto, ni trozos, ni filas de extracción; no hay
+nada que limpiar ni trabajo de limpieza):
+
+- `POST /api/v1/finances/extractions` (multipart con `account_id`, `bank_account_id` y `file`):
+  valida acceso, tamaño y formato; un PDF responde `{ mode: "single" }` para mantener `/extract`,
+  igual que un extracto sin IA configurada o cuyos trozos serían demasiado grandes para devolverlos.
+  Para CSV/XLSX construye el mismo plan de trozos (`aiRowsPerChunk` con `maxOutputTokens`,
+  `splitStatementForAi`, tope `MAX_AI_MOVEMENTS`) y devuelve `{ mode: "chunked", extraction_id,
+  plan_token, expires_at, chunk_count, chunks: [{ index, text }] }`. El `plan_token` es un HMAC de
+  30 minutos con clave derivada por HKDF de `SETTINGS_ENCRYPTION_KEY` y contexto propio
+  `finances.extraction.plan` (nunca el de revisión; falla cerrado si falta o no es válida), que ata
+  propósito, `extraction_id`, cuenta, cuenta bancaria, usuario, formato, moneda, idioma, número de
+  trozos y el SHA-256 de cada texto.
+- `POST /api/v1/finances/extractions/part` (JSON `plan_token`, `index`, `text`; cuerpo acotado a
+  1 MB, 60 peticiones/hora por usuario, hasta 300 s): verifica firma, caducidad, propósito y que el
+  llamante es el mismo usuario de la cuenta (`extraction_token_invalid`, `extraction_expired`,
+  `forbidden`), que `index` está en rango y que `sha256(text)` coincide con el hash firmado en
+  tiempo constante (`chunk_mismatch`). Ejecuta un solo trozo con el prompt, esquema, parser y los
+  reintentos/división en dos existentes y devuelve `{ index, outcome, part_token, expires_at }`,
+  donde `outcome` son las respuestas parseadas del trozo y `part_token` es un HMAC de 30 minutos
+  con contexto `finances.extraction.part` que ata `extraction_id`, índice, hash del trozo y el
+  SHA-256 del JSON canónico del resultado. Los errores de IA conservan sus códigos.
+- `POST /api/v1/finances/extractions/complete` (JSON `plan_token` y `parts: [{ index, outcome,
+  part_token }]`; 20 peticiones/hora por usuario): verifica el plan y cada `part_token`, rechaza
+  partes que falten, sobren, se repitan o estén fuera de rango, revalida cada resultado con zod,
+  ordena por índice (sin importar el orden de llegada), fusiona con `mergeParts` y ejecuta la misma
+  finalización que `/extract` (reglas, confianza, checksum, ya importados, token de revisión) para
+  devolver la misma `StatementReview`. No se persiste nada; solo escribe `ai_usage` la fase de
+  trozo cuando llama a la IA.
+- `/extract` mantiene su contrato para PDF y clientes antiguos; admite `?deterministic=1` (mismo
+  auth y scope, solo cliente) para saltar la IA y devolver el parse determinista con el aviso
+  `deterministic_fallback`, usado por los clientes nuevos cuando un trozo no se recupera.
+- Panel, PWA y Android orquestan plan → trozos con concurrencia acotada (3 en vuelo) y un
+  reintento por trozo → completa; si el plan dice `single` o el fichero es PDF usan `/extract`, y si
+  un trozo falla tras el reintento llaman a `/extract?deterministic=1`. El modal de progreso muestra
+  «Interpretando lote X de Y» en los nueve idiomas. Sin almacenamiento del fichero ni de los trozos
+  en el cliente (solo memoria).
 
 **Movimientos ya importados antes de la revisión (mejora posterior).** Antes de devolver la
 revisión, la extracción compara las filas parseadas con los movimientos confirmados de esa cuenta
@@ -1037,21 +1148,51 @@ comprueba firma, caducidad, usuario, cuenta y banco. No es una frontera de segur
 usuario es el dueño); impide que un confirm cambie periodo, cuenta o conector a espaldas del servidor
 y da una caducidad explícita.
 
-**Paso 2 — revisión.** El cliente permite editar categoría, atributos, sobre, eliminar filas y
-elegir si cada fila crea regla (`learn_rule`, por defecto sí cuando no había regla). El checksum se
-muestra con su aviso; si no es `true`, la pantalla exige el acuse antes de habilitar Confirmar. Las
-filas con `identical_in_batch: true` se marcan con «Dos movimientos idénticos en este extracto,
-¿son correctos?» y el usuario puede quitar una si fue un error de parseo; si las deja, se crean
-ambas (§6.3.1). Las filas con `category_variable: true` muestran «categoría variable: no se
-recordará» y su `learn_rule` queda desactivado por defecto: no crean regla de concepto (§7.6).
-Junto a esa marca está el interruptor **«marcar este concepto como de categoría variable»** y su
-opuesto **«este concepto siempre es X, recuérdalo»**: el primero envía `category_variable: true`
-en la fila del confirm y guarda/actualiza la marca; el segundo envía `category_variable: false`,
-quita la marca y crea la regla de concepto para esa categoría. Cada cambio queda con actor y fecha
-en `concept_patterns` (`updated_by`, `updated_at`). Cada fila pinta una pastilla con el grupo de su
-categoría; las de `banca.*` llevan una pastilla propia («no es gasto») para que ahorro e inversión
-no se lean como consumo, y las de `trabajo.*` otra de trabajo. La lista no se escribe en el
-servidor en ningún momento.
+**Paso 2 — revisión.** El cliente agrupa las filas por **concepto normalizado + dirección**
+(debe y haber separados para que un abono no herede la categoría de un cargo) y las revisa con
+tarjetas por concepto: texto real del concepto, número de movimientos, total seleccionado,
+resumen de confianza y si se aprenderá o actualizará una regla; «Ver movimientos» abre un **modal
+encima de la revisión** (diálogo en panel/PWA, diálogo a pantalla completa o de ancho acotado en
+Android que conserva el concepto abierto con `rememberSaveable`) con la cabecera del concepto
+(nombre, dirección, número de movimientos y total) y la misma lista de solo lectura con selección
+por fila, aviso de idénticas y quitar. Escape/Atrás, Cerrar y el fondo cierran el modal sin tocar
+la revisión ni su posición de scroll; ya no hay despliegue en línea bajo las tarjetas. La revisión tiene pasos
+adaptativos. El **paso 1 — bloqueantes** muestra solo los conceptos bloqueantes (sin categoría o
+sin atributos, o con propuestas mixtas) y el acuse de checksum; una tarjeta resuelve todas las
+apariciones de su concepto, y un concepto mixto bloquea hasta aplicar una clasificación a todas
+sus filas o enviarlo a resolución individual. El **paso 2 — confirmaciones** muestra el resumen
+(destino, periodo, moneda, conceptos, movimientos, total, filas omitidas o descartadas, reglas a
+aprender o actualizar, conceptos que coinciden con una regla existente, movimientos individuales,
+filas idénticas, confianza y checksum) y una tarjeta por concepto no bloqueante con un único
+interruptor de aprender regla (por defecto sí en conceptos nuevos no variables; no en conceptos
+con regla existente, que muestran «regla existente» y no necesitan re-aprender; no en conceptos
+variables), los interruptores de categoría variable y el editor de clasificación del concepto, que
+aplica a todas sus filas; si una edición crea un bloqueante, Confirmar se desactiva con un motivo
+en línea y Volver regresa al paso 1 conservando todo. El **paso 3 — movimientos sueltos** aparece
+solo cuando hay conceptos marcados «No recordar», de categoría variable o enviados a resolución
+individual: sus movimientos seleccionados se editan uno a uno con el editor completo y nunca
+aprenden regla (`learn_rule = false`); si no hay ninguno, el paso 3 se omite y se confirma desde
+el paso 2 (el indicador muestra 2/2, 2/3 o 3/3 según corresponda). Volver a concepto conserva
+las ediciones previas cuando tiene sentido. Las filas con `identical_in_batch: true` se marcan
+con «Dos movimientos idénticos en este extracto, ¿son correctos?» y se puede quitar una si fue un
+error de parseo; si se dejan, se crean ambas (§6.3.1). Las filas con `category_variable: true`
+muestran «categoría variable: no se recordará» y su `learn_rule` queda desactivado por defecto:
+no crean regla de concepto (§7.6). El interruptor **«marcar este concepto como de categoría
+variable»** y su opuesto **«este concepto siempre es X, recuérdalo»** envían
+`category_variable: true`/`false` en la confirmación y guardan/actualizan la marca en
+`concept_patterns` con actor y fecha. Cada fila pinta una pastilla con el grupo de su categoría;
+las de `banca.*` llevan una pastilla propia («no es gasto») y las de `trabajo.*` otra de
+trabajo. Las tarjetas muestran además el chip de categoría con icono y color de grupo (o el aviso
+«Sin categoría») y chips etiquetados por atributo con icono y valor, y el editor abre el selector
+de categoría buscable descrito en §5.2; las filas de suscripción nunca muestran una combinación
+contradictoria. En Android las listas de conceptos de los pasos 1, 2 y 3 se componen de forma
+perezosa con `LazyColumn` (solo las tarjetas visibles) y los tres clientes memorizan el estado
+derivado de la revisión (estados, grupos de concepto, bloqueantes, resumen y total de pasos) una
+vez por instantánea inmutable, de modo que Volver y el cambio de paso responden al instante incluso
+con extractos de 375 filas. Al confirmar se activa primero el estado de envío bloqueante (sin
+permitir dobles envíos) antes de construir el payload: Android lo construye fuera del hilo principal
+y panel/PWA muestran el overlay de progreso antes de preparar la petición. La lista no se escribe
+en el servidor en ningún momento.
 
 ### 6.3 Confirmar: una transacción, deduplicación explícita
 
@@ -1236,6 +1377,20 @@ se informa.
   No hay movimientos sin categoría: la revisión no deja confirmar una fila sin ella.
 - Los importes son enteros de céntimos; el porcentaje por sobre es una vista, no se guarda. La
   exportación CSV lleva las mismas columnas y las mismas cifras que la pantalla.
+- **Ejes y valores en las gráficas (revisión del propietario, 2026-12-18, item 177):** la
+  evolución mensual apilada de Android, PWA y panel muestra un eje vertical con 3–4 marcas
+  redondeadas en formato compacto (p. ej. `0 €`, `50 €`, `100 €`, `1,5 mil €`; en Android
+  respeta el ocultado de importes) y líneas de referencia sutiles alineadas detrás de las
+  barras, también con más de doce meses. Cada mes es un botón (semántica de botón con estado
+  seleccionado en Android; `aria-pressed`/`aria-controls`, foco de teclado, Enter/Espacio y
+  Escape en web): al pasar el foco o el ratón se previsualiza y al tocar o hacer clic se fija
+  (volver a pulsarlo lo limpia, y hay acción de quitar selección) una tarjeta de detalle con
+  el nombre largo del mes, el total y el desglose por grupo de categoría con icono, color e
+  importe. En los mini gráficos anuales por sobre de PWA y Android cada sobre tiene su escala
+  0..máximo con marcas compactas y sus doce barras mensuales son botones que muestran
+  `mes · importe` bajo la fila (enmascarado en Android) al pulsarlas, con pista por defecto y
+  limpieza al repetir; el bloque anual del panel sigue siendo una tabla con todos los meses y
+  el total.
 - **Orden y barras (revisión del propietario, 2026-12-17):** las categorías y sus hojas se
   ordenan de mayor a menor porcentaje mostrado usando la magnitud absoluta (un reembolso que
   deja un importe neto negativo no invierte el orden; empate por etiqueta y después por clave).
@@ -1351,6 +1506,10 @@ Se escribe un test de tabla con el orden completo: dos reglas que encajan, cuál
   `beneficiary = household` y `reimbursable = no` salvo que el usuario los cambie). El ámbito cuenta
   es deliberado: el mismo comercio en dos tarjetas del mismo banco debe clasificar igual.
 - Si ya existía una regla con esa firma, se actualiza (no se duplica) y `hits` sube.
+- Varias filas del mismo concepto confirmadas con `learn_rule` producen una sola regla (no una
+  por movimiento). Si esas filas traen destinos distintos para el mismo concepto, la confirmación
+  no aprende ese concepto para no dejar una regla contradictoria; las filas con `learn_rule = false`
+  (incluidos los movimientos sueltos del paso 3) no crean ni actualizan regla.
 - Cada regla guarda `learned_from` con el movimiento que la enseñó para trazabilidad; la
   confirmación crea o actualiza reglas, nunca reescribe movimientos ya confirmados.
 - El usuario puede desmarcar **`learn_rule`** en una fila: no hay regla para ese comercio y la
@@ -1477,7 +1636,7 @@ export interface StatementExtractionPort {
     catalogue: ReadonlyArray<{ key: string; label: string; direction: 'expense' | 'income' | 'internal' }>;
     attributes: { nature: string[]; recurring: string[]; costType: string[] };
     connectors: { primary: string; fallbacks: string[] };
-    promptVersion: 'finances.extract.v3';
+    promptVersion: 'finances.extract.v5';
     jsonSchema: unknown;
     system: string;
     user: string;
@@ -1530,11 +1689,16 @@ la extracción falla y **no** inventa movimientos ni escribe nada. El `connector
   IBAN completo; el número de cuenta se omite o se trunca a 4.
 - La petición pide `response_format: json_schema` cuando el proveedor lo soporta; si no, se valida
   igual. `temperature = 0`.
-- Versión `finances.extract.v3` (v2 añadió las reglas multi-banco, multi-idioma y multi-formato;
+- Versión `finances.extract.v5` (v2 añadió las reglas multi-banco, multi-idioma y multi-formato;
   v3 añade la calibración de `model_estimate` como confianza declarada del modelo para calcular la
-  confianza de la revisión). Un cambio de prompt sube la versión; viaja en el token de revisión y
-  se guarda en `imports` al confirmar, para poder explicar dos importaciones distintas del mismo
-  banco.
+  confianza de la revisión; v4 añade la extracción por partes de CSV/XLSX grandes, indicando
+  «parte X de Y» y repitiendo preámbulo y cabecera en cada parte; v5 añade a cada parte la
+  instrucción de conservar el orden exacto de los movimientos de esa parte y de rellenar saldos y
+  totales solo si el texto los etiqueta literalmente como valores del extracto, prohibiendo
+  derivarlos de los saldos de las filas, de la columna `Saldo` corriente o de una cabecera de saldo
+  disponible). Un cambio de prompt sube la
+  versión; viaja en el token de revisión y se guarda en `imports` al confirmar, para poder explicar
+  dos importaciones distintas del mismo banco.
 
 ### 8.3 Esquema de salida
 
@@ -1789,11 +1953,11 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 | **Miembros** (`/panel/finances/members?account=<id>`) | Lista de miembros y rol, alta por email, cambio de rol, baja, salir, enlace a `/panel/invitations` para quien no tiene cuenta, y asignación de owner en una cuenta huérfana (super_admin) |
 | **Resumen** (`/panel/finances`) | Cuentas, cuentas bancarias, últimas importaciones (periodo, creados, omitidos, checksum) y accesos a importar; el modal de Nueva cuenta pide «Propietario (email)» opcional a `admin`/`super_admin` (vacío = el propio admin; otro email = cuenta a nombre de esa persona) y muestra el aviso de que quien llama será propietario al resto |
 | **Importaciones** (`/panel/finances/imports`) | Listado de registros confirmados: periodo, cuenta, creados/omitidos, conector/modelo y checksum; sin fichero ni detalle de extracción; filtros comunes con botón «Filtros» y chips quitables |
-| **Importar** (`/panel/finances/import`) | Subida, extracción y **revisión en memoria** (categoría/atributos/sobre, `beneficiario` y `reembolsable`, quitar filas, `learn_rule`); pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña. Sin grupos ofrece **Crear grupo** en línea y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva, y el `viewer` no ve esas acciones. Usa las mismas acciones de creación de cuentas del panel |
+| **Importar** (`/panel/finances/import`) | Ruta accesible por URL y por la acción general **Importar extracto** de la fila de pestañas del módulo (oculta en la propia página de importar y en el chooser; la ruta sigue en `admin_pages` pero no se pinta como pestaña en la navegación). Subida, extracción y **revisión en memoria por concepto** (agrupada por concepto normalizado + dirección): paso 1 de conceptos bloqueantes (categoría/atributos/sobre, `beneficiario` y `reembolsable`, mixtas con aplicar a todos o resolver individualmente), paso 2 de tarjetas por concepto con un interruptor de aprender regla por concepto, resumen (conceptos, movimientos, total, reglas, coincidencias) y paso 3 opcional de movimientos sueltos (no recordar, variables o mixtas individuales) sin aprender regla; «Ver movimientos», pastillas de grupo (y «no es gasto» en `banca.*`), aviso de categoría variable y de checksum, interruptor «marcar este concepto como de categoría variable» / «este concepto siempre es X, recuérdalo», y Confirmar. Valida el tamaño antes de subir con «El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.» y avisa de que no se cierre la pestaña. Sin grupos ofrece **Crear grupo** en línea y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva, y el `viewer` no ve esas acciones. Usa las mismas acciones de creación de cuentas del panel |
 | **Movimientos** (`/panel/finances/movements`) | Listado de movimientos confirmados con los filtros comunes (botón «Filtros», modal y chips quitables), detalle del movimiento y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`), con la decisión auditada; acción **Acción en lote** visible para owner/member (oculta a viewer) con diálogo de dos pasos: cambios parciales (dejar sin cambios), vista previa con recuento y muestra, casilla de actualizar la regla solo con un concepto compartido y aviso de 0 coincidencias, confirmación con aviso y recarga de la lista |
 | **Reglas** (`/panel/finances/rules`) | Listado con filtros comunes, edición de patrón/categoría, activar/silenciar, borrar (solo manuales), aviso de histórico no reescrito; **sección «Conceptos variables»** con el diccionario `concept_patterns` (patrón, prefijo/exacto, motivo, quién y cuándo lo cambió) y opción de quitar la marca (`PATCH /concepts/{id}`, `finances:read_write`) para que la próxima confirmación vuelva a aprender |
 | **Informe** (`/panel/finances/report`) | Filtros comunes (rango de fechas, varias categorías agrupadas con seleccionar todo, atributos cerrados y sobre) con botón «Filtros» y chips quitables; gasto por sobre, categoría y beneficiario, coste anual por sobre, bloque de trabajo (por categoría y reembolsable), bloque de banca (por categoría), `internal` aparte, exportación CSV; las filas de categoría muestran su icono y color; sección **Presupuestos mensuales** por grupo con selector de grupo/mes, barras con umbrales 80/100 %, alta/edición/borrado y aviso de alertas de presupuesto en el resultado de la importación |
-| **Categorías** (`/panel/finances/categories`) | Lista de solo lectura del catálogo cerrado: los 14 grupos con su icono y color y sus 60 hojas anidadas con icono; cada fila muestra clave, etiqueta localizada y acento de color; buscable por etiqueta o clave, accesible y responsive sin scroll horizontal a 390 px; registrada en `admin_pages` y `MODULE_PAGES` |
+| **Categorías** (`/panel/finances/categories`) | Lista de solo lectura del catálogo cerrado: los 14 grupos con su icono y color y sus 68 hojas anidadas con icono; cada fila muestra clave, etiqueta localizada y acento de color; buscable por etiqueta o clave, accesible y responsive sin scroll horizontal a 390 px; registrada en `admin_pages` y `MODULE_PAGES` |
 | **Dashboard** | Widget de panel (`finances.metric`): importaciones del mes y gasto del mes |
 
 ### 10.2 App Android (`apps/android`)
@@ -1802,8 +1966,8 @@ decisiones es local y vive fuera del repositorio; sus capturas PNG no se version
 |---|---|
 | Módulo (`FinancesScreen`) | Cuentas y cuentas bancarias, últimas importaciones, miembros y rol |
 | Miembros | El `owner` añade por email, cambia rol, quita y sale; el resto solo lista |
-| Importar | Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX; extracción y **revisión en memoria** (sin `uploaded → review`: no hay estado de servidor) |
-| Revisión | La lista revisable en el ViewModel: categoría/atributos/sobre, `beneficiario`/`reembolsable`, quitar filas, `learn_rule`, pastillas de grupo y aviso de categoría variable con su interruptor (variable / «siempre es X, recuérdalo»), aviso de checksum y Confirmar; aviso de no cerrar la app |
+| Importar (destino, no pestaña) | Se abre desde la acción general **Importar extracto** dentro de un grupo (o enlace directo/notificación); sin fila de pestañas, la cabecera del módulo con Atrás vuelve a la pestaña anterior con confirmación de descartar si hay revisión activa, y el resultado cambia a Movimientos/Presupuestos cerrando el destino. Selector de documentos (Storage Access Framework) para PDF/CSV/XLSX; extracción y **revisión en memoria** (sin `uploaded → review`: no hay estado de servidor) |
+| Revisión | La lista revisable en el ViewModel agrupada por concepto + dirección con los mismos pasos adaptativos que panel y PWA: paso 1 de conceptos bloqueantes, paso 2 de tarjetas por concepto con un interruptor de aprender regla por concepto y resumen, y paso 3 opcional de movimientos sueltos (no recordar, variables o mixtas individuales) con editor completo sin aprender regla; «Ver movimientos», categoría/atributos/sobre en chips con icono y color de grupo y aviso «Sin categoría», `beneficiario`/`reembolsable`, selector de categoría buscable con filtro sin tildes, bloqueo de recurrencia/coste fijos al elegir Suscripción, quitar filas, pastillas de grupo, aviso de categoría variable con su interruptor, aviso de checksum y Confirmar; aviso de no cerrar la app |
 | Movimientos | Listado de movimientos confirmados con filtros comunes (botón «Filtros» con hoja inferior y chips quitables), detalle y corrección de clasificación donde lo permite la API (`PATCH /movements/{id}`); acción **Acción en lote** para owner/member con hoja de dos pasos (cambios parciales, vista previa, regla solo si el concepto es único, confirmación y recarga) |
 | Informe | Rango de fechas, coste por sobre, bloque de trabajo y bloque de banca (junto al de trabajo y encima de internos), filtros comunes de categorías, atributos y sobre y agrupación por beneficiario, solo lectura; sección **Presupuestos mensuales** con progreso y edición para owner/member y solo lectura para viewer; el resultado de importación muestra `budget_alerts` con acceso a presupuestos |
 | Widget de portada | `finances.summary`: gasto del mes, importaciones recientes y hasta tres presupuestos del mes actual con barra y estado (`widget_summary.budgets`) |
@@ -1825,7 +1989,7 @@ inglés).
 | Pantalla | Qué ofrece |
 |---|---|
 | `/app/finances` | Cuentas, importaciones recientes y miembros; el `owner` gestiona altas, roles y bajas |
-| `/app/finances/import` | Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña; cuenta y cuenta bancaria explícitas en la revisión y el resultado. Sin grupos ofrece **Crear grupo** con la hoja existente del inicio (el usuario queda como `owner`) y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva. El `viewer` no ve las acciones de añadir cuenta bancaria y conserva el aviso existente |
+| `/app/finances/import` | Sin pestañas ni píldora Importar seleccionada; enlace claro de vuelta a Movimientos (la acción general **Importar extracto** vive en la barra de grupo del resto de páginas, incluyendo `account` y el filtro de banco activo). Subida desde el selector de ficheros, extracción y **revisión en memoria** con el interruptor de categoría variable / «siempre es X, recuérdalo»; aviso de no cerrar la pestaña; cuenta y cuenta bancaria explícitas en la revisión y el resultado. Sin grupos ofrece **Crear grupo** con la hoja existente del inicio (el usuario queda como `owner`) y sin cuentas bancarias ofrece **Añadir cuenta bancaria** en línea (también como opción «+ Nueva cuenta bancaria» del selector); al crear refresca las opciones y preselecciona el grupo o cuenta bancaria nueva. El `viewer` no ve las acciones de añadir cuenta bancaria y conserva el aviso existente |
 | `/app/finances/movements` | Listado de movimientos confirmados con filtros comunes (botón «Filtros», hoja inferior y chips quitables), detalle y corrección donde lo permite la API (`PATCH /movements/{id}`), más la hoja de reclasificación en lote de dos pasos visible para owner/member y oculta a viewer |
 | `/app/finances/report` | Informe de solo lectura con los filtros comunes (botón «Filtros», hoja inferior y chips quitables) y tarjeta **Presupuestos mensuales** con progreso y alta/edición/borrado para owner/member (solo lectura para viewer); el resultado de importación muestra `budget_alerts` con enlace a presupuestos y `/app/finances` resume el progreso del grupo |
 
@@ -1867,7 +2031,7 @@ paginación por cursor donde hay listas.
 | GET | `/imports/{id}/movements` | `finances:read` | Movimientos creados por esa importación |
 | PATCH | `/movements/{id}` | `finances:read_write` | Corrección con decisión auditada |
 | POST | `/movements/bulk` | `finances:read_write` | Vista previa (`dry_run`) o aplicación en lote sobre los movimientos filtrados del grupo: cambio parcial validado, una decisión `override` por movimiento cambiado, tope 5000 y upsert opcional de la regla exacta de cuenta si todos comparten un concepto |
-| GET | `/categories` | `finances:read` | Catálogo (14 grupos y 60 hojas) con etiquetas en el idioma de la petición, `group.color_slot`, `group.icon` y `leaf.icon` |
+| GET | `/categories` | `finances:read` | Catálogo (14 grupos y 68 hojas) con etiquetas en el idioma de la petición, `group.color_slot`, `group.icon` y `leaf.icon` |
 | GET | `/concepts` | `finances:read` | Diccionario de conceptos (`pattern`, `match`, `category_variable`, `reason`, `source`, `updated_by`, `created_at`, `updated_at`); filtro opcional `category_variable=true\|false` |
 | PATCH | `/concepts/{id}` | `finances:read_write` | Alterna `category_variable` (y `reason` opcional), guarda quién y cuándo; devuelve `{ concept }` |
 | GET | `/rules` | `finances:read` | Reglas de la cuenta |
@@ -2130,7 +2294,7 @@ la tarea de cierre si el módulo entra en la demo.
 | Dominio (90/80) | Normalización, prioridad de reglas, confianza de la revisión, checksum, deduplicación, redondeo de coste, dominios de los cinco atributos |
 | Puertas (85/75) | zod de la extracción y del confirm, autorización por scope, envelope sin fugas |
 | RLS | Suite por tabla: una cuenta no ve ni escribe lo de otra; `viewer` no escribe |
-| Catálogo | 14 grupos × 60 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas; cada grupo tiene un `color_slot` válido y distinto (14 tokens propios, uno por grupo) e icono, cada hoja un icono de la paleta de 74 trazos SVG compartida con Android/PWA y la API devuelve `group.color_slot`, `group.icon` y `leaf.icon` |
+| Catálogo | 14 grupos × 68 hojas × 9 locales: la semilla, los `locales/*.json` y el test que cuenta coinciden; `finance.fees` sigue en `finance` y `banca.*` tiene sus cuatro hojas; cada grupo tiene un `color_slot` válido y distinto (14 tokens propios, uno por grupo) e icono, cada hoja un icono de la paleta de 74 trazos SVG compartida con Android/PWA y la API devuelve `group.color_slot`, `group.icon` y `leaf.icon` |
 | Conceptos variables | Diccionario `concept_patterns` con **27 filas** sembradas marcadas `category_variable = true` (nueve patrones genéricos y variantes), con `reason`, `updated_by` y `updated_at`; un concepto variable confirmado dos veces con categorías distintas no crea regla y el segundo no hereda el primero; al desmarcarlo, la siguiente confirmación crea la regla; una regla explícita con ancla de importe sigue ganando y aplicándose; la revisión marca `category_variable` con «categoría variable: no se recordará», la confianza nunca pasa de `medium` y la extracción nunca propone `high`; `GET /concepts` lee y `PATCH /concepts/{id}` alterna la marca |
 | Miembros | Alta por email sin filtrar existencia, cambio de rol, baja, último owner, cuenta huérfana y asignación por super_admin |
 | Parser | Fixtures anonimizados de CSV (`,`/`;`, decimal, BOM, débito/crédito), incluido el formato CaixaBank (`Concepto;Fecha;Importe;Saldo`, `;`, 4 cabeceras, `dd/MM/YYYY`, negativo = gasto), XLSX y PDF con capa de texto |
@@ -2169,7 +2333,7 @@ la tarea de cierre si el módulo entra en la demo.
     `read`** — `finances_list_accounts`, `finances_list_movements`, `finances_report` — con
     `finances:read`; ninguna tool exige un scope de escritura, la API vive en `/api/v1/finances` y el
     snapshot del catálogo pasa.
-12. El catálogo siembra **14 grupos y 60 hojas**; el informe personal excluye `trabajo.*` y
+12. El catálogo siembra **14 grupos y 68 hojas**; el informe personal excluye `trabajo.*` y
     `banca.*` del total de consumo (banca en su bloque, por encima de `internal`) y se puede agrupar
     por `beneficiary`; `finance.fees` sigue en `finance`; el grupo `otros` (`varios` y `donaciones`)
     no se confunde con «sin clasificar».
@@ -2218,7 +2382,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 |---|---|---|---|---|
 | 01 | Core: `ai_connectors` + `ai_usage` (0051), 0052 que amplía el check de proveedor a `anthropic` y `openrouter`, 0053 que separa conector y modelo (quita modelo/precios/máximos de `ai_connectors` y añade `ai_usage.model`), RLS cerrada y revoke, cifrado, `key_status`, API de administración (§11.3) incluido `GET .../models` con hosts fijos y fallback curado, auditoría en `admin_actions`, página Ajustes → IA con rejilla de proveedores (sin modelo en conector; Probar con modelo de prueba por defecto desde código) y Uso de IA en Platform, y runbook de rotación | — | Panel: Ajustes → IA y Uso de IA (Platform) · App/PWA: — | Rejilla de cinco proveedores con logos, clave visible con mostrar/ocultar y solo `last4` guardado/mostrado como `····last4`, sin campos de modelo/precios/máximos en el conector, opciones avanzadas plegables (tope y moneda), Probar/Editar/Archivar con Probar usando el modelo de prueba del proveedor y resultado sin modelo; modelos endpoint por conector con normalización, precios micros/Mtok, sin fuga de clave y fallback curado; Uso de IA global con filtro de módulo, modelo, outcomes y coste € 13 meses sin contenido; `revoke all` + RLS sin política; cada escritura deja `admin_actions`; sin `base_url` ni proveedor genérico; rotación en `docs/infrastructure.md` |
 | 02 | Core: gateway de IA con selección por llamada (conector + modelo + precios + presupuestos), hosts fijos de los cinco proveedores, fallback, 401/402/429, clave que no descifra y tope con cota superior | 01 | — | Con dos conectores falsos, 402 cae al segundo y se registra; clave nula = `ai_key_unavailable`; la misma credencial sirve modelos/precios distintos por llamada y el cuerpo, la reserva (`estimated_micros`) y el coste real usan la selección de la llamada; `ai_usage` guarda conector + modelo + tokens + coste; el tope se comprueba con `estimated_micros` y no se rebasa; `api.anthropic.com` (Messages API) y `openrouter.ai` (compatible OpenAI) son hosts fijos |
-| 03 | Manifest (1.3.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finances` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/60 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; ajustes genéricos sin `ai_connectors` y `max_file_mb` 1–4 con 4 por defecto; alta por email sin filtrar existencia y último owner protegido |
+| 03 | Manifest (1.3.0, dos scopes, sin `admin_screens`), paquete, migración 1.0.0 (`category_groups`, `categories`, miembros, `member_events`, cuentas, cuentas bancarias, sobres), API de miembros, RLS habilitada, `MODULE_PAGES`, locales, icono y slot `graphite` | 01 | Panel: resumen · App: pantalla del módulo · PWA: `/app/finances` | Instalar/activar/desinstalar limpio; RLS en todas las tablas y aislamiento entre cuentas; 14 grupos/68 hojas × 9 idiomas; `banca` con sus cuatro hojas y `finance.fees` intacto; `public_names` sembrado en los nueve; `assets/icon.svg` es la G copiada sin cambios (una tinta, `currentColor`) y el test del manifest comprueba que existe y que `branding.color` es `graphite`; `graphite` existe como noveno slot en `MODULE_COLORS`, el esquema, `module-system.md`, `--module-graphite` y el DS; ajustes genéricos sin `ai_connectors` y `max_file_mb` 1–4 con 4 por defecto; alta por email sin filtrar existencia y último owner protegido |
 | 04 | Motor de reglas: normalización versionada, prioridad, excepciones por cuenta e importe, conceptos variables desde el diccionario sin regla de concepto y migración 1.1.0 | 03 | — | Tabla de prioridad en verde; dos Bizum confirmados con categorías distintas no crean regla y el segundo no hereda el primero; al desmarcar el concepto, la siguiente confirmación crea la regla; una regla explícita con ancla de importe o contraparte sí se aplica; la extracción propone por regla y la confirmación crea/actualiza reglas salvo en conceptos variables |
 | 05 | Extracción CSV/XLSX: parser determinista (incluido el CSV de CaixaBank `Concepto;Fecha;Importe;Saldo`, `;`, 4 cabeceras, `dd/MM/YYYY`, negativo = gasto), checksum, confianza, `identical_in_batch`, revisión y token firmado (sin escribir nada) | 04 | Las tres: importar | Fixture CaixaBank y demás fixtures extraen y revisan; dos filas idénticas llegan marcadas; un concepto variable lleva `category_variable`, nunca sale `high` y su confianza no pasa de `medium`; antes de confirmar la base sigue vacía (salvo `ai_usage`); token con `exp` |
 | 06 | Extracción PDF: capa de texto, OCR, IA, esquema zod y dependencias con licencia (sin retener la respuesta) | 02, 05 | Las tres: importar | Fixture PDF extrae; categoría desconocida queda sin categoría; un concepto variable nunca sale `high`; la respuesta cruda no se guarda; dependencia justificada |

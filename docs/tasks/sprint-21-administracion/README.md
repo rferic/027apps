@@ -127,3 +127,21 @@ arreglaron en #266, #270, #271 y #272 y el sprint volvió a producción con el P
   estado de mantenimiento no se pinta porque `GET /maintenance/status` no declara la forma de su
   respuesta (arrays polimórficos). La decisión está escrita en `AdminHomeScreen.kt`; se añade cuando
   el contrato la tipe.
+
+## Seguimiento — bloque IA en la app (0.26.31)
+
+La sección **Administración → IA** (`AdminSection.AI`, clave `ai`, visible para `admin` y
+`super_admin`) cierra la paridad con las pantallas de IA que el panel añadió después del sprint 21:
+
+- **Conectores** (`/api/v1/settings/ai/connectors` y `/{id}`): lista activa con logo oficial del
+  proveedor, estado (`Activo`, `Sin saldo`, `Error`), estado de la clave (`Clave OK` /
+  `Clave ilegible`), insignia «En uso», últimos 4 caracteres enmascarados, gasto mensual frente al
+  tope y resultado de la última prueba; acciones Probar, Editar y Archivar (confirmación, rechazo
+  del primario sin respaldo y aviso de historial conservado), sección de archivados con Restaurar
+  y formulario de alta/edición (proveedor, nombre, clave de solo escritura, tope mensual, moneda
+  y confirmación de retención cero al crear). La clave nunca se muestra ni se registra.
+- **Uso** (solo lectura, `GET /api/v1/settings/ai/usage`): totales del mes por conector y por
+  módulo, listado paginado de llamadas con filtros simples de conector, módulo y resultado, y
+  carga incremental; solo metadatos, nunca contenido ni claves.
+- El estado de cada bloque (carga, vacío, denegado, error) sigue el patrón del resto de
+  Administración y los mensajes de error pasan por `adminMessage`.

@@ -37,7 +37,7 @@ número 26 se asigna con este directorio (regla de
 - El **Core de IA** ya mergeado: `ai_connectors` y `ai_usage` (0051 y 0052 con los cinco
   proveedores `openai`, `gemini`, `opencode_console`, `anthropic` y `openrouter`), gateway con
   hosts fijos, tope y fallback, y API de administración.
-- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.6.0, catálogo 14 × 60, motor de reglas,
+- El **módulo Finanzas** ya mergeado: paquete y DDL 1.0.0–1.6.0, catálogo 14 × 68 (1.13.0), motor de reglas,
   extracción CSV/XLSX/PDF con respaldo de visión por IA, confirmación idempotente, API
   `/api/v1/finances` con catálogo, conceptos, reglas, movimientos, informe y CSV, hooks de demo
   (1.6.0) y superficies panel, app Android, PWA y MCP de solo lectura.
@@ -87,6 +87,34 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 |---|---|---|---|
 | 14 | MCP del módulo | Tres tools `read`: `finances_list_accounts`, `finances_list_movements` y `finances_report`; `docs/mcp.md` y catálogo | Las tres empiezan por `finances_`, responden con `finances:read`, ninguna `write` y el snapshot pasa |
 | 15 | Landing, documentación y auditoría | Catálogo de `docs/ai/landing.md`, docs del paquete, auditoría de seguridad, `verify-local.sh` | La landing solo afirma lo entregado; auditoría sin hallazgos altos abiertos |
+
+## Mejoras posteriores
+
+- **Petición 171 — extracción en fases sin estado (2026-12-18).** Tras los dos fallos de tiempo de
+  staging, CSV/XLSX se extraen con tres llamadas cortas (`/extractions`, `/extractions/part`,
+  `/extractions/complete`) unidas por tokens firmados de 30 minutos; el servidor no guarda el
+  extracto ni los trozos y no hay trabajo de limpieza. `/extract` sigue igual para PDF y clientes
+  antiguos, con `?deterministic=1` como respaldo determinista. Panel, PWA y Android muestran
+  «Interpretando lote X de Y»; la app sube a 0.26.33. El módulo sigue en 1.12.0 y no hay migración.
+- **Petición 174 — cuadre falso en extracción por partes (2026-12-18).** El CSV de CaixaBank de
+  375 movimientos marcaba `checksum.mismatch` al derivar cada parte su propio saldo de apertura y
+  cierre (o leer `Saldo disponible` como saldo del extracto) y fusionar el primero con el último.
+  El prompt v5 pide conservar el orden exacto de la parte y rellenar saldos/totales solo si el
+  texto los etiqueta literalmente; la fusión conserva apertura/cierre solo si coinciden todos los
+  valores no nulos y totales solo si todas las partes declaran el mismo valor no nulo, descartando
+  el resto a `null` para derivar saldos y continuidad de las filas. Fixture anonimizado de 375
+  filas y pruebas en `/extract` y `complete`; la app sube a 0.26.36. Módulo 1.12.0 sin migración.
+- **Petición 176 — más variedad en el grupo `shopping` del catálogo (2026-12-18).** El
+  propietario echó en falta variedad en las categorías de compras. La spec §5.1 y el
+  generador añaden ocho hojas después de `shopping.personal_care` (`shopping.home`,
+  `shopping.sports`, `shopping.toys`, `shopping.books`, `shopping.gifts`,
+  `shopping.jewelry`, `shopping.pets` y `shopping.general`) con sus nueve traducciones e
+  iconos ya existentes en la paleta (74 sin cambios); el catálogo pasa de 60 a 68 hojas.
+  La nueva migración `1.13.0` (`sql/014-shopping-categories.sql`) es aditiva e idempotente
+  sin renumerar filas existentes (las migraciones aplicadas 001, 008 y 009 quedan
+  congeladas con sus digests) y su `down` solo borra las ocho claves si ninguna regla ni
+  movimiento las usa. En staging hay que desplegar el paquete y actualizar el módulo
+  (`POST /api/v1/modules/finances/upgrade`); sin cambios en la app Android.
 
 ## Reglas del sprint
 
@@ -172,3 +200,14 @@ D2 (MCP solo lectura, tres tools `finances_*`) y D13 (el extracto nunca se guard
   volvió a su estado previo (no instalado), se borraron la cuenta QA y los usuarios
   `qa-verify*`. Las suites `db-tests` de Finanzas (`finances.test.ts` 8/8,
   `finances-confirm.test.ts` 9/9) y la prueba nueva de demo (1/1) también en verde.
+
+## Paridad Android del selector de IA (0.26.31)
+
+`finances.ai` deja de ser una fila de solo lectura en la app Android: en **Módulos → Finanzas**
+se edita con el mismo contrato que `FinancesAiSetting` del panel (`apps/admin/src/lib/finances-ai.ts`).
+Se elige conector activo (con aviso y enlace a Administración → IA si no hay ninguno) y modelo
+cargado desde `GET /api/v1/settings/ai/connectors/{id}/models`, con catálogo curado de respaldo y
+opción «Otro modelo…». Los modelos conocidos rellenan precios y límites; uno desconocido exige
+precios manuales y límites válidos (entrada ≥ 1000, salida ≥ 100). Admite respaldos ordenados
+(añadir, quitar, subir, bajar) y guarda el objeto JSON validado con el `PATCH` de ajustes del
+módulo que la app ya usaba.

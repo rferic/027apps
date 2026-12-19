@@ -34,7 +34,7 @@ export function FinancesIcon({
   );
 }
 
-function slotClass(colorSlot: string): string {
+export function financesSlotClass(colorSlot: string): string {
   const slot = (FINANCES_COLOR_SLOTS as readonly string[]).includes(colorSlot)
     ? colorSlot
     : "slate";
@@ -62,7 +62,7 @@ export function FinancesCategoryIcon({
       aria-hidden="true"
       data-testid={testId}
       data-color-slot={colorSlot}
-      className={`fin-slot-tile ${slotClass(colorSlot)} ${className}`}
+      className={`fin-slot-tile ${financesSlotClass(colorSlot)} ${className}`}
       style={{ width: size, height: size }}
     >
       <FinancesIcon icon={icon} size={iconSize} />

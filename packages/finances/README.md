@@ -63,18 +63,19 @@ runs, in order:
 > **Pre-release identity correction (2026-12-15):** the technical key was
 > corrected from `finanzas` to `finances` before any production install. The
 > pre-release migrations 1.0.0–1.6.0 were edited in place (the manifest is now
-> 1.12.0 after the owner-approved recurring expenses, missing-statement
-> reminder and group-scoped home widget changes). An environment that installed the old key (for example
+> 1.13.0 after the owner-approved recurring expenses, missing-statement
+> reminder, group-scoped home widget and expanded shopping categories changes). An environment that installed the old key (for example
 > staging) must uninstall `finanzas` with the previous build and then install
 > and activate `finances`; there is no in-place upgrade path from the old key.
 > An already-installed `finances` needs the module updated/reinstalled to apply
 > the 1.8.0 palette, 1.9.0 monthly budgets, 1.10.0 recurring overrides, 1.11.0
-> statement reminders and 1.12.0 group-scoped home widget migrations; never
-> edit the staging database by hand.
+> statement reminders, 1.12.0 group-scoped home widget and 1.13.0 shopping
+> category migrations; never edit the staging database by hand.
 
 - `1.0.0` (`sql/001-init.sql`): shared accounts, members and membership audit
   (`member_events`), bank accounts (only `iban_last4`, never a full IBAN),
-  envelopes, the closed 14-group × 60-leaf catalogue (including the `banca`
+  envelopes, the closed catalogue (14 groups; 60 leaves seeded by 1.0.0 and 68
+  after the additive 1.13.0 shopping migration; including the `banca`
   savings/investment root and keeping `finance.fees` in `finance`) and the five
   closed attribute domains, with RLS on every table.
 - `1.1.0` (`sql/002-rules.sql`): learned/manual rules, durable amount-anchored
@@ -113,6 +114,13 @@ runs, in order:
   the first active group by name so its month spending, imports, recent imports
   and budgets all belong to the same group; the `down` restores the 1.11.0
   definition from `010-budgets.sql`.
+- `1.13.0` (`sql/014-shopping-categories.sql`): adds eight shopping leaves
+  (`shopping.home`, `shopping.sports`, `shopping.toys`, `shopping.books`,
+  `shopping.gifts`, `shopping.jewelry`, `shopping.pets`, `shopping.general`)
+  after `shopping.personal_care` with `insert ... where not exists`, so the
+  upgrade is additive and idempotent and never renumbers existing rows; the
+  `down` removes only those eight keys when no rule or movement references
+  them. The catalogue is now 14 groups × 68 leaves with the same 74 icons.
 
 Then it seeds its seven settings (`default_currency`, `ocr_enabled`,
 `max_file_mb`, `max_pages`, `ai`, `statement_reminder_enabled` and
@@ -121,9 +129,9 @@ module visible to the users it is granted to. Because `finances.ai` was added
 without changing the module version (1.6.0 at the time), a staging environment
 with an already-installed Finances must reinstall the module to seed that
 setting; the 1.7.0 icon/colour, 1.8.0 palette, 1.9.0 budgets, 1.10.0 recurring,
-1.11.0 reminder and 1.12.0 widget-scope migrations are applied by
-updating/reinstalling the module in staging (never by editing the staging
-database by hand).
+1.11.0 reminder, 1.12.0 widget-scope and 1.13.0 shopping-category migrations
+are applied by updating/reinstalling the module in staging (never by editing
+the staging database by hand).
 Uninstalling reverses the migrations and drops the schema; `clear_demo()` runs
 first so demo data does not block the uninstall.
 
@@ -147,7 +155,7 @@ first so demo data does not block the uninstall.
   spending by envelope/category/beneficiary, category drill-down, yearly cost
   per envelope, work/banca/income/internal blocks and CSV export) and
   `categories` (`/panel/finances/categories`: read-only, searchable list of the
-  14 groups with their colour tile and icon and the 60 nested leaves with
+  14 groups with their colour tile and icon and the 68 nested leaves with
   icons, showing key, localized label and colour accent).
 - **Catalogue colours and icons (1.7.0, 14 distinct slots since 1.8.0):** each
   of the 14 groups has its own `color_slot` from the 14-token palette (teal,
@@ -162,8 +170,11 @@ first so demo data does not block the uninstall.
   `@027apps/finances/icons.js`, generated from `scripts/icon-palette.mjs`).
   The spec §5.1 table is the curated source; `scripts/generate-catalogue.mjs`
   regenerates the TS catalogue, the icon map, the locale files (preserving UI
-  copy), the SQL seed, the frozen 1.7.0 migration, the 1.8.0 palette migration
-  and down, and manifest digests. Panel and PWA share the icon component;
+  copy), the 1.13.0 shopping migration and down, and manifest digests. The
+  applied 1.0.0 seed, 1.7.0 icon/colour migration and 1.8.0 palette migration
+  are frozen and only their digests are verified. The eight 1.13.0 shopping
+  leaves reuse existing palette icons, so `icons.generated.ts` and Android
+  `FinancesIcons.kt` are unchanged. Panel and PWA share the icon component;
   Android mirrors the same keys, paths and 14 slot colours in
   `FinancesIcons.kt`. The API returns `group.color_slot`, `group.icon` and
   `leaf.icon` in `/catalogue` and `/categories`; panel, PWA and Android show
@@ -213,10 +224,18 @@ first so demo data does not block the uninstall.
   opening Finances starts on the list of the caller's accessible groups instead
   of a mixed workspace; choosing a group opens its private workspace on the
   Movimientos tab by default (Movimientos, Informe/Report, Presupuestos,
-  Recurrentes, Importar, Cuentas bancarias, Miembros and the panel's
+  Recurrentes, Cuentas bancarias, Miembros and the panel's
   imports/rules/categories pages), with a clear "Groups"/"Change group" path
   back and deep links/push notifications that open the named group directly on
-  Movimientos (or Importar when the notification/action starts an import). The
+  Movimientos. Importing is a general **Import statement** action inside a
+  group (Android module header/group row, PWA group bar, panel module tab
+  row), not a module tab: the import route (`/panel/finances/import`,
+  `/app/finances/import` and the Android import destination) stays reachable
+  by URL, notification, deep link and that action, while the Finances manifest
+  `admin_pages` keeps the page for routing and the panel nav hides it. Returning
+  from the import destination goes back to the previous tab (with the discard
+  confirmation when a review is active), and the import subpage shows only its
+  header with Back and no tab row. The
   old group "Inicio"/overview tab is gone: its bank-account management moved to
   the Cuentas bancarias tab, its member block stays in Miembros, and legacy
   group overview links redirect to Movimientos (or the group list). Panel
@@ -312,13 +331,37 @@ first so demo data does not block the uninstall.
   uploaded statement in memory.
   - **AI-first interpretation:** when `finances.ocr_enabled` is true and
     `finances.ai` selects a connector/model, every format goes to the Core
-    gateway first with the shared prompt v3 (any bank or language, decimal
+    gateway first with the shared prompt v5 (any bank or language, decimal
     comma or dot, thousands separators, currency symbols/suffixes, multiple
     date formats, preamble/footer lines, any row order, never invent data, and
     a per-movement `model_estimate` confidence calibrated from how
     identifiable the merchant or concept is) and the spec §8.3 zod schema.
     PDFs are attached; CSV is sent as decoded text; XLSX visible rows are
-    converted to bounded TSV (never the raw file). The review keeps `format`
+    converted to bounded TSV (never the raw file). Large CSV/XLSX statements
+    are split into chunks sized from the selected model's `maxOutputTokens`
+    (20–80 rows per chunk), repeating the preamble and header rows in each
+    part. Each part asks the model to keep the movements in the exact order
+    they appear in that part (without reordering or reversing them, even when
+    a date repeats) and to fill `opening_balance_minor`,
+    `closing_balance_minor`, `total_in_minor` and `total_out_minor` only when
+    the part literally labels them as statement-level values; it must never
+    derive them from row balances, the running `Saldo` column or an
+    available-balance header such as `Saldo disponible`. The parts are
+    interpreted in parallel under a bounded pool (at most
+    five chunks in flight), so a 380-row statement takes about the wall time of
+    a single model call. Each part retries once and splits in half on an
+    invalid/truncated answer (left before right); results merge in original
+    chunk order regardless of completion order (rows, source offsets, metadata
+    opening/closing, checksum and deduplicated warnings). Merged opening and
+    closing are kept only when every non-null part value agrees, and totals
+    only when every part reports the same non-null value; differing, summed or
+    partial per-slice metadata is dropped to null so the checksum derives the
+    opening/closing and running-balance continuity from the rows instead of
+    fabricating a mismatch. A chunk that still
+    fails throws the AI error after the in-flight chunks settle, and the service
+    falls back deterministically with the `deterministic_fallback` warning. A
+    statement over `MAX_AI_MOVEMENTS` (500) fails cleanly into the deterministic
+    fallback. The review keeps `format`
     (`csv`/`xlsx`/`pdf`), records connector/model/prompt version in the token,
     drops invalid rows (`ai_rows_dropped:N`) and applies the calculated
     confidence. For an AI-proposed row with a concrete category and no matched
@@ -330,11 +373,27 @@ first so demo data does not block the uninstall.
     estimate, matched rules win over AI proposals and keep the rule
     confidence, and a variable-category row never goes above `medium`. Only a
     scanned PDF without a text layer gets the `ocr`/low confidence reason.
+  - **Stateless chunked phases (CSV/XLSX clients):** the panel, PWA and Android
+    app no longer ask one invocation to run every chunk. They call
+    `POST /extractions` (plan), then one `POST /extractions/part` per chunk
+    with at most three in flight (each part retried once on a network/5xx/AI
+    unavailability failure), then `POST /extractions/complete`, which merges
+    and runs the same finalization as `/extract`. The process identity is a
+    signed 30-minute `plan_token` binding the uploaded file's chunk hashes and
+    the caller/account/bank/currency/locale; each part returns a signed
+    `part_token` binding its canonical outcome hash; the server stores nothing
+    (no statement, chunks or extraction rows, so there is nothing to clean and
+    no cleanup job). PDFs, `mode: "single"` plans and over-limit statements
+    keep the legacy `/extract` path; a part that still fails after its retry
+    falls back to `/extract?deterministic=1` and returns the deterministic
+    review with `deterministic_fallback`. The progress modal shows
+    "Interpreting batch X of Y" while chunks run.
   - **Deterministic fallback:** if the AI call fails, CSV/XLSX and text-layer
     PDFs fall back to the deterministic parser when it succeeds and the review
-    gets the `deterministic_fallback` warning; otherwise the AI error is
-    surfaced. Corrupt/empty/unsupported/oversized files fail before any
-    provider call.
+    gets the `deterministic_fallback` warning, shown as a compact notice at the
+    top of every review step in the panel, PWA and Android app (categories may
+    be missing); otherwise the AI error is surfaced. Corrupt/empty/unsupported/
+    oversized files fail before any provider call.
   - **Without AI configured:** CSV and XLSX use a stored or detected bank
     profile (delimiter, encoding, date and decimal formats, signed amount or
     debit/credit columns); a PDF with a visible text layer is read locally with
@@ -365,7 +424,10 @@ first so demo data does not block the uninstall.
 - **Panel import review** (`admin/import`): the module page loads the caller's
   accounts, bank accounts, envelopes, localized catalogue and latest confirmed
   movements, and the panel wrapper injects the client review screen and the
-  movements list. Extraction calls `POST /api/v1/finances/extract`; the review
+  movements list. Extraction orchestrates `POST /api/v1/finances/extractions`
+  → bounded parallel parts → `complete` for CSV/XLSX (legacy `/extract` for
+  PDFs and `mode: single`, with `?deterministic=1` fallback) and the progress
+  modal shows the current batch of chunks; the review
   lives only in React memory (a banner warns that closing or reloading loses
   it; no storage API, cookie or URL carries the rows). The table edits
   category, the five attributes, envelope, row selection, per-row `learn_rule`
@@ -375,18 +437,88 @@ first so demo data does not block the uninstall.
   Partial already-imported statements show a notice with the skipped count and
   only new rows in the review; a fully already-imported statement never opens
   the review but shows a clear notice on the upload screen and clears the
-  picked file. The review is split in two steps: **step 1 of 2 — blocking
-  issues** explains and lists
-  every blocker live (selected rows without a category, missing attributes,
-  checksum acknowledgement) and renders only the blocking rows for editing,
-  with *Continue to confirmation* disabled until every blocker is resolved;
-  **step 2 of 2 — confirmations** shows the confirmation summary (destination,
-  period, currency, rows to create, omitted or dropped rows, rules to learn or
-  update, identical-row warnings, confidence breakdown, checksum state and
-  extraction warnings) followed by the remaining non-blocking rows with their
-  edit, `learn_rule` and drop controls; if an edit turns a row into a blocker
-  *Confirm import* is disabled with an inline reason and *Back* returns to
-  step 1 with all edits intact. One action confirms the selected batch with a
+  picked file. Rows are grouped for review by normalised concept and direction
+  (debit and credit stay separate so credits never inherit a charge decision);
+  each concept card shows the actual concept text, count, selected total,
+  confidence summary and whether a rule will be learned or updated; its *See
+  movements* action opens a modal on top of the review (panel/PWA dialog,
+  Android full-screen or bounded-width dialog whose open concept survives
+  recomposition with `rememberSaveable`) with the concept header (name,
+  direction, count and total) and the same read-only movement list with
+  per-row selection, identical-row warning and drop controls. Escape/Back,
+  Close and backdrop dismiss the modal without changing the review or its
+  scroll position; there is no inline expansion under the cards. The review has adaptive steps: **step 1 — blocking
+  concepts** lists only concept groups with blocking issues (missing category or
+  attributes, mixed proposals) plus the checksum acknowledgement, and one card
+  resolves every occurrence of its concept; a mixed concept blocks until the
+  reviewer applies one classification to all its rows or sends it to individual
+  resolution. **Step 2 — confirmations** shows the summary (destination, period,
+  currency, concepts, movements, total, omitted/dropped rows, rules to learn or
+  update, concepts matched to an existing rule, individual movements, identical
+  rows, confidence and checksum) followed by one card per non-blocking concept
+  with one learn-rule control (default on for new non-variable concepts, off for
+  existing matched rules shown as "Existing rule", off for variable categories),
+  the variable-category toggles and a concept-level classification editor that
+  applies to every row of the concept; editing a concept (or an individual
+  movement in step 3) opens a modal with explicit *Save changes* and *Cancel*
+  instead of inline fields, and Cancel, Escape or backdrop closes the draft
+  without saving. While extraction or confirmation is in flight a full-screen
+  blocking progress dialog shows the existing progress message and cannot be
+  dismissed with Escape or backdrop; the Android review composes its concept
+  cards lazily with a `LazyColumn` (only visible cards), every client
+  memoizes the derived review snapshot (statuses, concept groups, blockers,
+  summary, step totals) once per immutable state copy so Back/step changes
+  stay immediate on 375-row statements, and confirmation sets its submitting
+  state synchronously (blocking double submits) before building the payload:
+  Android builds the payload off the main thread, and panel/PWA render the
+  blocking overlay before preparing the request. *Confirm import* is disabled with an
+  inline reason if an edit creates a blocker and *Back* returns to step 1 with
+  all edits intact. Review cards (blocking, confirmation and the individual
+  step 3 cards) and edit modal headers show the classification as prominent
+  chips: the category chip carries the catalogue leaf icon and group colour
+  (or a visible *No category* warning when uncategorised; the PWA/panel
+  translate it as «Sin categoría») and every closed attribute — nature,
+  recurrence, cost type, beneficiary, reimbursable and envelope — is its own
+  labelled chip with an icon, wrapping freely with no horizontal scroll. The
+  category control in the classification editor is a searchable picker
+  (PWA/panel modal dialog, Android bottom sheet): a combobox trigger showing
+  the current icon, colour and label opens a search box that filters leaves
+  and group labels case- and diacritic-insensitively, hides groups without
+  matches, keeps the uncategorised/unchanged option reachable, shows a *No
+  results* message and restores icons/colours in every row; keyboard arrow
+  keys, Enter and Escape work with listbox/combobox ARIA and focus management.
+  `nature = one_off` is labelled **Regular expense** (Spanish «Gasto
+  ordinario», in all nine languages) so it no longer contradicts a recurring
+  ordinary expense, and a subscription is always recurring `yes` and fixed
+  cost: the shared pure helper `normalizeClassificationCoherence`
+  (`packages/finances/src/coherence.ts`) enforces
+  `nature = 'subscription' => recurring = 'yes' && cost_type = 'fixed'` on
+  every classification change, concept copy, confirm payload and PWA edit
+  patch (Android mirrors it in `financesNormalizeCoherence`), and extraction
+  review rows, confirmation and movement corrections normalise contradictory
+  AI proposals or legacy rows server-side without a migration or stored-value
+  rename. Choosing Subscription in the editor auto-sets and locks Recurring to
+  "Yes (subscription)" and Cost type to "Fixed (subscription)" with the helper
+  copy «A subscription is always recurring and fixed cost.»; contradictory
+  options are disabled and leaving Subscription unlocks them keeping the last
+  valid values. `recurring = yes` with the renamed ordinary expense remains
+  valid. While a review is active the PWA and Android hide the
+  group row, module tabs and bank filter so the concept cards start on the
+  first screen. Outside a review the module tabs stay in one single sliding
+  row that scrolls horizontally instead of wrapping onto a second line; the review header is a single row (title, step chip, discard
+  action) plus one group · bank · period line, the in-memory and
+  already-imported notices are compact note lines, the blocker summary is one
+  inline line above the concept cards, a passing checksum collapses to one
+  green line whose detail table expands on demand (mismatch/unverifiable keep
+  the full acknowledgement card), and the step 2 confirmation summary is a
+  compact expandable line with its key totals as chips. **Step 3 — individual
+  movements** appears only when a
+  concept is marked "Do not remember", is a variable category or was sent to
+  individual resolution: its selected movements are edited one by one with the
+  full classification editor and never learn a rule (`learn_rule = false`);
+  when there are none the step is skipped and Confirm runs from step 2 (step
+  indicator adapts between 2/2, 2/3 and 3/3). Toggling a concept back to
+  concept-level review preserves its edits where sensible. One action confirms the selected batch with a
   fresh `Idempotency-Key`, then reports created rows, skipped rows with their
   reason and a link to the movements. The
   movements list on the same screen opens a correction dialog that calls
@@ -405,8 +537,12 @@ first so demo data does not block the uninstall.
   `finances/imports`, so the same `Idempotency-Key` replays the previous answer
   without duplicating the import. `learn_rule = false` skips rule learning and
   changing a category updates the rule for future imports without rewriting
-  earlier movements. Per-row `category_variable` marks or unmarks the concept
-  in `concept_patterns`.
+  earlier movements. Rule learning is applied once per normalised concept;
+  when confirmed movements of one concept carry conflicting destinations the
+  confirmation skips learning that concept instead of overwriting one rule, and
+  rows marked `learn_rule = false` (including the individual step 3) never
+  create or update a rule. Per-row `category_variable` marks or unmarks the
+  concept in `concept_patterns`.
 - **Movement correction and bulk reclassification**
   (`@027apps/finances/movements.js`, `correctMovement` / `bulkUpdateMovements`):
   single correction patches only the classification of a confirmed movement
@@ -439,19 +575,33 @@ first so demo data does not block the uninstall.
   add-bank flow, empty state and per-bank missing-statement reminder switch
   (read-only for viewers), with shortcuts back to Movimientos and Informe, and
   the Miembros tab keeps members, roles, invitations, leaving and reset; import
-  extracts a PDF/CSV/XLSX
-  and keeps the review in memory with the same two-step flow (step 1 shows only
-  the blocking rows and checksum acknowledgement, step 2 shows the confirmation
-  summary with the remaining non-blocking rows; Back preserves the ViewModel
-  state); import shows a notice for omitted already-imported movements and, when
+  extracts a PDF/CSV/XLSX (CSV/XLSX through the stateless plan/part/complete
+  phases with bounded concurrency, one retry per part, deterministic fallback
+  and batch progress in the modal; PDFs keep the legacy path)
+  and keeps the review in memory with the same concept-grouped
+  adaptive flow (step 1 resolves blocking concepts and checksum
+  acknowledgement, step 2 confirms concept cards with one learn-rule control
+  each, and optional step 3 edits no-record, variable or individually resolved
+  movements without learning a rule; Back preserves the ViewModel state),
+  using a full-screen Compose Dialog while extracting or confirming (blocking
+  and non-dismissable with Back) and for the concept/movement editor (Back
+  cancels without saving, Save disabled while invalid); the import destination
+  opens from the group's general Importar/Import statement action
+  (`finances-open-import`), a compact icon-and-label action in the group row
+  next to Change group (not a full-width button), with no module tabs, Back returns to the previous
+  tab and the result actions switch to Movimientos or Presupuestos and close
+  it; import shows a notice for omitted already-imported movements and, when
   the whole statement already existed, keeps the upload screen with a clear
   notice and no review; Movimientos supports filters, detail and
   classification correction plus the bulk reclassification sheet (choose
   partial changes, preview, confirm, optional rule update for one shared
   concept) hidden for a viewer; movement and report filters include "No
   envelope", and a failed initial load offers Retry instead of the empty-group
-  state; the report supports filters, category drill-down
-  and yearly cost; the report tab includes the monthly budgets section with
+  state; the report supports filters, category and leaf drill-down
+  (a leaf row opens its own detail with its total, share of the parent group
+  and movement count, filters preserved, and back returns to the group detail
+  then the full report; Android system Back follows the same path) and yearly
+  cost; the report tab includes the monthly budgets section with
   progress bars, thresholds and add/edit/remove controls (read-only for a
   viewer), and the import result lists budget alerts with a shortcut to
   budgets; category pickers, filter sheet, movements and report show each
@@ -474,14 +624,25 @@ first so demo data does not block the uninstall.
   with an empty state and exposes the per-bank reminder switch (read-only for
   viewers), and the Miembros tab keeps member management (an owner adds
   members by email, changes roles, removes them and may leave, while the last
-  owner is protected). The import screen accepts CSV, XLSX or PDF up to 4 MB
+  owner is protected). Every group page's group bar carries the general
+  Importar/Import statement action linking to
+  `/app/finances/import?account=<id>` (plus `bank_account` when a bank filter
+  is active); on the import page there is no tab row, no selected Import pill
+  and a clear back link to Movimientos, and the review focus mode still hides
+  the module chrome while a review is active. The import screen accepts CSV, XLSX or PDF up to 4 MB
+  (CSV/XLSX run the stateless plan/part/complete phases with batch progress and
+  deterministic fallback; PDFs keep the legacy path)
   (60 pages), applies the same already-imported notices and review filtering as
   the panel, and keeps the review in memory with the same category, closed
   attributes, envelope, beneficiary/reimbursable, remove-row, `learn_rule`,
   variable-category toggle (`category_variable` variable / "always this
   category, remember it") and checksum acknowledgement controls as the panel,
-  with the same two-step review (only blocking rows first, confirmation summary
-  with the remaining rows and confirm second, Back preserving edits); the
+  with the same concept-grouped adaptive review (blocking concepts first,
+  concept confirmation cards with one learn-rule control each and an optional
+  step 3 for no-record, variable or individually resolved movements without
+  learning a rule; Back preserving edits), with the same full-screen modal
+  editor (Cancel/Escape discard) and blocking full-screen progress overlay
+  while extracting or confirming; the
   movements list includes the same two-step bulk reclassification sheet
   (preview count/sample, rule checkbox only for one shared concept, refresh
   after apply) and hides it for a viewer; category
@@ -497,7 +658,12 @@ first so demo data does not block the uninstall.
   the localized closed catalogue and open a drill-down with leaf subcategory
   amounts and shares plus the report filtered to that category, preserving the
   date range and other filters and recomputing the totals, with back
-  navigation. Category pickers, filters, movements and report show the
+  navigation. Leaf rows in the group detail are links (`detail=<leafKey>` plus
+  `categories=<leafKey>` and the rest of the active query) that open the leaf
+  detail: icon, leaf label, parent group context, total, share of the parent
+  group, movement count and the report filtered to that leaf, with a back link
+  to the group detail (`category=<groupKey>`) and deep-link/refresh support.
+  Category pickers, filters, movements and report show the
   catalogue icon and group colour; the full category list screen is panel-only.
   The report also carries the monthly budgets card (progress, thresholds,
   add/edit/remove for owners/editors, read-only for viewers), the app home
@@ -547,7 +713,28 @@ first so demo data does not block the uninstall.
   subscription evolution). Android, PWA and the panel draw it as a stacked
   monthly bar chart with the catalogue group colours, a wrapped legend,
   accessible per-month labels and a collapsible monthly data table; an empty or
-  all-zero range shows the existing empty state.
+  all-zero range shows the existing empty state. The monthly chart now carries a
+  y-axis with 3–4 compact rounded ticks (e.g. `0 €`, `50 €`, `100 €` or
+  `1,5 mil €`, localized and masked on Android) and subtle horizontal
+  gridlines behind the bars. Each month column is an interactive button
+  (keyboard focusable, Enter/Space and Escape on web; button semantics with
+  selected state on Android) that previews on hover/focus and pins on
+  tap/click or toggles off when tapped again; the detail card/region under the
+  chart (or the Android selected card) shows the long month name, the total and
+  the per-category-group breakdown with icon/colour and amount, plus a clear
+  action. The yearly envelope mini charts (PWA and Android) scale each envelope
+  to its own 0..max axis with compact ticks, and each of the twelve month bars
+  is tappable/clickable to show `month · amount` under the bar row (masked on
+  Android); the panel's yearly block stays a table that already prints every
+  month and the total. Category drill-down has two levels on all three
+  clients: leaf rows in the group detail are interactive, and opening one
+  shows the leaf detail (icon, leaf label, parent group, total, share of the
+  parent group and movement count) with the report filtered to that leaf,
+  active filters and period preserved, back navigation leaf → group → report
+  and category breakdown hidden below the leaf. Panel URLs use
+  `detail=<leafKey>` with `categories=<leafKey>`; the PWA accepts `detail` and
+  `category` and resolves the key against the catalogue groups and leaves, so
+  a leaf deep link reloads on both web clients.
 
 ## Demo data
 

@@ -6,7 +6,6 @@ import type { FinanzaAttributeFilterField } from "@/lib/app/finances-filters";
 
 export interface FinancesTabLabels {
   navigation: string;
-  import: string;
   movements: string;
   report: string;
   recurring: string;
@@ -52,6 +51,7 @@ export interface FinancesImportLabels {
   noStatementYet: string;
   extract: string;
   extracting: string;
+  extractingBatch: string;
   extractingHint: string;
   noAccountsYet: string;
   goToAccounts: string;
@@ -60,6 +60,7 @@ export interface FinancesImportLabels {
   fileConstraints: string;
   memoryWarningTitle: string;
   memoryWarningBody: string;
+  reviewTitle: string;
   statementChecksum: string;
   statementNotAddUp: string;
   statementCannotVerify: string;
@@ -98,9 +99,32 @@ export interface FinancesImportLabels {
   ackMissing: string;
   stepBlockers: string;
   stepConfirm: string;
+  stepBlockers3: string;
+  stepConfirm3: string;
+  stepIndividual3: string;
   blockingIssues: string;
   blockingRows: string;
+  blockingConcepts: string;
   rowsToConfirm: string;
+  conceptsToConfirm: string;
+  concepts: string;
+  concept: string;
+  total: string;
+  out: string;
+  in: string;
+  individualMovements: string;
+  seeMovements: string;
+  applyClassificationToAll: string;
+  resolveIndividually: string;
+  mixedProposal: string;
+  doNotRemember: string;
+  existingRule: string;
+  willBeLearned: string;
+  reviewByConcept: string;
+  individualRuleNote: string;
+  continueToIndividual: string;
+  resolveIndividualBeforeConfirm: string;
+  individualMovementsReviewed: string
   noRowsToConfirm: string;
   alreadyImportedSkipped: string;
   alreadyImportedAll: string;
@@ -119,6 +143,7 @@ export interface FinancesImportLabels {
   warnings: string;
   confidenceBreakdown: string;
   warningFallback: string;
+  warningFallbackNotice: string;
   warningRowsSkipped: string;
   warningAmbiguousDate: string;
   warningAmbiguousAmount: string;
@@ -140,6 +165,9 @@ export interface FinancesImportLabels {
   alreadyImported: string;
   viewMovements: string;
   importAnother: string;
+  cancel: string;
+  close: string;
+  saveChanges: string;
   budgetAlerts: string;
   budgetAlertsNote: string;
   viewMonthlyBudgets: string;
@@ -211,6 +239,9 @@ export interface FinancesReportLabels {
   monthlyTrendNote: string;
   month: string;
   viewMonthlyData: string;
+  clearSelection: string;
+  monthTapHint: string;
+  amountAxis: string;
   workBlock: string;
   reimbursableYes: string;
   reimbursablePending: string;
@@ -221,7 +252,10 @@ export interface FinancesReportLabels {
   noEnvelope: string;
   notSet: string;
   backToReport: string;
+  backToCategory: string;
   subcategories: string;
+  share: string;
+  movementCount: string;
   beneficiaryOption: Record<string, string>;
   costTypeOption: Record<string, string>;
   natureOption: Record<string, string>;
@@ -305,13 +339,20 @@ export function financesClassificationLabels(tr: Translator): FinancesClassifica
     recurring: tr("Recurring"),
     costType: tr("Cost type"),
     uncategorised: tr("Uncategorised"),
+    noCategory: tr("No category"),
     noEnvelope: tr("No envelope"),
     envelopeHint: tr(
       "Envelopes are optional budget pots for a goal (holidays, Christmas). Assign a movement to one during review or with a rule; the report groups spending and yearly cost by envelope.",
     ),
     notSet: tr("Not set"),
+    categorySearch: tr("Search category…"),
+    categorySearchEmpty: tr("No results."),
+    clearSearch: tr("Clear search"),
+    subscriptionHint: tr("A subscription is always recurring and fixed cost."),
+    recurringSubscription: tr("Yes (subscription)"),
+    fixedSubscription: tr("Fixed (subscription)"),
     natureOption: {
-      one_off: tr("One-off"),
+      one_off: tr("Regular expense"),
       subscription: tr("Subscription"),
       refund: tr("Refund"),
       fee: tr("Fee"),
@@ -337,7 +378,6 @@ export function financesClassificationLabels(tr: Translator): FinancesClassifica
 export function financesTabLabels(tr: Translator): FinancesTabLabels {
   return {
     navigation: tr("Finances sections"),
-    import: tr("Import"),
     movements: tr("Movements"),
     report: tr("Report"),
     recurring: tr("Recurring"),
@@ -349,7 +389,7 @@ export function financesTabLabels(tr: Translator): FinancesTabLabels {
 
 export function financesFilterLabels(tr: Translator): FinancesFilterLabels {
   const natureOption: FinancesFilterOption[] = [
-    { value: "one_off", label: tr("One-off") },
+    { value: "one_off", label: tr("Regular expense") },
     { value: "subscription", label: tr("Subscription") },
     { value: "refund", label: tr("Refund") },
     { value: "fee", label: tr("Fee") },
@@ -421,6 +461,7 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     noStatementYet: tr("No statement uploaded yet."),
     extract: tr("Analyze statement"),
     extracting: tr("Analyzing statement…"),
+    extractingBatch: tr("Interpreting batch {current} of {total}"),
     extractingHint: tr("AI is reading the statement and classifying the movements. It may take a minute or two; you can lock your phone and it will keep running."),
     noAccountsYet: tr("There are no groups yet. Create a group and a bank account first."),
     goToAccounts: tr("Go to groups"),
@@ -429,9 +470,10 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     fileConstraints: tr("Up to 4 MB and 60 pages."),
     memoryWarningTitle: tr("This review lives in memory."),
     memoryWarningBody: tr("If you close or leave this tab it is lost and you will have to extract the statement again."),
-    statementChecksum: tr("Statement checksum"),
-    statementNotAddUp: tr("The statement does not add up."),
-    statementCannotVerify: tr("The statement cannot be verified."),
+    reviewTitle: tr("Review statement"),
+    statementChecksum: tr("Statement check"),
+    statementNotAddUp: tr("Does not add up"),
+    statementCannotVerify: tr("Cannot be checked"),
     statementMismatchBody: tr("The balances or totals declared by the bank differ from the extracted rows."),
     statementCannotVerifyBody: tr("The bank gives no balances or totals to compare with the sum."),
     check: tr("Check"),
@@ -464,12 +506,35 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     selectAtLeastOne: tr("Select at least one row to import."),
     missingCategories: tr("{count} selected rows have no category."),
     missingAttributes: tr("{count} selected rows are missing attributes."),
-    ackMissing: tr("Acknowledge the statement checksum before confirming."),
+    ackMissing: tr("Review the statement check before confirming."),
     stepBlockers: tr("Step 1 of 2 · Blocking issues"),
     stepConfirm: tr("Step 2 of 2 · Confirmations"),
+    stepBlockers3: tr("Step 1 of 3 · Blocking issues"),
+    stepConfirm3: tr("Step 2 of 3 · Confirmations"),
+    stepIndividual3: tr("Step 3 of 3 · Individual movements"),
     blockingIssues: tr("Blocking issues"),
     blockingRows: tr("Blocking rows"),
+    blockingConcepts: tr("Blocking concepts"),
     rowsToConfirm: tr("Rows to confirm"),
+    conceptsToConfirm: tr("Concepts to confirm"),
+    concepts: tr("Concepts"),
+    concept: tr("Concept"),
+    total: tr("Total"),
+    out: tr("Out"),
+    in: tr("In"),
+    individualMovements: tr("Individual movements"),
+    seeMovements: tr("See movements"),
+    applyClassificationToAll: tr("Apply this classification to all"),
+    resolveIndividually: tr("Resolve individually"),
+    mixedProposal: tr("Mixed proposals: apply one classification to all or resolve them individually."),
+    doNotRemember: tr("Do not remember"),
+    existingRule: tr("Existing rule"),
+    willBeLearned: tr("Will be learned"),
+    reviewByConcept: tr("Review by concept"),
+    individualRuleNote: tr("Movements reviewed individually do not learn a rule."),
+    continueToIndividual: tr("Continue to individual movements"),
+    resolveIndividualBeforeConfirm: tr("Resolve these movements individually before confirming."),
+    individualMovementsReviewed: tr("Movements reviewed individually"),
     noRowsToConfirm: tr("No rows to confirm."),
     alreadyImportedSkipped: tr("Skipped {count} movements that were already imported."),
     alreadyImportedAll: tr("This statement was already imported: its {count} movements already exist."),
@@ -484,15 +549,18 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     identicalRows: tr("Identical rows"),
     newRows: tr("New rows"),
     matchedRuleRows: tr("Matched to an existing rule"),
-    acknowledged: tr("Acknowledged"),
+    acknowledged: tr("Reviewed"),
     warnings: tr("Warnings"),
     confidenceBreakdown: tr("{high} high · {medium} medium · {low} low"),
     warningFallback: tr("The AI could not interpret the statement; the deterministic parser was used instead."),
+    warningFallbackNotice: tr(
+      "The AI could not interpret the statement; the basic parser was used instead, so categories may be missing.",
+    ),
     warningRowsSkipped: tr("Some rows could not be read and were skipped."),
     warningAmbiguousDate: tr("The date format was ambiguous."),
     warningAmbiguousAmount: tr("The amount format was ambiguous."),
     warningAiRowsDropped: tr("The AI returned {count} rows that could not be used and were dropped."),
-    checksumOk: tr("Checksum OK"),
+    checksumOk: tr("Adds up"),
     period: tr("Period"),
     currency: tr("Currency"),
     confidence: tr("Confidence"),
@@ -509,6 +577,9 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     alreadyImported: tr("Already imported"),
     viewMovements: tr("View movements"),
     importAnother: tr("Import another statement"),
+    cancel: tr("Cancel"),
+    close: tr("Close"),
+    saveChanges: tr("Save changes"),
     budgetAlerts: tr("Budget alerts"),
     budgetAlertsNote: tr("The import pushed these budgets to a warning or over their limit."),
     viewMonthlyBudgets: tr("View monthly budgets"),
@@ -587,6 +658,9 @@ export function financesReportLabels(tr: Translator): FinancesReportLabels {
     monthlyTrendNote: tr("Personal spending per month, stacked by category group."),
     month: tr("Month"),
     viewMonthlyData: tr("View monthly data"),
+    clearSelection: tr("Clear selection"),
+    monthTapHint: tr("Tap a month to see its amount."),
+    amountAxis: tr("Amount axis"),
     workBlock: tr("Work block"),
     reimbursableYes: tr("Reimbursable advance"),
     reimbursablePending: tr("Pending reimbursement"),
@@ -597,7 +671,11 @@ export function financesReportLabels(tr: Translator): FinancesReportLabels {
     noEnvelope: tr("No envelope"),
     notSet: classification.notSet,
     backToReport: tr("Back to report"),
+    // Template resolved per leaf parent group in the view.
+    backToCategory: tr("Back to {category}"),
     subcategories: tr("Subcategories"),
+    share: tr("Share"),
+    movementCount: tr("{count} movements"),
     beneficiaryOption: classification.beneficiaryOption,
     costTypeOption: classification.costTypeOption,
     natureOption: classification.natureOption,
@@ -634,9 +712,9 @@ export function financesHomeLabels(tr: Translator): FinancesHomeLabels {
     noImports: tr("No imports yet."),
     created: tr("Created"),
     skipped: tr("Skipped"),
-    checksumOk: tr("Checksum OK"),
-    checksumAck: tr("With acknowledgement"),
-    checksumUnverifiable: tr("Unverifiable"),
+    checksumOk: tr("Adds up"),
+    checksumAck: tr("Reviewed"),
+    checksumUnverifiable: tr("Cannot be checked"),
     sourceAi: tr("PDF · AI"),
     sourceParser: tr("CSV / XLSX"),
     members: tr("Members"),

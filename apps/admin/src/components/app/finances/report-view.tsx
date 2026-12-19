@@ -16,6 +16,8 @@ import {
   financesMonthlyTrendSeries,
   type FinancesReportCategoryGroup,
 } from "@/lib/app/finances-report";
+import { MonthlyTrendChart, YearlyEnvelopesList } from "./report-charts";
+import { FinancesDrillLink } from "@/components/finances/report-drill-link";
 
 function formatShare(share: number, locale: Locale): string {
   try {
@@ -26,22 +28,6 @@ function formatShare(share: number, locale: Locale): string {
   } catch {
     return `${Math.round(share * 100)}%`;
   }
-}
-
-function monthLabels(year: number, locale: Locale): string[] {
-  return Array.from({ length: 12 }, (_, index) =>
-    new Intl.DateTimeFormat(locale, { month: "narrow", timeZone: "UTC" }).format(
-      new Date(Date.UTC(year, index, 1)),
-    ),
-  );
-}
-
-function monthLongLabels(year: number, locale: Locale): string[] {
-  return Array.from({ length: 12 }, (_, index) =>
-    new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
-      new Date(Date.UTC(year, index, 1)),
-    ),
-  );
 }
 
 function Bar({ fraction, testId }: { fraction: number; testId?: string }) {
@@ -108,65 +94,6 @@ function BucketList({
           </li>
         );
       })}
-    </ul>
-  );
-}
-
-function YearlyEnvelopes({
-  report,
-  envelopes,
-  labels,
-  locale,
-}: {
-  report: AccountReport;
-  envelopes: readonly { id: string; name: string }[];
-  labels: FinancesReportLabels;
-  locale: Locale;
-}) {
-  if (report.yearly_envelopes.length === 0) {
-    return <p className="app-fin-note">{labels.noMovements}</p>;
-  }
-  const short = monthLabels(report.year, locale);
-  const long = monthLongLabels(report.year, locale);
-  const max = Math.max(
-    1,
-    ...report.yearly_envelopes.flatMap((row) => row.months.map((amount) => Math.abs(amount))),
-  );
-  const envelopeName = (id: string | null): string =>
-    id === null
-      ? labels.noEnvelope
-      : (envelopes.find((entry) => entry.id === id)?.name ?? labels.noEnvelope);
-  return (
-    <ul role="list" className="app-fin-year-list">
-      {report.yearly_envelopes.map((row) => (
-        <li key={row.envelope_id ?? "none"} className="app-fin-year-card">
-          <div className="app-fin-report-row-head">
-            <span className="app-fin-report-name">{envelopeName(row.envelope_id)}</span>
-            <span className="app-fin-report-value">
-              {formatMoney(row.total_minor, report.currency, locale)}
-            </span>
-          </div>
-          <div className="app-fin-year-months" role="img" aria-label={`${envelopeName(row.envelope_id)}: ${formatMoney(row.total_minor, report.currency, locale)}`}>
-            {row.months.map((amount, index) => {
-              const height = amount === 0 ? 0 : Math.max(4, Math.round((Math.abs(amount) / max) * 100));
-              return (
-                <span
-                  key={index}
-                  className="app-fin-year-col"
-                  aria-label={`${long[index] ?? ""}: ${formatMoney(amount, report.currency, locale)}`}
-                >
-                  <span className="app-fin-year-track" aria-hidden="true">
-                    <span className="app-fin-year-fill" style={{ height: `${height}%` }} />
-                  </span>
-                  <span className="app-fin-year-label" aria-hidden="true">
-                    {short[index] ?? ""}
-                  </span>
-                </span>
-              );
-            })}
-          </div>
-        </li>
-      ))}
     </ul>
   );
 }
@@ -262,17 +189,29 @@ function MonthlyTrend({
   catalogue,
   labels,
   locale,
+  leafOverride = null,
 }: {
   report: AccountReport;
   catalogue: LocalizedCatalogue;
   labels: FinancesReportLabels;
   locale: Locale;
+  leafOverride?: {
+    key: string;
+    label: string;
+    groupKey: string;
+    icon: string;
+    colorSlot: string;
+  } | null;
 }) {
   const series = financesMonthlyTrendSeries(report.monthly_categories);
+  const groupEntry = (key: string) =>
+    leafOverride && key === leafOverride.groupKey
+      ? { icon: leafOverride.icon, color_slot: leafOverride.colorSlot }
+      : financesGroupLookup(key, catalogue);
   const groupName = (key: string): string =>
-    financesGroupLookup(key, catalogue)?.label ?? key;
-  const labelStep =
-    series.months.length > 12 ? Math.ceil(series.months.length / 12) : 1;
+    leafOverride && key === leafOverride.groupKey
+      ? leafOverride.label
+      : (financesGroupLookup(key, catalogue)?.label ?? key);
   return (
     <section
       className="app-fin-card"
@@ -289,72 +228,20 @@ function MonthlyTrend({
         </p>
       ) : (
         <>
-          <div
-            className="app-fin-trend-months"
-            role="group"
-            aria-label={labels.monthlyTrend}
-          >
-            {series.months.map((month, index) => {
-              const longMonth = monthLabel(month.month, locale, "long");
-              const segmentsText = month.segments
-                .map(
-                  (segment) =>
-                    `${groupName(segment.key)} ${formatMoney(segment.amount_minor, report.currency, locale)}`,
-                )
-                .join(", ");
-              const monthAria = `${longMonth}: ${formatMoney(month.total_minor, report.currency, locale)}${segmentsText ? ` — ${segmentsText}` : ""}`;
-              const height = Math.round(
-                (month.stack_total_minor / series.max_stack_minor) * 100,
-              );
-              return (
-                <div
-                  key={month.month}
-                  className="app-fin-trend-month"
-                  data-testid={`finances-report-monthly-month-${month.month}`}
-                  role="img"
-                  aria-label={monthAria}
-                  title={monthAria}
-                >
-                  <div className="app-fin-trend-track" aria-hidden="true">
-                    {month.stack_total_minor > 0 ? (
-                      <span
-                        className="app-fin-trend-stack"
-                        style={{ height: `${height}%` }}
-                      >
-                        {month.segments.map((segment) => {
-                          const entry = financesGroupLookup(segment.key, catalogue);
-                          const slot = entry?.color_slot ?? "slate";
-                          const segmentHeight = Math.round(
-                            (segment.amount_minor / month.stack_total_minor) * 100,
-                          );
-                          return (
-                            <span
-                              key={segment.key}
-                              className={`app-fin-trend-seg fin-slot fin-slot-${slot}`}
-                              data-testid={`finances-report-monthly-segment-${month.month}-${segment.key}`}
-                              style={{ height: `${segmentHeight}%` }}
-                            />
-                          );
-                        })}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="app-fin-trend-label" aria-hidden="true">
-                    {index % labelStep === 0
-                      ? monthLabel(month.month, locale, "short")
-                      : "\u00a0"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          <MonthlyTrendChart
+            report={report}
+            catalogue={catalogue}
+            labels={labels}
+            locale={locale}
+            leafOverride={leafOverride}
+          />
           <ul
             role="list"
             className="app-fin-trend-legend"
             data-testid="finances-report-monthly-legend"
           >
             {series.groups.map((group) => {
-              const entry = financesGroupLookup(group.key, catalogue);
+              const entry = groupEntry(group.key);
               return (
                 <li key={group.key} className="app-fin-trend-legend-item">
                   <CategoryIcon
@@ -430,12 +317,14 @@ function CategoryDetail({
   currency,
   locale,
   labels,
+  leafHref,
 }: {
   group: FinancesReportCategoryGroup;
   catalogue: LocalizedCatalogue;
   currency: string;
   locale: Locale;
   labels: FinancesReportLabels;
+  leafHref?: (leafKey: string) => string;
 }) {
   const entry = financesGroupLookup(group.key, catalogue);
   return (
@@ -464,40 +353,125 @@ function CategoryDetail({
       <ul role="list" className="app-fin-report-list">
         {group.leaves.map((leaf) => {
           const selected = financesCategoryLookup(leaf.key, catalogue);
+          const row = (
+            <>
+              <span className="app-fin-report-row-head">
+                <span className="app-fin-report-name app-fin-category-inline">
+                  {selected ? (
+                    <CategoryIcon
+                      icon={selected.leaf.icon}
+                      colorSlot={selected.group.color_slot}
+                      size={20}
+                      iconSize={12}
+                      testId={`finances-pwa-report-leaf-icon-${leaf.key}`}
+                    />
+                  ) : null}
+                  <span>{leaf.label}</span>
+                </span>
+                <span className="app-fin-report-value">
+                  {formatMoney(leaf.amount_minor, currency, locale)}
+                  <span className="app-fin-report-share">{formatShare(leaf.share, locale)}</span>
+                </span>
+              </span>
+              <Bar
+                fraction={leaf.share}
+                testId={`finances-report-leaf-bar-${leaf.key}`}
+              />
+            </>
+          );
           return (
-          <li
-            key={leaf.key}
-            className="app-fin-report-row"
-            data-testid={`finances-report-leaf-${leaf.key}`}
-          >
-            <span className="app-fin-report-row-head">
-              <span className="app-fin-report-name app-fin-category-inline">
-                {selected ? (
-                  <CategoryIcon
-                    icon={selected.leaf.icon}
-                    colorSlot={selected.group.color_slot}
-                    size={20}
-                    iconSize={12}
-                    testId={`finances-pwa-report-leaf-icon-${leaf.key}`}
-                  />
-                ) : null}
-                <span>{leaf.label}</span>
-              </span>
-              <span className="app-fin-report-value">
-                {formatMoney(leaf.amount_minor, currency, locale)}
-                <span className="app-fin-report-share">{formatShare(leaf.share, locale)}</span>
-              </span>
-            </span>
-            <Bar
-              fraction={leaf.share}
-              testId={`finances-report-leaf-bar-${leaf.key}`}
-            />
-          </li>
+            <li
+              key={leaf.key}
+              className="app-fin-report-row"
+              data-testid={`finances-report-leaf-${leaf.key}`}
+            >
+              {leafHref ? (
+                <FinancesDrillLink
+                  href={leafHref(leaf.key)}
+                  testId={`finances-report-leaf-link-${leaf.key}`}
+                  className="app-fin-report-leaf-link"
+                  ariaLabel={`${leaf.label}, ${formatMoney(
+                    leaf.amount_minor,
+                    currency,
+                    locale,
+                  )}, ${formatShare(leaf.share, locale)}`}
+                >
+                  {row}
+                </FinancesDrillLink>
+              ) : (
+                row
+              )}
+            </li>
           );
         })}
       </ul>
     </section>
   );
+}
+
+/** The leaf detail header: parent group context, leaf total, share and movements. */
+function LeafDetail({
+  leaf,
+  catalogue,
+  currency,
+  locale,
+  labels,
+}: {
+  leaf: FinancesReportLeafDetail;
+  catalogue: LocalizedCatalogue;
+  currency: string;
+  locale: Locale;
+  labels: FinancesReportLabels;
+}) {
+  const entry = financesCategoryLookup(leaf.key, catalogue);
+  const group = financesGroupLookup(leaf.groupKey, catalogue);
+  const groupLabel = group?.label ?? leaf.groupLabel;
+  return (
+    <section className="app-fin-card" data-testid="finances-report-leaf-detail">
+      <p className="app-fin-summary-label">{labels.byCategory}</p>
+      <h2 className="app-fin-card-title app-fin-category-inline">
+        {entry ? (
+          <CategoryIcon
+            icon={entry.leaf.icon}
+            colorSlot={entry.group.color_slot}
+            size={26}
+            iconSize={16}
+            testId={`finances-pwa-report-leaf-detail-icon-${leaf.key}`}
+          />
+        ) : null}
+        <span>{leaf.label}</span>
+      </h2>
+      <p className="app-fin-note" data-testid="finances-report-leaf-group">
+        {groupLabel}
+      </p>
+      <p className="app-fin-report-row-head">
+        <span className="app-fin-report-name">{labels.total}</span>
+        <span className="app-fin-report-value" data-testid="finances-report-leaf-total">
+          {formatMoney(leaf.amountMinor, currency, locale)}
+          <span className="app-fin-report-share" data-testid="finances-report-leaf-share">
+            {formatShare(leaf.share, locale)}
+          </span>
+        </span>
+      </p>
+      <p className="app-fin-note" data-testid="finances-report-leaf-count">
+        {labels.movementCount.replace("{count}", String(leaf.movementCount))}
+      </p>
+    </section>
+  );
+}
+
+/** A leaf drill-down: its own detail header plus the report filtered to the leaf. */
+export interface FinancesReportLeafDetail {
+  key: string;
+  label: string;
+  groupKey: string;
+  groupLabel: string;
+  amountMinor: number;
+  /** Share of the leaf's parent category group (0 when the group total is 0). */
+  share: number;
+  movementCount: number;
+  /** Link back to the parent group detail. */
+  backHref: string;
 }
 
 function AttributeBreakdown({
@@ -620,6 +594,8 @@ function AttributeSections({
 }
 
 /** Read-only report: personal spend, envelopes, categories, people, year and work. */
+// The view renders every report section plus the group/leaf drill-down state.
+// eslint-disable-next-line complexity
 export function FinancesReportView({
   report,
   catalogue,
@@ -627,7 +603,9 @@ export function FinancesReportView({
   labels,
   locale,
   categoryHref,
+  leafHref,
   detail,
+  detailLeaf,
 }: {
   report: AccountReport;
   catalogue: LocalizedCatalogue;
@@ -636,8 +614,12 @@ export function FinancesReportView({
   locale: Locale;
   /** When present, category groups link to their drill-down detail. */
   categoryHref?: (groupKey: string) => string;
+  /** When present, leaf rows in the group detail link to their leaf detail. */
+  leafHref?: (leafKey: string) => string;
   /** Drill-down state: leaf breakdown plus the report filtered to the group. */
   detail?: { group: FinancesReportCategoryGroup; backHref: string };
+  /** Leaf drill-down state: the report filtered to one subcategory. */
+  detailLeaf?: FinancesReportLeafDetail;
 }) {
   const envelopeName = (key: string): string =>
     key === "none"
@@ -653,18 +635,31 @@ export function FinancesReportView({
   const categoryGroups = financesCategoryGroups(catalogue, report);
   return (
     <div className="app-fin-report">
-      {detail ? (
+      {detail || detailLeaf ? (
         <Link
           className="app-fin-back-link"
           data-testid="finances-report-back"
-          href={detail.backHref}
+          href={detail ? detail.backHref : detailLeaf!.backHref}
         >
-          <span aria-hidden="true">←</span> {labels.backToReport}
+          <span aria-hidden="true">←</span>{" "}
+          {detail
+            ? labels.backToReport
+            : labels.backToCategory.replace("{category}", detailLeaf!.groupLabel)}
         </Link>
       ) : null}
       {detail ? (
         <CategoryDetail
           group={detail.group}
+          catalogue={catalogue}
+          currency={report.currency}
+          locale={locale}
+          labels={labels}
+          leafHref={leafHref}
+        />
+      ) : null}
+      {detailLeaf ? (
+        <LeafDetail
+          leaf={detailLeaf}
           catalogue={catalogue}
           currency={report.currency}
           locale={locale}
@@ -704,6 +699,17 @@ export function FinancesReportView({
         catalogue={catalogue}
         labels={labels}
         locale={locale}
+        leafOverride={
+          detailLeaf
+            ? {
+                key: detailLeaf.key,
+                label: detailLeaf.label,
+                groupKey: detailLeaf.groupKey,
+                icon: financesCategoryLookup(detailLeaf.key, catalogue)?.leaf.icon ?? "shapes",
+                colorSlot: financesGroupLookup(detailLeaf.groupKey, catalogue)?.color_slot ?? "slate",
+              }
+            : null
+        }
       />
 
       <section className="app-fin-card">
@@ -722,7 +728,7 @@ export function FinancesReportView({
         />
       </section>
 
-      {detail ? null : (
+      {detail || detailLeaf ? null : (
         <section className="app-fin-card">
           <h2 className="app-fin-card-title">{labels.byCategory}</h2>
           <CategoryGroups
@@ -760,7 +766,12 @@ export function FinancesReportView({
         <h2 className="app-fin-card-title">
           {labels.yearlyByEnvelope} · {report.year}
         </h2>
-        <YearlyEnvelopes report={report} envelopes={envelopes} labels={labels} locale={locale} />
+        <YearlyEnvelopesList
+          report={report}
+          envelopes={envelopes}
+          labels={labels}
+          locale={locale}
+        />
       </section>
 
       {report.savings.total_minor !== 0 || report.savings.by_category.length > 0 ? (

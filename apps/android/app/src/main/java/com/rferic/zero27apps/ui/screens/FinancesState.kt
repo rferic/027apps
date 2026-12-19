@@ -50,7 +50,9 @@ data class FinancesReviewRow(
     val rowId: String,
     val occurredOn: String,
     val amountMinor: Long,
+    val direction: String = "debit",
     val concept: String,
+    val normalizedConcept: String = "",
     val categoryKey: String?,
     val nature: String?,
     val recurring: String?,
@@ -67,10 +69,15 @@ data class FinancesReviewRow(
     val categoryVariableEdited: Boolean = false,
     val modelEstimate: Double?,
     val learnRule: Boolean,
-)
+    val selected: Boolean = true,
+) {
+    /** Cached normalized concept key; body properties are not part of copy/equals. */
+    internal val conceptKey: String by lazy { computeFinancesConceptKey(this) }
+}
 
 internal const val FINANCES_REVIEW_STEP_BLOCKERS = 1
 internal const val FINANCES_REVIEW_STEP_CONFIRM = 2
+internal const val FINANCES_REVIEW_STEP_INDIVIDUAL = 3
 
 /** The client-side review (spec §6.2): a statement review lives only in memory. */
 data class FinancesReviewState(
@@ -94,16 +101,22 @@ data class FinancesReviewState(
     val initialRowCount: Int = 0,
     val alreadyImportedCount: Int = 0,
     val alreadyImportedAll: Boolean = false,
-    /** Review UX step: 1 = blocking issues, 2 = confirmations. */
+    /** Review UX step: 1 = blocking issues, 2 = confirmations, 3 = individual movements. */
     val step: Int = FINANCES_REVIEW_STEP_BLOCKERS,
     /** True when the review was returned to step 1 because blockers remained. */
     val blockedNotice: Boolean = false,
-)
+    /** Concept groups explicitly sent to individual resolution in step 3. */
+    val individualConcepts: Set<String> = emptySet(),
+) {
+    /** Memoized derived review snapshot; every copy creates a new instance. */
+    internal val derived: FinancesReviewDerived by lazy { FinancesReviewDerived(this) }
+}
 
 data class FinancesReviewBlockers(
     val noRows: Boolean,
     val missingCategory: Int,
     val missingAttributes: Int,
+    val mixedProposal: Int = 0,
     val ackMissing: Boolean,
     val ackRequired: Boolean,
 )
@@ -120,6 +133,50 @@ data class FinancesReviewSummary(
     val highCount: Int,
     val mediumCount: Int,
     val lowCount: Int,
+    val conceptCount: Int = 0,
+    val selectedTotalMinor: Long = 0,
+    val individualCount: Int = 0,
+    val individualConceptCount: Int = 0,
+)
+
+internal data class FinancesConceptStatus(
+    val key: String,
+    val rows: List<FinancesReviewRow>,
+    val selectedRows: List<FinancesReviewRow>,
+    val categoryVariable: Boolean,
+    val hasMatchedRule: Boolean,
+    val learnRule: Boolean,
+    val individuallyChosen: Boolean,
+    val noRecord: Boolean,
+    val inIndividualStep: Boolean,
+    val mixed: Boolean,
+    val invalidRows: List<FinancesReviewRow>,
+)
+
+internal data class FinancesReviewConceptGroup(
+    val key: String,
+    val concept: String,
+    val direction: String,
+    val rows: List<FinancesReviewRow>,
+    val selectedRows: List<FinancesReviewRow>,
+    val allRows: List<FinancesReviewRow>,
+    val count: Int,
+    val selectedCount: Int,
+    val totalMinor: Long,
+    val worstConfidence: String,
+    val highCount: Int,
+    val mediumCount: Int,
+    val lowCount: Int,
+    val categoryVariable: Boolean,
+    val hasMatchedRule: Boolean,
+    val learnRule: Boolean,
+    val inIndividualStep: Boolean,
+    val noRecord: Boolean,
+    val individuallyChosen: Boolean,
+    val mixed: Boolean,
+    val invalidRows: List<FinancesReviewRow>,
+    val blocking: Boolean,
+    val representative: FinancesReviewRow?,
 )
 
 /**
@@ -131,8 +188,20 @@ data class FinancesReviewSummary(
  */
 sealed interface FinancesExtractionState {
     data object Idle : FinancesExtractionState
-    data object Extracting : FinancesExtractionState
+    /** Running; [total] > 0 with [completed] finished chunks when chunked. */
+    data class Extracting(val completed: Int = 0, val total: Int = 0) : FinancesExtractionState
     data class Failed(val message: String) : FinancesExtractionState
+}
+
+/** Modal title: batch progress while chunks run, the generic copy otherwise. */
+internal fun financesExtractionTitle(state: FinancesExtractionState, strings: Strings): String {
+    val extracting = state as? FinancesExtractionState.Extracting
+        ?: return strings.financesExtracting
+    if (extracting.total <= 0) return strings.financesExtracting
+    val current = minOf(extracting.completed + 1, extracting.total)
+    return strings.financesExtractingBatch
+        .replace("{current}", current.toString())
+        .replace("{total}", extracting.total.toString())
 }
 
 private const val EMPTY_NATURE = "one_off"
@@ -141,36 +210,55 @@ private const val EMPTY_COST = "variable"
 private const val EMPTY_BENEFICIARY = "household"
 private const val EMPTY_REIMBURSABLE = "no"
 
+private val financesWhitespaceRegex = Regex("\\s+")
+
 internal fun financesIdentityKey(row: FinancesReviewRow): String =
-    "${row.occurredOn}|${row.amountMinor}|${row.concept.trim().lowercase().replace(Regex("\\s+"), " ")}"
+    "${row.occurredOn}|${row.amountMinor}|${row.concept.trim().lowercase().replace(financesWhitespaceRegex, " ")}"
 
 internal fun financesRecomputeIdentical(rows: List<FinancesReviewRow>): List<FinancesReviewRow> {
     val counts = rows.groupingBy(::financesIdentityKey).eachCount()
     return rows.map { row -> row.copy(identicalInBatch = (counts[financesIdentityKey(row)] ?: 0) > 1) }
 }
 
+/**
+ * Classification coherence (spec §5.2): a subscription is always recurring
+ * (`yes`) and fixed cost (`fixed`). The stored domains stay unchanged; review
+ * rows, edits, copies and confirm payloads pass through this pure helper so a
+ * contradictory "subscription + no + variable" state can never exist.
+ */
+internal fun financesNormalizeCoherence(row: FinancesReviewRow): FinancesReviewRow =
+    if (row.nature == "subscription" && (row.recurring != "yes" || row.costType != "fixed")) {
+        row.copy(recurring = "yes", costType = "fixed")
+    } else {
+        row
+    }
+
 internal fun financesRowFromDto(dto: FinancesReviewRowDto): FinancesReviewRow =
-    FinancesReviewRow(
-        rowId = dto.rowId,
-        occurredOn = dto.occurredOn,
-        amountMinor = dto.amountMinor,
-        concept = dto.concept,
-        categoryKey = dto.categoryKey,
-        nature = dto.nature,
-        recurring = dto.recurring,
-        costType = dto.costType,
-        beneficiary = dto.beneficiary,
-        reimbursable = dto.reimbursable,
-        envelopeId = dto.envelopeId,
-        matchedRuleId = dto.matchedRuleId,
-        confidence = dto.confidence,
-        confidenceReasons = dto.confidenceReasons,
-        identicalInBatch = dto.identicalInBatch,
-        occurrence = dto.occurrence,
-        categoryVariable = dto.categoryVariable,
-        categoryVariableEdited = false,
-        modelEstimate = dto.modelEstimate,
-        learnRule = dto.matchedRuleId == null && !dto.categoryVariable,
+    financesNormalizeCoherence(
+        FinancesReviewRow(
+            rowId = dto.rowId,
+            occurredOn = dto.occurredOn,
+            amountMinor = dto.amountMinor,
+            direction = dto.direction,
+            concept = dto.concept,
+            normalizedConcept = dto.normalizedConcept,
+            categoryKey = dto.categoryKey,
+            nature = dto.nature,
+            recurring = dto.recurring,
+            costType = dto.costType,
+            beneficiary = dto.beneficiary,
+            reimbursable = dto.reimbursable,
+            envelopeId = dto.envelopeId,
+            matchedRuleId = dto.matchedRuleId,
+            confidence = dto.confidence,
+            confidenceReasons = dto.confidenceReasons,
+            identicalInBatch = dto.identicalInBatch,
+            occurrence = dto.occurrence,
+            categoryVariable = dto.categoryVariable,
+            categoryVariableEdited = false,
+            modelEstimate = dto.modelEstimate,
+            learnRule = dto.matchedRuleId == null && !dto.categoryVariable,
+        ),
     )
 
 internal fun createReviewState(
@@ -207,7 +295,7 @@ internal fun FinancesReviewRow.missingCategory(): Boolean = categoryKey.isNullOr
 
 /** True when the categorised row is missing one of the required attributes. */
 internal fun FinancesReviewRow.missingAttributes(): Boolean =
-    categoryKey != null && (
+    !missingCategory() && (
         nature == null || recurring == null || costType == null ||
             beneficiary == null || reimbursable == null
         )
@@ -215,51 +303,341 @@ internal fun FinancesReviewRow.missingAttributes(): Boolean =
 /** A row that blocks confirmation: missing category or missing required attributes. */
 internal fun FinancesReviewRow.isBlocking(): Boolean = missingCategory() || missingAttributes()
 
-/** Rows shown in step 1: only the ones that block confirmation. */
-internal fun FinancesReviewState.blockingRows(): List<FinancesReviewRow> =
-    rows.filter { it.isBlocking() }
+internal fun financesHasCompleteClassification(row: FinancesReviewRow): Boolean =
+    !row.missingCategory() && !row.missingAttributes()
+
+/** Stable concept group key: normalised concept + direction (debit and credit stay separate). */
+internal fun financesConceptKey(row: FinancesReviewRow): String = row.conceptKey
+
+private fun computeFinancesConceptKey(row: FinancesReviewRow): String {
+    val normalized = row.normalizedConcept.trim().lowercase().ifEmpty {
+        row.concept.trim().lowercase().replace(financesWhitespaceRegex, " ")
+    }
+    return "${row.direction}:$normalized"
+}
+
+internal fun financesClassificationSignature(row: FinancesReviewRow): String =
+    listOf(
+        row.categoryKey ?: "",
+        row.nature ?: "",
+        row.recurring ?: "",
+        row.costType ?: "",
+        row.beneficiary ?: "",
+        row.reimbursable ?: "",
+        row.envelopeId ?: "",
+    ).joinToString("|")
+
+private fun financesRepresentativeConcept(rows: List<FinancesReviewRow>): String {
+    val counts = LinkedHashMap<String, Int>()
+    for (row in rows) {
+        val label = row.concept.trim().ifEmpty { row.concept }
+        counts[label] = (counts[label] ?: 0) + 1
+    }
+    var best: String? = null
+    var bestCount = -1
+    for ((label, count) in counts) {
+        if (count > bestCount) {
+            best = label
+            bestCount = count
+        }
+    }
+    return best ?: rows.firstOrNull()?.concept ?: ""
+}
+
+/**
+ * Pure derived snapshot for one immutable [FinancesReviewState]. Every helper
+ * delegates here so statuses, groups, blockers, summary and step totals are
+ * computed once per state instead of on every recomposition; copies create a
+ * new state and therefore a new snapshot.
+ */
+internal class FinancesReviewDerived(private val state: FinancesReviewState) {
+    val statuses: Map<String, FinancesConceptStatus> by lazy {
+        val statuses = LinkedHashMap<String, FinancesConceptStatus>()
+        for ((key, groupRows) in state.rows.groupBy { it.conceptKey }) {
+            val selected = groupRows.filter { it.selected }
+            val categoryVariable = groupRows.any { it.categoryVariable }
+            val hasMatchedRule = groupRows.any { it.matchedRuleId != null }
+            val learnRule = groupRows.any { it.learnRule }
+            val individuallyChosen = key in state.individualConcepts
+            val noRecord = !categoryVariable && !hasMatchedRule && groupRows.isNotEmpty() && !learnRule
+            val inIndividualStep = categoryVariable || noRecord || individuallyChosen
+            val mixed = selected.isNotEmpty() &&
+                selected.map { financesClassificationSignature(it) }.toSet().size > 1
+            val invalidRows = selected.filter { !financesHasCompleteClassification(it) }
+            statuses[key] = FinancesConceptStatus(
+                key = key,
+                rows = groupRows,
+                selectedRows = selected,
+                categoryVariable = categoryVariable,
+                hasMatchedRule = hasMatchedRule,
+                learnRule = learnRule,
+                individuallyChosen = individuallyChosen,
+                noRecord = noRecord,
+                inIndividualStep = inIndividualStep,
+                mixed = mixed,
+                invalidRows = invalidRows,
+            )
+        }
+        statuses
+    }
+
+    private fun groupsFor(visible: List<FinancesReviewRow>): List<FinancesReviewConceptGroup> {
+        val statusMap = statuses
+        val grouped = LinkedHashMap<String, MutableList<FinancesReviewRow>>()
+        for (row in visible) {
+            grouped.getOrPut(row.conceptKey) { mutableListOf() }.add(row)
+        }
+        val groups = ArrayList<FinancesReviewConceptGroup>()
+        for ((key, groupRows) in grouped) {
+            val status = statusMap[key] ?: continue
+            val selected = groupRows.filter { it.selected }
+            val all = status.rows
+            val worst = when {
+                all.any { it.confidence == "low" } -> "low"
+                all.any { it.confidence == "medium" } -> "medium"
+                else -> "high"
+            }
+            val representative = status.selectedRows.firstOrNull { financesHasCompleteClassification(it) }
+                ?: status.selectedRows.firstOrNull()
+                ?: all.firstOrNull()
+                ?: groupRows.firstOrNull()
+            groups.add(
+                FinancesReviewConceptGroup(
+                    key = key,
+                    concept = financesRepresentativeConcept(all),
+                    direction = all.firstOrNull()?.direction ?: "debit",
+                    rows = groupRows,
+                    selectedRows = selected,
+                    allRows = all,
+                    count = groupRows.size,
+                    selectedCount = selected.size,
+                    totalMinor = selected.sumOf { it.amountMinor },
+                    worstConfidence = worst,
+                    highCount = all.count { it.confidence == "high" },
+                    mediumCount = all.count { it.confidence == "medium" },
+                    lowCount = all.count { it.confidence == "low" },
+                    categoryVariable = status.categoryVariable,
+                    hasMatchedRule = status.hasMatchedRule,
+                    learnRule = status.learnRule,
+                    inIndividualStep = status.inIndividualStep,
+                    noRecord = status.noRecord,
+                    individuallyChosen = status.individuallyChosen,
+                    mixed = status.mixed,
+                    invalidRows = status.invalidRows,
+                    blocking = !status.inIndividualStep && (status.mixed || status.invalidRows.isNotEmpty()),
+                    representative = representative,
+                ),
+            )
+        }
+        return groups
+    }
+
+    val groups: List<FinancesReviewConceptGroup> by lazy { groupsFor(state.rows) }
+
+    val blockingGroups: List<FinancesReviewConceptGroup> by lazy {
+        groups.filter { it.blocking }
+    }
+
+    val confirmableGroups: List<FinancesReviewConceptGroup> by lazy {
+        groups.filter { !it.inIndividualStep && !it.blocking }
+    }
+
+    val selectedGroups: List<FinancesReviewConceptGroup> by lazy {
+        groupsFor(state.rows.filter { it.selected })
+    }
+
+    val individualStepGroups: List<FinancesReviewConceptGroup> by lazy {
+        selectedGroups.filter { it.inIndividualStep && it.rows.isNotEmpty() }
+    }
+
+    val individualStepRows: List<FinancesReviewRow> by lazy {
+        state.rows.filter { row ->
+            row.selected && statuses[row.conceptKey]?.inIndividualStep == true
+        }
+    }
+
+    val invalidIndividualRows: List<FinancesReviewRow> by lazy {
+        individualStepRows.filter { !financesHasCompleteClassification(it) }
+    }
+
+    val blockingRows: List<FinancesReviewRow> by lazy {
+        val statusMap = statuses
+        state.rows.filter { row ->
+            val status = statusMap[row.conceptKey]
+            row.selected && status?.inIndividualStep != true &&
+                (!financesHasCompleteClassification(row) || status?.mixed == true)
+        }
+    }
+
+    val nonBlockingRows: List<FinancesReviewRow> by lazy {
+        val statusMap = statuses
+        state.rows.filter { row ->
+            val status = statusMap[row.conceptKey]
+            row.selected && status?.inIndividualStep != true &&
+                financesHasCompleteClassification(row) && status?.mixed != true
+        }
+    }
+
+    val blockers: FinancesReviewBlockers by lazy {
+        val statusMap = statuses
+        val selected = state.rows.filter { it.selected }
+        var missingCategory = 0
+        var missingAttributes = 0
+        var mixedProposal = 0
+        for (status in statusMap.values) {
+            if (status.inIndividualStep) continue
+            for (row in status.selectedRows) {
+                if (row.missingCategory()) missingCategory += 1
+                else if (row.missingAttributes()) missingAttributes += 1
+            }
+            if (status.mixed) mixedProposal += 1
+        }
+        val ackRequired = state.needsChecksumAck()
+        FinancesReviewBlockers(
+            noRows = selected.isEmpty(),
+            missingCategory = missingCategory,
+            missingAttributes = missingAttributes,
+            mixedProposal = mixedProposal,
+            ackMissing = ackRequired && !state.acknowledged,
+            ackRequired = ackRequired,
+        )
+    }
+
+    val summary: FinancesReviewSummary by lazy {
+        val selected = state.rows.filter { it.selected }
+        val total = if (state.initialRowCount > 0) state.initialRowCount else state.rows.size
+        val statusMap = statuses
+        val selectedKeys = selected.map { it.conceptKey }.toSet()
+        var learnRuleCount = 0
+        var matchedRuleCount = 0
+        var individualConceptCount = 0
+        for (key in selectedKeys) {
+            val status = statusMap[key] ?: continue
+            if (status.hasMatchedRule) matchedRuleCount += 1
+            if (status.inIndividualStep) individualConceptCount += 1
+            else if (status.learnRule) learnRuleCount += 1
+        }
+        FinancesReviewSummary(
+            selectedCount = selected.size,
+            totalCount = total,
+            omittedCount = maxOf(0, state.initialRowCount - selected.size) + maxOf(0, state.droppedRows),
+            alreadyImportedCount = state.alreadyImportedCount,
+            learnRuleCount = learnRuleCount,
+            newRowCount = selected.count { it.matchedRuleId == null },
+            matchedRuleCount = matchedRuleCount,
+            identicalCount = selected.count { it.identicalInBatch },
+            highCount = selected.count { it.confidence == "high" },
+            mediumCount = selected.count { it.confidence == "medium" },
+            lowCount = selected.count { it.confidence == "low" },
+            conceptCount = selectedKeys.size,
+            selectedTotalMinor = selected.sumOf { it.amountMinor },
+            individualCount = individualStepRows.size,
+            individualConceptCount = individualConceptCount,
+        )
+    }
+
+    fun groupsForFilter(rowFilter: ((FinancesReviewRow) -> Boolean)?): List<FinancesReviewConceptGroup> =
+        if (rowFilter == null) groups else groupsFor(state.rows.filter(rowFilter))
+}
+
+internal fun FinancesReviewState.conceptStatuses(): Map<String, FinancesConceptStatus> = derived.statuses
+
+internal fun FinancesReviewState.conceptGroups(
+    rowFilter: ((FinancesReviewRow) -> Boolean)? = null,
+): List<FinancesReviewConceptGroup> = derived.groupsForFilter(rowFilter)
+
+internal fun FinancesReviewState.blockingConcepts(): List<FinancesReviewConceptGroup> =
+    derived.blockingGroups
+
+internal fun FinancesReviewState.confirmableConcepts(
+    rowFilter: ((FinancesReviewRow) -> Boolean)? = null,
+): List<FinancesReviewConceptGroup> =
+    if (rowFilter == null) {
+        derived.confirmableGroups
+    } else {
+        derived.groupsForFilter(rowFilter).filter { !it.inIndividualStep && !it.blocking }
+    }
+
+internal fun FinancesReviewState.selectedConceptGroups(): List<FinancesReviewConceptGroup> =
+    derived.selectedGroups
+
+internal fun FinancesReviewState.individualStepGroups(): List<FinancesReviewConceptGroup> =
+    derived.individualStepGroups
+
+internal fun FinancesReviewState.individualStepRows(): List<FinancesReviewRow> =
+    derived.individualStepRows
+
+internal fun FinancesReviewState.invalidIndividualRows(): List<FinancesReviewRow> =
+    derived.invalidIndividualRows
+
+internal fun FinancesReviewState.needsIndividualStep(): Boolean =
+    derived.individualStepRows.isNotEmpty()
+
+/** Total number of steps currently shown: 2, or 3 when step 3 is needed. */
+internal fun FinancesReviewState.reviewStepTotal(): Int =
+    if (needsIndividualStep()) 3 else 2
+
+/** Rows shown in step 1: only the selected rows that block confirmation. */
+internal fun FinancesReviewState.blockingRows(): List<FinancesReviewRow> = derived.blockingRows
 
 /** Rows shown in step 2: every selected row that no longer blocks confirmation. */
 internal fun FinancesReviewState.nonBlockingRows(): List<FinancesReviewRow> =
-    rows.filterNot { it.isBlocking() }
+    derived.nonBlockingRows
 
-internal fun FinancesReviewState.blockers(): FinancesReviewBlockers {
-    val ackRequired = needsChecksumAck()
-    return FinancesReviewBlockers(
-        noRows = rows.isEmpty(),
-        missingCategory = rows.count { it.missingCategory() },
-        missingAttributes = rows.count { it.missingAttributes() },
-        ackMissing = ackRequired && !acknowledged,
-        ackRequired = ackRequired,
-    )
-}
+internal fun FinancesReviewState.blockers(): FinancesReviewBlockers = derived.blockers
 
 internal fun FinancesReviewState.hasBlockers(): Boolean {
-    val blockers = blockers()
+    val blockers = derived.blockers
     return blockers.noRows ||
         blockers.missingCategory > 0 ||
         blockers.missingAttributes > 0 ||
+        blockers.mixedProposal > 0 ||
         blockers.ackMissing
 }
 
 internal fun FinancesReviewState.canConfirm(): Boolean {
     if (submitting || result != null || expired) return false
+    if (hasBlockers()) return false
+    return invalidIndividualRows().isEmpty()
+}
+
+/** Step 1's primary action: available once no conceptual blocking issue remains. */
+internal fun FinancesReviewState.canContinue(): Boolean {
+    if (submitting || result != null || expired) return false
     return !hasBlockers()
 }
 
-/** Step 1's primary action: available once no blocking issue remains. */
-internal fun FinancesReviewState.canContinue(): Boolean = canConfirm()
+/** Step 2's action when step 3 is needed: advance only with no blockers. */
+internal fun FinancesReviewState.canContinueToIndividual(): Boolean =
+    needsIndividualStep() && canContinue()
 
-internal fun FinancesReviewState.withStep(step: Int): FinancesReviewState =
-    when {
-        step == FINANCES_REVIEW_STEP_CONFIRM && canContinue() ->
-            copy(step = FINANCES_REVIEW_STEP_CONFIRM, blockedNotice = false)
-        step == FINANCES_REVIEW_STEP_CONFIRM && hasBlockers() ->
-            copy(step = FINANCES_REVIEW_STEP_BLOCKERS, blockedNotice = true)
-        step == FINANCES_REVIEW_STEP_BLOCKERS ->
-            copy(step = FINANCES_REVIEW_STEP_BLOCKERS, blockedNotice = false)
-        else -> this
+internal fun FinancesReviewState.normalizedStep(): FinancesReviewState {
+    if (step != FINANCES_REVIEW_STEP_INDIVIDUAL) return this
+    if (needsIndividualStep()) return this
+    return if (hasBlockers()) {
+        copy(step = FINANCES_REVIEW_STEP_BLOCKERS, blockedNotice = true)
+    } else {
+        copy(step = FINANCES_REVIEW_STEP_CONFIRM, blockedNotice = false)
     }
+}
+
+internal fun FinancesReviewState.withStep(step: Int): FinancesReviewState = when (step) {
+    FINANCES_REVIEW_STEP_INDIVIDUAL -> when {
+        hasBlockers() -> copy(step = FINANCES_REVIEW_STEP_BLOCKERS, blockedNotice = true)
+        !needsIndividualStep() -> copy(step = FINANCES_REVIEW_STEP_CONFIRM, blockedNotice = false)
+        else -> copy(step = FINANCES_REVIEW_STEP_INDIVIDUAL, blockedNotice = false)
+    }
+    FINANCES_REVIEW_STEP_CONFIRM -> when {
+        hasBlockers() -> copy(step = FINANCES_REVIEW_STEP_BLOCKERS, blockedNotice = true)
+        else -> copy(step = FINANCES_REVIEW_STEP_CONFIRM, blockedNotice = false)
+    }
+    FINANCES_REVIEW_STEP_BLOCKERS ->
+        copy(step = FINANCES_REVIEW_STEP_BLOCKERS, blockedNotice = false)
+    else -> this
+}
+
+internal fun FinancesReviewState.hasDeterministicFallbackWarning(): Boolean =
+    warnings.contains("deterministic_fallback")
 
 /** Maps extraction warning codes to localised copy; unknown notes stay verbatim. */
 internal fun financesReviewWarningText(warning: String, strings: Strings): String {
@@ -275,51 +653,62 @@ internal fun financesReviewWarningText(warning: String, strings: Strings): Strin
     }
 }
 
-internal fun FinancesReviewState.summary(): FinancesReviewSummary {
-    val total = if (initialRowCount > 0) initialRowCount else rows.size
-    return FinancesReviewSummary(
-        selectedCount = rows.size,
-        totalCount = total,
-        omittedCount = maxOf(0, initialRowCount - rows.size) + maxOf(0, droppedRows),
-        alreadyImportedCount = alreadyImportedCount,
-        learnRuleCount = rows.count { it.learnRule },
-        newRowCount = rows.count { it.matchedRuleId == null },
-        matchedRuleCount = rows.count { it.matchedRuleId != null },
-        identicalCount = rows.count { it.identicalInBatch },
-        highCount = rows.count { it.confidence == "high" },
-        mediumCount = rows.count { it.confidence == "medium" },
-        lowCount = rows.count { it.confidence == "low" },
-    )
-}
+internal fun FinancesReviewState.summary(): FinancesReviewSummary = derived.summary
 
 internal fun FinancesReviewRow.withCategory(categoryKey: String): FinancesReviewRow {
     val work = categoryKey.startsWith("trabajo.")
     val currentReimbursable = reimbursable
-    return copy(
-        categoryKey = categoryKey,
-        nature = if (categoryKey == "internal.transfer") "transfer" else (nature ?: EMPTY_NATURE),
-        recurring = recurring ?: EMPTY_RECURRING,
-        costType = costType ?: EMPTY_COST,
-        beneficiary = beneficiary ?: EMPTY_BENEFICIARY,
-        reimbursable = when {
-            work -> currentReimbursable ?: EMPTY_REIMBURSABLE
-            currentReimbursable == "yes" || currentReimbursable == "pending" -> "no"
-            else -> currentReimbursable ?: EMPTY_REIMBURSABLE
-        },
+    return financesNormalizeCoherence(
+        copy(
+            categoryKey = categoryKey,
+            nature = if (categoryKey == "internal.transfer") "transfer" else (nature ?: EMPTY_NATURE),
+            recurring = recurring ?: EMPTY_RECURRING,
+            costType = costType ?: EMPTY_COST,
+            beneficiary = beneficiary ?: EMPTY_BENEFICIARY,
+            reimbursable = when {
+                work -> currentReimbursable ?: EMPTY_REIMBURSABLE
+                currentReimbursable == "yes" || currentReimbursable == "pending" -> "no"
+                else -> currentReimbursable ?: EMPTY_REIMBURSABLE
+            },
+        ),
     )
+}
+
+internal fun FinancesReviewRow.copyClassificationFrom(source: FinancesReviewRow): FinancesReviewRow {
+    var next = financesNormalizeCoherence(
+        copy(
+            categoryKey = source.categoryKey,
+            nature = source.nature,
+            recurring = source.recurring,
+            costType = source.costType,
+            beneficiary = source.beneficiary,
+            reimbursable = source.reimbursable,
+            envelopeId = source.envelopeId,
+        ),
+    )
+    if (source.categoryKey != null) next = next.withCategory(source.categoryKey)
+    return next
 }
 
 internal fun FinancesReviewState.withUpdatedRow(
     rowId: String,
     transform: (FinancesReviewRow) -> FinancesReviewRow,
 ): FinancesReviewState =
-    copy(rows = rows.map { row -> if (row.rowId == rowId) transform(row) else row })
+    copy(
+        rows = rows.map { row ->
+            if (row.rowId == rowId) financesNormalizeCoherence(transform(row)) else row
+        },
+    ).normalizedStep()
+
+internal fun FinancesReviewState.withSelected(rowId: String, selected: Boolean): FinancesReviewState =
+    withUpdatedRow(rowId) { it.copy(selected = selected) }
 
 internal fun FinancesReviewState.withCategory(rowId: String, categoryKey: String): FinancesReviewState =
     withUpdatedRow(rowId) { it.withCategory(categoryKey) }
 
 internal fun FinancesReviewState.withRemovedRow(rowId: String): FinancesReviewState =
     copy(rows = financesRecomputeIdentical(rows.filterNot { it.rowId == rowId }))
+        .normalizedStep()
 
 internal fun FinancesReviewState.withLearnRule(rowId: String, value: Boolean): FinancesReviewState =
     withUpdatedRow(rowId) { it.copy(learnRule = value) }
@@ -337,9 +726,90 @@ internal fun FinancesReviewState.withCategoryVariable(
         row.copy(
             categoryVariable = variable,
             categoryVariableEdited = true,
-            learnRule = if (variable) false else true,
+            learnRule = !variable,
         )
     }
+
+internal fun FinancesReviewState.withUpdatedConcept(
+    conceptKey: String,
+    transform: (FinancesReviewRow) -> FinancesReviewRow,
+): FinancesReviewState =
+    copy(
+        rows = rows.map { row ->
+            if (financesConceptKey(row) == conceptKey) financesNormalizeCoherence(transform(row)) else row
+        },
+    ).normalizedStep()
+
+internal fun FinancesReviewState.withConceptCategory(
+    conceptKey: String,
+    categoryKey: String,
+): FinancesReviewState =
+    withUpdatedConcept(conceptKey) { it.withCategory(categoryKey) }
+
+internal fun FinancesReviewState.withAppliedConceptClassification(
+    conceptKey: String,
+    sourceRowId: String? = null,
+): FinancesReviewState {
+    val group = rows.filter { financesConceptKey(it) == conceptKey }
+    val source = group.firstOrNull { it.rowId == sourceRowId }
+        ?: group.firstOrNull { it.selected && financesHasCompleteClassification(it) }
+        ?: group.firstOrNull { it.selected }
+        ?: group.firstOrNull()
+        ?: return this
+    return withUpdatedConcept(conceptKey) { it.copyClassificationFrom(source) }
+}
+
+internal fun FinancesReviewState.withConceptLearnRule(
+    conceptKey: String,
+    value: Boolean,
+): FinancesReviewState = copy(
+    rows = rows.map { row ->
+        if (financesConceptKey(row) == conceptKey) row.copy(learnRule = value) else row
+    },
+    individualConcepts = if (value) individualConcepts - conceptKey else individualConcepts,
+).normalizedStep()
+
+internal fun FinancesReviewState.toggleConceptLearnRule(conceptKey: String): FinancesReviewState {
+    val group = rows.filter { financesConceptKey(it) == conceptKey }
+    if (group.isEmpty()) return this
+    return withConceptLearnRule(conceptKey, !group.any { it.learnRule })
+}
+
+internal fun FinancesReviewState.withConceptVariable(
+    conceptKey: String,
+    variable: Boolean,
+): FinancesReviewState = copy(
+    rows = rows.map { row ->
+        if (financesConceptKey(row) == conceptKey) {
+            row.copy(
+                categoryVariable = variable,
+                categoryVariableEdited = true,
+                learnRule = !variable,
+            )
+        } else {
+            row
+        }
+    },
+    individualConcepts = if (variable) individualConcepts else individualConcepts - conceptKey,
+).normalizedStep()
+
+internal fun FinancesReviewState.withIndividualConcept(conceptKey: String): FinancesReviewState = copy(
+    rows = rows.map { row ->
+        if (financesConceptKey(row) == conceptKey) row.copy(learnRule = false) else row
+    },
+    individualConcepts = individualConcepts + conceptKey,
+).normalizedStep()
+
+internal fun FinancesReviewState.withReturnedConcept(conceptKey: String): FinancesReviewState = copy(
+    rows = rows.map { row ->
+        if (financesConceptKey(row) == conceptKey && !row.categoryVariable) {
+            row.copy(learnRule = true)
+        } else {
+            row
+        }
+    },
+    individualConcepts = individualConcepts - conceptKey,
+).normalizedStep()
 
 internal fun FinancesReviewState.withAcknowledged(value: Boolean): FinancesReviewState =
     copy(acknowledged = value)
@@ -351,23 +821,26 @@ internal fun buildConfirmBody(state: FinancesReviewState): FinancesConfirmBody {
         state.checksum.status == "mismatch" -> "mismatch"
         else -> "unverifiable"
     }
+    val statuses = state.conceptStatuses()
     return FinancesConfirmBody(
         reviewToken = state.reviewToken,
-        rows = state.rows.map { row ->
+        rows = state.rows.filter { it.selected }.map { row ->
+            val status = statuses[financesConceptKey(row)]
+            val coherent = financesNormalizeCoherence(row)
             FinancesConfirmRowBody(
                 rowId = row.rowId,
                 occurredOn = row.occurredOn,
                 amountMinor = row.amountMinor,
                 concept = row.concept,
                 categoryKey = row.categoryKey,
-                nature = row.nature,
-                recurring = row.recurring,
-                costType = row.costType,
+                nature = coherent.nature,
+                recurring = coherent.recurring,
+                costType = coherent.costType,
                 beneficiary = row.beneficiary,
                 reimbursable = row.reimbursable,
                 envelopeId = row.envelopeId,
                 occurrence = row.occurrence,
-                learnRule = row.learnRule,
+                learnRule = if (status?.inIndividualStep == true) false else row.learnRule,
                 categoryVariable = if (row.categoryVariableEdited) row.categoryVariable else null,
             )
         },
@@ -453,8 +926,8 @@ class FinancesViewModel(
             FinancesExtractionStatus.Idle -> {
                 extractionState = FinancesExtractionState.Idle
             }
-            FinancesExtractionStatus.Running -> {
-                extractionState = FinancesExtractionState.Extracting
+            is FinancesExtractionStatus.Running -> {
+                extractionState = FinancesExtractionState.Extracting(status.completed, status.total)
             }
             is FinancesExtractionStatus.Success,
             is FinancesExtractionStatus.Failed,
@@ -507,8 +980,9 @@ class FinancesViewModel(
         if (!started) return
         error = null
         alreadyImportedAllCount = null
-        if (extractionRunner.status.value is FinancesExtractionStatus.Running) {
-            extractionState = FinancesExtractionState.Extracting
+        val running = extractionRunner.status.value
+        if (running is FinancesExtractionStatus.Running) {
+            extractionState = FinancesExtractionState.Extracting(running.completed, running.total)
         }
     }
 
@@ -530,9 +1004,15 @@ class FinancesViewModel(
         review = transform(current)
     }
 
-    fun setReviewSubmitting() {
-        val current = review ?: return
+    /**
+     * Marks the review as submitting synchronously. Returns false when a
+     * confirmation is already in flight so a double tap never sends twice.
+     */
+    fun setReviewSubmitting(): Boolean {
+        val current = review ?: return false
+        if (current.submitting) return false
         review = current.copy(submitting = true)
+        return true
     }
 
     fun reviewFailed(
@@ -739,9 +1219,55 @@ internal fun financesLastTwelveMonthsRange(
 
 internal fun financesCategoryLabel(key: String?, catalogue: FinancesCatalogueDto, strings: Strings): String =
     when {
-        key == null -> strings.financesUncategorised
+        key == null -> strings.financesNoCategory
         else -> catalogue.allLeaves.firstOrNull { it.key == key }?.label ?: key
     }
+
+/** Case- and diacritic-insensitive normalisation for the category search. */
+internal fun financesNormalizeSearch(value: String): String =
+    java.text.Normalizer.normalize(value.trim(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        .lowercase(Locale.ROOT)
+
+/** A catalogue group with the leaves matching the current search. */
+data class FinancesFilteredCategoryGroup(
+    val group: FinancesCatalogueGroupDto,
+    val leaves: List<FinancesCatalogueLeafDto>,
+)
+
+/**
+ * Filters the closed catalogue by leaf label/key or group label/key,
+ * case- and diacritic-insensitively. A matching group label keeps all its
+ * leaves; otherwise only matching leaves remain and empty groups disappear.
+ */
+internal fun financesFilterCatalogue(
+    catalogue: FinancesCatalogueDto,
+    query: String,
+): List<FinancesFilteredCategoryGroup> {
+    val needle = financesNormalizeSearch(query)
+    val leaves = catalogue.allLeaves
+    val result = ArrayList<FinancesFilteredCategoryGroup>()
+    for (group in catalogue.groups) {
+        val groupLeaves = leaves.filter { it.groupKey == group.key }
+        if (groupLeaves.isEmpty()) continue
+        if (needle.isEmpty()) {
+            result.add(FinancesFilteredCategoryGroup(group, groupLeaves))
+            continue
+        }
+        val groupMatches = financesNormalizeSearch(group.label).contains(needle) ||
+            financesNormalizeSearch(group.key).contains(needle)
+        val matchingLeaves = groupLeaves.filter { leaf ->
+            financesNormalizeSearch(leaf.label).contains(needle) ||
+                financesNormalizeSearch(leaf.key).contains(needle)
+        }
+        if (groupMatches) {
+            result.add(FinancesFilteredCategoryGroup(group, groupLeaves))
+        } else if (matchingLeaves.isNotEmpty()) {
+            result.add(FinancesFilteredCategoryGroup(group, matchingLeaves))
+        }
+    }
+    return result
+}
 
 internal fun financesCatalogueGroupFor(
     key: String?,
@@ -800,6 +1326,19 @@ internal fun financesReimbursableLabel(value: String?, strings: Strings): String
     "pending" -> strings.financesPending
     else -> strings.financesNotSet
 }
+
+/** Recurrence shown to the reviewer: a subscription implies "yes". */
+internal fun financesRecurringDisplayLabel(row: FinancesReviewRow, strings: Strings): String =
+    if (row.nature == "subscription") strings.financesYesSubscription
+    else financesRecurringLabel(row.recurring, strings)
+
+/** Cost type shown to the reviewer: a subscription implies "fixed". */
+internal fun financesCostTypeDisplayLabel(row: FinancesReviewRow, strings: Strings): String =
+    if (row.nature == "subscription") strings.financesFixedSubscription
+    else financesCostTypeLabel(row.costType, strings)
+
+internal fun financesIsSubscription(row: FinancesReviewRow): Boolean =
+    row.nature == "subscription"
 
 internal fun financesConfidenceLabel(value: String, strings: Strings): String = when (value) {
     "high" -> strings.financesConfidenceHigh
@@ -1083,6 +1622,32 @@ internal fun financesMonthlyTrend(
 }
 
 /**
+ * Evenly spaced y-axis ticks from 0 to a rounded maximum at least [maxMinor],
+ * with two or three intervals (3–4 labels) using nice 1/2/2.5/5 steps.
+ */
+internal fun financesAxisTicks(maxMinor: Long): List<Long> {
+    val target = maxMinor.coerceAtLeast(1L)
+    val exponent = kotlin.math.floor(kotlin.math.log10(target.toDouble())).toInt()
+    val steps = mutableListOf<Double>()
+    for (power in (exponent - 2)..(exponent + 1)) {
+        val magnitude = Math.pow(10.0, power.toDouble())
+        for (multiplier in listOf(1.0, 2.0, 2.5, 5.0)) {
+            val step = multiplier * magnitude
+            if (step >= 1.0) steps += step
+        }
+    }
+    for (step in steps.sorted()) {
+        val intervals = kotlin.math.ceil(target / step).toInt()
+        if (intervals in 2..3) {
+            val stepMinor = kotlin.math.round(step).toLong().coerceAtLeast(1L)
+            return (0..intervals).map { index -> stepMinor * index }
+        }
+    }
+    val fallbackStep = kotlin.math.ceil(target / 2.0).toLong().coerceAtLeast(1L)
+    return listOf(0L, fallbackStep, fallbackStep * 2)
+}
+
+/**
  * The leaves of one catalogue group with their amounts and share within the
  * category, using the filtered report returned for that category. [allowedLeafKeys]
  * narrows the leaves to the active category filters.
@@ -1137,6 +1702,9 @@ internal fun financesErrorText(error: Throwable, strings: Strings): String {
         "ai_invalid_output" -> strings.financesErrorAiInvalid
         "statement_too_large_for_connector" -> strings.financesErrorTooLargeConnector
         "review_expired" -> strings.financesErrorReviewExpired
+        "extraction_token_invalid" -> strings.financesErrorExtractionInvalid
+        "extraction_expired" -> strings.financesErrorExtractionExpired
+        "chunk_mismatch" -> strings.financesErrorChunkMismatch
         "forbidden" -> strings.financesErrorForbidden
         "last_owner" -> strings.financesErrorLastOwner
         "cannot_remove_self" -> strings.financesErrorCannotRemoveSelf

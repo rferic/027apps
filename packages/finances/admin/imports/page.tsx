@@ -71,11 +71,11 @@ export default async function FinancesImportsPage({ context }: { context: Module
   }
 
   function checksumLabel(value: boolean | null, reason: string | null): string {
-    if (value === true) return tr("OK");
+    if (value === true) return tr("Adds up");
     if (value === false) {
-      return reason === "mismatch" ? tr("Mismatch") : tr("Mismatch accepted");
+      return reason === "mismatch" ? tr("Does not add up") : tr("Does not add up (reviewed)");
     }
-    return reason === "unverifiable" ? tr("Unverifiable accepted") : tr("Unverifiable");
+    return reason === "unverifiable" ? tr("Cannot be checked (reviewed)") : tr("Cannot be checked");
   }
 
   return (
@@ -113,7 +113,7 @@ export default async function FinancesImportsPage({ context }: { context: Module
                 <th scope="col" className="px-2 py-2">{tr("Created")}</th>
                 <th scope="col" className="px-2 py-2">{tr("Skipped")}</th>
                 <th scope="col" className="px-2 py-2">{tr("Connector / model")}</th>
-                <th scope="col" className="px-2 py-2">{tr("Checksum")}</th>
+                <th scope="col" className="px-2 py-2">{tr("Statement check")}</th>
               </tr>
             </thead>
             <tbody>
