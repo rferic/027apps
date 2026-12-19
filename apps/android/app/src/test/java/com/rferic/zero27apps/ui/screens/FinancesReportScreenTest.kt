@@ -643,6 +643,89 @@ class FinancesReportScreenTest {
     }
 
     @Test
+    fun detailLeafRowsAreClickableButtonsThatReportTheLeafKey() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        val summary = FinancesCategoryGroupSummary(
+            key = "vehicle",
+            label = "Vehículo",
+            totalMinor = 8000,
+            share = 0.8,
+            leaves = listOf(
+                FinancesCategoryLeafSummary("vehicle.fuel", "Combustible", 6000, 0.75),
+                FinancesCategoryLeafSummary("vehicle.maintenance", "Mantenimiento", 2000, 0.25),
+            ),
+        )
+        var clicked: String? = null
+        setContent {
+            CategoryDetailBody(
+                group = summary,
+                report = report(),
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+                onLeafClick = { clicked = it },
+            )
+        }
+        val row = compose.onNodeWithTag("finances-report-leaf-vehicle.fuel")
+        assertEquals(Role.Button, row.fetchSemanticsNode().config[SemanticsProperties.Role])
+        val label = nodeText("finances-report-leaf-vehicle.fuel")
+        assertTrue("leaf label describes name, share and amount: $label", label.contains("Combustible"))
+        assertTrue("leaf label describes share: $label", label.contains("75"))
+        assertTrue("leaf label describes amount: $label", label.contains("60,00"))
+        row.performClick()
+        compose.waitForIdle()
+        assertEquals("vehicle.fuel", clicked)
+    }
+
+    @Test
+    fun leafDetailBodyShowsTotalShareCountAndTheReportFilteredToTheLeaf() {
+        val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
+        val leafReport = report().copy(
+            personalTotalMinor = 6000,
+            categoryGroups = listOf(
+                FinancesReportCategoryGroupDto(
+                    key = "vehicle",
+                    label = "Vehículo",
+                    amountMinor = 6000,
+                    movementCount = 3,
+                    leaves = listOf(
+                        FinancesReportCategoryTotalDto("vehicle.fuel", "Combustible", 6000, 3),
+                    ),
+                ),
+            ),
+            monthlyCategories = listOf(
+                FinancesReportMonthlyCategoryDto(
+                    month = "2026-01",
+                    totalMinor = 6000,
+                    byGroup = listOf(FinancesReportMonthlyCategoryGroupDto("vehicle", 6000, 3)),
+                ),
+            ),
+        )
+        setContent {
+            LeafDetailBody(
+                leafKey = "vehicle.fuel",
+                leafLabel = "Combustible",
+                groupLabel = "Vehículo",
+                report = leafReport,
+                parentTotalMinor = 8000,
+                vm = vm,
+                strings = strings,
+                locale = "es",
+                currency = "EUR",
+            )
+        }
+        compose.onNodeWithTag("finances-report-leaf-total").assertExists()
+        assertTrue(nodeText("finances-report-leaf-total").contains("60,00"))
+        assertTrue(nodeText("finances-report-leaf-share").contains("75"))
+        assertTrue(nodeText("finances-report-leaf-count").contains("3 movimientos"))
+        compose.onNodeWithTag("finances-report-monthly-month-2026-01", useUnmergedTree = true)
+            .assertExists()
+        compose.onNodeWithTag("finances-report-category-vehicle", useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun detailLeavesWithZeroShareHaveNoBar() {
         val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
         val summary = FinancesCategoryGroupSummary(

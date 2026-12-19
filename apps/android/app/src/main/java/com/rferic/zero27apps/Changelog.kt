@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.41",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: tapping a subcategory in the report opens its own detail view with its total, share of its category and the report filtered to that subcategory; back returns to the category detail."),
+                "es" to listOf("Finanzas: al tocar una subcategoría en el informe se abre su propia vista de detalle con su total, su cuota dentro de la categoría y el informe filtrado a esa subcategoría; volver regresa al detalle de la categoría."),
+                "ca" to listOf("Finances: en tocar una subcategoria a l'informe s'obre la seva pròpia vista de detall amb el seu total, la seva quota dins la categoria i l'informe filtrat a aquesta subcategoria; enrere torna al detall de la categoria."),
+                "gl" to listOf("Finanzas: ao tocar unha subcategoría no informe ábrese a súa propia vista de detalle co seu total, a súa cota dentro da categoría e o informe filtrado a esa subcategoría; volver regresa ao detalle da categoría."),
+                "eu" to listOf("Finantzak: txostenean azpikategoria bat ukitzean, bere xehetasun-bista propioa irekitzen da, bere guztizkoarekin, kategoriaren barruko kuotarekin eta azpikategoria horretara iragazitako txostenarekin; atzera eginez kategoriaren xehetasunera itzultzen da."),
+                "pt" to listOf("Finanças: tocar numa subcategoria no relatório abre a sua própria vista de detalhe com o seu total, a sua quota dentro da categoria e o relatório filtrado para essa subcategoria; voltar regressa ao detalhe da categoria."),
+                "fr" to listOf("Finances : toucher une sous-catégorie dans le rapport ouvre sa propre vue de détail avec son total, sa part dans la catégorie et le rapport filtré sur cette sous-catégorie ; retour ramène au détail de la catégorie."),
+                "it" to listOf("Finanze: toccando una sottocategoria nel report si apre la sua vista di dettaglio con il totale, la quota nella categoria e il report filtrato su quella sottocategoria; indietro torna al dettaglio della categoria."),
+                "de" to listOf("Finanzen: Ein Tippen auf eine Unterkategorie im Bericht öffnet deren eigene Detailansicht mit Summe, Anteil an der Kategorie und dem auf diese Unterkategorie gefilterten Bericht; Zurück führt zurück zu den Kategoriedetails."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.40",
             date = "2026-12-19",
             notes = mapOf(
