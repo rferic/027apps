@@ -5,6 +5,7 @@ import com.rferic.zero27apps.FinancesExtractionService
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.screens.FinancesPickedFile
 import com.rferic.zero27apps.ui.screens.financesErrorText
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
@@ -81,27 +82,37 @@ private suspend fun runChunksBounded(
     api: ApiClient,
     planToken: String,
     chunks: List<FinancesExtractionPlanChunkDto>,
+    existing: List<FinancesExtractionPartResultDto> = emptyList(),
     onProgress: (completed: Int, total: Int) -> Unit,
+    onPart: (List<FinancesExtractionPartResultDto>) -> Unit = {},
 ): List<FinancesExtractionPartResultDto> = coroutineScope {
-    val results = arrayOfNulls<FinancesExtractionPartResultDto>(chunks.size)
+    val byIndex = java.util.concurrent.ConcurrentHashMap<Int, FinancesExtractionPartResultDto>()
+    val chunkIndexes = chunks.map { it.index }.toSet()
+    existing.filter { it.index in chunkIndexes }.forEach { byIndex[it.index] = it }
+    val pending = chunks.filter { !byIndex.containsKey(it.index) }
     val failure = AtomicReference<Throwable?>(null)
     val next = AtomicInteger(0)
-    val completed = AtomicInteger(0)
-    val workers = List(minOf(FINANCES_EXTRACTION_CONCURRENCY, chunks.size)) {
+    val completed = AtomicInteger(byIndex.size)
+    val writeLock = Any()
+    val workers = List(minOf(FINANCES_EXTRACTION_CONCURRENCY, pending.size)) {
         launch {
             while (true) {
                 if (failure.get() != null) return@launch
                 val position = next.getAndIncrement()
-                if (position >= chunks.size) return@launch
-                val chunk = chunks[position]
+                if (position >= pending.size) return@launch
+                val chunk = pending[position]
                 try {
                     val part = requestPartWithRetry(api, planToken, chunk)
-                    results[position] = FinancesExtractionPartResultDto(
+                    val result = FinancesExtractionPartResultDto(
                         index = chunk.index,
                         outcome = part.outcome,
                         partToken = part.partToken,
                     )
-                    onProgress(completed.incrementAndGet(), chunks.size)
+                    synchronized(writeLock) {
+                        byIndex[result.index] = result
+                        onPart(chunks.mapNotNull { byIndex[it.index] })
+                        onProgress(completed.incrementAndGet(), chunks.size)
+                    }
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (error: Throwable) {
@@ -113,33 +124,60 @@ private suspend fun runChunksBounded(
     }
     workers.joinAll()
     failure.get()?.let { throw it }
-    results.mapIndexed { position, result ->
-        result ?: throw ApiException("internal", 0, "missing extraction part $position")
-    }.sortedBy { it.index }
+    chunks.map { chunk ->
+        byIndex[chunk.index] ?: throw ApiException("internal", 0, "missing extraction part ${chunk.index}")
+    }
+}
+
+/** Saved checkpoint of an extraction that was interrupted by background/process death. */
+data class FinancesExtractionResume(
+    val plan: FinancesExtractionPlanDto? = null,
+    val parts: List<FinancesExtractionPartResultDto> = emptyList(),
+)
+
+private fun validChunkedPlan(plan: FinancesExtractionPlanDto): Boolean =
+    plan.mode == "chunked" &&
+        !plan.planToken.isNullOrEmpty() &&
+        plan.chunkCount > 0 &&
+        plan.chunks.size == plan.chunkCount &&
+        plan.chunks.map { it.index }.distinct().size == plan.chunkCount
+
+private fun planExpired(plan: FinancesExtractionPlanDto): Boolean {
+    val expiresAt = plan.expiresAt
+    if (expiresAt.isNullOrBlank()) return false
+    val millis = runCatching { Instant.parse(expiresAt).toEpochMilli() }.getOrNull() ?: return true
+    return millis <= System.currentTimeMillis()
 }
 
 /**
- * Stateless multi-call extraction for CSV/XLSX statements: plan, bounded
+ * Resumable multi-call extraction for CSV/XLSX statements: plan, bounded
  * chunk calls (three in flight, one retry on a transient failure) and
- * complete. PDFs and `mode: single` plans use the legacy single call. When a
- * chunk still fails after its retry the deterministic fallback route returns
- * the review with its `deterministic_fallback` warning. Nothing is stored on
- * the server or on disk.
+ * complete. PDFs and `mode: single` plans use the legacy single call. A saved
+ * [resume] plan and completed parts skip the batches already interpreted; each
+ * new plan/part is written through [checkpoint]. When a chunk still fails after
+ * its retry the deterministic fallback route returns the review with its
+ * `deterministic_fallback` warning and the chunk progress is reset. Nothing is
+ * stored on the server.
  */
 internal suspend fun extractFinancesStatement(
     api: ApiClient,
     accountId: String,
     bankAccountId: String,
     file: FinancesPickedFile,
+    resume: FinancesExtractionResume? = null,
+    checkpoint: FinancesExtractionCheckpoint? = null,
     onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> },
 ): FinancesReviewDto {
     if (isPdfFile(file)) {
         return api.financesExtract(accountId, bankAccountId, file.name, file.mime, file.bytes)
     }
-    val plan = try {
+    val savedPlan = resume?.plan?.takeIf { validChunkedPlan(it) && !planExpired(it) }
+    if (resume != null && savedPlan == null) checkpoint?.resetProgress()
+    val plan = savedPlan ?: try {
         api.financesExtractionPlan(accountId, bankAccountId, file.name, file.mime, file.bytes)
     } catch (error: ApiException) {
         if (error.reason == "ai_invalid_output") {
+            checkpoint?.resetProgress()
             return api.financesExtract(
                 accountId,
                 bankAccountId,
@@ -152,19 +190,35 @@ internal suspend fun extractFinancesStatement(
         throw error
     }
     if (plan.mode != "chunked") {
+        checkpoint?.resetProgress()
         return api.financesExtract(accountId, bankAccountId, file.name, file.mime, file.bytes)
     }
-    val planToken = plan.planToken
-    val chunks = plan.chunks.sortedBy { it.index }
-    if (planToken.isNullOrEmpty() || chunks.isEmpty() || chunks.size != plan.chunkCount) {
-        throw ApiException("internal", 0, "extraction plan invalid")
+    if (!validChunkedPlan(plan)) throw ApiException("internal", 0, "extraction plan invalid")
+    if (savedPlan == null) {
+        checkpoint?.savePlan(plan)
+        checkpoint?.saveParts(emptyList())
     }
-    onProgress(0, chunks.size)
+    val planToken = plan.planToken!!
+    val chunks = plan.chunks.sortedBy { it.index }
+    val priorParts = if (savedPlan != null) {
+        resume?.parts.orEmpty().filter { part -> chunks.any { it.index == part.index } }
+    } else {
+        emptyList()
+    }
+    onProgress(priorParts.size, chunks.size)
     val parts = try {
-        runChunksBounded(api, planToken, chunks, onProgress)
+        runChunksBounded(
+            api = api,
+            planToken = planToken,
+            chunks = chunks,
+            existing = priorParts,
+            onProgress = onProgress,
+            onPart = { snapshot -> checkpoint?.saveParts(snapshot) },
+        )
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (_: Throwable) {
+        checkpoint?.resetProgress()
         return api.financesExtract(
             accountId,
             bankAccountId,
@@ -185,9 +239,11 @@ internal suspend fun extractFinancesStatement(
  * app is in the background. CSV/XLSX statements run as short stateless phases
  * (plan, bounded chunk parts, complete); the server never stores the file.
  *
- * If the process is killed mid-call, there is no persisted state to resume:
- * the system does not restart the [FinancesExtractionService] (`START_NOT_STICKY`)
- * and the user picks the file and retries once the app reopens.
+ * The caller can pass a [FinancesExtractionStore]: the file, chunk plan and
+ * completed chunk outcomes are checkpointed there, so if the process is killed
+ * mid-call the ViewModel can resume the remaining batches after the app
+ * reopens (the system does not restart the [FinancesExtractionService],
+ * `START_NOT_STICKY`).
  */
 class FinancesExtractionRunner(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
@@ -225,6 +281,8 @@ class FinancesExtractionRunner(
         file: FinancesPickedFile,
         strings: Strings,
         context: Context? = null,
+        store: FinancesExtractionStore? = null,
+        resume: FinancesExtractionResume? = null,
     ): Boolean {
         val runId: Long
         val appContext = context?.applicationContext
@@ -238,13 +296,24 @@ class FinancesExtractionRunner(
             _status.value = FinancesExtractionStatus.Running()
             newJob = scope.launch(start = CoroutineStart.LAZY) {
                 try {
+                    if (resume == null && store != null) {
+                        store.begin(accountId, bankAccountId, file.name, file.mime, file.bytes)
+                    }
                     val custom = extractor
                     val review = if (custom != null) {
                         custom(api, accountId, bankAccountId, file)
                     } else {
-                        extractFinancesStatement(api, accountId, bankAccountId, file) { completed, total ->
-                            updateProgress(runId, completed, total)
-                        }
+                        extractFinancesStatement(
+                            api = api,
+                            accountId = accountId,
+                            bankAccountId = bankAccountId,
+                            file = file,
+                            onProgress = { completed, total ->
+                                updateProgress(runId, completed, total)
+                            },
+                            resume = resume,
+                            checkpoint = store,
+                        )
                     }
                     finish(runId, FinancesExtractionStatus.Success(review))
                 } catch (cancellation: CancellationException) {

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -47,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -95,8 +97,14 @@ private fun FinancesFullScreenProgressDialog(
     title: String,
     testTag: String,
     hint: String? = null,
+    progress: Float? = null,
+    cancelLabel: String? = null,
+    cancelConfirmText: String? = null,
+    keepWaitingLabel: String? = null,
+    onCancel: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
+    var confirmCancel by remember { mutableStateOf(false) }
     Dialog(
         // Back is consumed by the dialog and its no-op dismiss keeps the
         // blocking overlay on screen until the request itself finishes.
@@ -120,7 +128,28 @@ private fun FinancesFullScreenProgressDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                CircularProgressIndicator(color = palette.accent)
+                when {
+                    progress == null -> CircularProgressIndicator(color = palette.accent)
+                    progress < 0f -> LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .testTag("$testTag-bar"),
+                        color = palette.accent,
+                        trackColor = palette.muted,
+                    )
+                    else -> LinearProgressIndicator(
+                        progress = { progress.coerceIn(0f, 1f) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .testTag("$testTag-bar"),
+                        color = palette.accent,
+                        trackColor = palette.muted,
+                    )
+                }
                 Text(
                     title,
                     fontSize = 16.sp,
@@ -136,6 +165,40 @@ private fun FinancesFullScreenProgressDialog(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
+                }
+                if (onCancel != null && cancelLabel != null) {
+                    if (confirmCancel) {
+                        if (cancelConfirmText != null) {
+                            Text(
+                                cancelConfirmText,
+                                fontSize = 12.sp,
+                                color = palette.mutedForeground,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.testTag("finances-cancel-import-confirm-text"),
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { confirmCancel = false },
+                                modifier = Modifier.testTag("finances-cancel-import-keep"),
+                            ) {
+                                Text(keepWaitingLabel ?: "", fontSize = 13.sp)
+                            }
+                            Button(
+                                onClick = onCancel,
+                                modifier = Modifier.testTag("finances-cancel-import-confirm"),
+                            ) {
+                                Text(cancelLabel, fontSize = 13.sp)
+                            }
+                        }
+                    } else {
+                        TextButton(
+                            onClick = { confirmCancel = true },
+                            modifier = Modifier.testTag("finances-cancel-import"),
+                        ) {
+                            Text(cancelLabel, fontSize = 13.sp, color = palette.destructive)
+                        }
+                    }
                 }
             }
         }
@@ -721,6 +784,11 @@ private fun FinancesUploadContent(
             title = financesExtractionTitle(extractionState, strings),
             hint = strings.financesExtractingHint,
             testTag = "finances-extract-progress",
+            progress = financesExtractionProgress(extractionState),
+            cancelLabel = strings.financesCancelImport,
+            cancelConfirmText = strings.financesCancelImportConfirm,
+            keepWaitingLabel = strings.back,
+            onCancel = { vm.cancelExtraction() },
         )
     }
 }

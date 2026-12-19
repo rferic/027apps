@@ -41,6 +41,9 @@ export interface FinancesFilterLabels {
 export interface FinancesImportLabels {
   importStatement: string;
   uploadIntro: string;
+  saveAndExit: string;
+  cancelImport: string;
+  cancelImportConfirm: string;
   importDestination: string;
   account: string;
   bankAccount: string;
@@ -453,6 +456,9 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
   return {
     importStatement: tr("Import a statement"),
     uploadIntro: tr("Upload a PDF, CSV or XLSX statement. The file is read in the request and never stored."),
+    saveAndExit: tr("Save and exit"),
+    cancelImport: tr("Cancel import"),
+    cancelImportConfirm: tr("Cancel this import? Saved progress will be lost."),
     importDestination: tr("Import destination"),
     account: tr("Group"),
     bankAccount: tr("Bank account"),

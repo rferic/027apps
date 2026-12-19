@@ -769,6 +769,8 @@ class Strings(private val values: Map<String, String>) {
     val financesReviewResolveIndividual: String get() = values.getValue("financesReviewResolveIndividual")
     val financesReviewPendingFilter: String get() = values.getValue("financesReviewPendingFilter")
     val financesReviewAllFilter: String get() = values.getValue("financesReviewAllFilter")
+    val financesCancelImport: String get() = values.getValue("financesCancelImport")
+    val financesCancelImportConfirm: String get() = values.getValue("financesCancelImportConfirm")
     val financesReviewIndividualReviewed: String get() = values.getValue("financesReviewIndividualReviewed")
     val financesReviewIndividualMovements: String get() = values.getValue("financesReviewIndividualMovements")
     val financesReviewEdit: String get() = values.getValue("financesReviewEdit")

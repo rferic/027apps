@@ -35,9 +35,16 @@ import {
   freshIdempotencyKey,
   requestConfirmImport,
   requestExtractStatement,
+  type ExtractionCheckpoint,
   type ExtractionProgress,
   type FinancesFailure,
 } from "@/lib/finances-client";
+import {
+  clearFinancesExtractionJob,
+  loadFinancesExtractionJob,
+  saveFinancesExtractionJob,
+  type FinancesExtractionJobRecord,
+} from "@/components/finances/extraction-draft";
 import {
   clearFinancesReviewDraft,
   loadFinancesReviewDraft,
@@ -127,26 +134,39 @@ function useBodyScrollLock(open: boolean) {
  * cannot be dismissed with Escape, backdrop clicks or Tab; only the operation
  * finishing (success, error or cancellation of the request) unmounts it.
  */
+// eslint-disable-next-line complexity
 function FinancesBlockingOverlay({
   titleId,
   testId,
   title,
   hint,
+  progress,
+  cancelLabel,
+  cancelConfirmText,
+  keepWaitingLabel,
+  onCancel,
 }: {
   titleId: string;
   testId: string;
   title: string;
   hint?: string;
+  /** undefined hides the bar (spinner only); null is indeterminate; 0..1 determinate. */
+  progress?: number | null;
+  cancelLabel?: string;
+  cancelConfirmText?: string;
+  keepWaitingLabel?: string;
+  onCancel?: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   useBodyScrollLock(true);
   useEffect(() => {
     previousFocus.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     panelRef.current?.focus();
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" || event.key === "Tab") {
+      if (event.key === "Escape" || (event.key === "Tab" && !onCancel)) {
         event.preventDefault();
         panelRef.current?.focus();
       }
@@ -156,7 +176,9 @@ function FinancesBlockingOverlay({
       document.removeEventListener("keydown", onKeyDown, true);
       previousFocus.current?.focus();
     };
-  }, []);
+  }, [onCancel]);
+  const barValue =
+    progress === undefined || progress === null ? undefined : Math.max(0, Math.min(1, progress));
   return (
     <div className="app-fin-blocking-overlay" data-testid={testId}>
       <div
@@ -168,7 +190,25 @@ function FinancesBlockingOverlay({
         tabIndex={-1}
         className="app-fin-blocking-panel"
       >
-        <span className="app-fin-spinner" aria-hidden="true" />
+        {progress === undefined ? (
+          <span className="app-fin-spinner" aria-hidden="true" />
+        ) : (
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={barValue === undefined ? undefined : Math.round(barValue * 100)}
+            data-testid={`${testId}-bar`}
+            data-indeterminate={barValue === undefined ? "true" : undefined}
+            className={
+              barValue === undefined
+                ? "app-fin-progress app-fin-progress--indeterminate"
+                : "app-fin-progress"
+            }
+          >
+            <span style={barValue === undefined ? undefined : { width: `${Math.round(barValue * 100)}%` }} />
+          </div>
+        )}
         <h2 id={titleId} className="app-fin-modal-title">
           {title}
         </h2>
@@ -176,6 +216,42 @@ function FinancesBlockingOverlay({
           <p role="status" data-testid="finances-extract-hint" className="app-fin-note">
             {hint}
           </p>
+        ) : null}
+        {onCancel && cancelLabel ? (
+          confirmCancel ? (
+            <div className="app-fin-cancel-confirm" data-testid="finances-cancel-import-confirm">
+              {cancelConfirmText ? (
+                <p role="alert" className="app-fin-note">{cancelConfirmText}</p>
+              ) : null}
+              <div className="app-fin-actions">
+                <button
+                  type="button"
+                  className="app-btn app-btn--ghost"
+                  data-testid="finances-cancel-import-keep"
+                  onClick={() => setConfirmCancel(false)}
+                >
+                  {keepWaitingLabel ?? ""}
+                </button>
+                <button
+                  type="button"
+                  className="app-btn app-btn--primary"
+                  data-testid="finances-cancel-import-confirm-button"
+                  onClick={onCancel}
+                >
+                  {cancelLabel}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="app-fin-link-button"
+              data-testid="finances-cancel-import"
+              onClick={() => setConfirmCancel(true)}
+            >
+              {cancelLabel}
+            </button>
+          )
         ) : null}
       </div>
     </div>
@@ -507,6 +583,7 @@ function extractionProgressLabel(
   });
 }
 
+// eslint-disable-next-line complexity
 export function UploadStep({
   options,
   accountId,
@@ -528,6 +605,8 @@ export function UploadStep({
   onBankChange,
   onFileChange,
   onExtract,
+  extractionProgress,
+  onCancel,
 }: {
   options: ImportOptions;
   accountId: string;
@@ -549,6 +628,8 @@ export function UploadStep({
   onBankChange: (value: string) => void;
   onFileChange: (file: File | null) => void;
   onExtract: () => void;
+  extractionProgress?: number | null;
+  onCancel?: () => void;
 }) {
   if (options.accounts.length === 0) {
     return (
@@ -644,6 +725,11 @@ export function UploadStep({
         testId="finances-extract-progress"
         title={uploadOverlayTitle(extractingTitle, labels)}
         hint={labels.extractingHint}
+        progress={extractionProgress}
+        cancelLabel={onCancel ? labels.cancelImport : undefined}
+        cancelConfirmText={onCancel ? labels.cancelImportConfirm : undefined}
+        keepWaitingLabel={onCancel ? labels.back : undefined}
+        onCancel={onCancel}
       />
     ) : null}
     </>
@@ -1537,6 +1623,7 @@ function ReviewHeader({
   step,
   total,
   onReset,
+  exitHref,
 }: {
   state: ReviewState;
   options: ImportOptions;
@@ -1545,6 +1632,7 @@ function ReviewHeader({
   step: 1 | 2 | 3;
   total: 2 | 3;
   onReset: () => void;
+  exitHref?: string;
 }) {
   const { accountName, bankName } = importDestination(
     options,
@@ -1559,6 +1647,15 @@ function ReviewHeader({
         <span data-testid="finances-review-step" className="app-fin-step-chip">
           {reviewStepLabel(step, total, labels)}
         </span>
+        {exitHref ? (
+          <Link
+            className="app-fin-link-button"
+            href={exitHref}
+            data-testid="finances-review-save-exit"
+          >
+            {labels.saveAndExit}
+          </Link>
+        ) : null}
         <button
           type="button"
           className="app-fin-review-discard"
@@ -1784,6 +1881,7 @@ function ReviewConfirmStep({
   onAction,
   onConfirm,
   onReset,
+  exitHref,
 }: {
   state: ReviewState;
   catalogue: LocalizedCatalogue;
@@ -1793,6 +1891,7 @@ function ReviewConfirmStep({
   failureMessages: TranslationMap;
   locale: Locale;
   filters: FinancesFilterValues;
+  exitHref?: string;
   onFiltersChange: (filters: FinancesFilterValues) => void;
   onAction: (action: ReviewAction) => void;
   onConfirm: () => void;
@@ -1825,6 +1924,7 @@ function ReviewConfirmStep({
         step={2}
         total={total}
         onReset={onReset}
+        exitHref={exitHref}
       />
       <ReviewFallbackNotice state={state} labels={labels} />
       <CompactNote testId="finances-memory-note">
@@ -1940,6 +2040,7 @@ function ReviewBlockersStep({
   locale,
   onAction,
   onReset,
+  exitHref,
 }: {
   state: ReviewState;
   catalogue: LocalizedCatalogue;
@@ -1950,6 +2051,7 @@ function ReviewBlockersStep({
   locale: Locale;
   onAction: (action: ReviewAction) => void;
   onReset: () => void;
+  exitHref?: string;
 }) {
   const blocking = blockingConceptGroups(state);
   const total = reviewStepTotal(state);
@@ -1971,6 +2073,7 @@ function ReviewBlockersStep({
         step={1}
         total={total}
         onReset={onReset}
+        exitHref={exitHref}
       />
       <ReviewFallbackNotice state={state} labels={labels} />
       <CompactNote testId="finances-memory-note">
@@ -2058,6 +2161,7 @@ function ReviewIndividualStep({
   onAction,
   onConfirm,
   onReset,
+  exitHref,
 }: {
   state: ReviewState;
   catalogue: LocalizedCatalogue;
@@ -2069,6 +2173,7 @@ function ReviewIndividualStep({
   onAction: (action: ReviewAction) => void;
   onConfirm: () => void;
   onReset: () => void;
+  exitHref?: string;
 }) {
   const submitting = state.status === "submitting";
   const currency = state.source.currency;
@@ -2104,6 +2209,7 @@ function ReviewIndividualStep({
         step={3}
         total={3}
         onReset={onReset}
+        exitHref={exitHref}
       />
       <ReviewFallbackNotice state={state} labels={labels} />
       <CompactNote testId="finances-memory-note">
@@ -2309,6 +2415,7 @@ export function ReviewStep({
   onAction,
   onConfirm,
   onReset,
+  exitHref,
 }: {
   state: ReviewState;
   catalogue: LocalizedCatalogue;
@@ -2320,6 +2427,7 @@ export function ReviewStep({
   onAction: (action: ReviewAction) => void;
   onConfirm: () => void;
   onReset: () => void;
+  exitHref?: string;
 }) {
   const [filters, setFilters] = useState<FinancesFilterValues>(() => emptyFinancesFilters());
   if (state.step === 3 && needsIndividualStep(state)) {
@@ -2335,6 +2443,7 @@ export function ReviewStep({
         onAction={onAction}
         onConfirm={onConfirm}
         onReset={onReset}
+        exitHref={exitHref}
       />
     );
   }
@@ -2353,6 +2462,7 @@ export function ReviewStep({
         onAction={onAction}
         onConfirm={onConfirm}
         onReset={onReset}
+        exitHref={exitHref}
       />
     );
   }
@@ -2367,6 +2477,7 @@ export function ReviewStep({
       locale={locale}
       onAction={onAction}
       onReset={onReset}
+      exitHref={exitHref}
     />
   );
 }
@@ -2504,12 +2615,73 @@ function initialAccount(options: ImportOptions, requested: string | null | undef
   return resolveImportAccount(options, requested)?.id ?? "";
 }
 
+function sameFileBytes(left: ArrayBuffer, right: ArrayBuffer): boolean {
+  if (left.byteLength !== right.byteLength) return false;
+  const a = new Uint8Array(left);
+  const b = new Uint8Array(right);
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return false;
+  }
+  return true;
+}
+
+async function prepareExtractionJob(
+  sourceFile: File,
+  target: { accountId: string; bankAccountId: string },
+  storageKey: string | undefined,
+  resumeJob: FinancesExtractionJobRecord | null | undefined,
+): Promise<FinancesExtractionJobRecord> {
+  if (resumeJob) return resumeJob;
+  const mime = sourceFile.type || "application/octet-stream";
+  if (!storageKey) {
+    return {
+      version: 1,
+      accountId: target.accountId,
+      bankAccountId: target.bankAccountId,
+      fileName: sourceFile.name,
+      mime,
+      bytes: new ArrayBuffer(0),
+      plan: null,
+      parts: [],
+      updatedAt: Date.now(),
+    };
+  }
+  const saved = await loadFinancesExtractionJob(storageKey);
+  const bytes = await sourceFile.arrayBuffer();
+  if (
+    saved &&
+    saved.accountId === target.accountId &&
+    saved.bankAccountId === target.bankAccountId &&
+    saved.fileName === sourceFile.name &&
+    saved.mime === mime &&
+    sameFileBytes(saved.bytes, bytes)
+  ) {
+    return saved;
+  }
+  const created: FinancesExtractionJobRecord = {
+    version: 1,
+    accountId: target.accountId,
+    bankAccountId: target.bankAccountId,
+    fileName: sourceFile.name,
+    mime,
+    bytes,
+    plan: null,
+    parts: [],
+    updatedAt: Date.now(),
+  };
+  await saveFinancesExtractionJob(storageKey, created);
+  return created;
+}
+
 /**
- * The PWA's import flow: pick a statement, extract it, review every row in
- * memory (filters, classification, envelope, learn_rule, checksum ack) and
- * confirm in one request. Closing or leaving the tab drops the review by
- * design; no storage API or URL carries its rows.
+ * The PWA's import flow: pick a statement, extract it, review every row
+ * (filters, classification, envelope, learn_rule, checksum ack) and confirm in
+ * one request. The in-progress extraction job (file, signed plan and finished
+ * chunks) and the review draft are persisted in local browser storage so a
+ * long import can be resumed after backgrounding, reload or leaving the
+ * screen; confirming, discarding or cancelling clears the saved state.
  */
+// eslint-disable-next-line complexity
 export function FinancesImportFlow({
   options,
   catalogue,
@@ -2522,6 +2694,8 @@ export function FinancesImportFlow({
   createBankAccountAction,
   initialAccountId,
   draftStorageKey,
+  extractionStorageKey,
+  exitHref,
   chrome,
 }: {
   options: ImportOptions;
@@ -2536,6 +2710,10 @@ export function FinancesImportFlow({
   initialAccountId?: string | null;
   /** Local key for the resumable review draft; omitted in tests and anonymous use. */
   draftStorageKey?: string;
+  /** IndexedDB key for the persisted extraction job (file, plan and finished chunks). */
+  extractionStorageKey?: string;
+  /** Back link target; the review header offers "Save and exit" to it without clearing drafts. */
+  exitHref?: string;
   /** Module tabs and group bar; hidden while a review owns the screen. */
   chrome?: ReactNode;
 }) {
@@ -2566,20 +2744,61 @@ export function FinancesImportFlow({
   const [reviewDraftReady, setReviewDraftReady] = useState(false);
   const [inputVersion, setInputVersion] = useState(0);
   const confirmingRef = useRef(false);
+  const extractionRunningRef = useRef(false);
+  const extractionRunIdRef = useRef(0);
+  const extractionAbortRef = useRef<AbortController | null>(null);
+  const runExtractionRef = useRef<
+    (
+      sourceFile: File,
+      target: { accountId: string; bankAccountId: string },
+      resumeJob?: FinancesExtractionJobRecord | null,
+    ) => Promise<void>
+  >(async () => {});
 
-  // Restore a locally saved review draft once on mount (after hydration).
   useEffect(() => {
-    if (draftStorageKey) {
-      const stored = loadFinancesReviewDraft(draftStorageKey);
-      if (stored && stored.source.account_id === startAccount) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setReview(stored);
+    runExtractionRef.current = runExtraction;
+  });
+
+  // Restore a saved review draft, or resume a pending extraction job (file,
+  // plan and finished chunks), once on mount after hydration.
+  useEffect(() => {
+    let cancelled = false;
+    async function restore(): Promise<void> {
+      if (draftStorageKey) {
+        const stored = loadFinancesReviewDraft(draftStorageKey);
+        if (stored && stored.source.account_id === startAccount) {
+          setReview(stored);
+          setReviewDraftReady(true);
+          return;
+        }
       }
+      setReviewDraftReady(true);
+      if (!extractionStorageKey) return;
+      const job = await loadFinancesExtractionJob(extractionStorageKey);
+      if (cancelled || !job || job.accountId !== startAccount) return;
+      const restored = new File([job.bytes], job.fileName, { type: job.mime });
+      setFile(restored);
+      setOversize(false);
+      void runExtractionRef.current(
+        restored,
+        { accountId: job.accountId, bankAccountId: job.bankAccountId },
+        job,
+      );
     }
-    setReviewDraftReady(true);
-    // startAccount and the key are fixed for the life of this import screen.
+    void restore();
+    return () => {
+      cancelled = true;
+    };
+    // Keys and start account are fixed for the life of this import screen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftStorageKey]);
+  }, [draftStorageKey, extractionStorageKey]);
+
+  useEffect(
+    () => () => {
+      extractionAbortRef.current?.abort();
+    },
+    [],
+  );
 
   // Persist the unfinished review as the user works, and clear it once it is
   // confirmed, discarded or the screen resets.
@@ -2642,40 +2861,121 @@ export function FinancesImportFlow({
     setFailure(null);
   }
 
-  async function extract(): Promise<void> {
-    if (!file || busy || oversize || accountId === "" || bankAccountId === "") return;
+  // eslint-disable-next-line complexity
+  async function runExtraction(
+    sourceFile: File,
+    target: { accountId: string; bankAccountId: string },
+    resumeJob?: FinancesExtractionJobRecord | null,
+  ): Promise<void> {
+    if (extractionRunningRef.current) return;
+    extractionRunningRef.current = true;
+    const runId = extractionRunIdRef.current + 1;
+    extractionRunIdRef.current = runId;
+    const controller = new AbortController();
+    extractionAbortRef.current = controller;
     setBusy(true);
     setExtractProgress({ completed: 0, total: 0, stage: "plan" });
     setFailure(null);
     setAlreadyImportedAllCount(null);
-    const result = await requestExtractStatement({
-      accountId,
-      bankAccountId,
-      file,
-      onProgress: setExtractProgress,
-    });
-    setExtractProgress(null);
+    let job: FinancesExtractionJobRecord | null = null;
+    try {
+      job = await prepareExtractionJob(sourceFile, target, extractionStorageKey, resumeJob);
+      if (runId !== extractionRunIdRef.current) {
+        if (extractionStorageKey) await clearFinancesExtractionJob(extractionStorageKey);
+        return;
+      }
+      const persist = async (next: FinancesExtractionJobRecord): Promise<void> => {
+        job = next;
+        if (runId !== extractionRunIdRef.current) return;
+        if (extractionStorageKey) await saveFinancesExtractionJob(extractionStorageKey, next);
+      };
+      const base = job;
+      const checkpoint: ExtractionCheckpoint = {
+        plan: base.plan,
+        parts: base.parts,
+        savePlan: (plan) =>
+          persist({ ...(job ?? base), plan, updatedAt: Date.now() }),
+        saveParts: (parts) =>
+          persist({ ...(job ?? base), parts, updatedAt: Date.now() }),
+        resetProgress: () =>
+          persist({ ...(job ?? base), plan: null, parts: [], updatedAt: Date.now() }),
+      };
+      const fetchWithAbort: typeof fetch = (input, init) =>
+        fetch(input, { ...(init ?? {}), signal: controller.signal });
+      const result = await requestExtractStatement(
+        {
+          accountId: target.accountId,
+          bankAccountId: target.bankAccountId,
+          file: sourceFile,
+          onProgress: (next) => {
+            if (runId === extractionRunIdRef.current) setExtractProgress(next);
+          },
+          checkpoint,
+        },
+        fetchWithAbort,
+      );
+      if (runId !== extractionRunIdRef.current || controller.signal.aborted) return;
+      if (!result.ok) {
+        setFailure(result.failure);
+        return;
+      }
+      const outcome = extractionOutcome(result.value as StatementReview);
+      if (outcome.kind === "already_imported_all") {
+        if (extractionStorageKey) await clearFinancesExtractionJob(extractionStorageKey);
+        setAlreadyImportedAllCount(outcome.count);
+        setFile(null);
+        setOversize(false);
+        setInputVersion((value) => value + 1);
+        return;
+      }
+      if (outcome.kind === "empty") {
+        if (extractionStorageKey) await clearFinancesExtractionJob(extractionStorageKey);
+        setFailure({ code: "validation_failed", reason: "no_movements", requestId: null });
+        setFile(null);
+        setOversize(false);
+        setInputVersion((value) => value + 1);
+        return;
+      }
+      if (draftStorageKey) saveFinancesReviewDraft(draftStorageKey, outcome.state);
+      if (extractionStorageKey) await clearFinancesExtractionJob(extractionStorageKey);
+      setReview(outcome.state);
+    } finally {
+      if (runId === extractionRunIdRef.current) {
+        extractionRunningRef.current = false;
+        extractionAbortRef.current = null;
+        setExtractProgress(null);
+        setBusy(false);
+      }
+    }
+  }
+
+  async function extract(): Promise<void> {
+    if (
+      !file ||
+      busy ||
+      extractionRunningRef.current ||
+      oversize ||
+      accountId === "" ||
+      bankAccountId === ""
+    ) {
+      return;
+    }
+    await runExtraction(file, { accountId, bankAccountId });
+  }
+
+  async function cancelExtraction(): Promise<void> {
+    extractionRunIdRef.current += 1;
+    extractionRunningRef.current = false;
+    extractionAbortRef.current?.abort();
+    extractionAbortRef.current = null;
     setBusy(false);
-    if (!result.ok) {
-      setFailure(result.failure);
-      return;
-    }
-    const outcome = extractionOutcome(result.value as StatementReview);
-    if (outcome.kind === "already_imported_all") {
-      setAlreadyImportedAllCount(outcome.count);
-      setFile(null);
-      setOversize(false);
-      setInputVersion((value) => value + 1);
-      return;
-    }
-    if (outcome.kind === "empty") {
-      setFailure({ code: "validation_failed", reason: "no_movements", requestId: null });
-      setFile(null);
-      setOversize(false);
-      setInputVersion((value) => value + 1);
-      return;
-    }
-    setReview(outcome.state);
+    setExtractProgress(null);
+    setFailure(null);
+    setFile(null);
+    setOversize(false);
+    setAlreadyImportedAllCount(null);
+    setInputVersion((value) => value + 1);
+    if (extractionStorageKey) await clearFinancesExtractionJob(extractionStorageKey);
   }
 
   const dispatch = useCallback((action: ReviewAction): void => {
@@ -2750,6 +3050,7 @@ export function FinancesImportFlow({
         onAction={dispatch}
         onConfirm={() => void confirm()}
         onReset={reset}
+        exitHref={exitHref}
       />
     );
   }
@@ -2782,6 +3083,14 @@ export function FinancesImportFlow({
         onBankChange={setBankAccountId}
         onFileChange={chooseFile}
         onExtract={() => void extract()}
+        extractionProgress={
+          extractProgress &&
+          extractProgress.total > 0 &&
+          (extractProgress.stage === "parts" || extractProgress.stage === "complete")
+            ? Math.min(1, extractProgress.completed / extractProgress.total)
+            : null
+        }
+        onCancel={() => void cancelExtraction()}
       />
       {activeAccount && activeAccount.role !== "viewer" ? (
         <NewBankAccountSheet

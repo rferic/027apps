@@ -2293,5 +2293,8 @@
   "This review is saved on this device.": "Berrikuspena gailu honetan gordetzen da.",
   "You can leave and come back to Import within 24 hours to continue. Confirming or discarding deletes it.": "24 ordu baino lehen irten eta Importatu atalera itzuli zaitezke jarraitzeko. Berretsi edo baztertzean ezabatzen da.",
   "Pending ({count})": "Zain ({count})",
-  "All ({count})": "Guztiak ({count})"
+  "All ({count})": "Guztiak ({count})",
+  "Save and exit": "Gorde eta irten",
+  "Cancel import": "Inportazioa bertan behera utzi",
+  "Cancel this import? Saved progress will be lost.": "Inportazioa bertan behera utzi? Gorderiko aurrerapena galduko da."
 }

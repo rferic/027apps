@@ -2293,5 +2293,8 @@
   "This review is saved on this device.": "Esta revisão é guardada neste dispositivo.",
   "You can leave and come back to Import within 24 hours to continue. Confirming or discarding deletes it.": "Pode sair e voltar a Importar nas próximas 24 horas para continuar. Ao confirmar ou descartar, é apagada.",
   "Pending ({count})": "Pendentes ({count})",
-  "All ({count})": "Todos ({count})"
+  "All ({count})": "Todos ({count})",
+  "Save and exit": "Guardar e sair",
+  "Cancel import": "Cancelar importação",
+  "Cancel this import? Saved progress will be lost.": "Cancelar esta importação? O progresso guardado será perdido."
 }
