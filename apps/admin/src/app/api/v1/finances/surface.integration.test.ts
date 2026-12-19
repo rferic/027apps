@@ -131,7 +131,7 @@ describe("Finances extraction and confirmation routes (real use cases)", () => {
   it("rejects an expired review token on confirmation without writing", async () => {
     const key = deriveReviewKey(MASTER_KEY);
     expect(key).not.toBeNull();
-    const issuedAt = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    const issuedAt = new Date(Date.now() - 25 * 60 * 60 * 1000);
     const signed = signReviewToken(
       {
         account_id: ACCOUNT,

@@ -755,6 +755,7 @@ private fun FinancesReviewContent(
     var confirmDiscard by remember { mutableStateOf(false) }
     var checksumExpanded by remember { mutableStateOf(false) }
     var summaryExpanded by remember { mutableStateOf(false) }
+    var showAllIndividual by rememberSaveable { mutableStateOf(false) }
     val account = vm.accounts.firstOrNull { it.id == state.accountId }
     val bankName = account?.bankAccounts?.firstOrNull { it.id == state.bankAccountId }?.name
     val envelopes = vm.envelopes.filter { it.accountId == state.accountId }
@@ -1158,6 +1159,62 @@ private fun FinancesReviewContent(
                 }
             }
             else -> {
+                val allIndividualGroups = state.individualStepGroups()
+                val invalidIndividualRows = state.invalidIndividualRows()
+                val individualPending = invalidIndividualRows.isNotEmpty()
+                val pendingIndividualGroups = allIndividualGroups.filter { it.invalidRows.isNotEmpty() }
+                val groups = if (individualPending && !showAllIndividual) {
+                    pendingIndividualGroups
+                } else {
+                    allIndividualGroups
+                }
+                if (individualPending) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .background(palette.destructive.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                            .border(1.dp, palette.destructive.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .testTag("finances-individual-pending"),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.destructive,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TextButton(
+                                onClick = { showAllIndividual = false },
+                                modifier = Modifier.testTag("finances-individual-show-pending"),
+                            ) {
+                                Text(
+                                    strings.financesReviewPendingFilter.replace(
+                                        "{count}",
+                                        pendingIndividualGroups.size.toString(),
+                                    ),
+                                    fontSize = 12.sp,
+                                    fontWeight = if (!showAllIndividual) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
+                            TextButton(
+                                onClick = { showAllIndividual = true },
+                                modifier = Modifier.testTag("finances-individual-show-all"),
+                            ) {
+                                Text(
+                                    strings.financesReviewAllFilter.replace(
+                                        "{count}",
+                                        allIndividualGroups.size.toString(),
+                                    ),
+                                    fontSize = 12.sp,
+                                    fontWeight = if (showAllIndividual) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                }
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
@@ -1192,10 +1249,29 @@ private fun FinancesReviewContent(
                             color = palette.mutedForeground,
                         )
                     }
-                    val groups = state.individualStepGroups()
                     items(groups, key = { "individual-${it.key}" }) { group ->
                         FinancesCard(Modifier.testTag("finances-individual-group-${group.key}")) {
-                            Text(group.concept, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    group.concept,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    onClick = { openConceptEdit(group) },
+                                    modifier = Modifier.testTag("finances-individual-edit-${group.key}"),
+                                ) {
+                                    Text(
+                                        strings.financesReviewEdit,
+                                        fontSize = 12.sp,
+                                        color = palette.accent,
+                                    )
+                                }
+                            }
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1216,6 +1292,15 @@ private fun FinancesReviewContent(
                                     currency = state.currency,
                                     locale = locale,
                                     fontSize = 11.sp,
+                                )
+                            }
+                            if (group.invalidRows.isNotEmpty()) {
+                                Text(
+                                    "${strings.financesReviewResolveIndividual} (${group.invalidRows.size})",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.destructive,
+                                    modifier = Modifier.testTag("finances-individual-blocked-${group.key}"),
                                 )
                             }
                             when {
@@ -1281,9 +1366,12 @@ private fun FinancesReviewContent(
                             }
                         }
                     }
-                    if (state.invalidIndividualRows().isNotEmpty()) {
+                    if (invalidIndividualRows.isNotEmpty()) {
                         item(key = "invalid-individual") {
-                            FinancesErrorBanner(strings.financesReviewResolveIndividual)
+                            FinancesErrorBanner(
+                                "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
+                                modifier = Modifier.testTag("finances-individual-blocked"),
+                            )
                         }
                     }
                     item(key = "bottom-space") { Spacer(Modifier.height(8.dp)) }
@@ -1296,6 +1384,15 @@ private fun FinancesReviewContent(
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (individualPending) {
+                        Text(
+                            "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.destructive,
+                            modifier = Modifier.testTag("finances-individual-pending-footer"),
+                        )
+                    }
                     OutlinedButton(
                         onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
                         enabled = !state.submitting,

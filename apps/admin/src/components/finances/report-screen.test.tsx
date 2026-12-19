@@ -129,7 +129,7 @@ const report: FinancesReport = {
     by_category: [
       {
         category_key: "internal.transfer",
-        label: "Traspaso entre cuentas",
+        label: "Transferencia entre cuentas",
         amount_minor: -10000,
         movement_count: 1,
       },

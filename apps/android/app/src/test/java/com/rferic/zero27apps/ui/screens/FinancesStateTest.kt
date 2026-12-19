@@ -235,6 +235,51 @@ class FinancesStateTest {
         assertEquals("transfer", internal.rows.single().nature)
     }
 
+    @Test
+    fun `loaded internal transfer rows normalize their nature to transfer`() {
+        val state = createReviewState(
+            review(listOf(row(categoryKey = "internal.transfer", nature = "one_off"))),
+            "key-1",
+        )
+        assertEquals("internal.transfer", state.rows.single().categoryKey)
+        assertEquals("transfer", state.rows.single().nature)
+        assertTrue(state.canConfirm())
+    }
+
+    @Test
+    fun `review draft roundtrip keeps rows, step, selections and expiry`() {
+        val expires = "2099-01-01T00:00:00.000Z"
+        val base = createReviewState(
+            review(listOf(row(id = "r1", concept = "BIZUM A MARIA", categoryKey = "food.groceries"))).copy(
+                tokenExpiresAt = expires,
+            ),
+            "key-draft",
+        )
+        val state = base
+            .withAcknowledged(true)
+            .withIndividualConcept(financesConceptKey(base.rows.single()))
+            .withUpdatedRow("r1") { it.copy(beneficiary = "children") }
+            .copy(step = FINANCES_REVIEW_STEP_INDIVIDUAL)
+
+        val draft = state.toDraft(savedAt = 1234L)
+        assertEquals(1, draft.version)
+        assertEquals(1234L, draft.savedAt)
+        assertEquals(expires, draft.tokenExpiresAt)
+        assertEquals("key-draft", draft.idempotencyKey)
+        assertEquals(1, draft.rows.size)
+
+        val restored = draft.toReviewState()
+        assertEquals(state.rows, restored.rows)
+        assertEquals("children", restored.rows.single().beneficiary)
+        assertEquals(FINANCES_REVIEW_STEP_INDIVIDUAL, restored.step)
+        assertEquals(state.individualConcepts, restored.individualConcepts)
+        assertTrue(restored.acknowledged)
+        assertEquals(expires, restored.tokenExpiresAt)
+        assertFalse(restored.submitting)
+        assertNull(restored.result)
+        assertFalse(restored.expired)
+    }
+
 
     @Test
     fun `review starts at step 1 and advances only after blockers are resolved`() {

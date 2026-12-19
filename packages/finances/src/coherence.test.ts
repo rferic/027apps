@@ -36,6 +36,23 @@ describe("classification coherence", () => {
     ).toEqual({ nature: "subscription", recurring: "yes", cost_type: "fixed" });
   });
 
+  it("forces the transfer nature on an internal.transfer category", () => {
+    const row = {
+      category_key: "internal.transfer",
+      nature: "one_off",
+      recurring: "no",
+      cost_type: "variable",
+    };
+    expect(normalizeClassificationCoherence(row)).toEqual({
+      category_key: "internal.transfer",
+      nature: "transfer",
+      recurring: "no",
+      cost_type: "variable",
+    });
+    const coherent = { ...row, nature: "transfer" };
+    expect(normalizeClassificationCoherence(coherent)).toBe(coherent);
+  });
+
   it("preserves unrelated fields of the classification", () => {
     expect(
       normalizeClassificationCoherence({

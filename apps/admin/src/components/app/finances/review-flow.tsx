@@ -39,6 +39,11 @@ import {
   type FinancesFailure,
 } from "@/lib/finances-client";
 import {
+  clearFinancesReviewDraft,
+  loadFinancesReviewDraft,
+  saveFinancesReviewDraft,
+} from "@/components/finances/review-draft";
+import {
   applyRowPatch,
   blockingConceptGroups,
   buildConfirmPayload,
@@ -2041,6 +2046,7 @@ function ReviewBlockersStep({
   );
 }
 
+// eslint-disable-next-line complexity
 function ReviewIndividualStep({
   state,
   catalogue,
@@ -2071,7 +2077,7 @@ function ReviewIndividualStep({
     () => envelopes.filter((entry) => entry.account_id === accountId),
     [envelopes, accountId],
   );
-  const groups = useMemo(
+  const allGroups = useMemo(
     () =>
       reviewConceptGroups(state, (row) => row.selected).filter(
         (group) => group.inIndividualStep && group.rows.length > 0,
@@ -2079,6 +2085,15 @@ function ReviewIndividualStep({
     [state],
   );
   const invalid = invalidIndividualRows(state);
+  const pending = invalid.length > 0;
+  const pendingGroups = useMemo(
+    () => allGroups.filter((group) => group.invalidRows.length > 0),
+    [allGroups],
+  );
+  const [showAll, setShowAll] = useState(false);
+  const groups = pending && !showAll ? pendingGroups : allGroups;
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const editingGroup = editingKey ? allGroups.find((group) => group.key === editingKey) ?? null : null;
   return (
     <div className="app-fin-review">
       <ReviewHeader
@@ -2102,6 +2117,33 @@ function ReviewIndividualStep({
         </CompactNote>
       ) : null}
       <p className="app-fin-note">{labels.individualRuleNote}</p>
+      {pending ? (
+        <div role="alert" data-testid="finances-individual-pending" className="app-fin-alert">
+          <span className="app-fin-alert-title">
+            {labels.resolveIndividualBeforeConfirm} ({invalid.length})
+          </span>
+          <div className="app-fin-actions">
+            <button
+              type="button"
+              className="app-btn app-btn--ghost"
+              aria-pressed={!showAll}
+              data-testid="finances-individual-show-pending"
+              onClick={() => setShowAll(false)}
+            >
+              {t(labels.pendingFilter, undefined, { count: pendingGroups.length })}
+            </button>
+            <button
+              type="button"
+              className="app-btn app-btn--ghost"
+              aria-pressed={showAll}
+              data-testid="finances-individual-show-all"
+              onClick={() => setShowAll(true)}
+            >
+              {t(labels.allFilter, undefined, { count: allGroups.length })}
+            </button>
+          </div>
+        </div>
+      ) : null}
       {groups.map((group) => (
         <section
           key={group.key}
@@ -2114,7 +2156,24 @@ function ReviewIndividualStep({
               {group.direction === "debit" ? labels.out : labels.in} · {labels.movements}: {group.count} ·{" "}
               {labels.total}: {formatMoney(group.totalMinor, currency, locale)}
             </p>
+            <button
+              type="button"
+              className="app-fin-link-button"
+              data-testid={`finances-individual-edit-${group.key}`}
+              onClick={() => setEditingKey(group.key)}
+            >
+              {labels.edit}
+            </button>
           </div>
+          {group.invalidRows.length > 0 ? (
+            <p
+              role="alert"
+              data-testid={`finances-individual-blocked-${group.key}`}
+              className="app-fin-form-error"
+            >
+              {labels.resolveIndividualBeforeConfirm} ({group.invalidRows.length})
+            </p>
+          ) : null}
           {group.categoryVariable ? (
             <>
               <p role="note" className="app-fin-note">
@@ -2175,11 +2234,33 @@ function ReviewIndividualStep({
       ))}
       {invalid.length > 0 ? (
         <p role="alert" data-testid="finances-individual-blocked" className="app-fin-form-error">
-          {labels.resolveIndividualBeforeConfirm}
+          {labels.resolveIndividualBeforeConfirm} ({invalid.length})
         </p>
+      ) : null}
+      {editingGroup && editingGroup.representative ? (
+        <ConceptEditModal
+          group={editingGroup}
+          initial={editingGroup.representative}
+          currency={currency}
+          catalogue={catalogue}
+          envelopes={accountEnvelopes}
+          labels={labels}
+          locale={locale}
+          onAction={onAction}
+          onCancel={() => setEditingKey(null)}
+        />
       ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={failureMessages} /> : null}
       <div className="app-fin-confirm-bar">
+        <div className="app-fin-confirm-info">
+          <p className="app-fin-note">
+            {t(labels.selectedOfTotal, undefined, {
+              selected: state.rows.filter((row) => row.selected).length,
+              total: state.rows.length,
+            })}
+            {invalid.length > 0 ? ` · ${labels.resolveIndividualBeforeConfirm} (${invalid.length})` : ""}
+          </p>
+        </div>
         <div className="app-fin-confirm-actions">
           <button
             type="button"
@@ -2440,6 +2521,7 @@ export function FinancesImportFlow({
   createAccountAction,
   createBankAccountAction,
   initialAccountId,
+  draftStorageKey,
   chrome,
 }: {
   options: ImportOptions;
@@ -2452,6 +2534,8 @@ export function FinancesImportFlow({
   createAccountAction: FinancesSheetAction;
   createBankAccountAction: FinancesSheetAction;
   initialAccountId?: string | null;
+  /** Local key for the resumable review draft; omitted in tests and anonymous use. */
+  draftStorageKey?: string;
   /** Module tabs and group bar; hidden while a review owns the screen. */
   chrome?: ReactNode;
 }) {
@@ -2479,8 +2563,35 @@ export function FinancesImportFlow({
   const [failure, setFailure] = useState<FinancesFailure | null>(null);
   const [alreadyImportedAllCount, setAlreadyImportedAllCount] = useState<number | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
+  const [reviewDraftReady, setReviewDraftReady] = useState(false);
   const [inputVersion, setInputVersion] = useState(0);
   const confirmingRef = useRef(false);
+
+  // Restore a locally saved review draft once on mount (after hydration).
+  useEffect(() => {
+    if (draftStorageKey) {
+      const stored = loadFinancesReviewDraft(draftStorageKey);
+      if (stored && stored.source.account_id === startAccount) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setReview(stored);
+      }
+    }
+    setReviewDraftReady(true);
+    // startAccount and the key are fixed for the life of this import screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftStorageKey]);
+
+  // Persist the unfinished review as the user works, and clear it once it is
+  // confirmed, discarded or the screen resets.
+  useEffect(() => {
+    if (!draftStorageKey || !reviewDraftReady) return;
+    if (!review || review.status === "confirmed") {
+      clearFinancesReviewDraft(draftStorageKey);
+      return;
+    }
+    if (review.status === "submitting") return;
+    saveFinancesReviewDraft(draftStorageKey, review);
+  }, [draftStorageKey, reviewDraftReady, review]);
 
   useEffect(() => {
     if (!review || review.status === "confirmed") return;
@@ -2572,6 +2683,7 @@ export function FinancesImportFlow({
   }, []);
 
   function reset(): void {
+    if (draftStorageKey) clearFinancesReviewDraft(draftStorageKey);
     setReview(null);
     setFailure(null);
     setAlreadyImportedAllCount(null);
@@ -2596,6 +2708,7 @@ export function FinancesImportFlow({
       const payload = buildConfirmPayload(review);
       const result = await requestConfirmImport(payload, freshIdempotencyKey());
       if (result.ok) {
+        if (draftStorageKey) clearFinancesReviewDraft(draftStorageKey);
         dispatch({ type: "submitSucceeded", result: result.value });
         router.refresh();
       } else {

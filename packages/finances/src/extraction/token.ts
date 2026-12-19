@@ -2,14 +2,16 @@ import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import { DomainError } from "@027apps/core/errors.js";
 
 /**
- * Short-lived review token (spec §6.2). It carries only metadata: account,
- * bank account, user, period, currency, checksum result and row count. It
- * never carries rows, concepts or amounts and is not a security boundary for
- * data; it prevents a confirmation from changing the account, period or
- * connector behind the server's back and gives the review an explicit expiry.
+ * Review token (spec §6.2). It carries only metadata: account, bank account,
+ * user, period, currency, checksum result and row count. It never carries rows,
+ * concepts or amounts and is not a security boundary for data; it prevents a
+ * confirmation from changing the account, period or connector behind the
+ * server's back and gives the review an explicit expiry. The owner asked for
+ * long imports to be resumable later, so a locally saved draft stays valid
+ * while this token lives (24 h).
  */
 
-export const REVIEW_TOKEN_TTL_SECONDS = 2 * 60 * 60;
+export const REVIEW_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 export const REVIEW_TOKEN_CONTEXT = "finances.review";
 const TOKEN_VERSION = "v1";
 const KEY_LENGTH = 32;

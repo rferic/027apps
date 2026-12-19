@@ -32,6 +32,9 @@ import com.rferic.zero27apps.data.FinancesReportDto
 import com.rferic.zero27apps.data.FinancesResetAccountResponse
 import com.rferic.zero27apps.data.FinancesReportMonthlyCategoryDto
 import com.rferic.zero27apps.data.FinancesReviewDto
+import com.rferic.zero27apps.data.FinancesReviewDraftDto
+import com.rferic.zero27apps.data.FinancesReviewDraftRowDto
+import com.rferic.zero27apps.data.FinancesReviewDraftStore
 import com.rferic.zero27apps.data.FinancesReviewRowDto
 import com.rferic.zero27apps.ui.i18n.Strings
 import java.time.LocalDate
@@ -87,6 +90,8 @@ data class FinancesReviewState(
     val periodEnd: String,
     val currency: String,
     val reviewToken: String,
+    /** ISO instant of the signed review token expiry; bounds the local draft lifetime. */
+    val tokenExpiresAt: String = "",
     val checksum: FinancesChecksumDto,
     val checksumOk: Boolean?,
     val checksumAckRequired: Boolean,
@@ -226,12 +231,129 @@ internal fun financesRecomputeIdentical(rows: List<FinancesReviewRow>): List<Fin
  * rows, edits, copies and confirm payloads pass through this pure helper so a
  * contradictory "subscription + no + variable" state can never exist.
  */
-internal fun financesNormalizeCoherence(row: FinancesReviewRow): FinancesReviewRow =
-    if (row.nature == "subscription" && (row.recurring != "yes" || row.costType != "fixed")) {
-        row.copy(recurring = "yes", costType = "fixed")
-    } else {
-        row
+internal fun financesNormalizeCoherence(row: FinancesReviewRow): FinancesReviewRow {
+    var next = row
+    if (next.nature == "subscription" && (next.recurring != "yes" || next.costType != "fixed")) {
+        next = next.copy(recurring = "yes", costType = "fixed")
     }
+    if (next.categoryKey == "internal.transfer" && next.nature != "transfer") {
+        next = next.copy(nature = "transfer")
+    }
+    return next
+}
+
+/** Snapshot of an unfinished review for the on-device resumable draft. */
+internal fun FinancesReviewState.toDraft(
+    savedAt: Long = System.currentTimeMillis(),
+): FinancesReviewDraftDto = FinancesReviewDraftDto(
+    savedAt = savedAt,
+    tokenExpiresAt = tokenExpiresAt,
+    accountId = accountId,
+    bankAccountId = bankAccountId,
+    periodStart = periodStart,
+    periodEnd = periodEnd,
+    currency = currency,
+    reviewToken = reviewToken,
+    checksum = checksum,
+    checksumOk = checksumOk,
+    checksumAckRequired = checksumAckRequired,
+    rows = rows.map { row ->
+        FinancesReviewDraftRowDto(
+            rowId = row.rowId,
+            occurredOn = row.occurredOn,
+            amountMinor = row.amountMinor,
+            direction = row.direction,
+            concept = row.concept,
+            normalizedConcept = row.normalizedConcept,
+            categoryKey = row.categoryKey,
+            nature = row.nature,
+            recurring = row.recurring,
+            costType = row.costType,
+            beneficiary = row.beneficiary,
+            reimbursable = row.reimbursable,
+            envelopeId = row.envelopeId,
+            matchedRuleId = row.matchedRuleId,
+            confidence = row.confidence,
+            confidenceReasons = row.confidenceReasons,
+            identicalInBatch = row.identicalInBatch,
+            occurrence = row.occurrence,
+            categoryVariable = row.categoryVariable,
+            categoryVariableEdited = row.categoryVariableEdited,
+            modelEstimate = row.modelEstimate,
+            learnRule = row.learnRule,
+            selected = row.selected,
+        )
+    },
+    acknowledged = acknowledged,
+    warnings = warnings,
+    droppedRows = droppedRows,
+    initialRowCount = initialRowCount,
+    alreadyImportedCount = alreadyImportedCount,
+    alreadyImportedAll = alreadyImportedAll,
+    step = step,
+    blockedNotice = blockedNotice,
+    individualConcepts = individualConcepts.toList(),
+    idempotencyKey = idempotencyKey,
+)
+
+/** Rebuilds the review from its saved draft; the token expiry is checked by the store. */
+internal fun FinancesReviewDraftDto.toReviewState(): FinancesReviewState =
+    FinancesReviewState(
+        accountId = accountId,
+        bankAccountId = bankAccountId,
+        periodStart = periodStart,
+        periodEnd = periodEnd,
+        currency = currency,
+        reviewToken = reviewToken,
+        tokenExpiresAt = tokenExpiresAt,
+        checksum = checksum,
+        checksumOk = checksumOk,
+        checksumAckRequired = checksumAckRequired,
+        rows = financesRecomputeIdentical(
+            rows.map { row ->
+                financesNormalizeCoherence(
+                    FinancesReviewRow(
+                        rowId = row.rowId,
+                        occurredOn = row.occurredOn,
+                        amountMinor = row.amountMinor,
+                        direction = row.direction,
+                        concept = row.concept,
+                        normalizedConcept = row.normalizedConcept,
+                        categoryKey = row.categoryKey,
+                        nature = row.nature,
+                        recurring = row.recurring,
+                        costType = row.costType,
+                        beneficiary = row.beneficiary,
+                        reimbursable = row.reimbursable,
+                        envelopeId = row.envelopeId,
+                        matchedRuleId = row.matchedRuleId,
+                        confidence = row.confidence,
+                        confidenceReasons = row.confidenceReasons,
+                        identicalInBatch = row.identicalInBatch,
+                        occurrence = row.occurrence,
+                        categoryVariable = row.categoryVariable,
+                        categoryVariableEdited = row.categoryVariableEdited,
+                        modelEstimate = row.modelEstimate,
+                        learnRule = row.learnRule,
+                        selected = row.selected,
+                    ),
+                )
+            },
+        ),
+        acknowledged = acknowledged,
+        submitting = false,
+        idempotencyKey = idempotencyKey,
+        result = null,
+        expired = false,
+        warnings = warnings,
+        droppedRows = droppedRows,
+        initialRowCount = initialRowCount,
+        alreadyImportedCount = alreadyImportedCount,
+        alreadyImportedAll = alreadyImportedAll,
+        step = step.coerceIn(FINANCES_REVIEW_STEP_BLOCKERS, FINANCES_REVIEW_STEP_INDIVIDUAL),
+        blockedNotice = blockedNotice,
+        individualConcepts = individualConcepts.toSet(),
+    )
 
 internal fun financesRowFromDto(dto: FinancesReviewRowDto): FinancesReviewRow =
     financesNormalizeCoherence(
@@ -272,6 +394,7 @@ internal fun createReviewState(
         periodEnd = review.periodEnd,
         currency = review.currency,
         reviewToken = review.reviewToken,
+        tokenExpiresAt = review.tokenExpiresAt,
         checksum = review.checksum,
         checksumOk = review.checksumOk,
         checksumAckRequired = review.checksumAckRequired,
@@ -878,9 +1001,11 @@ class FinancesViewModel(
     /** Bumped after a confirmed import so the report's budget section reloads. */
     var budgetRefreshTick by mutableStateOf(0)
 
-    /** The statement review lives only in this ViewModel, never on disk. */
+    /** The in-memory review; an unfinished one is also saved as a local draft to resume later. */
     var review by mutableStateOf<FinancesReviewState?>(null)
         private set
+
+    private var draftStore: FinancesReviewDraftStore? = null
 
     /** Extraction progress and error, retained across composition recreation. */
     var extractionState by mutableStateOf<FinancesExtractionState>(FinancesExtractionState.Idle)
@@ -986,9 +1111,38 @@ class FinancesViewModel(
         }
     }
 
+    /** Binds the per-user on-device draft storage once the screen knows the user. */
+    fun attachDraftStore(context: Context, userId: String?) {
+        if (userId.isNullOrBlank()) return
+        draftStore = FinancesReviewDraftStore(context.applicationContext ?: context, userId)
+    }
+
+    /** Restores a saved unfinished review, optionally only for one account. */
+    fun restoreReviewDraft(expectedAccountId: String? = null): Boolean {
+        if (review != null) return false
+        val draft = draftStore?.load() ?: return false
+        if (expectedAccountId != null && draft.accountId != expectedAccountId) return false
+        review = draft.toReviewState()
+        pickedFile = null
+        extractionState = FinancesExtractionState.Idle
+        error = null
+        return true
+    }
+
+    private fun persistDraft() {
+        val current = review ?: return
+        if (current.result != null || current.expired) return
+        draftStore?.save(current.copy(submitting = false).toDraft())
+    }
+
+    private fun clearDraft() {
+        draftStore?.clear()
+    }
+
     fun openReview(review: FinancesReviewDto, idempotencyKey: String) {
         if (review.alreadyImportedAll) {
             this.review = null
+            clearDraft()
             pickedFile = null
             alreadyImportedAllCount = review.alreadyImportedCount
             notice = null
@@ -997,11 +1151,13 @@ class FinancesViewModel(
         alreadyImportedAllCount = null
         this.review = createReviewState(review, idempotencyKey)
         notice = null
+        persistDraft()
     }
 
     fun updateReview(transform: (FinancesReviewState) -> FinancesReviewState) {
         val current = review ?: return
         review = transform(current)
+        persistDraft()
     }
 
     /**
@@ -1012,6 +1168,7 @@ class FinancesViewModel(
         val current = review ?: return false
         if (current.submitting) return false
         review = current.copy(submitting = true)
+        persistDraft()
         return true
     }
 
@@ -1021,32 +1178,37 @@ class FinancesViewModel(
         returnToBlockers: Boolean = false,
     ) {
         val current = review ?: return
-        review = when {
+        val next = when {
             expired -> null
-            returnToBlockers || current.hasBlockers() ->
-                current.copy(
-                    submitting = false,
-                    step = FINANCES_REVIEW_STEP_BLOCKERS,
-                    blockedNotice = true,
-                )
+            returnToBlockers || current.hasBlockers() -> {
+                val failed = current.copy(submitting = false, blockedNotice = true)
+                val stayInIndividual = failed.step == FINANCES_REVIEW_STEP_INDIVIDUAL &&
+                    failed.needsIndividualStep() && failed.invalidIndividualRows().isNotEmpty()
+                if (stayInIndividual) failed else failed.copy(step = FINANCES_REVIEW_STEP_BLOCKERS)
+            }
             else -> current.copy(submitting = false)
         }
+        review = next
+        if (next == null) clearDraft() else persistDraft()
         error = message
     }
 
     fun reviewConfirmed(result: FinancesConfirmResponse) {
         val current = review ?: return
         review = current.copy(submitting = false, result = result)
+        clearDraft()
         budgetRefreshTick += 1
     }
 
     fun clearReview() {
         review = null
+        clearDraft()
     }
 
     fun discardReview() {
         review = null
         error = null
+        clearDraft()
     }
 
     fun selectAccount(accountId: String) {

@@ -214,7 +214,7 @@ describe("statement extraction use case", () => {
     });
     expect(JSON.stringify(payload)).not.toContain("MERCADONA");
     expect(JSON.stringify(payload)).not.toContain("4250");
-    expect(review.token_expires_at).toBe("2026-11-08T12:00:00.000Z");
+    expect(review.token_expires_at).toBe("2026-11-09T10:00:00.000Z");
     expect(
       verifyReviewToken(review.review_token, deriveReviewKey(MASTER_KEY)!, {
         now: NOW,
@@ -470,12 +470,12 @@ describe("statement extraction use case", () => {
     expect(error.details).toMatchObject({ reason: "review_token_unavailable" });
   });
 
-  it("expires the review token after two hours", async () => {
+  it("expires the review token after 24 hours", async () => {
     const { db } = fakeDb();
     const review = await extractStatement(deps(db), baseInput);
     const error = await domainError(async () =>
       verifyReviewToken(review.review_token, deriveReviewKey(MASTER_KEY)!, {
-        now: new Date(NOW.getTime() + 2 * 60 * 60 * 1000 + 1000),
+        now: new Date(NOW.getTime() + 24 * 60 * 60 * 1000 + 1000),
       }),
     );
     expect(error.details).toMatchObject({ reason: "review_expired" });

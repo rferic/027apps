@@ -846,7 +846,7 @@ además de las etiquetas localizadas (el color de la hoja se deriva de su grupo)
 | `banca.pots` | Savings pots | Huchas | Guardioles | Salvadanai | Tirelires | Spartöpfe | Mealheiros | Potes de aforro | Itsulapikoak | `jar` |
 | `banca.investment` | Investments | Inversión | Inversió | Investimenti | Investissement | Investitionen | Investimento | Investimento | Inbertsioak | `chart-line` |
 | `banca.pensions` | Pensions | Pensiones | Pensions | Pensioni | Retraite | Altersvorsorge | Pensões | Pensións | Pentsioak | `umbrella` |
-| `internal.transfer` | Transfer between accounts | Traspaso entre cuentas | Transferència entre comptes | Trasferimento tra conti | Virement entre comptes | Übertrag zwischen Konten | Transferência entre contas | Transferencia entre contas | Kontuen arteko transferentzia | `arrows-left-right` |
+| `internal.transfer` | Transfer between accounts | Transferencia entre cuentas | Transferència entre comptes | Trasferimento tra conti | Virement entre comptes | Übertrag zwischen Konten | Transferência entre contas | Transferencia entre contas | Kontuen arteko transferentzia | `arrows-left-right` |
 | `internal.cash` | Cash withdrawal | Retirada de efectivo | Retirada d'efectiu | Prelievo di contante | Retrait d'espèces | Bargeldabhebung | Levantamento de numerário | Retirada de efectivo | Diru ateratzea | `banknote` |
 | `internal.adjustment` | Balance adjustment | Ajuste de saldo | Ajust de saldo | Rettifica del saldo | Ajustement de solde | Saldoanpassung | Ajuste de saldo | Axuste de saldo | Saldoaren doikuntza | `scale` |
 | `income.salary` | Salary | Nómina | Nòmina | Stipendio | Salaire | Gehalt | Salário | Nómina | Soldata | `money-bag` |
@@ -1135,15 +1135,17 @@ acepta el `occurrence` opcional de cada fila.
 
 **La revisión vive en la memoria del cliente.** El panel la guarda en estado de React, la app en su
 ViewModel y la PWA en memoria; no se manda a ningún sitio hasta confirmar y no hay copia de
-servidor. Si el usuario cierra la app, recarga la página o el navegador la descarta, la revisión se
-pierde; volver a empezar cuesta otra extracción (unos céntimos, §6.5).
+servidor. La revisión se guarda como borrador local en el dispositivo (almacenamiento del navegador en
+la PWA y preferencias privadas de la app en Android) mientras el token siga vigente, para poder
+continuar más tarde una importación larga. Confirmar, descartar o caducar el token lo borra; si el
+usuario borra los datos de la app también se pierde y volver a empezar cuesta otra extracción (§6.5).
 
 **Token de revisión.** Cadena opaca firmada con HMAC-SHA256 (clave derivada de
 `SETTINGS_ENCRYPTION_KEY` con contexto `finances.review`; rotarla invalida revisiones en curso; si la
 clave maestra falta, no hay token y la extracción falla cerrada) que contiene **solo metadatos**:
 `account_id`, `bank_account_id`, `user_id`, `connector_id`, `model`, `prompt_version`,
 `period_start`, `period_end`, `currency`, `checksum_ok`, `checksum_ack_required`, `row_count` y `exp`
-(2 h). No contiene filas, importes ni el fichero. El cliente lo devuelve al confirmar; el servidor
+(24 h). No contiene filas, importes ni el fichero. El cliente lo devuelve al confirmar; el servidor
 comprueba firma, caducidad, usuario, cuenta y banco. No es una frontera de seguridad de los datos (el
 usuario es el dueño); impide que un confirm cambie periodo, cuenta o conector a espaldas del servidor
 y da una caducidad explícita.
@@ -1902,9 +1904,12 @@ a quién. El diseño lo trata así.
    se usa para construir la revisión y se descarta. No hay `statement_extractions` ni job de purga;
    al confirmar solo quedan `imports` (resumen) y `movements` (lo revisado).
 5. **La revisión vive en el cliente.** Filas y ediciones están en la memoria del panel/app/PWA; el
-   servidor solo tiene un token firmado con metadatos, sin filas ni importes, que caduca en 2 h. Si
-   se cierra la app o caduca, la revisión se pierde y hay que volver a extraer: cuesta unos céntimos
-   y es la consecuencia aceptada de no guardar el documento (§6.5).
+   servidor solo tiene un token firmado con metadatos, sin filas ni importes, que caduca en 24 h. La
+   PWA y Android guardan además un borrador local de la revisión en curso para reanudar importaciones
+   largas más tarde (decisión del propietario, 2026-12-19); se borra al confirmar, descartar o
+   caducar. Si se pierde, hay que volver a extraer: cuesta unos céntimos y es la consecuencia
+   aceptada de no guardar el documento en el servidor (§6.5). El panel mantiene la revisión solo en
+   memoria de la pestaña.
 6. **Retención de uso de IA**: `ai_usage` guarda conector, tokens e importe, **nunca** el contenido;
    se conserva 13 meses y solo lo lee el servidor. **No es un extracto guardado**: no tiene filas, ni
    periodo, ni cuenta, ni concepto, ni nombre de fichero; es la contabilidad de la llamada y la única
