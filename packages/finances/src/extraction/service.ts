@@ -14,6 +14,7 @@ import { extractScannedPdf } from "./pdf-ai";
 import { parseImportProfile } from "./profile";
 import { parseMatrix } from "./matrix";
 import { repairAiAmountsFromBalances } from "./repair";
+import { buildExtractionBaseline, preferDeterministicBaseline } from "./baseline";
 import { DETERMINISTIC_FALLBACK_WARNING, extractTabularWithAi } from "./tabular-ai";
 import { detectTabularFormat, parseStatementFile } from "./tabular";
 import { deriveReviewKey, signReviewToken } from "./token";
@@ -580,7 +581,7 @@ export async function extractStatement(
       const selection = deps.selection!;
       const format = detectTabularFormat(file);
       try {
-        parsed = await extractTabularWithAi({
+        const aiParsed = await extractTabularWithAi({
           format,
           bytes: input.file.bytes,
           currency,
@@ -589,6 +590,14 @@ export async function extractStatement(
           gateway,
           selection,
         });
+        let baseline = null;
+        try {
+          const deterministic = parseStatementFile(file, { profile: storedProfile });
+          baseline = buildExtractionBaseline(deterministic);
+        } catch {
+          baseline = null;
+        }
+        parsed = preferDeterministicBaseline(aiParsed, baseline);
       } catch (aiError) {
         try {
           const deterministic = parseStatementFile(file, { profile: storedProfile });

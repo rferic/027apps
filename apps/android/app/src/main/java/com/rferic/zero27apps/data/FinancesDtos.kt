@@ -282,6 +282,8 @@ data class FinancesExtractionPlanDto(
     @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("chunk_count") val chunkCount: Int = 0,
     val chunks: List<FinancesExtractionPlanChunkDto> = emptyList(),
+    /** Deterministic structure signed in the plan token; echoed to complete. */
+    val baseline: JsonElement? = null,
 )
 
 /** Body of `POST /api/v1/finances/extractions/part`. */
@@ -316,6 +318,7 @@ data class FinancesExtractionPartResultDto(
 data class FinancesExtractionCompleteBody(
     @SerialName("plan_token") val planToken: String,
     val parts: List<FinancesExtractionPartResultDto>,
+    val baseline: JsonElement? = null,
 )
 
 @Serializable

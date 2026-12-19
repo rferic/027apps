@@ -149,8 +149,14 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
     chunk plan as `/extract` (`aiRowsPerChunk` from the selected model's
     `maxOutputTokens`, `splitStatementForAi`, `MAX_AI_MOVEMENTS` check) and
     returns `{ mode: "chunked", extraction_id, plan_token, expires_at,
-    chunk_count, chunks: [{ index, text }] }`, where each chunk text is exactly
-    the planned chunk text. The `plan_token` is HMAC-signed with a key derived
+    chunk_count, chunks: [{ index, text }], baseline? }`, where each chunk text
+    is exactly the planned chunk text. When the deterministic parser reads the
+    file with an `ok` checksum, `baseline` carries those structural rows and
+    metadata and its SHA-256 hash is bound in the plan token; clients echo it
+    to complete, where it replaces damaged AI rows (for example a duplicated
+    row or a misread amount) while AI category proposals are matched onto it
+    and preserved. A baseline omitted or tampered with falls back to the AI
+    rows or fails with `chunk_mismatch`. The `plan_token` is HMAC-signed with a key derived
     via HKDF from `SETTINGS_ENCRYPTION_KEY` under `finances.extraction.plan`
     (never the review context) and expires in 30 minutes; it binds the purpose,
     extraction id, account id, bank account id, user id, format, currency,
@@ -178,8 +184,13 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
     keep their existing codes and reasons (`ai_unavailable`, `ai_key_unavailable`,
     `ai_cap_exceeded`, `ai_invalid_output`, `statement_too_large_for_connector`).
   - `POST /extractions/complete` takes JSON `{ plan_token, parts: [{ index,
-    outcome, part_token }] }`, is limited to 20 requests per hour per user and
-    returns the same `StatementReview` JSON as `/extract`. It verifies the plan
+    outcome, part_token }], baseline? }`, is limited to 20 requests per hour per
+    user and returns the same `StatementReview` JSON as `/extract`. When the
+    plan token binds a baseline hash, the echoed baseline must match it or the
+    call fails with `chunk_mismatch`; a verified baseline replaces the AI rows
+    (keeping proposals) when the AI result's own structure is damaged, while a
+    statement that is internally consistent but disagrees with its declared
+    totals keeps the AI rows so the mismatch reaches the review. It verifies the plan
     and every part token (signature, expiry, purpose, extraction id, index,
     chunk hash) and the outcome hash, rejects missing, duplicate or
     out-of-range indexes (`parts_incomplete` / `parts_invalid`), re-validates

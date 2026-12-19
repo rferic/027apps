@@ -228,7 +228,7 @@ internal suspend fun extractFinancesStatement(
             deterministic = true,
         )
     }
-    return api.financesExtractionComplete(planToken, parts)
+    return api.financesExtractionComplete(planToken, parts, plan.baseline)
 }
 
 /**

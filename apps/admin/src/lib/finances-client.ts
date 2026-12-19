@@ -1,3 +1,4 @@
+import type { ExtractionBaseline } from "@027apps/finances/extraction/baseline.js";
 import type { StatementReview } from "@027apps/finances/extraction/types.js";
 import type { MovementView } from "@027apps/finances/movements.js";
 import type {
@@ -229,6 +230,8 @@ export type ExtractionPlanResponse =
       expires_at: string;
       chunk_count: number;
       chunks: ExtractionPlanChunk[];
+      /** Deterministic structure signed in the plan token; echo it to complete. */
+      baseline?: ExtractionBaseline | null;
     };
 
 export interface ExtractionPartOutcome {
@@ -470,7 +473,11 @@ async function completeChunkedExtraction(
   return requestJson<StatementReview>(fetchImpl, "/api/v1/finances/extractions/complete", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ plan_token: plan.plan_token, parts }),
+    body: JSON.stringify({
+      plan_token: plan.plan_token,
+      parts,
+      ...(plan.baseline ? { baseline: plan.baseline } : {}),
+    }),
   });
 }
 

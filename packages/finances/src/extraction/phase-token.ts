@@ -154,6 +154,7 @@ const planPayloadSchema = z
     locale: z.string().min(1).max(64),
     chunk_count: z.number().int().min(1).max(1000),
     chunk_hashes: z.array(hexHash).min(1).max(1000),
+    baseline_hash: hexHash.nullable().optional(),
     iat: z.number().int(),
     exp: z.number().int(),
   })
@@ -187,6 +188,7 @@ export interface SignExtractionPlanInput {
   currency: string;
   locale: string;
   chunk_hashes: string[];
+  baseline_hash?: string | null;
 }
 
 export function signPlanToken(
@@ -205,6 +207,7 @@ export function signPlanToken(
     locale: input.locale,
     chunk_count: input.chunk_hashes.length,
     chunk_hashes: input.chunk_hashes,
+    ...(input.baseline_hash ? { baseline_hash: input.baseline_hash } : {}),
   };
   return signPayload<ExtractionPlanTokenPayload>(
     payload,
