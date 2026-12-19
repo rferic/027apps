@@ -14,8 +14,8 @@ import { DomainError } from "@027apps/core/errors.js";
 
 export const EXTRACTION_PLAN_TOKEN_CONTEXT = "finances.extraction.plan";
 export const EXTRACTION_PART_TOKEN_CONTEXT = "finances.extraction.part";
-export const EXTRACTION_PLAN_TOKEN_TTL_SECONDS = 30 * 60;
-export const EXTRACTION_PART_TOKEN_TTL_SECONDS = 30 * 60;
+export const EXTRACTION_PLAN_TOKEN_TTL_SECONDS = 24 * 60 * 60;
+export const EXTRACTION_PART_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 const TOKEN_VERSION = "v1";
 const KEY_LENGTH = 32;
 

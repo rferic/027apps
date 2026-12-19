@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.FinancesExtractionResult
+import com.rferic.zero27apps.data.FinancesExtractionResume
+import com.rferic.zero27apps.data.FinancesExtractionStore
 import com.rferic.zero27apps.data.FinancesExtractionRunner
 import com.rferic.zero27apps.data.FinancesExtractionStatus
 import com.rferic.zero27apps.data.FinancesAccountDto
@@ -40,8 +42,10 @@ import com.rferic.zero27apps.ui.i18n.Strings
 import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -196,6 +200,13 @@ sealed interface FinancesExtractionState {
     /** Running; [total] > 0 with [completed] finished chunks when chunked. */
     data class Extracting(val completed: Int = 0, val total: Int = 0) : FinancesExtractionState
     data class Failed(val message: String) : FinancesExtractionState
+}
+
+/** 0..1 chunk progress for the modal bar, -1f while indeterminate, null when not extracting. */
+internal fun financesExtractionProgress(state: FinancesExtractionState): Float? {
+    val extracting = state as? FinancesExtractionState.Extracting ?: return null
+    if (extracting.total <= 0) return -1f
+    return (extracting.completed.toFloat() / extracting.total.toFloat()).coerceIn(0f, 1f)
 }
 
 /** Modal title: batch progress while chunks run, the generic copy otherwise. */
@@ -1006,6 +1017,7 @@ class FinancesViewModel(
         private set
 
     private var draftStore: FinancesReviewDraftStore? = null
+    private var extractionStore: FinancesExtractionStore? = null
 
     /** Extraction progress and error, retained across composition recreation. */
     var extractionState by mutableStateOf<FinancesExtractionState>(FinancesExtractionState.Idle)
@@ -1101,6 +1113,7 @@ class FinancesViewModel(
             file = file,
             strings = strings,
             context = context,
+            store = extractionStore,
         )
         if (!started) return
         error = null
@@ -1114,7 +1127,9 @@ class FinancesViewModel(
     /** Binds the per-user on-device draft storage once the screen knows the user. */
     fun attachDraftStore(context: Context, userId: String?) {
         if (userId.isNullOrBlank()) return
-        draftStore = FinancesReviewDraftStore(context.applicationContext ?: context, userId)
+        val application = context.applicationContext ?: context
+        draftStore = FinancesReviewDraftStore(application, userId)
+        extractionStore = FinancesExtractionStore(application, userId)
     }
 
     /** Restores a saved unfinished review, optionally only for one account. */
@@ -1124,9 +1139,73 @@ class FinancesViewModel(
         if (expectedAccountId != null && draft.accountId != expectedAccountId) return false
         review = draft.toReviewState()
         pickedFile = null
+        extractionStore?.clear()
         extractionState = FinancesExtractionState.Idle
         error = null
         return true
+    }
+
+    /**
+     * Loads a persisted extraction job (file, plan and completed chunks) and
+     * resumes it. Returns the account id that owns the job, or null when there
+     * is nothing to resume (or another group was explicitly requested).
+     */
+    suspend fun restorePendingExtraction(
+        api: ApiClient,
+        strings: Strings,
+        context: Context,
+        expectedAccountId: String? = null,
+    ): String? {
+        if (review != null || extracting) return null
+        val store = extractionStore ?: return null
+        val pending = withContext(Dispatchers.IO) { store.load() } ?: return null
+        if (expectedAccountId != null && pending.meta.accountId != expectedAccountId) return null
+        val file = FinancesPickedFile(
+            name = pending.meta.fileName,
+            mime = pending.meta.mime,
+            bytes = pending.fileBytes,
+        )
+        pickedFile = file
+        val started = extractionRunner.start(
+            api = api,
+            accountId = pending.meta.accountId,
+            bankAccountId = pending.meta.bankAccountId,
+            file = file,
+            strings = strings,
+            context = context,
+            store = store,
+            resume = FinancesExtractionResume(pending.plan, pending.parts),
+        )
+        if (!started) return null
+        error = null
+        alreadyImportedAllCount = null
+        extractionState = FinancesExtractionState.Extracting(
+            completed = pending.parts.size,
+            total = pending.plan?.chunkCount ?: 0,
+        )
+        return pending.meta.accountId
+    }
+
+    /** Explicit cancel: aborts the running extraction and deletes its saved job/file. */
+    fun cancelExtraction() {
+        extractionRunner.reset()
+        extractionStore?.clear()
+        extractionState = FinancesExtractionState.Idle
+        pickedFile = null
+        error = null
+        alreadyImportedAllCount = null
+    }
+
+    /** Leaves the import screen keeping the saved review draft for a later visit. */
+    fun leaveReviewKeepingDraft() {
+        val current = review ?: return
+        if (current.result != null) {
+            clearReview()
+            return
+        }
+        persistDraft()
+        review = null
+        error = null
     }
 
     private fun persistDraft() {
@@ -1143,6 +1222,7 @@ class FinancesViewModel(
         if (review.alreadyImportedAll) {
             this.review = null
             clearDraft()
+            extractionStore?.clear()
             pickedFile = null
             alreadyImportedAllCount = review.alreadyImportedCount
             notice = null
@@ -1152,6 +1232,7 @@ class FinancesViewModel(
         this.review = createReviewState(review, idempotencyKey)
         notice = null
         persistDraft()
+        extractionStore?.clear()
     }
 
     fun updateReview(transform: (FinancesReviewState) -> FinancesReviewState) {

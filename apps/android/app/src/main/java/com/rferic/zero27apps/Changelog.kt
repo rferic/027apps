@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.45",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: long imports are saved on the device (file, progress and completed AI batches) and resume after backgrounding, closing the app or leaving the screen; only Cancel import discards them. The analysis overlay shows a progress bar and a Cancel import button, and pressing Back during the review saves it to continue from Import later."),
+                "es" to listOf("Finanzas: las importaciones largas se guardan en el dispositivo (archivo, progreso y lotes de IA completados) y se reanudan tras pasar la app a segundo plano, cerrarla o salir de la pantalla; solo Cancelar importación las descarta. El análisis muestra una barra de progreso y un botón Cancelar importación, y al volver atrás durante la revisión se guarda para continuar más tarde desde Importar."),
+                "ca" to listOf("Finances: les importacions llargues es desen al dispositiu (fitxer, progrés i lots d'IA completats) i es reprenen després de passar l'app a segon pla, tancar-la o sortir de la pantalla; només Cancel·lar importació les descarta. L'anàlisi mostra una barra de progrés i un botó Cancel·lar importació, i en tornar enrere durant la revisió es desa per continuar més tard des d'Importar."),
+                "gl" to listOf("Finanzas: as importacións longas gárdanse no dispositivo (ficheiro, progreso e lotes de IA completados) e retómanse tras pasar a app a segundo plano, pechala ou saír da pantalla; só Cancelar importación as descarta. A análise amosa unha barra de progreso e un botón Cancelar importación, e ao volver atrás durante a revisión gárdase para continuar máis tarde desde Importar."),
+                "eu" to listOf("Finantzak: inportazio luzeak gailuan gordetzen dira (fitxategia, aurrerapena eta osatutako IA-loteak) eta atzeko planoan, aplikazioa itxita edo pantailatik irtenda berreskuratzen dira; Inportazioa bertan behera utzi soilik baztertzen ditu. Analisiak aurrerapen-barra eta Inportazioa bertan behera utzi botoia erakusten ditu, eta berrikuspenean atzera eginez gero, gordetzen da geroago Importatu ataletik jarraitzeko."),
+                "pt" to listOf("Finanças: as importações longas são guardadas no dispositivo (ficheiro, progresso e lotes de IA concluídos) e retomam-se após passar a app para segundo plano, fechá-la ou sair do ecrã; só Cancelar importação as descarta. A análise mostra uma barra de progresso e um botão Cancelar importação, e ao voltar atrás durante a revisão é guardada para continuar mais tarde a partir de Importar."),
+                "fr" to listOf("Finances : les imports longs sont enregistrés sur l'appareil (fichier, progression et lots d'IA terminés) et reprennent après passage en arrière-plan, fermeture de l'app ou sortie de l'écran ; seul Annuler l'importation les supprime. L'analyse affiche une barre de progression et un bouton Annuler l'importation, et revenir en arrière pendant la révision l'enregistre pour continuer plus tard depuis Importer."),
+                "it" to listOf("Finanze: le importazioni lunghe vengono salvate sul dispositivo (file, avanzamento e lotti IA completati) e riprendono dopo il passaggio in background, la chiusura dell'app o l'uscita dalla schermata; solo Annulla importazione le scarta. L'analisi mostra una barra di avanzamento e un pulsante Annulla importazione, e tornando indietro durante la revisione viene salvata per continuare più tardi da Importa."),
+                "de" to listOf("Finanzen: Lange Importe werden auf dem Gerät gespeichert (Datei, Fortschritt und abgeschlossene KI-Stapel) und nach Hintergrund, App-Schließen oder Verlassen des Bildschirms fortgesetzt; nur Import abbrechen verwirft sie. Die Analyse zeigt einen Fortschrittsbalken und die Schaltfläche Import abbrechen; Zurück in der Überprüfung speichert sie zum späteren Fortsetzen über Importieren."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.44",
             date = "2026-12-19",
             notes = mapOf(

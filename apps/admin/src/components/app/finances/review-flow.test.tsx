@@ -836,6 +836,27 @@ describe("Finances PWA review flow", () => {
     expect(html).not.toContain('data-testid="finances-import-destination"');
   });
 
+  it("offers save and exit in the review header without clearing the draft", () => {
+    const html = renderToStaticMarkup(
+      <ReviewStep
+        state={reviewState()}
+        catalogue={catalogue}
+        envelopes={[{ id: ENVELOPE, account_id: ACCOUNT, name: "Casa", color_slot: "teal" }]}
+        options={OPTIONS}
+        labels={labels}
+        failureMessages={failureMessages}
+        locale="en"
+        onAction={() => undefined}
+        onConfirm={() => undefined}
+        onReset={() => undefined}
+        exitHref={`/app/finances/movements?account=${ACCOUNT}`}
+      />,
+    );
+    expect(html).toContain('data-testid="finances-review-save-exit"');
+    expect(html).toContain("Save and exit");
+    expect(html).toContain(`/app/finances/movements?account=${ACCOUNT}`);
+  });
+
   it("renders the result step with the destination, created and skipped counts and a link to the movements screen", () => {
     const html = renderToStaticMarkup(
       <ResultStep

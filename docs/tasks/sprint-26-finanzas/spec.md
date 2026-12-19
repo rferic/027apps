@@ -1089,7 +1089,7 @@ nada que limpiar ni trabajo de limpieza):
   Para CSV/XLSX construye el mismo plan de trozos (`aiRowsPerChunk` con `maxOutputTokens`,
   `splitStatementForAi`, tope `MAX_AI_MOVEMENTS`) y devuelve `{ mode: "chunked", extraction_id,
   plan_token, expires_at, chunk_count, chunks: [{ index, text }] }`. El `plan_token` es un HMAC de
-  30 minutos con clave derivada por HKDF de `SETTINGS_ENCRYPTION_KEY` y contexto propio
+  24 horas con clave derivada por HKDF de `SETTINGS_ENCRYPTION_KEY` y contexto propio
   `finances.extraction.plan` (nunca el de revisión; falla cerrado si falta o no es válida), que ata
   propósito, `extraction_id`, cuenta, cuenta bancaria, usuario, formato, moneda, idioma, número de
   trozos y el SHA-256 de cada texto.
@@ -1099,7 +1099,7 @@ nada que limpiar ni trabajo de limpieza):
   `forbidden`), que `index` está en rango y que `sha256(text)` coincide con el hash firmado en
   tiempo constante (`chunk_mismatch`). Ejecuta un solo trozo con el prompt, esquema, parser y los
   reintentos/división en dos existentes y devuelve `{ index, outcome, part_token, expires_at }`,
-  donde `outcome` son las respuestas parseadas del trozo y `part_token` es un HMAC de 30 minutos
+  donde `outcome` son las respuestas parseadas del trozo y `part_token` es un HMAC de 24 horas
   con contexto `finances.extraction.part` que ata `extraction_id`, índice, hash del trozo y el
   SHA-256 del JSON canónico del resultado. Los errores de IA conservan sus códigos.
 - `POST /api/v1/finances/extractions/complete` (JSON `plan_token` y `parts: [{ index, outcome,

@@ -106,7 +106,6 @@ fun FinancesScreen(
     val currentTab = FinancesTab.entries.firstOrNull { it.key == tabKey } ?: FinancesTab.MOVEMENTS
     val selected = vm.selectedAccount
     val importOpen = showImport && selected != null
-    var confirmDiscardImport by remember { mutableStateOf(false) }
     var showCreateAccount by remember { mutableStateOf(false) }
     var addBankFor by remember { mutableStateOf<FinancesAccountDto?>(null) }
     var showBankPicker by remember { mutableStateOf(false) }
@@ -118,11 +117,22 @@ fun FinancesScreen(
         if (vm.extracting) return
         val activeReview = vm.review
         if (activeReview != null && activeReview.result == null) {
-            confirmDiscardImport = true
-            return
+            // Back saves the review draft (resumable from Importar); only the
+            // discard action inside the review deletes it.
+            vm.leaveReviewKeepingDraft()
+        } else if (activeReview != null) {
+            vm.clearReview()
         }
-        if (activeReview != null) vm.clearReview()
         showImport = false
+    }
+
+    fun openImportForSelected() {
+        if (vm.extracting) return
+        val current = vm.selectedAccount
+        if (vm.review == null && current != null) {
+            vm.restoreReviewDraft(expectedAccountId = current.id)
+        }
+        showImport = true
     }
 
     LaunchedEffect(startAction) {
@@ -173,6 +183,24 @@ fun FinancesScreen(
             ) {
                 vm.clearReview()
                 showImport = false
+            }
+            // No review draft: a saved extraction job (file, plan and finished
+            // chunks) resumes straight away in its own group.
+            if (vm.review == null && !vm.extracting) {
+                val resumedAccount = vm.restorePendingExtraction(
+                    api = api,
+                    strings = strings,
+                    context = context,
+                    expectedAccountId = initialGroupId,
+                )
+                if (resumedAccount != null) {
+                    if (response.accounts.any { it.id == resumedAccount }) {
+                        if (vm.selectedAccountId == null) vm.selectAccount(resumedAccount)
+                        if (vm.selectedAccountId == resumedAccount) showImport = true
+                    } else {
+                        vm.cancelExtraction()
+                    }
+                }
             }
             vm.catalogue = runCatching { api.financesCatalogue(locale) }
                 .getOrDefault(FinancesCatalogueDto())
@@ -305,9 +333,7 @@ fun FinancesScreen(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     TextButton(
-                        onClick = {
-                            if (!vm.extracting) showImport = true
-                        },
+                        onClick = { openImportForSelected() },
                         modifier = Modifier.testTag("finances-open-import"),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     ) {
@@ -466,26 +492,6 @@ fun FinancesScreen(
                 }
             }
         }
-    }
-
-    if (confirmDiscardImport) {
-        AppAlertDialog(
-            onDismissRequest = { confirmDiscardImport = false },
-            title = { Text(strings.financesDiscardReview) },
-            text = { Text(strings.financesDiscardConfirm) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmDiscardImport = false
-                        vm.discardReview()
-                        showImport = false
-                    },
-                ) { Text(strings.financesDiscardReview, color = palette.destructive) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDiscardImport = false }) { Text(strings.cancel) }
-            },
-        )
     }
 
     if (showBankPicker) {

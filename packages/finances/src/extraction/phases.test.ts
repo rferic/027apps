@@ -369,7 +369,7 @@ describe("stateless extraction plan", () => {
     expect(payload.locale).toBe("es");
     expect(payload.chunk_count).toBe(5);
     expect(payload.chunk_hashes).toHaveLength(5);
-    expect(plan.expires_at).toBe("2026-11-08T10:30:00.000Z");
+    expect(plan.expires_at).toBe("2026-11-09T10:00:00.000Z");
     expect(statements.every((entry) => /^\s*select\b/i.test(entry.sql))).toBe(true);
   });
 
@@ -458,7 +458,7 @@ describe("stateless extraction plan", () => {
     expect(invalid.details).toMatchObject({ reason: "extraction_token_invalid" });
 
     const expired = await domainError(() =>
-      extractStatementPart({ ...deps, now: () => new Date(NOW.getTime() + 31 * 60 * 1000) }, {
+      extractStatementPart({ ...deps, now: () => new Date(NOW.getTime() + 24 * 60 * 60 * 1000 + 1000) }, {
         planToken: plan.plan_token,
         index: 0,
         text: plan.chunks[0]!.text,
@@ -489,7 +489,7 @@ describe("stateless extraction part", () => {
     expect(part.index).toBe(2);
     expect(part.outcome.answers).toHaveLength(1);
     expect(part.outcome.answers[0]!.part.rows).toHaveLength(80);
-    expect(part.expires_at).toBe("2026-11-08T10:30:00.000Z");
+    expect(part.expires_at).toBe("2026-11-09T10:00:00.000Z");
 
     const partKey = deriveExtractionKey(MASTER_KEY, EXTRACTION_PART_TOKEN_CONTEXT)!;
     const payload = verifyPartToken(part.part_token, partKey, { now: NOW });
@@ -773,7 +773,7 @@ describe("stateless extraction complete", () => {
 
     const expired = await domainError(() =>
       completeExtraction(
-        { ...completeDeps, now: () => new Date(NOW.getTime() + 31 * 60 * 1000) },
+        { ...completeDeps, now: () => new Date(NOW.getTime() + 24 * 60 * 60 * 1000 + 1000) },
         { planToken: plan.plan_token, parts, userId: USER },
       ),
     );
