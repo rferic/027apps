@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -91,6 +92,7 @@ fun FinancesScreen(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     // Activity-scoped so a pending extraction and its review survive rotation,
     // lock/background recreation and Activity recreation while the process lives.
     val vm: FinancesViewModel = viewModel(key = "finances-${userId.orEmpty()}")
@@ -138,6 +140,7 @@ fun FinancesScreen(
         vm.loading = true
         vm.error = null
         loadFailed = false
+        vm.attachDraftStore(context, userId)
         try {
             val response = api.financesAccounts()
             vm.accounts = response.accounts
@@ -147,6 +150,29 @@ fun FinancesScreen(
                 response.accounts.none { it.id == vm.selectedAccountId }
             ) {
                 vm.leaveGroup()
+            }
+            // A review saved before leaving or closing the app resumes straight
+            // from its group, unless another group was explicitly requested.
+            val restoredDraft = vm.review == null &&
+                vm.restoreReviewDraft(expectedAccountId = initialGroupId)
+            if (restoredDraft) {
+                val savedReview = vm.review
+                val savedAccountId = savedReview?.accountId
+                val accountExists = savedAccountId != null &&
+                    response.accounts.any { it.id == savedAccountId }
+                if (savedReview == null || savedAccountId == null || !accountExists) {
+                    vm.clearReview()
+                } else {
+                    if (vm.selectedAccountId == null) vm.selectAccount(savedAccountId)
+                    if (vm.selectedAccountId == savedAccountId) showImport = true
+                }
+            }
+            if (
+                vm.review != null &&
+                response.accounts.none { it.id == vm.review?.accountId }
+            ) {
+                vm.clearReview()
+                showImport = false
             }
             vm.catalogue = runCatching { api.financesCatalogue(locale) }
                 .getOrDefault(FinancesCatalogueDto())

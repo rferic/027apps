@@ -54,7 +54,7 @@ describe("review token", () => {
     expect(deriveReviewKey(Buffer.alloc(16).toString("base64"))).toBeNull();
   });
 
-  it("signs metadata only and expires in two hours", () => {
+  it("signs metadata only and expires in 24 hours", () => {
     const key = deriveReviewKey(MASTER_KEY)!;
     const signed = signReviewToken(metadata(), key, NOW);
     const parts = signed.token.split(".");
@@ -75,7 +75,7 @@ describe("review token", () => {
       row_count: 3,
     });
     expect(payload.exp).toBe(Math.floor(NOW.getTime() / 1000) + REVIEW_TOKEN_TTL_SECONDS);
-    expect(signed.expires_at).toBe("2026-11-08T12:00:00.000Z");
+    expect(signed.expires_at).toBe("2026-11-09T10:00:00.000Z");
     expect(JSON.stringify(payload)).not.toContain("MERCADONA");
     expect(JSON.stringify(payload)).not.toContain("4250");
   });

@@ -349,7 +349,7 @@ describe("Finances PWA review flow", () => {
     expect(state.step).toBe(1);
     const html = renderReview(state);
     expect(html).toContain("Step 1 of 2 · Blocking issues");
-    expect(html).toContain("This review lives in memory.");
+    expect(html).toContain("This review is saved on this device.");
     expect(html).toContain("Does not add up");
     expect(html).toContain("I have reviewed the difference");
     expect(html).toContain("Review the statement check before confirming.");
@@ -1081,6 +1081,41 @@ describe("Finances PWA concept review", () => {
     const excluded = reviewReducer(resolved, { type: "toggleSelected", rowId: id(1) });
     expect(buildConfirmPayload(excluded).rows.map((entry) => entry.row_id)).toEqual([id(2)]);
     expect(renderReview(excluded)).not.toContain(`data-testid="review-row-${id(1)}"`);
+  });
+
+  it("shows pending step 3 groups first and exposes a concept-level edit action", () => {
+    const missing = row({
+      row_id: id(1),
+      concept: "BIZUM A MARIA",
+      normalized_concept: "bizum a maria",
+      category_variable: true,
+      category_key: null,
+      nature: null,
+      recurring: null,
+      cost_type: null,
+      beneficiary: null,
+      reimbursable: null,
+    });
+    const complete = row({
+      row_id: id(2),
+      concept: "COMPRA MERCADONA",
+      normalized_concept: "compra mercadona",
+      category_variable: true,
+    });
+    const state = applyActions(okReview({ rows: [missing, complete], row_count: 2 }), [
+      { type: "setStep", step: 2 },
+      { type: "setStep", step: 3 },
+    ]);
+    const html = renderReview(state);
+    expect(html).toContain('data-testid="finances-individual-pending"');
+    expect(html).toContain("Resolve these movements individually before confirming. (1)");
+    expect(html).toContain('data-testid="finances-individual-show-pending"');
+    expect(html).toContain('data-testid="finances-individual-show-all"');
+    expect(html).toContain("Pending (1)");
+    expect(html).toContain("All (2)");
+    expect(html).toContain('data-testid="finances-individual-edit-debit:bizum a maria"');
+    expect(html).toContain('data-testid="finances-individual-group-debit:bizum a maria"');
+    expect(html).not.toContain('data-testid="finances-individual-group-debit:compra mercadona"');
   });
 
   it("shows the fallback notice on steps 1, 2 and 3 only when the deterministic fallback warning is present", () => {

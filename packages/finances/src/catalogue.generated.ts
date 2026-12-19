@@ -1275,7 +1275,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "icon": "arrows-left-right",
     "labels": {
       "en": "Transfer between accounts",
-      "es": "Traspaso entre cuentas",
+      "es": "Transferencia entre cuentas",
       "ca": "Transferència entre comptes",
       "it": "Trasferimento tra conti",
       "fr": "Virement entre comptes",

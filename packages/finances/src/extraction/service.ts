@@ -369,6 +369,7 @@ export async function finalizeExtraction(
       reimbursable = "no";
     }
     const coherent = normalizeClassificationCoherence({
+      category_key: categoryKey,
       nature,
       recurring,
       cost_type: costType,

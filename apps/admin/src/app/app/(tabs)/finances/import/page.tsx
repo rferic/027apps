@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
 import { FinancesHeader } from "@/components/app/finances/header";
 import { FinancesImportFlow } from "@/components/app/finances/review-flow";
+import { financesReviewDraftKey } from "@/components/finances/review-draft";
 import { loadFinancesCurrencies, loadFinancesImportOptions } from "@/lib/app/finances";
 import {
   financesBankChoices,
@@ -86,6 +87,7 @@ export default async function FinancesImportPage({
         createAccountAction={createAccountAction}
         createBankAccountAction={createBankAccountAction}
         initialAccountId={selectedAccount?.id ?? null}
+        draftStorageKey={financesReviewDraftKey(user.id, selectedAccount.id)}
         chrome={
           <Link
             className="app-fin-link-button app-fin-import-back"

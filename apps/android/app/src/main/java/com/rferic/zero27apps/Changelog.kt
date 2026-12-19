@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.44",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: unfinished reviews are saved on this device so a long import can be resumed later from Import (up to 24 h). Step 3 shows pending work, can filter to pending concepts and lets you edit a whole concept; transfer labels in Spanish are now Transferencia entre cuentas and Transferencia."),
+                "es" to listOf("Finanzas: las revisiones sin terminar se guardan en este dispositivo para continuar más tarde una importación larga desde Importar (hasta 24 h). El paso 3 muestra lo pendiente, permite filtrar solo pendientes y editar un concepto completo; «Transferencia entre cuentas» y «Transferencia» sustituyen a «Traspaso»."),
+                "ca" to listOf("Finances: les revisions sense acabar es desen en aquest dispositiu per continuar més tard una importació llarga des d'Importar (fins a 24 h). El pas 3 mostra el que queda pendent, permet filtrar només pendents i editar un concepte sencer; les etiquetes de transferència en castellà són més clares."),
+                "gl" to listOf("Finanzas: as revisións sen rematar gárdanse neste dispositivo para continuar máis tarde unha importación longa desde Importar (ata 24 h). O paso 3 amosa o pendente, permite filtrar só pendentes e editar un concepto completo; as etiquetas de transferencia en castelán son máis claras."),
+                "eu" to listOf("Finantzak: amaitu gabeko berrikuspenak gailu honetan gordetzen dira, geroago inportazio luze batekin Importatu ataletik jarraitzeko (24 ordu arte). 3. urratsak egiteke dagoena erakusten du, bakarrik zain dauden kontzeptuak iragazteko eta kontzeptu osoa editatzeko aukera ematen du; transferentzien etiketa gaztelaniaz argiagoak dira."),
+                "pt" to listOf("Finanças: as revisões por terminar são guardadas neste dispositivo para continuar mais tarde uma importação longa a partir de Importar (até 24 h). O passo 3 mostra o pendente, permite filtrar só pendentes e editar um conceito inteiro; as etiquetas de transferência em espanhol são mais claras."),
+                "fr" to listOf("Finances : les révisions inachevées sont enregistrées sur cet appareil pour reprendre plus tard une longue importation depuis Importer (jusqu'à 24 h). L'étape 3 montre ce qui reste, permet de filtrer les concepts en attente et de modifier un concept entier ; les libellés de virement en espagnol sont plus clairs."),
+                "it" to listOf("Finanze: le revisioni non finite vengono salvate su questo dispositivo per riprendere più tardi un'importazione lunga da Importa (fino a 24 h). Il passo 3 mostra cosa manca, permette di filtrare solo i concetti in sospeso e di modificare un concetto intero; le etichette di trasferimento in spagnolo sono più chiare."),
+                "de" to listOf("Finanzen: Unvollständige Prüfungen werden auf diesem Gerät gespeichert, damit ein langer Import später über Importieren fortgesetzt werden kann (bis zu 24 h). Schritt 3 zeigt Offenes, filtert auf offene Konzepte und erlaubt das Bearbeiten eines ganzen Konzepts; die spanischen Umbuchungsbezeichnungen sind klarer."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.43",
             date = "2026-12-19",
             notes = mapOf(
