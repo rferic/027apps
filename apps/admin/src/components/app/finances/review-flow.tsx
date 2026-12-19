@@ -2046,6 +2046,7 @@ function ReviewBlockersStep({
   );
 }
 
+// eslint-disable-next-line complexity
 function ReviewIndividualStep({
   state,
   catalogue,
@@ -2571,6 +2572,7 @@ export function FinancesImportFlow({
     if (draftStorageKey) {
       const stored = loadFinancesReviewDraft(draftStorageKey);
       if (stored && stored.source.account_id === startAccount) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setReview(stored);
       }
     }

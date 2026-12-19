@@ -1,4 +1,6 @@
-import type { ReviewState } from "./review-state";
+import type { ReviewFilters, ReviewState } from "./review-state";
+
+type ReviewDraftFilters = Pick<ReviewFilters, "confidence" | "identicalOnly">;
 
 /**
  * Local draft of an in-progress statement review (PWA only). The signed
@@ -80,8 +82,52 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseDraft(raw: string | null, now: number): ReviewState | null {
-  if (!raw) return null;
+function parseFilters(value: unknown): ReviewDraftFilters {
+  if (!isRecord(value)) return { confidence: "all", identicalOnly: false };
+  const confidence = value.confidence;
+  return {
+    confidence: confidence === "high" || confidence === "medium" || confidence === "low" ? confidence : "all",
+    identicalOnly: value.identicalOnly === true,
+  };
+}
+
+function parseStep(value: unknown): 1 | 2 | 3 | null {
+  return value === 1 || value === 2 || value === 3 ? value : null;
+}
+
+function parseSource(value: unknown, now: number): boolean {
+  if (!isRecord(value)) return false;
+  const accountId = value.account_id;
+  const reviewToken = value.review_token;
+  const tokenExpiresAt = value.token_expires_at;
+  if (typeof accountId !== "string" || typeof reviewToken !== "string" || typeof tokenExpiresAt !== "string") {
+    return false;
+  }
+  const expiresAt = Date.parse(tokenExpiresAt);
+  return Number.isFinite(expiresAt) && expiresAt > now;
+}
+
+function parseState(value: unknown, now: number): ReviewState | null {
+  if (!isRecord(value) || !Array.isArray(value.rows)) return null;
+  if (!parseSource(value.source, now)) return null;
+  const step = parseStep(value.step);
+  if (step === null) return null;
+  return {
+    ...(value as unknown as ReviewState),
+    filters: parseFilters(value.filters),
+    acknowledged: value.acknowledged === true,
+    status: "review",
+    failure: null,
+    result: null,
+    step,
+    stepNotice: value.stepNotice === "blocked" ? "blocked" : null,
+    individualConcepts: Array.isArray(value.individualConcepts)
+      ? value.individualConcepts.filter((entry): entry is string => typeof entry === "string")
+      : [],
+  };
+}
+
+function parseDraft(raw: string, now: number): ReviewState | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -89,42 +135,7 @@ function parseDraft(raw: string | null, now: number): ReviewState | null {
     return null;
   }
   if (!isRecord(parsed) || parsed.version !== REVIEW_DRAFT_VERSION) return null;
-  const state = parsed.state;
-  if (!isRecord(state)) return null;
-  const source = state.source;
-  if (
-    !isRecord(source) ||
-    typeof source.account_id !== "string" ||
-    typeof source.review_token !== "string" ||
-    typeof source.token_expires_at !== "string" ||
-    !Array.isArray(state.rows)
-  ) {
-    return null;
-  }
-  const expiresAt = Date.parse(source.token_expires_at);
-  if (!Number.isFinite(expiresAt) || expiresAt <= now) return null;
-  const step = state.step;
-  if (step !== 1 && step !== 2 && step !== 3) return null;
-  const filters = isRecord(state.filters) ? state.filters : { confidence: "all", identicalOnly: false };
-  return {
-    ...(state as unknown as ReviewState),
-    filters: {
-      confidence:
-        filters.confidence === "high" || filters.confidence === "medium" || filters.confidence === "low"
-          ? filters.confidence
-          : "all",
-      identicalOnly: filters.identicalOnly === true,
-    },
-    acknowledged: state.acknowledged === true,
-    status: "review",
-    failure: null,
-    result: null,
-    step,
-    stepNotice: state.stepNotice === "blocked" ? "blocked" : null,
-    individualConcepts: Array.isArray(state.individualConcepts)
-      ? state.individualConcepts.filter((entry): entry is string => typeof entry === "string")
-      : [],
-  };
+  return parseState(parsed.state, now);
 }
 
 export function loadFinancesReviewDraft(key: string, now: number = Date.now()): ReviewState | null {
