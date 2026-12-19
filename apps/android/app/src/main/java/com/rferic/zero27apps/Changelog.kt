@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.46",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: internal transfers between your own accounts are now clearly labelled Transfer between own accounts (Spanish: Traspaso entre cuentas propias, nature Traspaso), and a separate expense category Transfers (Spanish: Transferencias) is added under Other for money sent to third parties."),
+                "es" to listOf("Finanzas: los movimientos entre tus cuentas propias se etiquetan como «Traspaso entre cuentas propias» (naturaleza «Traspaso»), y se añade la categoría de gasto «Transferencias» en el grupo «Otros» para envíos a terceros."),
+                "ca" to listOf("Finances: els moviments entre els teus comptes propis es mostren com «Traspàs entre comptes propis» (naturalesa «Traspàs») i s'afegeix la categoria de despesa «Transferències» al grup «Altres» per a enviaments a tercers."),
+                "gl" to listOf("Finanzas: os movementos entre as túas contas propias amósanse como «Traspaso entre contas propias» (natureza «Traspaso»), e engádese a categoría de gasto «Transferencias» no grupo «Outros» para envíos a terceiros."),
+                "eu" to listOf("Finantzak: zure kontu propioen arteko mugimenduak «Kontu propioen arteko transferentzia» gisa erakusten dira (izaera «Transferentzia»), eta «Transferentziak» gastu-kategoria gehitzen da «Besteak» taldean, hirugarrenei bidaltzeko."),
+                "pt" to listOf("Finanças: os movimentos entre as tuas contas próprias aparecem como «Transferência entre contas próprias» (natureza «Transferência»), e é adicionada a categoria de despesa «Transferências» no grupo «Outros» para envios a terceiros."),
+                "fr" to listOf("Finances : les mouvements entre vos comptes propres s'affichent comme « Virement entre comptes propres » (nature « Virement ») et une catégorie de dépense « Virements » est ajoutée dans le groupe « Autres » pour les envois à des tiers."),
+                "it" to listOf("Finanze: i movimenti tra i tuoi conti propri ora sono «Trasferimento tra conti propri» (natura «Trasferimento») e viene aggiunta la categoria di spesa «Trasferimenti» nel gruppo «Altri» per invii a terzi."),
+                "de" to listOf("Finanzen: Bewegungen zwischen deinen eigenen Konten heißen jetzt „Übertrag zwischen eigenen Konten“ (Natur „Übertrag“) und in der Gruppe „Sonstiges“ kommt die Ausgabenkategorie „Überweisungen“ für Überweisungen an Dritte hinzu."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.45",
             date = "2026-12-19",
             notes = mapOf(

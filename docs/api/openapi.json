@@ -7358,7 +7358,7 @@
                   "minLength": 1,
                   "type": "string"
                 },
-                "maxItems": 68,
+                "maxItems": 69,
                 "type": "array"
               },
               "cost_type": {
@@ -26375,7 +26375,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Closed category catalogue (14 groups, 68 leaves) and attribute domains in the request locale.",
+        "summary": "Closed category catalogue (14 groups, 69 leaves) and attribute domains in the request locale.",
         "x-027-scopes": [
           "finances:read"
         ]

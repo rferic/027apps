@@ -536,7 +536,7 @@ describe("Finances panel pages", () => {
       }),
     );
     expect(html).toContain("Categorías");
-    expect(html).toContain("Catálogo cerrado de 14 grupos y 68 hojas con sus iconos y colores.");
-    expect(html).toContain("categories:14:68:Hogar:teal:house:key");
+    expect(html).toContain("Catálogo cerrado de 14 grupos y 69 hojas con sus iconos y colores.");
+    expect(html).toContain("categories:14:69:Hogar:teal:house:key");
   });
 });

@@ -1275,7 +1275,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "icon": "arrows-left-right",
     "labels": {
       "en": "Transfer between accounts",
-      "es": "Transferencia entre cuentas",
+      "es": "Traspaso entre cuentas propias",
       "ca": "Transferència entre comptes",
       "it": "Trasferimento tra conti",
       "fr": "Virement entre comptes",
@@ -1438,10 +1438,29 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     }
   },
   {
+    "key": "otros.transferencias",
+    "group_key": "otros",
+    "direction": "expense",
+    "sort_order": 62,
+    "label": "Transfers",
+    "icon": "arrows-left-right",
+    "labels": {
+      "en": "Transfers",
+      "es": "Transferencias",
+      "ca": "Transferències",
+      "it": "Trasferimenti",
+      "fr": "Virements",
+      "de": "Überweisungen",
+      "pt": "Transferências",
+      "gl": "Transferencias",
+      "eu": "Transferentziak"
+    }
+  },
+  {
     "key": "trabajo.travel",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 62,
+    "sort_order": 63,
     "label": "Travel",
     "icon": "route",
     "labels": {
@@ -1460,7 +1479,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.trips",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 63,
+    "sort_order": 64,
     "label": "Business trips",
     "icon": "suitcase",
     "labels": {
@@ -1479,7 +1498,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.meals",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 64,
+    "sort_order": 65,
     "label": "Meals",
     "icon": "bowl",
     "labels": {
@@ -1498,7 +1517,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.equipment",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 65,
+    "sort_order": 66,
     "label": "Equipment",
     "icon": "toolbox",
     "labels": {
@@ -1517,7 +1536,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.training",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 66,
+    "sort_order": 67,
     "label": "Training",
     "icon": "book-open",
     "labels": {
@@ -1536,7 +1555,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.software",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 67,
+    "sort_order": 68,
     "label": "Software",
     "icon": "code",
     "labels": {
@@ -1555,7 +1574,7 @@ export const FINANCES_CATEGORIES: readonly FinancesCategory[] = [
     "key": "trabajo.other",
     "group_key": "trabajo",
     "direction": "expense",
-    "sort_order": 68,
+    "sort_order": 69,
     "label": "Other work",
     "icon": "clipboard",
     "labels": {
