@@ -835,6 +835,7 @@ private fun FinancesReviewContent(
         else -> FINANCES_REVIEW_STEP_BLOCKERS
     }
     val totalSteps = state.reviewStepTotal()
+    val reviewProgress = state.reviewProgress()
     val reviewListState = remember(step) { LazyListState() }
 
     fun applyCategory(value: String) {
@@ -969,6 +970,29 @@ private fun FinancesReviewContent(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().testTag("finances-review-meta"),
         )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LinearProgressIndicator(
+                progress = { reviewProgress.percent / 100f },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .testTag("finances-review-progress"),
+                color = palette.accent,
+                trackColor = palette.muted,
+            )
+            Text(
+                "${reviewProgress.percent}%",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.mutedForeground,
+                modifier = Modifier.testTag("finances-review-progress-value"),
+            )
+        }
         if (state.hasDeterministicFallbackWarning()) {
             FinancesCompactNote(
                 strings.financesReviewFallbackNotice,

@@ -247,6 +247,39 @@ class FinancesStateTest {
     }
 
     @Test
+    fun `review progress counts checksum, blocking groups and individual rows`() {
+        val base = createReviewState(
+            review(
+                listOf(
+                    row(id = "r1", concept = "COMPRA MERCADONA"),
+                    row(id = "r2", concept = "DINERS", categoryKey = null),
+                ),
+                checksumStatus = "mismatch",
+                ackRequired = true,
+            ),
+            "key-progress",
+        )
+        assertEquals(FinancesReviewProgress(1, 3, 33), base.reviewProgress())
+        val acknowledged = base.withAcknowledged(true)
+        assertEquals(FinancesReviewProgress(2, 3, 67), acknowledged.reviewProgress())
+        val fixed = acknowledged.withCategory("r2", "otros.varios")
+        assertEquals(FinancesReviewProgress(3, 3, 100), fixed.reviewProgress())
+
+        val individual = createReviewState(
+            review(
+                listOf(
+                    row(id = "r1", concept = "BIZUM", categoryVariable = true),
+                    row(id = "r2", concept = "BIZUM", categoryKey = null, categoryVariable = true),
+                ),
+            ),
+            "key-progress-2",
+        )
+        assertEquals(FinancesReviewProgress(1, 2, 50), individual.reviewProgress())
+        val resolved = individual.withCategory("r2", "otros.transferencias")
+        assertEquals(FinancesReviewProgress(2, 2, 100), resolved.reviewProgress())
+    }
+
+    @Test
     fun `review draft roundtrip keeps rows, step, selections and expiry`() {
         val expires = "2099-01-01T00:00:00.000Z"
         val base = createReviewState(

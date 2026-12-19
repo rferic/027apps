@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.47",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: the review now shows a percentage progress bar across all three steps, counting the statement check, blocking/confirmation concepts and individual movements."),
+                "es" to listOf("Finanzas: la revisión muestra ahora una barra de progreso en porcentaje durante los tres pasos, contando la comprobación del extracto, los conceptos bloqueantes o por confirmar y los movimientos individuales."),
+                "ca" to listOf("Finances: la revisió mostra ara una barra de progrés en percentatge durant els tres passos, comptant la comprovació de l'extracte, els conceptes bloquejants o per confirmar i els moviments individuals."),
+                "gl" to listOf("Finanzas: a revisión amosa agora unha barra de progreso en porcentaxe durante os tres pasos, contando a comprobación do extracto, os conceptos bloqueantes ou por confirmar e os movementos individuais."),
+                "eu" to listOf("Finantzak: berrikuspenak orain ehuneko-barra erakusten du hiru urratsetan, estraktuaren egiaztapena, kontzeptu blokeatzaileak edo berrestekoak eta mugimendu indibidualak zenbatuta."),
+                "pt" to listOf("Finanças: a revisão mostra agora uma barra de progresso em percentagem durante os três passos, contando a verificação do extrato, os conceitos bloqueantes ou por confirmar e os movimentos individuais."),
+                "fr" to listOf("Finances : la révision affiche désormais une barre de progression en pourcentage sur les trois étapes, comptant la vérification du relevé, les concepts bloquants ou à confirmer et les mouvements individuels."),
+                "it" to listOf("Finanze: la revisione mostra ora una barra di avanzamento in percentuale nei tre passi, contando il controllo dell'estratto conto, i concetti bloccanti o da confermare e i movimenti individuali."),
+                "de" to listOf("Finanzen: Die Überprüfung zeigt jetzt einen prozentualen Fortschrittsbalken über alle drei Schritte, einschließlich Kontoauszugsprüfung, blockierender/bestätigender Konzepte und Einzelbewegungen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.46",
             date = "2026-12-19",
             notes = mapOf(
