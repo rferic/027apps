@@ -8,6 +8,7 @@ import {
   type IdempotencyStore,
 } from "@027apps/core/api/idempotency.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
+import { CONCEPT_SEARCH_SQL, conceptSearchTerm } from "./filters";
 import type { FinancesDeps, MemberRole } from "./members.js";
 import { persistRuleLearnings } from "./confirm";
 import { normalizeClassificationCoherence } from "./coherence";
@@ -92,6 +93,7 @@ export interface MovementQuery {
   accountId?: string | null;
   bankAccountId?: string | null;
   importId?: string | null;
+  concept?: string | null;
   from?: string | null;
   to?: string | null;
   categories?: readonly string[] | null;
@@ -466,6 +468,7 @@ export function movementFilterConditions(
     | "accountId"
     | "bankAccountId"
     | "importId"
+    | "concept"
     | "from"
     | "to"
     | "categories"
@@ -495,6 +498,7 @@ export function movementFilterConditions(
   if (envelopeId && noEnvelope) {
     throw new DomainError("validation_failed", "Choose either an envelope or no envelope");
   }
+  const concept = conceptSearchTerm(query.concept);
   const from = optionalDate(query.from, "from date");
   const to = optionalDate(query.to, "to date");
   if (from && to && from > to) {
@@ -529,6 +533,11 @@ export function movementFilterConditions(
   if (importId) conditions.push(bind("mv.import_id = $?::uuid", importId));
   if (from) conditions.push(bind("mv.occurred_on >= $?::date", from));
   if (to) conditions.push(bind("mv.occurred_on <= $?::date", to));
+  if (concept) {
+    params.push(concept);
+    conditions.push(CONCEPT_SEARCH_SQL.replace("?", `$${index}`));
+    index += 1;
+  }
   if (categories) conditions.push(bind("mv.category_key = any($?::text[])", categories));
   if (nature) conditions.push(bind("mv.nature = $?", nature));
   if (recurring) conditions.push(bind("mv.recurring = $?", recurring));
@@ -610,6 +619,7 @@ const bulkFilterSchema = z
   .object({
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
+    concept: z.string().max(120).optional(),
     bank_account_id: z.uuid().optional(),
     categories: z.array(z.string().min(1).max(64)).max(69).optional(),
     nature: natureSchema.optional(),
@@ -696,6 +706,7 @@ function bulkFilterQuery(
   return {
     accountId,
     bankAccountId: filter.bank_account_id ?? null,
+    concept: filter.concept ?? null,
     from: filter.from ?? null,
     to: filter.to ?? null,
     categories: filter.categories ?? null,

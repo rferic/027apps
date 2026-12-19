@@ -21,6 +21,8 @@ export interface MovementFilter {
   to?: string | null;
   /** Optional bank-account scope inside the group (`bank_account_id` in the API). */
   bankAccountId?: string | null;
+  /** Case- and accent-insensitive substring search over the movement concept. */
+  concept?: string | null;
   categories?: readonly string[];
   nature?: Nature | null;
   recurring?: Recurring | null;
@@ -32,6 +34,35 @@ export interface MovementFilter {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const CONCEPT_SEARCH_MAX_LENGTH = 120;
+/** SQL predicate for a bound concept search parameter (position ?). */
+export const CONCEPT_SEARCH_SQL =
+  "position(? in translate(lower(mv.concept), 'áàäâéèëêíìïîóòöôúùüûñç', 'aaaaeeeeiiiioooouuuunc')) > 0";
+
+/**
+ * Normalised search term for the concept substring filter: trimmed, lower-case
+ * and without diacritics, so "cafe" finds "CAFÉ". Returns null for an empty
+ * filter and rejects excessively long input.
+ */
+export function conceptSearchTerm(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") {
+    throw new DomainError("validation_failed", "invalid concept filter", {
+      reason: "invalid_concept",
+    });
+  }
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  if (trimmed.length > CONCEPT_SEARCH_MAX_LENGTH) {
+    throw new DomainError("validation_failed", "invalid concept filter", {
+      reason: "invalid_concept",
+    });
+  }
+  return trimmed
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+}
 
 const NATURES: readonly Nature[] = ["one_off", "subscription", "refund", "fee", "transfer"];
 const RECURRING: readonly Recurring[] = ["yes", "no"];
@@ -105,6 +136,10 @@ export function movementFilterSql(
       });
     }
     add("mv.bank_account_id = ?::uuid", filter.bankAccountId);
+  }
+  const concept = conceptSearchTerm(filter.concept);
+  if (concept) {
+    add(CONCEPT_SEARCH_SQL, concept);
   }
   const categories = categoryList(filter.categories);
   if (categories.length > 0) {

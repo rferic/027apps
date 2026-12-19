@@ -97,6 +97,15 @@ function parseCondition(condition: string, params: unknown[]): (row: Record<stri
     [/^mv\.beneficiary = \$(\d+)$/, (row, value) => String(row.beneficiary) === String(value)],
     [/^mv\.reimbursable = \$(\d+)$/, (row, value) => String(row.reimbursable) === String(value)],
     [/^mv\.envelope_id = \$(\d+)::uuid$/, (row, value) => String(row.envelope_id) === String(value)],
+    [
+      /^position\(\$(\d+) in translate\(lower\(mv\.concept\)/,
+      (row, value) =>
+        String(row.concept ?? "")
+          .normalize("NFD")
+          .replace(/\p{Diacritic}/gu, "")
+          .toLowerCase()
+          .includes(String(value)),
+    ],
   ];
   for (const [pattern, check] of matchers) {
     const match = pattern.exec(text);

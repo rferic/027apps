@@ -16,6 +16,7 @@ export interface FinancesReportFilters {
   from: string | null;
   to: string | null;
   categories: string[];
+  concept: string | null;
   nature: string | null;
   recurring: string | null;
   cost_type: string | null;
@@ -50,6 +51,7 @@ export function emptyReportFilters(): FinancesReportFilters {
     from: null,
     to: null,
     categories: [],
+    concept: null,
     nature: null,
     recurring: null,
     cost_type: null,
@@ -83,11 +85,14 @@ export function parseReportFilters(
   ];
   const envelopeRaw = searchValue(searchParams, "envelope");
   const envelope = envelopeRaw === "none" || UUID.test(envelopeRaw) ? envelopeRaw : null;
+  const rawConcept = searchValue(searchParams, "concept");
+  const concept = rawConcept.length > 0 && rawConcept.length <= 120 ? rawConcept : null;
   const domains = catalogue.attribute_domains;
   return {
     from,
     to,
     categories,
+    concept,
     nature: allowed(searchValue(searchParams, "nature"), domains.nature),
     recurring: allowed(searchValue(searchParams, "recurring"), domains.recurring),
     cost_type: allowed(searchValue(searchParams, "cost_type"), domains.cost_type),
@@ -143,6 +148,7 @@ export function cleanReportFilters(filters: FinancesReportFilters): FinancesRepo
     from: filters.from || null,
     to: filters.to || null,
     categories: [...new Set(filters.categories.filter((key) => key !== ""))],
+    concept: filters.concept?.trim() || null,
     nature: filters.nature || null,
     recurring: filters.recurring || null,
     cost_type: filters.cost_type || null,
@@ -158,6 +164,7 @@ export function hasReportFilters(filters: FinancesReportFilters): boolean {
     cleaned.from !== null ||
     cleaned.to !== null ||
     cleaned.categories.length > 0 ||
+    cleaned.concept !== null ||
     cleaned.nature !== null ||
     cleaned.recurring !== null ||
     cleaned.cost_type !== null ||
@@ -172,6 +179,7 @@ function appendFilters(params: URLSearchParams, filters: FinancesReportFilters):
   if (cleaned.from) params.set("from", cleaned.from);
   if (cleaned.to) params.set("to", cleaned.to);
   if (cleaned.categories.length > 0) params.set("categories", cleaned.categories.join(","));
+  if (cleaned.concept) params.set("concept", cleaned.concept);
   if (cleaned.nature) params.set("nature", cleaned.nature);
   if (cleaned.recurring) params.set("recurring", cleaned.recurring);
   if (cleaned.cost_type) params.set("cost_type", cleaned.cost_type);

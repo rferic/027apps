@@ -34,6 +34,7 @@ const MOVEMENT = "44444444-4444-4444-8444-444444444444";
 const ENVELOPE = "77777777-7777-4777-8777-777777777777";
 
 const baseFilters = {
+  concept: null,
   from: "2026-11-01",
   to: "2026-11-30",
   categories: ["food.groceries"],

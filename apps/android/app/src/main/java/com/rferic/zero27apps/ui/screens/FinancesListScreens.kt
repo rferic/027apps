@@ -83,6 +83,11 @@ private fun filterChips(
             "${strings.financesFrom} ${filters.from.ifBlank { "…" }} – ${strings.financesTo} ${filters.to.ifBlank { "…" }}"
             ) to { onChange(filters.copy(from = "", to = "")) }
     }
+    if (filters.concept.isNotBlank()) {
+        chips += "${strings.financesConcept}: ${filters.concept}" to {
+            onChange(filters.copy(concept = ""))
+        }
+    }
     for (category in filters.categories.sorted()) {
         chips += financesCategoryLabel(category, catalogue, strings) to {
             onChange(filters.clearCategory(category))
@@ -198,6 +203,7 @@ internal fun FinancesMovementsContent(
                 bankAccountId = bankAccountId,
                 from = filters.from.ifBlank { null },
                 to = filters.to.ifBlank { null },
+                concept = filters.concept.ifBlank { null },
                 categories = filters.categories.sorted(),
                 nature = filters.nature,
                 recurring = filters.recurring,
@@ -306,6 +312,7 @@ internal fun FinancesMovementsContent(
             catalogue = vm.catalogue,
             envelopes = envelopes,
             strings = strings,
+            locale = locale,
             onApply = {
                 filters = it
                 showFilters = false
@@ -749,6 +756,7 @@ internal fun FinancesReportContent(
             api.financesReport(
                 from = from,
                 to = to,
+                concept = filters.concept.ifBlank { null },
                 accountId = accountId,
                 bankAccountId = bankAccountId,
                 categories = filters.categories.sorted(),
@@ -779,6 +787,7 @@ internal fun FinancesReportContent(
             api.financesReport(
                 from = from,
                 to = to,
+                concept = filters.concept.ifBlank { null },
                 accountId = accountId,
                 bankAccountId = bankAccountId,
                 categories = detailCategories,
@@ -809,6 +818,7 @@ internal fun FinancesReportContent(
             api.financesReport(
                 from = from,
                 to = to,
+                concept = filters.concept.ifBlank { null },
                 accountId = accountId,
                 bankAccountId = bankAccountId,
                 categories = leafCategories,
@@ -1017,6 +1027,7 @@ internal fun FinancesReportContent(
             catalogue = vm.catalogue,
             envelopes = envelopes,
             strings = strings,
+            locale = locale,
             onApply = {
                 filters = it
                 showFilters = false

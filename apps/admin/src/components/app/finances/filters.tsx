@@ -7,6 +7,7 @@ import type { Locale } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import { lastTwelveMonthsRange } from "@027apps/finances/report-query.js";
 import { CategoryIcon } from "@/components/finances/category-icon";
+import { DateRangePicker } from "@/components/finances/date-range-picker";
 import { formatCalendarDate } from "@/lib/app/format";
 import {
   FINANCES_FILTER_ATTRIBUTE_FIELDS,
@@ -63,6 +64,7 @@ function envelopeChipLabel(context: ChipLabelContext): string {
 
 function chipLabel(chip: FinanzaChip, context: ChipLabelContext): string {
   if (chip.kind === "date_range") return dateChipLabel(context.filters, context.locale);
+  if (chip.kind === "concept") return `${context.labels.concept}: ${context.filters.concept}`;
   if (chip.kind === "category") {
     return (
       context.catalogue.leaves.find((leaf) => leaf.key === chip.value)?.label ?? chip.value
@@ -181,6 +183,7 @@ export function FinancesFilterSheet({
   catalogue,
   envelopes,
   labels,
+  locale,
   onApply,
   onClose,
 }: {
@@ -188,6 +191,7 @@ export function FinancesFilterSheet({
   catalogue: LocalizedCatalogue;
   envelopes: readonly FinancesEnvelopeChoice[];
   labels: FinancesFilterLabels;
+  locale: Locale;
   onApply: (filters: FinancesFilterValues) => void;
   onClose: () => void;
 }) {
@@ -217,30 +221,34 @@ export function FinancesFilterSheet({
         <span className="app-sheet-handle" aria-hidden="true" />
         <h2 className="app-form-title">{labels.title}</h2>
         <div className="app-fin-filter-body">
-          <div className="app-fin-field-row">
-            <label className="app-fin-field">
-              <span className="app-field-label">{labels.from}</span>
-              <input
-                type="date"
-                className="app-input"
-                value={draft.from}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, from: event.target.value }))
-                }
-              />
-            </label>
-            <label className="app-fin-field">
-              <span className="app-field-label">{labels.to}</span>
-              <input
-                type="date"
-                className="app-input"
-                value={draft.to}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, to: event.target.value }))
-                }
-              />
-            </label>
-          </div>
+          <label className="app-fin-field">
+            <span className="app-field-label">{labels.concept}</span>
+            <input
+              type="search"
+              className="app-input"
+              data-testid="finances-filter-concept"
+              placeholder={labels.searchConcept}
+              value={draft.concept}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, concept: event.target.value }))
+              }
+            />
+          </label>
+          <DateRangePicker
+            id="finances-filter-date-range"
+            value={{ from: draft.from, to: draft.to }}
+            onChange={(next) => setDraft((current) => ({ ...current, ...next }))}
+            locale={locale}
+            labels={{
+              dateRange: labels.dateRange,
+              selectDateRange: labels.selectDateRange,
+              clearDates: labels.clearDates,
+              previousMonth: labels.previousMonth,
+              nextMonth: labels.nextMonth,
+              close: labels.close,
+            }}
+            testId="finances-filter-date-range"
+          />
           <button
             type="button"
             className="app-fin-link-button app-fin-compact"
@@ -395,6 +403,7 @@ export function FinancesFilters({
           catalogue={catalogue}
           envelopes={envelopes}
           labels={labels}
+          locale={locale}
           onApply={(next) => {
             setOpen(false);
             navigate(next);
@@ -443,6 +452,7 @@ export function LocalFinancesFilters({
           catalogue={catalogue}
           envelopes={envelopes}
           labels={labels}
+          locale={locale}
           onApply={(next) => {
             setOpen(false);
             onChange(next);

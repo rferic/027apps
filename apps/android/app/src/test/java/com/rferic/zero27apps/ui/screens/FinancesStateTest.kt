@@ -454,6 +454,9 @@ class FinancesStateTest {
         assertFalse(financesFiltersValid(base.copy(from = "2026-13-01")))
         assertFalse(financesFiltersValid(base.copy(from = "2026-12-01", to = "2026-11-01")))
         assertTrue(financesFiltersValid(base.copy(from = "2026-11-01", to = "2026-11-30")))
+        val concept = base.copy(concept = "mercadona")
+        assertEquals(1, concept.activeCount)
+        assertTrue(concept.copy(concept = "").isEmpty())
 
         val filtered = base
             .copy(from = "2026-11-01", to = "2026-11-30", nature = "one_off", envelopeId = "e1")

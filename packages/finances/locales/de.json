@@ -567,5 +567,11 @@
   "Tap a month to see its amount.": "Tippe auf einen Monat, um seinen Betrag zu sehen.",
   "Amount axis": "Betragsachse",
   "Transfers": "Überweisungen",
-  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Geschlossener Katalog aus 14 Gruppen und 69 Blättern mit ihren Symbolen und Farben."
+  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Geschlossener Katalog aus 14 Gruppen und 69 Blättern mit ihren Symbolen und Farben.",
+  "Date range": "Datumsbereich",
+  "Select date range": "Datumsbereich auswählen",
+  "Clear dates": "Daten löschen",
+  "Previous month": "Vorheriger Monat",
+  "Next month": "Nächster Monat",
+  "Search by concept": "Nach Verwendungszweck suchen"
 }

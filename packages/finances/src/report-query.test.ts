@@ -28,7 +28,8 @@ describe("report filter URL helpers", () => {
         cost_type: "variable",
         beneficiary: "children",
         reimbursable: "pending",
-        envelope: ENVELOPE
+        envelope: ENVELOPE,
+        concept: "  Mercadona  "
       },
       catalogue
     );
@@ -36,6 +37,7 @@ describe("report filter URL helpers", () => {
       from: "2026-03-01",
       to: "2026-03-31",
       categories: ["food", "vehicle.fuel"],
+      concept: "Mercadona",
       nature: "one_off",
       recurring: "no",
       cost_type: "variable",
@@ -44,6 +46,22 @@ describe("report filter URL helpers", () => {
       envelope: ENVELOPE
     });
     expect(hasReportFilters(filters)).toBe(true);
+  });
+
+  it("keeps the concept search in clean filters and query links", () => {
+    const filters = { ...emptyReportFilters(), concept: "  café  " };
+    const cleaned = cleanReportFilters(filters);
+    expect(cleaned.concept).toBe("café");
+    expect(hasReportFilters(cleaned)).toBe(true);
+    expect(reportQueryString(cleaned)).toContain("concept=caf%C3%A9");
+    expect(
+      reportExportQueryString(cleaned, {
+        from: "2026-01-01",
+        to: "2026-12-31",
+        year: 2026,
+      }),
+    ).toContain("concept=caf%C3%A9");
+    expect(parseReportFilters({ concept: "x".repeat(121) }, catalogue).concept).toBeNull();
   });
 
   it("drops unknown values and repairs an inverted range", () => {

@@ -29,6 +29,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { CategoryIcon } from "@/components/finances/category-icon";
+import { DateRangePicker } from "@/components/finances/date-range-picker";
 import { FinancesBudgetsSummary } from "@/components/finances/budgets-summary";
 import { FinancesDrillLink } from "@/components/finances/report-drill-link";
 import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
@@ -746,6 +747,13 @@ export function FinancesReportScreen({
         onRemove: () => removeFilter({ [field]: null }),
       });
     }
+  }
+  if (filters.concept) {
+    chips.push({
+      key: "concept",
+      label: `${tr("Concept")}: ${filters.concept}`,
+      onRemove: () => removeFilter({ concept: null }),
+    });
   }
   if (filters.envelope) {
     chips.push({
@@ -1676,30 +1684,43 @@ export function FinancesReportScreen({
               {tr("Close")}
             </Button>
           </header>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField id="finances-report-filter-from" label={tr("From")}>
-              <input
-                id="finances-report-filter-from"
-                type="date"
-                className={inputClass}
-                value={draft.from ?? ""}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, from: event.target.value || null }))
-                }
-              />
-            </FormField>
-            <FormField id="finances-report-filter-to" label={tr("To")}>
-              <input
-                id="finances-report-filter-to"
-                type="date"
-                className={inputClass}
-                value={draft.to ?? ""}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, to: event.target.value || null }))
-                }
-              />
-            </FormField>
-          </div>
+          <FormField id="finances-report-filter-concept" label={tr("Concept")}>
+            <input
+              id="finances-report-filter-concept"
+              type="search"
+              data-testid="finances-report-filter-concept"
+              className={inputClass}
+              placeholder={tr("Search by concept")}
+              value={draft.concept ?? ""}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  concept: event.target.value || null,
+                }))
+              }
+            />
+          </FormField>
+          <DateRangePicker
+            id="finances-report-filter-date-range"
+            value={{ from: draft.from ?? "", to: draft.to ?? "" }}
+            onChange={(next) =>
+              setDraft((current) => ({
+                ...current,
+                from: next.from || null,
+                to: next.to || null,
+              }))
+            }
+            locale={locale}
+            labels={{
+              dateRange: tr("Date range"),
+              selectDateRange: tr("Select date range"),
+              clearDates: tr("Clear dates"),
+              previousMonth: tr("Previous month"),
+              nextMonth: tr("Next month"),
+              close: tr("Close"),
+            }}
+            testId="finances-report-filter-date-range"
+          />
           <Button
             type="button"
             variant="secondary"

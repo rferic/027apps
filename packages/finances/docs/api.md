@@ -69,7 +69,8 @@ rendered.
 - `GET /movements` (`finances:read`): confirmed movements visible to the caller,
   newest first, paginated with `limit`/`offset` (limit clamped 1..100, default
   25). Optional filters: `account_id`, `bank_account_id`, `from`, `to`,
-  `category` (comma-separated leaf keys), `nature`, `recurring`, `cost_type`,
+  `concept` (literal case- and accent-insensitive substring of the movement
+  concept), `category` (comma-separated leaf keys), `nature`, `recurring`, `cost_type`,
   `beneficiary`, `reimbursable`, `envelope_id` and `no_envelope` (`true`/`1`).
   A supplied `bank_account_id` is validated before any movement read: a
   malformed id is `validation_failed`, and a bank account the caller cannot see
@@ -239,13 +240,13 @@ Every write leaves a row in `member_events` (`added`, `role_changed`, `removed`,
 - `POST /movements/bulk` (`finances:read_write`): previews or applies one
   partial classification update to every movement of one group that matches the
   movements-list filters. The body is strict:
-  `{ account_id, filters: { from?, to?, bank_account_id?, categories?,
+  `{ account_id, filters: { from?, to?, concept?, bank_account_id?, categories?,
   nature?, recurring?, cost_type?, beneficiary?, reimbursable?, envelope_id?,
   no_envelope? }, changes: { category_key?, nature?, recurring?, cost_type?,
   beneficiary?, reimbursable?, envelope_id? }, learn_rule?, dry_run? }`.
   `filters` uses the exact predicates and validation of `GET /movements`
-  (dates, multiple categories, the five closed attributes, envelope or no
-  envelope and optional `bank_account_id`) and is always scoped to
+  (dates, concept search, multiple categories, the five closed attributes,
+  envelope or no envelope and optional `bank_account_id`) and is always scoped to
   `account_id`; nothing in `filters` can reach another group, and a foreign or
   unknown `bank_account_id` is `not_found`.
   `changes` follows the same catalogue/cross-field/envelope validation as

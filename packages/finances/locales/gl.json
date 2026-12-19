@@ -567,5 +567,11 @@
   "Tap a month to see its amount.": "Toca un mes para ver o seu importe.",
   "Amount axis": "Eixe de importes",
   "Transfers": "Transferencias",
-  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Catálogo pechado de 14 grupos e 69 follas cos seus iconas e cores."
+  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Catálogo pechado de 14 grupos e 69 follas cos seus iconas e cores.",
+  "Date range": "Rango de datas",
+  "Select date range": "Seleccionar rango de datas",
+  "Clear dates": "Borrar datas",
+  "Previous month": "Mes anterior",
+  "Next month": "Mes seguinte",
+  "Search by concept": "Buscar por concepto"
 }

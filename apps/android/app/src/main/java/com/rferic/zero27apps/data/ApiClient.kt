@@ -789,6 +789,7 @@ class ApiClient(
         accountId: String?,
         from: String? = null,
         to: String? = null,
+        concept: String? = null,
         categories: List<String> = emptyList(),
         nature: String? = null,
         recurring: String? = null,
@@ -809,6 +810,7 @@ class ApiClient(
                     bankAccountId = bankAccountId,
                     from = from,
                     to = to,
+                    concept = concept,
                     categories = categories,
                     nature = nature,
                     recurring = recurring,
@@ -862,6 +864,7 @@ class ApiClient(
         accountId: String,
         from: String? = null,
         to: String? = null,
+        concept: String? = null,
         categories: List<String> = emptyList(),
         nature: String? = null,
         recurring: String? = null,
@@ -878,6 +881,7 @@ class ApiClient(
         val filters = buildJsonObject {
             if (!from.isNullOrBlank()) put("from", from)
             if (!to.isNullOrBlank()) put("to", to)
+            if (!concept.isNullOrBlank()) put("concept", concept)
             if (!bankAccountId.isNullOrBlank()) put("bank_account_id", bankAccountId)
             if (categories.isNotEmpty()) {
                 putJsonArray("categories") { categories.forEach { add(JsonPrimitive(it)) } }
@@ -996,6 +1000,7 @@ class ApiClient(
     suspend fun financesReport(
         from: String,
         to: String,
+        concept: String? = null,
         categories: List<String> = emptyList(),
         nature: String? = null,
         recurring: String? = null,
@@ -1015,6 +1020,7 @@ class ApiClient(
                 "/api/v1/finances/report?" + financesReportQuery(
                     from = from,
                     to = to,
+                    concept = concept,
                     categories = categories,
                     nature = nature,
                     recurring = recurring,
@@ -1034,6 +1040,7 @@ class ApiClient(
     private fun financesReportQuery(
         from: String,
         to: String,
+        concept: String?,
         categories: List<String>,
         nature: String?,
         recurring: String?,
@@ -1053,6 +1060,7 @@ class ApiClient(
             }
             add("from", from)
             add("to", to)
+            add("concept", concept)
             add("group_by", groupBy ?: "category")
             add("account_id", accountId)
             add("bank_account_id", bankAccountId)
@@ -1074,6 +1082,7 @@ class ApiClient(
         bankAccountId: String? = null,
         from: String? = null,
         to: String? = null,
+        concept: String? = null,
         categories: List<String> = emptyList(),
         nature: String? = null,
         recurring: String? = null,
@@ -1096,6 +1105,7 @@ class ApiClient(
             add("bank_account_id", bankAccountId)
             add("from", from)
             add("to", to)
+            add("concept", concept)
             if (categories.isNotEmpty()) add("category", categories.joinToString(","))
             add("nature", nature)
             add("recurring", recurring)
