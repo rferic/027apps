@@ -13,6 +13,7 @@ import { extractPdfText, isPdfMime, isPdfSignature } from "./pdf";
 import { extractScannedPdf } from "./pdf-ai";
 import { parseImportProfile } from "./profile";
 import { parseMatrix } from "./matrix";
+import { repairAiAmountsFromBalances } from "./repair";
 import { DETERMINISTIC_FALLBACK_WARNING, extractTabularWithAi } from "./tabular-ai";
 import { detectTabularFormat, parseStatementFile } from "./tabular";
 import { deriveReviewKey, signReviewToken } from "./token";
@@ -271,10 +272,16 @@ export async function loadExtractionContext(
 export async function finalizeExtraction(
   deps: ExtractionDeps,
   context: ExtractionContext,
-  parsed: ParsedStatement,
+  parsedInput: ParsedStatement,
   signingKey: Buffer,
 ): Promise<StatementReview> {
   const { accountId, bankAccountId, userId, currency, rules, conceptPatterns } = context;
+  const repaired =
+    parsedInput.ai === null
+      ? { rows: parsedInput.rows, repaired: 0 }
+      : repairAiAmountsFromBalances(parsedInput.rows, parsedInput.metadata);
+  const parsed =
+    repaired.repaired > 0 ? { ...parsedInput, rows: repaired.rows } : parsedInput;
 
   if (parsed.rows.length === 0) {
     throw new DomainError("validation_failed", "The statement has no movements", {
