@@ -186,6 +186,24 @@ describe("events manifest", () => {
     expect(eventAt).toBeGreaterThan(participantAt);
   });
 
+  it("ships the reminder and reconcile job functions in 1.0.0 and drops them on down", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/001-init.sql"), "utf8"));
+    expect(up).toContain("create function job_remind() returns jsonb");
+    expect(up).toContain("create function job_reconcile() returns jsonb");
+    expect(up).toContain("events.reminder");
+    expect(up).toContain("jsonb_build_array('push')");
+    expect(up).toContain("interval '1 hour'");
+    expect(up).toContain("at time zone e.tz");
+    expect(up).toContain("interval '30 days'");
+    expect(up).toContain("interval '365 days'");
+    const down = await readFile(resolve(ROOT, "sql/001-init.down.sql"), "utf8");
+    expect(down).toContain("drop function if exists job_reconcile()");
+    expect(down).toContain("drop function if exists job_remind()");
+    expect(down.indexOf("drop function if exists job_remind()")).toBeLessThan(
+      down.indexOf("drop table if exists events"),
+    );
+  });
+
   it("declares the settings, scopes, event and base jobs of the module", () => {
     expect(manifest.settings.map((group) => group.category)).toEqual(["events"]);
     const [group] = manifest.settings;

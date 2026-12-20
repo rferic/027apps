@@ -37,6 +37,9 @@ Uninstalling reverses the migration and drops the schema.
 - Last edit authorship (`last_edited_by` and `last_edited_at`) on every event.
 - Settings: `default_reminder_value`, `default_reminder_unit` and
   `max_reminders`; see `docs/settings.md`.
-- Notification event `events.reminder` and base jobs `remind` and `reconcile`;
-  see `docs/events.md`.
+- Notification event `events.reminder` and jobs `remind` and `reconcile`;
+  `remind` claims due reminders in the same transaction as the returned
+  notices (one per recipient, `notify: ["push"]`, batches capped at 400 notices
+  counting recipients); `reconcile` advances yearly occurrences, repairs
+  `reminder_spec` and prunes retention; see `docs/events.md`.
 - API scopes `events:read` and `events:read_write`; see `docs/api.md`.
