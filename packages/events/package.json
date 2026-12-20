@@ -7,6 +7,9 @@
     "test": "vitest run",
     "tsc": "tsc --noEmit"
   },
+  "exports": {
+    "./domain/*.js": "./src/domain/*.ts"
+  },
   "dependencies": {
     "@027apps/core": "workspace:*"
   },
