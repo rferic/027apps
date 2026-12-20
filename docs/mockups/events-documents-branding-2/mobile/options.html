@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fechas y Papeles · opciones de color e iconos · ronda 2</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { overflow-x: hidden; }
+body {
+  font-family: ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  background: #eef0f2;
+  color: #17191c;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.4;
+  overflow-x: hidden;
+}
+[hidden] { display: none !important; }
+.panel { width: 760px; padding: 24px 24px 28px; display: flex; flex-direction: column; gap: 16px; background: #eef0f2; }
+.hero { background: #fff; border: 1px solid #e3e5e8; border-radius: 18px; padding: 16px 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #5b6472; }
+.hero h1 { margin: 4px 0 5px; font-size: 28px; line-height: 1.06; letter-spacing: -.02em; }
+.hero-sub { margin: 0; font-size: 13px; color: #5b6472; max-width: 520px; }
+.hero-sub b { color: #17191c; }
+.swatch-box { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding: 9px 12px; border: 1px solid #e3e5e8; border-radius: 12px; background: #f6f7f8; font-size: 11px; color: #5b6472; }
+.swatch-box b { color: #17191c; font-size: 13px; }
+.swatches { display: inline-flex; gap: 4px; }
+.sw { display: inline-block; width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.cap { margin: 0 0 7px; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #5b6472; }
+.card-sec { background: #eef0f2; }
+section.block { display: flex; flex-direction: column; }
+.mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; }
+
+.theme-dark {
+  color-scheme: dark;
+  --background: #08090a; --surface: #0e0f11; --muted: #1a1b1e; --muted-foreground: #8a8f98;
+  --foreground: #f7f8f8; --primary: #f7f8f8; --primary-foreground: #08090a;
+  --accent: #1cc29f; --accent-foreground: #05231c;
+  --border: rgba(255,255,255,.09); --destructive: #fb7185;
+  --tone: var(--tone-d, var(--accent));
+}
+.theme-light {
+  color-scheme: light;
+  --background: #f6f7f8; --surface: #ffffff; --muted: #eceef0; --muted-foreground: #5b6472;
+  --foreground: #17191c; --primary: #17191c; --primary-foreground: #ffffff;
+  --accent: #09795f; --accent-foreground: #ffffff;
+  --border: #e3e5e8; --destructive: #be123c;
+  --tone: var(--tone-l, var(--accent));
+}
+
+/* app */
+.app-frame {
+  width: 390px; margin: 0 auto; border-radius: 28px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,.1); color: var(--foreground);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, var(--background)) 0%, var(--background) 45%);
+  display: flex; flex-direction: column;
+  box-shadow: 0 10px 26px rgba(8,9,10,.18);
+}
+.app-content { padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.app-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.app-back { display: grid; place-items: center; flex: none; width: 34px; height: 34px; margin-left: -8px; border-radius: 999px; color: var(--foreground); }
+.app-tile { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); }
+.app-title { margin: 0; font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: -.01em; }
+.app-tabs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); background: var(--surface); border-top: 1px solid var(--border); padding: 5px 0 8px; }
+.app-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; font-size: 11px; line-height: 14px; font-weight: 600; color: var(--muted-foreground); }
+.app-tab.active { color: var(--accent); }
+.app-tab .pill { display: grid; place-items: center; width: 62px; height: 30px; border-radius: 15px; }
+.app-tab.active .pill { background: var(--muted); }
+
+/* generic */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 15px; padding: 13px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card-title { font-size: 14px; line-height: 18px; font-weight: 700; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.row-title { font-size: 13.5px; line-height: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.small { font-size: 12px; line-height: 16px; }
+.tiny { font-size: 11px; line-height: 15px; }
+.muted { color: var(--muted-foreground); }
+.link { color: var(--accent); font-weight: 600; font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 3px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted-foreground); font-size: 11px; line-height: 15px; font-weight: 600; white-space: nowrap; }
+.chip--on { background: var(--muted); color: var(--foreground); border-color: transparent; }
+.chip--tone { background: color-mix(in srgb, var(--tone) 14%, transparent); border-color: color-mix(in srgb, var(--tone) 36%, transparent); color: var(--foreground); }
+.dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 999px; background: var(--muted-foreground); }
+.dot.tone { background: var(--tone); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 11px; border: 1px solid transparent; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.btn-primary { background: var(--accent); color: var(--accent-foreground); }
+.btn-block { width: 100%; min-height: 42px; border-radius: 13px; }
+.seg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--muted); }
+.seg span { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
+.seg .on { background: var(--surface); color: var(--foreground); }
+
+/* events */
+.ev-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
+.ev-row:first-of-type { border-top: 0; padding-top: 0; }
+.date-badge { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex: none; width: 40px; padding: 5px 0; border-radius: 10px; background: color-mix(in srgb, var(--tone) 15%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent); color: var(--foreground); line-height: 1; }
+.date-badge b { font-size: 16px; }
+.date-badge span { font-size: 9px; font-weight: 700; color: var(--muted-foreground); letter-spacing: .04em; margin-top: 2px; }
+.grow { flex: 1 1 auto; min-width: 0; }
+
+/* documents */
+.search { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font-size: 13px; min-width: 0; }
+.list { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 15px; padding: 2px 12px; }
+.doc-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+.doc-row:first-child { border-top: 0; }
+.expiry { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.exp-label { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--foreground); font-size: 11px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.band { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); font-size: 11px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.chev { color: var(--muted-foreground); flex: none; display: inline-flex; }
+
+/* panel */
+.panel-shell { display: grid; grid-template-columns: 190px minmax(0,1fr); width: 100%; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: var(--background); color: var(--foreground); box-shadow: 0 8px 22px rgba(8,9,10,.07); }
+.panel-side { background: var(--muted); border-right: 1px solid var(--border); padding: 13px 8px; display: flex; flex-direction: column; gap: 12px; font-size: 12.5px; min-width: 0; }
+.panel-nav-group h3 { margin: 0 0 4px; padding: 0 8px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); }
+.pnav { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px; border-left: 2px solid transparent; border-radius: 7px; color: var(--muted-foreground); font-size: 12.5px; white-space: nowrap; }
+.pnav.active { border-left-color: var(--accent); background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--foreground); font-weight: 600; }
+.pnav svg { flex: none; }
+.panel-main { padding: 15px 16px; display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.panel-title { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 20px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+.panel-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.due-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--border); }
+.due-row:first-of-type { border-top: 0; padding-top: 0; }
+
+/* family */
+.family-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; }
+.fcard { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; min-height: 118px; padding: 11px; border: 1px solid rgba(255,255,255,.09); border-radius: 14px; background: #0e0f11; color: #f7f8f8; }
+.ftile { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; }
+.fname { font-size: 13px; line-height: 17px; font-weight: 600; letter-spacing: -.01em; }
+.fver { font-size: 10.5px; line-height: 13px; color: #8a8f98; }
+.family-note { margin: 0; font-size: 12px; color: #5b6472; }
+
+/* icons */
+.icon-card { background: #fff; border: 1px solid #e3e5e8; border-radius: 16px; padding: 14px 16px; display: grid; grid-template-columns: 170px 104px minmax(0,1fr); gap: 14px; align-items: center; }
+.icon-ident { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.badge { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #f6f7f8; border: 1px solid #e3e5e8; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+.icon-ident h3 { margin: 2px 0 0; font-size: 15px; line-height: 1.15; letter-spacing: -.01em; }
+.slug { font-size: 11px; color: #5b6472; overflow-wrap: anywhere; }
+.role { font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #5b6472; }
+.role.rec { color: #15803d; }
+.big { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 12px; background: #f6f7f8; border: 1px solid #e3e5e8; }
+.big em, .demo em { font-style: normal; font-size: 10px; color: #5b6472; }
+.demos { display: grid; grid-template-columns: 178px minmax(0,1fr); gap: 12px; align-items: stretch; }
+.demo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.demo-box { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border-radius: 12px; min-height: 62px; }
+.demo-box.dark { background: #0e0f11; border: 1px solid rgba(255,255,255,.09); color: #f7f8f8; }
+.demo-box.light { background: #eceef0; color: #5b6472; }
+.demo-tile { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; flex: none; }
+.demo-name { font-size: 13px; font-weight: 600; }
+.demo-sub { font-size: 11px; color: #8a8f98; }
+.demo-box.light .demo-sub { color: #5b6472; }
+</style>
+</head>
+<body>
+<section class="panel" id="fechas-violet">
+<header class="hero">
+  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Fechas · violet</h1><p class="hero-sub"><code>events</code> · <b>Dates</b> / «Fechas» · color <b>violet</b> (#7624F4 / #9D6CFF) · icono <b>D · reloj de arena</b></p></div>
+  <div class="swatch-box"><span>Opción de color</span><b>#7624F4 / #9D6CFF</b><span class="swatches"><span class="sw" style="background:#7624F4"></span><span class="sw" style="background:#9D6CFF"></span></span></div>
+</header>
+<section class="block"><div class="cap">App · tema oscuro · 390 px</div><div class="app-frame theme-dark" style="--tone-d:#9D6CFF"><div class="app-content">
+<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><h1 class="app-title">Fechas</h1></header>
+<div class="seg-row"><div class="seg"><span class="on">Calendario</span><span>Próximos</span></div><span class="btn btn-primary"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nuevo</span></div>
+<div class="card"><div class="row-between"><span class="card-title">Próximos</span><span class="link">Ver todos</span></div>
+    <div class="ev-row"><span class="date-badge"><b>18</b><span>DIC</span></span><div class="grow"><div class="row-title">Cumpleaños de Ana</div><div class="small muted">Cumpleaños · Todo el día</div><div class="chips"><span class="chip chip--tone"><i class="dot tone"></i>Ana, Luis, Marta</span><span class="chip">2 recordatorios</span></div></div></div>
+    <div class="ev-row"><span class="date-badge"><b>22</b><span>DIC</span></span><div class="grow"><div class="row-title">Cita médica</div><div class="small muted">Recordatorio · 10:00 · 2 h antes</div></div></div>
+    <div class="ev-row"><span class="date-badge"><b>24</b><span>DIC</span></span><div class="grow"><div class="row-title">Nochebuena</div><div class="small muted">Todo el día · Compartido con Luis</div></div></div>
+    </div>
+</div><div class="app-tabs"><div class="app-tab"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span>Inicio</span></div><div class="app-tab active"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Módulos</span></div><div class="app-tab"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Ajustes</span></div></div></div></section>
+<section class="block"><div class="cap">Panel · tema claro</div><div class="panel-shell theme-light" style="--tone-l:#7624F4">
+<aside class="panel-side">
+  <div class="panel-nav-group"><h3>Inicio</h3><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Panel</span></div></div>
+  <div class="panel-nav-group"><h3>Módulos</h3><div class="pnav"><span style="display:inline-flex;color:#047857"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
+  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
+  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><span>OweNo</span></div><div class="pnav"><span style="display:inline-flex;color:#4F46E5"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
+    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
+      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
+  </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
+  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav active"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div></div>
+  <div class="panel-nav-group"><h3>Plataforma</h3><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Módulos</span></div><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Ajustes</span></div></div>
+</aside>
+<main class="panel-main">
+  <div class="panel-head"><h1 class="panel-title"><span class="app-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>Fechas</h1><div class="seg"><span class="on">Calendario</span><span>Próximos</span></div></div>
+  <div class="panel-card"><div class="row-between"><span class="card-title">Próximos 30 días</span><span class="link">Ver todos</span></div>
+    <div class="ev-row"><span class="date-badge"><b>18</b><span>DIC</span></span><div class="grow"><div class="row-title">Cumpleaños de Ana</div><div class="small muted">Cumpleaños · Todo el día · 1 día antes, 2 h antes</div></div></div>
+    <div class="ev-row"><span class="date-badge"><b>22</b><span>DIC</span></span><div class="grow"><div class="row-title">Cita médica</div><div class="small muted">Recordatorio · 10:00 · 2 h antes</div></div></div>
+    <div class="ev-row"><span class="date-badge"><b>24</b><span>DIC</span></span><div class="grow"><div class="row-title">Nochebuena</div><div class="small muted">Todo el día · 24–25</div></div></div>
+    </div>
+</main></div></section>
+<section class="block"><div class="cap">Familia · los cinco módulos juntos · app oscuro</div><div class="family-grid"><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#34D399 14%,transparent);color:#34D399"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
+  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
+  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><span class="fname">OweNo</span><span class="fver">v1.13.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#818CF8 14%,transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
+    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
+      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
+  </g></svg></span><span class="fname">NotNow</span><span class="fver">v1.15.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#94A3B8 14%,transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
+  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span class="fname">Finanzas</span><span class="fver">v1.14.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span class="fname">Fechas</span><span class="fver">v1.1.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span class="fname">Papeles</span><span class="fver">v1.1.0</span></div></div><p class="family-note">Nombres decididos: Fechas y Papeles. El color de Fechas es la opción violet; OweNo, NotNow y Finanzas conservan su color.</p></section>
+</section><section class="panel" id="fechas-sky">
+<header class="hero">
+  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Fechas · sky</h1><p class="hero-sub"><code>events</code> · <b>Dates</b> / «Fechas» · color <b>sky</b> (#035ADE / #5B9BFF) · icono <b>D · reloj de arena</b></p></div>
+  <div class="swatch-box"><span>Opción de color</span><b>#035ADE / #5B9BFF</b><span class="swatches"><span class="sw" style="background:#035ADE"></span><span class="sw" style="background:#5B9BFF"></span></span></div>
+</header>
+<section class="block"><div class="cap">App · tema oscuro · 390 px</div><div class="app-frame theme-dark" style="--tone-d:#5B9BFF"><div class="app-content">
+<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><h1 class="app-title">Fechas</h1></header>
+<div class="seg-row"><div class="seg"><span class="on">Calendario</span><span>Próximos</span></div><span class="btn btn-primary"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nuevo</span></div>
+<div class="card"><div class="row-between"><span class="card-title">Próximos</span><span class="link">Ver todos</span></div>
+    <div class="ev-row"><span class="date-badge"><b>18</b><span>DIC</span></span><div class="grow"><div class="row-title">Cumpleaños de Ana</div><div class="small muted">Cumpleaños · Todo el día</div><div class="chips"><span class="chip chip--tone"><i class="dot tone"></i>Ana, Luis, Marta</span><span class="chip">2 recordatorios</span></div></div></div>
+    <div class="ev-row"><span class="date-badge"><b>22</b><span>DIC</span></span><div class="grow"><div class="row-title">Cita médica</div><div class="small muted">Recordatorio · 10:00 · 2 h antes</div></div></div>
+    <div class="ev-row"><span class="date-badge"><b>24</b><span>DIC</span></span><div class="grow"><div class="row-title">Nochebuena</div><div class="small muted">Todo el día · Compartido con Luis</div></div></div>
+    </div>
+</div><div class="app-tabs"><div class="app-tab"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span>Inicio</span></div><div class="app-tab active"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Módulos</span></div><div class="app-tab"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Ajustes</span></div></div></div></section>
+<section class="block"><div class="cap">Panel · tema claro</div><div class="panel-shell theme-light" style="--tone-l:#035ADE">
+<aside class="panel-side">
+  <div class="panel-nav-group"><h3>Inicio</h3><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Panel</span></div></div>
+  <div class="panel-nav-group"><h3>Módulos</h3><div class="pnav"><span style="display:inline-flex;color:#047857"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
+  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
+  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><span>OweNo</span></div><div class="pnav"><span style="display:inline-flex;color:#4F46E5"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
+    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
+      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
+  </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
+  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav active"><span style="display:inline-flex;color:#035ADE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div></div>
+  <div class="panel-nav-group"><h3>Plataforma</h3><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Módulos</span></div><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Ajustes</span></div></div>
+</aside>
+<main class="panel-main">
+  <div class="panel-head"><h1 class="panel-title"><span class="app-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>Fechas</h1><div class="seg"><span class="on">Calendario</span><span>Próximos</span></div></div>
+  <div class="panel-card"><div class="row-between"><span class="card-title">Próximos 30 días</span><span class="link">Ver todos</span></div>
+    <div class="ev-row"><span class="date-badge"><b>18</b><span>DIC</span></span><div class="grow"><div class="row-title">Cumpleaños de Ana</div><div class="small muted">Cumpleaños · Todo el día · 1 día antes, 2 h antes</div></div></div>
+    <div class="ev-row"><span class="date-badge"><b>22</b><span>DIC</span></span><div class="grow"><div class="row-title">Cita médica</div><div class="small muted">Recordatorio · 10:00 · 2 h antes</div></div></div>
+    <div class="ev-row"><span class="date-badge"><b>24</b><span>DIC</span></span><div class="grow"><div class="row-title">Nochebuena</div><div class="small muted">Todo el día · 24–25</div></div></div>
+    </div>
+</main></div></section>
+<section class="block"><div class="cap">Familia · los cinco módulos juntos · app oscuro</div><div class="family-grid"><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#34D399 14%,transparent);color:#34D399"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
+  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
+  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><span class="fname">OweNo</span><span class="fver">v1.13.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#818CF8 14%,transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
+    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
+      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
+  </g></svg></span><span class="fname">NotNow</span><span class="fver">v1.15.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#94A3B8 14%,transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
+  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span class="fname">Finanzas</span><span class="fver">v1.14.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#5B9BFF 14%,transparent);color:#5B9BFF"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span class="fname">Fechas</span><span class="fver">v1.1.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span class="fname">Papeles</span><span class="fver">v1.1.0</span></div></div><p class="family-note">Nombres decididos: Fechas y Papeles. El color de Fechas es la opción sky; OweNo, NotNow y Finanzas conservan su color.</p></section>
+</section><section class="panel" id="papeles-amber">
+<header class="hero">
+  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Papeles · amber</h1><p class="hero-sub"><code>documents</code> · <b>Papers</b> / «Papeles» · color <b>amber</b> (#B45309 / #FBBF24) · icono <b>E · documento con reloj</b></p></div>
+  <div class="swatch-box"><span>Opción de color</span><b>#B45309 / #FBBF24</b><span class="swatches"><span class="sw" style="background:#B45309"></span><span class="sw" style="background:#FBBF24"></span></span></div>
+</header>
+<section class="block"><div class="cap">App · tema oscuro · 390 px</div><div class="app-frame theme-dark" style="--tone-d:#FBBF24"><div class="app-content">
+<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><h1 class="app-title">Papeles</h1></header>
+<div class="search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="muted">Buscar por titular, sujeto o categoría</span></div>
+<div class="chips"><span class="chip chip--on">Todos</span><span class="chip">Personal</span><span class="chip">Vehículo</span><span class="chip">Vivienda</span></div>
+<div class="list">
+    <div class="doc-row"><div class="grow"><div class="row-title">ITV <span class="muted" style="font-weight:400">· Coche de Ana</span></div><div class="small muted">Titular: Coche de Ana · Nº ··· 4821</div><div class="chips"><span class="expiry"><span class="exp-label">Caduca en 5 días</span><span class="band">≤ 7 días</span></span><span class="chip chip--tone"><i class="dot tone"></i>Alertas</span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <div class="doc-row"><div class="grow"><div class="row-title">Seguro de hogar <span class="muted" style="font-weight:400">· Vivienda</span></div><div class="small muted">Titular: Familia · Nº ··· 0934</div><div class="chips"><span class="expiry"><span class="exp-label">Caduca en 24 días</span><span class="band">≤ 30 días</span></span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <div class="doc-row"><div class="grow"><div class="row-title">Pasaporte <span class="muted" style="font-weight:400">· Luis</span></div><div class="small muted">Titular: Luis · Nº ··· 1187</div><div class="chips"><span class="expiry"><span class="exp-label">Caduca en 48 días</span><span class="band">≤ 60 días</span></span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <div class="doc-row"><div class="grow"><div class="row-title">Escritura <span class="muted" style="font-weight:400">· Vivienda de la playa</span></div><div class="small muted">Titular: Familia · Nº ··· 7710</div><div class="chips"><span class="expiry"><span class="exp-label">Al día</span></span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    </div>
+</div><div class="app-tabs"><div class="app-tab"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span>Inicio</span></div><div class="app-tab active"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Módulos</span></div><div class="app-tab"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Ajustes</span></div></div></div></section>
+<section class="block"><div class="cap">Panel · tema claro</div><div class="panel-shell theme-light" style="--tone-l:#B45309">
+<aside class="panel-side">
+  <div class="panel-nav-group"><h3>Inicio</h3><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Panel</span></div></div>
+  <div class="panel-nav-group"><h3>Módulos</h3><div class="pnav"><span style="display:inline-flex;color:#047857"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
+  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
+  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><span>OweNo</span></div><div class="pnav"><span style="display:inline-flex;color:#4F46E5"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
+    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
+      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
+  </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
+  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav active"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div></div>
+  <div class="panel-nav-group"><h3>Plataforma</h3><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Módulos</span></div><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Ajustes</span></div></div>
+</aside>
+<main class="panel-main">
+  <div class="panel-head"><h1 class="panel-title"><span class="app-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span>Papeles</h1><span class="small muted">Por vencer · próximos 90 días</span></div>
+  <div class="panel-card"><div class="row-between"><span class="card-title">Por vencer</span><span class="link">Ver todos</span></div>
+    <div class="due-row"><div class="grow"><div class="row-title">ITV</div><div class="small muted">Coche de Ana · Ana</div></div><span class="expiry"><span class="exp-label">Caduca en 5 días</span><span class="band">≤ 7 días</span></span></div>
+    <div class="due-row"><div class="grow"><div class="row-title">Seguro de hogar</div><div class="small muted">Vivienda · Familia</div></div><span class="expiry"><span class="exp-label">Caduca en 24 días</span><span class="band">≤ 30 días</span></span></div>
+    <div class="due-row"><div class="grow"><div class="row-title">Pasaporte</div><div class="small muted">Luis · Luis</div></div><span class="expiry"><span class="exp-label">Caduca en 48 días</span><span class="band">≤ 60 días</span></span></div>
+    </div>
+</main></div></section>
+<section class="block"><div class="cap">Familia · los cinco módulos juntos · app oscuro</div><div class="family-grid"><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#34D399 14%,transparent);color:#34D399"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
+  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
+  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><span class="fname">OweNo</span><span class="fver">v1.13.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#818CF8 14%,transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
+    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
+      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
+  </g></svg></span><span class="fname">NotNow</span><span class="fver">v1.15.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#94A3B8 14%,transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
+  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span class="fname">Finanzas</span><span class="fver">v1.14.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span class="fname">Fechas</span><span class="fver">v1.1.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span class="fname">Papeles</span><span class="fver">v1.1.0</span></div></div><p class="family-note">Nombres decididos: Fechas y Papeles. El color de Papeles es la opción amber; OweNo, NotNow y Finanzas conservan su color.</p></section>
+</section><section class="panel" id="papeles-sky">
+<header class="hero">
+  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Papeles · sky</h1><p class="hero-sub"><code>documents</code> · <b>Papers</b> / «Papeles» · color <b>sky</b> (#035ADE / #5B9BFF) · icono <b>E · documento con reloj</b></p></div>
+  <div class="swatch-box"><span>Opción de color</span><b>#035ADE / #5B9BFF</b><span class="swatches"><span class="sw" style="background:#035ADE"></span><span class="sw" style="background:#5B9BFF"></span></span></div>
+</header>
+<section class="block"><div class="cap">App · tema oscuro · 390 px</div><div class="app-frame theme-dark" style="--tone-d:#5B9BFF"><div class="app-content">
+<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><h1 class="app-title">Papeles</h1></header>
+<div class="search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="muted">Buscar por titular, sujeto o categoría</span></div>
+<div class="chips"><span class="chip chip--on">Todos</span><span class="chip">Personal</span><span class="chip">Vehículo</span><span class="chip">Vivienda</span></div>
+<div class="list">
+    <div class="doc-row"><div class="grow"><div class="row-title">ITV <span class="muted" style="font-weight:400">· Coche de Ana</span></div><div class="small muted">Titular: Coche de Ana · Nº ··· 4821</div><div class="chips"><span class="expiry"><span class="exp-label">Caduca en 5 días</span><span class="band">≤ 7 días</span></span><span class="chip chip--tone"><i class="dot tone"></i>Alertas</span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <div class="doc-row"><div class="grow"><div class="row-title">Seguro de hogar <span class="muted" style="font-weight:400">· Vivienda</span></div><div class="small muted">Titular: Familia · Nº ··· 0934</div><div class="chips"><span class="expiry"><span class="exp-label">Caduca en 24 días</span><span class="band">≤ 30 días</span></span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <div class="doc-row"><div class="grow"><div class="row-title">Pasaporte <span class="muted" style="font-weight:400">· Luis</span></div><div class="small muted">Titular: Luis · Nº ··· 1187</div><div class="chips"><span class="expiry"><span class="exp-label">Caduca en 48 días</span><span class="band">≤ 60 días</span></span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <div class="doc-row"><div class="grow"><div class="row-title">Escritura <span class="muted" style="font-weight:400">· Vivienda de la playa</span></div><div class="small muted">Titular: Familia · Nº ··· 7710</div><div class="chips"><span class="expiry"><span class="exp-label">Al día</span></span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    </div>
+</div><div class="app-tabs"><div class="app-tab"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span>Inicio</span></div><div class="app-tab active"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span>Módulos</span></div><div class="app-tab"><span class="pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Ajustes</span></div></div></div></section>
+<section class="block"><div class="cap">Panel · tema claro</div><div class="panel-shell theme-light" style="--tone-l:#035ADE">
+<aside class="panel-side">
+  <div class="panel-nav-group"><h3>Inicio</h3><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Panel</span></div></div>
+  <div class="panel-nav-group"><h3>Módulos</h3><div class="pnav"><span style="display:inline-flex;color:#047857"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
+  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
+  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><span>OweNo</span></div><div class="pnav"><span style="display:inline-flex;color:#4F46E5"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
+    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
+      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
+  </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
+  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav active"><span style="display:inline-flex;color:#035ADE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div></div>
+  <div class="panel-nav-group"><h3>Plataforma</h3><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Módulos</span></div><div class="pnav"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Ajustes</span></div></div>
+</aside>
+<main class="panel-main">
+  <div class="panel-head"><h1 class="panel-title"><span class="app-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span>Papeles</h1><span class="small muted">Por vencer · próximos 90 días</span></div>
+  <div class="panel-card"><div class="row-between"><span class="card-title">Por vencer</span><span class="link">Ver todos</span></div>
+    <div class="due-row"><div class="grow"><div class="row-title">ITV</div><div class="small muted">Coche de Ana · Ana</div></div><span class="expiry"><span class="exp-label">Caduca en 5 días</span><span class="band">≤ 7 días</span></span></div>
+    <div class="due-row"><div class="grow"><div class="row-title">Seguro de hogar</div><div class="small muted">Vivienda · Familia</div></div><span class="expiry"><span class="exp-label">Caduca en 24 días</span><span class="band">≤ 30 días</span></span></div>
+    <div class="due-row"><div class="grow"><div class="row-title">Pasaporte</div><div class="small muted">Luis · Luis</div></div><span class="expiry"><span class="exp-label">Caduca en 48 días</span><span class="band">≤ 60 días</span></span></div>
+    </div>
+</main></div></section>
+<section class="block"><div class="cap">Familia · los cinco módulos juntos · app oscuro</div><div class="family-grid"><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#34D399 14%,transparent);color:#34D399"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
+  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
+  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><span class="fname">OweNo</span><span class="fver">v1.13.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#818CF8 14%,transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
+    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
+      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
+  </g></svg></span><span class="fname">NotNow</span><span class="fver">v1.15.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#94A3B8 14%,transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
+  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span class="fname">Finanzas</span><span class="fver">v1.14.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span class="fname">Fechas</span><span class="fver">v1.1.0</span></div><div class="fcard"><span class="ftile" style="background:color-mix(in srgb,#5B9BFF 14%,transparent);color:#5B9BFF"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span class="fname">Papeles</span><span class="fver">v1.1.0</span></div></div><p class="family-note">Nombres decididos: Fechas y Papeles. El color de Papeles es la opción sky; OweNo, NotNow y Finanzas conservan su color.</p></section>
+</section><section class="panel" id="fechas-iconos">
+<header class="hero">
+  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Fechas · iconos D–G</h1><p class="hero-sub"><code>events</code> · <b>Dates</b> / «Fechas» · opciones de icono <b>D–G</b> · color de muestra: <b>violet</b> (#7624F4 / #9D6CFF)</p></div>
+  <div class="swatch-box"><span>Color de muestra</span><b>#7624F4 / #9D6CFF</b><span class="swatches"><span class="sw" style="background:#7624F4"></span><span class="sw" style="background:#9D6CFF"></span></span></div>
+</header>
+<div class="icon-card">
+  <div class="icon-ident"><div class="badge">D</div><h3>Reloj de arena</h3><div class="slug mono">events-d-hourglass.svg</div><span class="role rec">recomendado</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191C;"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg><em>64 px</em></div>
+  <div class="demos">
+    <div class="demo"><div class="demo-box dark"><span class="demo-tile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span class="demo-name">Fechas</span></div><em>20 px · tile oscuro</em></div>
+    <div class="demo"><div class="demo-box light"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span class="demo-name" style="color:#17191c">Fechas</span></div><em>20 px · fila clara</em></div>
+  </div>
+</div><div class="icon-card">
+  <div class="icon-ident"><div class="badge">E</div><h3>Banderín en mástil</h3><div class="slug mono">events-e-flag.svg</div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191C;"><path d="M5.4 2.6a1.4 1.4 0 0 1 1.4 1.4v16.6a1.4 1.4 0 0 1-2.8 0V4a1.4 1.4 0 0 1 1.4-1.4Z"/>
+  <path d="M8.4 4.4h10.9a1.2 1.2 0 0 1 .9 2l-2.8 3.2 2.8 3.2a1.2 1.2 0 0 1-.9 2H8.4V4.4Z"/></svg><em>64 px</em></div>
+  <div class="demos">
+    <div class="demo"><div class="demo-box dark"><span class="demo-tile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.4 2.6a1.4 1.4 0 0 1 1.4 1.4v16.6a1.4 1.4 0 0 1-2.8 0V4a1.4 1.4 0 0 1 1.4-1.4Z"/>
+  <path d="M8.4 4.4h10.9a1.2 1.2 0 0 1 .9 2l-2.8 3.2 2.8 3.2a1.2 1.2 0 0 1-.9 2H8.4V4.4Z"/></svg></span><span class="demo-name">Fechas</span></div><em>20 px · tile oscuro</em></div>
+    <div class="demo"><div class="demo-box light"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.4 2.6a1.4 1.4 0 0 1 1.4 1.4v16.6a1.4 1.4 0 0 1-2.8 0V4a1.4 1.4 0 0 1 1.4-1.4Z"/>
+  <path d="M8.4 4.4h10.9a1.2 1.2 0 0 1 .9 2l-2.8 3.2 2.8 3.2a1.2 1.2 0 0 1-.9 2H8.4V4.4Z"/></svg></span><span class="demo-name" style="color:#17191c">Fechas</span></div><em>20 px · fila clara</em></div>
+  </div>
+</div><div class="icon-card">
+  <div class="icon-ident"><div class="badge">F</div><h3>Despertador</h3><div class="slug mono">events-f-alarm-clock.svg</div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191C;"><path d="M4.2 7.1C3.5 4.8 5.1 2.8 7.1 2.8c1.4 0 2.6.8 3.2 2L4.2 7.1Z"/>
+  <path d="M19.8 7.1c.7-2.3-.9-4.3-2.9-4.3-1.4 0-2.6.8-3.2 2l6.1 2.3Z"/>
+  <path d="M7.7 18.9l-2.1 2.3 1.6 1.5 2.4-2.7Z"/>
+  <path d="M16.3 18.9l2.1 2.3-1.6 1.5-2.4-2.7Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5.1a7.9 7.9 0 1 1 0 15.8 7.9 7.9 0 0 1 0-15.8Zm0 2.5a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8Z"/>
+  <path d="M12 8.4v4.6l3.1 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><em>64 px</em></div>
+  <div class="demos">
+    <div class="demo"><div class="demo-box dark"><span class="demo-tile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4.2 7.1C3.5 4.8 5.1 2.8 7.1 2.8c1.4 0 2.6.8 3.2 2L4.2 7.1Z"/>
+  <path d="M19.8 7.1c.7-2.3-.9-4.3-2.9-4.3-1.4 0-2.6.8-3.2 2l6.1 2.3Z"/>
+  <path d="M7.7 18.9l-2.1 2.3 1.6 1.5 2.4-2.7Z"/>
+  <path d="M16.3 18.9l2.1 2.3-1.6 1.5-2.4-2.7Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5.1a7.9 7.9 0 1 1 0 15.8 7.9 7.9 0 0 1 0-15.8Zm0 2.5a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8Z"/>
+  <path d="M12 8.4v4.6l3.1 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="demo-name">Fechas</span></div><em>20 px · tile oscuro</em></div>
+    <div class="demo"><div class="demo-box light"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4.2 7.1C3.5 4.8 5.1 2.8 7.1 2.8c1.4 0 2.6.8 3.2 2L4.2 7.1Z"/>
+  <path d="M19.8 7.1c.7-2.3-.9-4.3-2.9-4.3-1.4 0-2.6.8-3.2 2l6.1 2.3Z"/>
+  <path d="M7.7 18.9l-2.1 2.3 1.6 1.5 2.4-2.7Z"/>
+  <path d="M16.3 18.9l2.1 2.3-1.6 1.5-2.4-2.7Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5.1a7.9 7.9 0 1 1 0 15.8 7.9 7.9 0 0 1 0-15.8Zm0 2.5a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8Z"/>
+  <path d="M12 8.4v4.6l3.1 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="demo-name" style="color:#17191c">Fechas</span></div><em>20 px · fila clara</em></div>
+  </div>
+</div><div class="icon-card">
+  <div class="icon-ident"><div class="badge">G</div><h3>Copa de brindis</h3><div class="slug mono">events-g-goblet.svg</div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191C;"><path d="M5.6 3.2h12.8v1.4c0 4.2-2.3 7.4-5.3 8.4v3.3h3.3a1.3 1.3 0 0 1 0 2.6H7.6a1.3 1.3 0 0 1 0-2.6h3.3V13C7.9 12 5.6 8.8 5.6 4.6V3.2Z"/></svg><em>64 px</em></div>
+  <div class="demos">
+    <div class="demo"><div class="demo-box dark"><span class="demo-tile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 3.2h12.8v1.4c0 4.2-2.3 7.4-5.3 8.4v3.3h3.3a1.3 1.3 0 0 1 0 2.6H7.6a1.3 1.3 0 0 1 0-2.6h3.3V13C7.9 12 5.6 8.8 5.6 4.6V3.2Z"/></svg></span><span class="demo-name">Fechas</span></div><em>20 px · tile oscuro</em></div>
+    <div class="demo"><div class="demo-box light"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 3.2h12.8v1.4c0 4.2-2.3 7.4-5.3 8.4v3.3h3.3a1.3 1.3 0 0 1 0 2.6H7.6a1.3 1.3 0 0 1 0-2.6h3.3V13C7.9 12 5.6 8.8 5.6 4.6V3.2Z"/></svg></span><span class="demo-name" style="color:#17191c">Fechas</span></div><em>20 px · fila clara</em></div>
+  </div>
+</div>
+<p class="family-note">Los cuatro iconos son de una tinta (<code>currentColor</code>) y se muestran en grande (64 px) y a 20 px sobre las superficies reales de la app y del panel. Elige la forma; el color es independiente.</p>
+</section><section class="panel" id="papeles-iconos">
+<header class="hero">
+  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Papeles · iconos D–G</h1><p class="hero-sub"><code>documents</code> · <b>Papers</b> / «Papeles» · opciones de icono <b>D–G</b> · color de muestra: <b>amber</b> (#B45309 / #FBBF24)</p></div>
+  <div class="swatch-box"><span>Color de muestra</span><b>#B45309 / #FBBF24</b><span class="swatches"><span class="sw" style="background:#B45309"></span><span class="sw" style="background:#FBBF24"></span></span></div>
+</header>
+<div class="icon-card">
+  <div class="icon-ident"><div class="badge">D</div><h3>Carpeta con hoja</h3><div class="slug mono">documents-d-open-folder.svg</div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191C;"><path d="M8.2 3.4h7.6a1.6 1.6 0 0 1 1.6 1.6v8.2H8.2V3.4Z"/>
+  <path d="M5.4 6.2h1.2v7.6h11.8a1.4 1.4 0 0 1 1.4 1.4v3.2a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2V8.4a2.2 2.2 0 0 1 1.8-2.2Z"/></svg><em>64 px</em></div>
+  <div class="demos">
+    <div class="demo"><div class="demo-box dark"><span class="demo-tile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8.2 3.4h7.6a1.6 1.6 0 0 1 1.6 1.6v8.2H8.2V3.4Z"/>
+  <path d="M5.4 6.2h1.2v7.6h11.8a1.4 1.4 0 0 1 1.4 1.4v3.2a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2V8.4a2.2 2.2 0 0 1 1.8-2.2Z"/></svg></span><span class="demo-name">Papeles</span></div><em>20 px · tile oscuro</em></div>
+    <div class="demo"><div class="demo-box light"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8.2 3.4h7.6a1.6 1.6 0 0 1 1.6 1.6v8.2H8.2V3.4Z"/>
+  <path d="M5.4 6.2h1.2v7.6h11.8a1.4 1.4 0 0 1 1.4 1.4v3.2a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2V8.4a2.2 2.2 0 0 1 1.8-2.2Z"/></svg></span><span class="demo-name" style="color:#17191c">Papeles</span></div><em>20 px · fila clara</em></div>
+  </div>
+</div><div class="icon-card">
+  <div class="icon-ident"><div class="badge">E</div><h3>Documento con reloj</h3><div class="slug mono">documents-e-sheet-clock.svg</div><span class="role rec">recomendado</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191C;"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg><em>64 px</em></div>
+  <div class="demos">
+    <div class="demo"><div class="demo-box dark"><span class="demo-tile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span class="demo-name">Papeles</span></div><em>20 px · tile oscuro</em></div>
+    <div class="demo"><div class="demo-box light"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span class="demo-name" style="color:#17191c">Papeles</span></div><em>20 px · fila clara</em></div>
+  </div>
+</div><div class="icon-card">
+  <div class="icon-ident"><div class="badge">F</div><h3>Caja de archivo</h3><div class="slug mono">documents-f-archive-box.svg</div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191C;"><rect x="2.8" y="4.4" width="18.4" height="4" rx="1.5"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M4.4 9.6h15.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6v-8.2a1.6 1.6 0 0 1 1.6-1.6Zm3.2 3.1a1 1 0 0 0 0 2h8.8a1 1 0 0 0 0-2H7.6Z"/></svg><em>64 px</em></div>
+  <div class="demos">
+    <div class="demo"><div class="demo-box dark"><span class="demo-tile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="2.8" y="4.4" width="18.4" height="4" rx="1.5"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M4.4 9.6h15.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6v-8.2a1.6 1.6 0 0 1 1.6-1.6Zm3.2 3.1a1 1 0 0 0 0 2h8.8a1 1 0 0 0 0-2H7.6Z"/></svg></span><span class="demo-name">Papeles</span></div><em>20 px · tile oscuro</em></div>
+    <div class="demo"><div class="demo-box light"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="2.8" y="4.4" width="18.4" height="4" rx="1.5"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M4.4 9.6h15.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6v-8.2a1.6 1.6 0 0 1 1.6-1.6Zm3.2 3.1a1 1 0 0 0 0 2h8.8a1 1 0 0 0 0-2H7.6Z"/></svg></span><span class="demo-name" style="color:#17191c">Papeles</span></div><em>20 px · fila clara</em></div>
+  </div>
+</div><div class="icon-card">
+  <div class="icon-ident"><div class="badge">G</div><h3>Sello de goma</h3><div class="slug mono">documents-g-rubber-stamp.svg</div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191C;"><circle cx="12" cy="5.2" r="2.9"/>
+  <path d="M9.3 7.6h5.4v5h-5.4Z"/>
+  <rect x="4.4" y="12.2" width="15.2" height="4.6" rx="1.7"/>
+  <rect x="6.4" y="18.7" width="11.2" height="1.7" rx="0.85"/></svg><em>64 px</em></div>
+  <div class="demos">
+    <div class="demo"><div class="demo-box dark"><span class="demo-tile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.2" r="2.9"/>
+  <path d="M9.3 7.6h5.4v5h-5.4Z"/>
+  <rect x="4.4" y="12.2" width="15.2" height="4.6" rx="1.7"/>
+  <rect x="6.4" y="18.7" width="11.2" height="1.7" rx="0.85"/></svg></span><span class="demo-name">Papeles</span></div><em>20 px · tile oscuro</em></div>
+    <div class="demo"><div class="demo-box light"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.2" r="2.9"/>
+  <path d="M9.3 7.6h5.4v5h-5.4Z"/>
+  <rect x="4.4" y="12.2" width="15.2" height="4.6" rx="1.7"/>
+  <rect x="6.4" y="18.7" width="11.2" height="1.7" rx="0.85"/></svg></span><span class="demo-name" style="color:#17191c">Papeles</span></div><em>20 px · fila clara</em></div>
+  </div>
+</div>
+<p class="family-note">Los cuatro iconos son de una tinta (<code>currentColor</code>) y se muestran en grande (64 px) y a 20 px sobre las superficies reales de la app y del panel. Elige la forma; el color es independiente.</p>
+</section>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var only = params.get('only');
+  if (only) {
+    document.querySelectorAll('.panel').forEach(function (el) {
+      el.hidden = el.id !== only;
+    });
+  }
+  if (params.get('measure')) {
+    window.addEventListener('load', function () {
+      document.title = JSON.stringify({
+        h: document.documentElement.scrollHeight,
+        w: document.documentElement.scrollWidth,
+        iw: window.innerWidth
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

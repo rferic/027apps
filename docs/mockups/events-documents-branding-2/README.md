@@ -1,4 +1,4 @@
-# Agenda y Papeles — propuestas de marca (ronda 2)
+# Fechas y Papeles — propuestas de marca (ronda 2)
 
 Módulos nuevos del repo: `events` (hoy `name: Events`, color provisional `rose`, versión `1.1.0`) y
 `documents` (hoy `name: Documents`, color provisional `amber`, versión `1.1.0`). Las **claves
@@ -6,18 +6,27 @@ técnicas no cambian**: siguen siendo `events` y `documents`; el nombre canónic
 (`name`) y el de interfaz en español se siembra en `public_names` desde `locales/es.json`, sin tocar
 la `key` ni la API (`docs/ai/module-system.md`).
 
+El propietario **decidió los nombres**: `events` = **`Dates`** / «Fechas» y `documents` =
+**`Papers`** / «Papeles». El **color y los iconos siguen abiertos**: esta ronda enseña las opciones
+para elegirlos viendo superficies reales (recomendación actual: Fechas **violet**, alternativa
+**sky**; Papeles **amber**, alternativa **sky**; iconos **D–G** por módulo, con **D** y **E**
+recomendados).
+
 Esta ronda responde a lo que pidió el propietario sobre la ronda 1
 ([`../events-documents-branding/`](../events-documents-branding/), PR #520):
 
-- **Nombres nuevos.** No valen `Events`/«Eventos» ni `Documents`/«Documentos». Aquí hay cinco
-  candidatos por módulo y una recomendación.
+- **Nombres decididos.** `Dates` / «Fechas» y `Papers` / «Papeles» sustituyen a los provisionales
+  `Events` / `Documents`.
 - **Mockups de verdad.** En vez de elegir el color en una tabla, los módulos están pintados en
   pantallas reales maquetadas: [`mockups.html`](mockups.html), [`mockups.png`](mockups.png) y
   [`mockups-mobile.png`](mockups-mobile.png).
 - **Más iconos.** Cuatro propuestas nuevas por módulo (D–G), distintas de las de la ronda 1 y de
   NotNow, OweNo, Finanzas y las pestañas.
+- **Imágenes pequeñas por opción.** [`mobile/`](mobile/) tiene una imagen ligera por color
+  (Fechas violet/sky, Papeles amber/sky) y una por módulo con los iconos D–G en grande y a 20 px,
+  pensadas para revisar desde el móvil.
 
-Hoja de iconos, nombres y color: [`proposals.png`](proposals.png) (1600×4979). Fuente:
+Hoja de iconos, nombres y color: [`proposals.png`](proposals.png) (1600×4879). Fuente:
 [`sheet.html`](sheet.html). Este directorio es solo documentación y diseño: no toca manifiestos,
 código ni traducciones.
 
@@ -50,33 +59,40 @@ código ni traducciones.
 - **Móvil sin scroll horizontal.** `mockups.html` se apila en una columna por debajo de 1020 px
   (pantallas) y 760 px (panel sin barra lateral); el ancho de documento a 390 px es exactamente
   390 px. `mockups-mobile.png` es la captura a 390 px de ancho para revisar desde el móvil.
+- **Imágenes pequeñas por opción.** [`mobile/options.html`](mobile/options.html) es la fuente de las
+  seis imágenes de `mobile/`, todas de 760 px de ancho y menos de 300 000 bytes: app en oscuro,
+  panel en claro y la familia de los cinco módulos para cada color; y los iconos D–G de cada módulo
+  en grande (64 px) y a 20 px sobre tile oscuro y fila clara. El documento mide 760 px tanto de
+  `scrollWidth` como de ventana: sin scroll horizontal.
 
 ## Nombres
 
-Ninguno choca con «Inicio», «Módulos», «Ajustes», «Notas», «Finanzas», «OweNo» ni «NotNow». La
-columna de locales indica cómo suena en las nueve lenguas; el nombre canónico en inglés es el del
-manifest y el de interfaz se siembra por idioma.
+Ninguno choca con «Inicio», «Módulos», «Ajustes», «Notas», «Finanzas», «OweNo» ni «NotNow». El
+nombre canónico en inglés es el del manifest y el de interfaz se siembra por idioma.
 
-### Eventos (`events`)
+### Fechas (`events`)
+
+**Elegido por el propietario: `Dates` / «Fechas».**
 
 | Canónico | UI en español | Qué evoca | Pros | Contras | Veredicto |
 |---|---|---|---|---|---|
-| **`Agenda`** | **«Agenda»** | Agenda compartida de la familia: fechas, próximos y avisos. | Corto, cubre cumpleaños, aniversarios y recordatorios; natural en es/ca/gl/pt/it/eu; no promete sincronización externa. | En alemán «Agenda» es menos usual (se siembra «Termine» o «Familienkalender»); puede sonar a agenda de trabajo; no dice «calendario» literalmente. | **Recomendado** |
+| **`Dates`** | **«Fechas»** | Fechas que recordar. | Muy honesto y corto; cubre los tres tipos; fácil de traducir. | Seco y genérico; en inglés «dates» también son citas románticas; no sugiere calendario ni recordatorios. | **Elegido** |
 | `Calendar` | «Calendario» | Rejilla del mes y días señalados. | Inmediato y traducible en las 9 locales. | Promete vistas, sincronización e invitaciones que v1 excluye; choca con la app Calendario del sistema; estrecha el módulo a un calendario. | Descartado |
 | `Occasions` | «Ocasiones» | Cumpleaños, aniversarios y celebraciones. | Cálido y propio; distinto de cualquier otro módulo. | Deja fuera los recordatorios de una vez y las fechas proyectadas desde Papeles; «Ocasiones» suena raro como entrada de navegación. | Alternativa |
-| `Dates` | «Fechas» | Fechas que recordar. | Muy honesto y corto; cubre los tres tipos; fácil de traducir. | Seco y genérico; en inglés «dates» también son citas románticas; no sugiere calendario ni recordatorios. | Alternativa |
 | `Almanac` | «Almanaque» | Almanaque de fechas anuales. | Distintivo y cálido; encaja con lo anual. | Arcaico y literario; sugiere tiempo, astronomía o efemérides; torpe en varias locales (Almanaque/Almanacco/Almanach) y flojo para recordatorios. | Descartado |
 
-**Locales de `Agenda`:** en Agenda · es Agenda · ca Agenda · it Agenda · fr Agenda · pt Agenda ·
-gl Axenda · eu Agenda · de Termine/Familienkalender. Se descartan de partida
-`Reminders`/«Recordatorios» (promete notificaciones que la PWA no da), `Countdown`/«Cuenta atrás»,
-`Milestones`/«Hitos» y `Celebration`/«Celebración» (estrechan o prometen de más).
+**Locales de `Dates`:** en Dates · es Fechas · ca Dates · it Date · fr Dates · pt Datas ·
+gl Datas · eu Datak · de Termine/Daten. Se descartan de partida `Reminders`/«Recordatorios»
+(promete notificaciones que la PWA no da), `Countdown`/«Cuenta atrás», `Milestones`/«Hitos» y
+`Celebration`/«Celebración» (estrechan o prometen de más).
 
-### Documentos (`documents`)
+### Papeles (`documents`)
+
+**Elegido por el propietario: `Papers` / «Papeles».**
 
 | Canónico | UI en español | Qué evoca | Pros | Contras | Veredicto |
 |---|---|---|---|---|---|
-| **`Papers`** | **«Papeles»** | Los papeles importantes de la casa («los papeles del coche», «los papeles de la casa»). | Cálido y honesto: metadatos, sin prometer cifrado ni adjuntos en servidor; natural en español; se traduce bien (Papers/Papeles/Papiers/Papiere/Papéis/Papeis/Paperak). | En inglés «papers» también son artículos académicos o periódicos; informal; puede sonar solo a papel. | **Recomendado** |
+| **`Papers`** | **«Papeles»** | Los papeles importantes de la casa («los papeles del coche», «los papeles de la casa»). | Cálido y honesto: metadatos, sin prometer cifrado ni adjuntos en servidor; natural en español; se traduce bien (Papers/Papeles/Papiers/Papiere/Papéis/Papeis/Paperak). | En inglés «papers» también son artículos académicos o periódicos; informal; puede sonar solo a papel. | **Elegido** |
 | `Records` | «Registros» | Registros oficiales con titular, número y fechas. | Institucional; cubre DNI, ITV, escrituras e historial. | En español «Registros» suena a logs, registro civil o historial médico; frío; en inglés también discos o expedientes académicos. | Alternativa |
 | `Dossier` | «Dossier» | Carpeta de documentos sobre una persona o un bien. | Distintivo e internacional; suena ordenado. | Corporativo o de investigación; cada documento es una ficha, no un dossier; préstamo poco cálido y desigual entre locales. | Descartado |
 | `Cabinet` | «Archivador» | Mueble de archivo con cajones. | Metáfora clara de guardar y ordenar. | Genérico y sin pista de caducidad ni titulares; en inglés «cabinet» también es gobierno; «Archivador» es largo y de mueble; roza el dominio de Backups. | Descartado |
@@ -96,7 +112,7 @@ cuadrícula 2×2, engranaje) y las de NotNow (nota maciza con esquina doblada y 
 OweNo (dos círculos superpuestos) y Finanzas (monograma F de dos barras y punto), además de las
 cuatro de la ronda 1 (calendario 0/A/B y vela C; hoja 0, sello A, carné B y carpeta C).
 
-### Eventos
+### Fechas
 
 | Propuesta | Icono | Concepto | ¿Sobrevive a 20 px? |
 |---|---|---|---|
@@ -111,7 +127,7 @@ cuatro de la ronda 1 (calendario 0/A/B y vela C; hoja 0, sello A, carné B y car
   cuerpo se estrecha en una cintura de 2,3 px que a 20 px sigue siendo un trazo continuo: no se
   convierte en dos triángulos sueltos ni en una mancha. Evoca tiempo y cuenta atrás, honesto para
   un módulo de fechas y del widget «días hasta el siguiente evento». Su límite es semántico: sin la
-  etiqueta «Agenda» puede leerse como «espera», «cargando» o un temporizador, no como calendario
+  etiqueta «Fechas» puede leerse como «espera», «cargando» o un temporizador, no como calendario
   compartido ni como celebración.
 - **E · Banderín.** A 20 px el mástil (2,3 px) y el banderín (9,1 × 6,2 px) quedan separados por
   1,3 px y la muesca del banderín se distingue; no es una mancha. Es la más rotunda después de D y
@@ -165,10 +181,10 @@ cuatro de la ronda 1 (calendario 0/A/B y vela C; hoja 0, sello A, carné B y car
 | OweNo | Dos círculos superpuestos con solape | Muy bueno | Gasto compartido | — |
 | Finanzas | Monograma F de dos barras y punto | Excelente | Inicial de Finanzas | — |
 | Pestañas | Casa, cuadrícula 2×2, engranaje | Muy bueno | Inicio, Módulos, Ajustes | — |
-| Agenda D | Reloj de arena macizo con cintura | Muy bueno | Tiempo, cuenta atrás | Ninguno: silueta vertical simétrica sin relación con nota, círculos, monograma ni pestañas. |
-| Agenda E | Mástil y banderín con muesca | Muy bueno | Fecha señalada, hito | Ninguno: mástil + banderín; no se parece a NotNow ni a Finanzas. |
-| Agenda F | Aro de reloj con agujas, dos campanas y patas | Bueno | Recordatorio con hora | Ninguno: circular con detalles arriba/abajo; distinto de OweNo (dos círculos superpuestos). |
-| Agenda G | Copa maciza con tallo y base | Muy bueno | Brindis, aniversario | Ninguno: silueta de copa única en la familia. |
+| Fechas D | Reloj de arena macizo con cintura | Muy bueno | Tiempo, cuenta atrás | Ninguno: silueta vertical simétrica sin relación con nota, círculos, monograma ni pestañas. |
+| Fechas E | Mástil y banderín con muesca | Muy bueno | Fecha señalada, hito | Ninguno: mástil + banderín; no se parece a NotNow ni a Finanzas. |
+| Fechas F | Aro de reloj con agujas, dos campanas y patas | Bueno | Recordatorio con hora | Ninguno: circular con detalles arriba/abajo; distinto de OweNo (dos círculos superpuestos). |
+| Fechas G | Copa maciza con tallo y base | Muy bueno | Brindis, aniversario | Ninguno: silueta de copa única en la familia. |
 | Documentos D | Carpeta con hoja asomando | Muy bueno | Documentos guardados | Bajo: misma familia que la carpeta C de la ronda 1; se distingue por la hoja. |
 | Documentos E | Hoja con reloj recortado abajo a la derecha | Bueno | Documento + caducidad | Bajo: no tiene esquina doblada ni check como NotNow; el reloj es un círculo con agujas, no dos círculos superpuestos. |
 | Documentos F | Caja con tapa y ranura de etiqueta | Muy bueno | Caja de archivo | Ninguno de forma; puede parecer un paquete. |
@@ -186,13 +202,13 @@ En los mockups se ven, por módulo, la propuesta provisional y tres candidatos l
 se pinta con el color; lo que decide es cómo se leen el icono de 20 px en el tile oscuro y en la
 fila clara, y cómo convive con los otros cuatro módulos.
 
-### Agenda (`events`)
+### Fechas (`events`)
 
 | | Color | Claro | Oscuro | Icono 20 px · tile / fila | Color como nombre · tarjeta / fila | Dice en pantalla | Veredicto |
 |---|---|---|---|---|---|---|---|
 | **0** | rose | `#BE123C` | `#FB7185` | 5,9:1 / 5,4:1 | 7,1:1 / 5,4:1 | Es el token destructivo (1,00:1 en ambos temas): pide atención como un error. | **Descartar** |
 | **A** | violet | `#7624F4` | `#9D6CFF` | 4,7:1 / 5,4:1 | 5,5:1 / 5,4:1 | Celebración sin ser rojo; pasa ambos umbrales. Su vecindad es NotNow indigo: 1,00:1 en claro y 1,17:1 en oscuro; se separa por tono. | **Recomendado** |
-| **B** | sky | `#035ADE` | `#5B9BFF` | 5,7:1 / 5,1:1 | 6,9:1 / 5,1:1 | Azul de agenda; pasa los umbrales pero queda a 1,05:1 / 1,08:1 de NotNow indigo, misma familia azul. | Alternativa |
+| **B** | sky | `#035ADE` | `#5B9BFF` | 5,7:1 / 5,1:1 | 6,9:1 / 5,1:1 | Azul de calendario; pasa los umbrales pero queda a 1,05:1 / 1,08:1 de NotNow indigo, misma familia azul. | Alternativa |
 | **C** | amber | `#B45309` | `#FBBF24` | 8,8:1 / 4,3:1 | 11,5:1 / **4,3:1 ✗** | Cálido de recordatorio; roza `--warning` (1,15:1 / 1,39:1), falla 4,5:1 como texto en claro y compite con Papeles amber. | Alternativa |
 
 ### Papeles (`documents`)
@@ -201,12 +217,12 @@ fila clara, y cómo convive con los otros cuatro módulos.
 |---|---|---|---|---|---|---|---|
 | **0** | amber | `#B45309` | `#FBBF24` | 8,8:1 / 4,3:1 | 11,5:1 / **4,3:1 ✗** | Papel y carpeta kraft; único cálido de la familia. Pasa 3:1 de icono en las dos superficies y el nombre no se pinta con él; no usarlo como texto en fila clara (4,3:1). Roza `--warning`. | **Recomendado** |
 | **A** | sky | `#035ADE` | `#5B9BFF` | 5,7:1 / 5,1:1 | 6,9:1 / 5,1:1 | Sello azul e institución; pasa todo, pero se acerca a NotNow indigo (1,05:1 / 1,08:1). | Alternativa |
-| **B** | violet | `#7624F4` | `#9D6CFF` | 4,7:1 / 5,4:1 | 5,5:1 / 5,4:1 | Tinta morada; pasa, pero choca con Agenda si también es violeta y comparte luminancia con NotNow indigo en claro (1,00:1). | Alternativa |
+| **B** | violet | `#7624F4` | `#9D6CFF` | 4,7:1 / 5,4:1 | 5,5:1 / 5,4:1 | Tinta morada; pasa, pero choca con Fechas si también es violeta y comparte luminancia con NotNow indigo en claro (1,00:1). | Alternativa |
 | **C** | slate | `#5B6472` | `#8A8F98` | 5,0:1 / 5,1:1 | 5,9:1 / 5,1:1 | Es exactamente `--muted-foreground` en ambos temas (1,00:1): se lee como cromo, no como marca; junto a Finanzas graphite queda a 1,73:1 / 1,27:1. | **Descartar** |
 
 **Notas de lectura en pantalla**
 
-- **`rose` (provisional de Agenda)** coincide 1,00:1 con `--destructive` en los dos temas. En el
+- **`rose` (provisional de Fechas)** coincide 1,00:1 con `--destructive` en los dos temas. En el
   calendario y en los chips, un módulo rosa se lee como alerta o error antes de abrirse; en la
   barra lateral pide atención como un aviso. Descartado.
 - **`teal`** (libre, no mostrado) no se propone: en oscuro `#1CC29F` es exactamente el verde de
@@ -219,20 +235,35 @@ fila clara, y cómo convive con los otros cuatro módulos.
   en fila clara) y el nombre no depende de él (18,0:1 / 5,1:1). Su coste es la cercanía a
   `--warning` (1,15:1 / 1,39:1) y que no sirve como color de texto en claro. En los mockups el
   icono y el tile se leen bien y es el único cálido de la familia.
-- **`violet`** en Agenda pasa (4,7:1 / 5,4:1). Su vecindad con NotNow indigo es de luminancia en
+- **`violet`** en Fechas pasa (4,7:1 / 5,4:1). Su vecindad con NotNow indigo es de luminancia en
   claro (1,00:1) y de tono en oscuro (1,17:1): en la barra lateral las dos filas se distinguen por
   el morado frente al azul-violeta y por el icono; es la vecindad a vigilar.
 - **`sky`** pasa los dos umbrales (5,7:1 / 5,1:1), pero en la barra lateral se acerca más a NotNow
-  indigo (1,05:1 / 1,08:1). Sirve como alternativa de Agenda si se prefiere azul de agenda.
+  indigo (1,05:1 / 1,08:1). Sirve como alternativa de Fechas si se prefiere azul de calendario.
 
 ## Mockups
 
 Los mockups están en [`mockups.html`](mockups.html) (fuente), [`mockups.png`](mockups.png)
-(1440×7868) y [`mockups-mobile.png`](mockups-mobile.png) (390×17147, para revisar desde el móvil).
-Usan los nombres e iconos recomendados (**Agenda · violet · D** y **Papeles · amber · E**); las
-tiras de color muestran los cuatro candidatos de cada módulo.
+(1440×7974) y [`mockups-mobile.png`](mockups-mobile.png) (390×17482, para revisar desde el móvil).
+Usan los nombres decididos (**Fechas · Dates** y **Papeles · Papers**) y la opción recomendada de
+color e icono (**Fechas · violet · D** y **Papeles · amber · E**); las tiras de color comparan los
+candidatos de cada módulo.
 
-**Agenda**
+**Imágenes pequeñas por opción (`mobile/`)**
+
+Todas miden 760 px de ancho y pesan menos de 300 000 bytes; enseñan la app en oscuro, el panel en
+claro y la familia de los cinco módulos con los nombres nuevos.
+
+| Archivo | Qué enseña | Dimensiones | Peso |
+|---|---|---|---|
+| [`mobile/fechas-violet.png`](mobile/fechas-violet.png) | Fechas · violet (recomendado) | 760×1254 | 137 442 B |
+| [`mobile/fechas-sky.png`](mobile/fechas-sky.png) | Fechas · sky (alternativa) | 760×1243 | 136 401 B |
+| [`mobile/papeles-amber.png`](mobile/papeles-amber.png) | Papeles · amber (recomendado) | 760×1352 | 150 398 B |
+| [`mobile/papeles-sky.png`](mobile/papeles-sky.png) | Papeles · sky (alternativa) | 760×1352 | 149 874 B |
+| [`mobile/fechas-iconos.png`](mobile/fechas-iconos.png) | Fechas · iconos D–G en grande y a 20 px | 760×811 | 94 504 B |
+| [`mobile/papeles-iconos.png`](mobile/papeles-iconos.png) | Papeles · iconos D–G en grande y a 20 px | 760×867 | 97 726 B |
+
+**Fechas**
 
 - **Calendario del mes** (app oscuro y panel claro): rejilla de diciembre de 2026 con eventos de
   **todo el día en banda** (viaje de varios días «Viaje a la nieve» y días sueltos como
@@ -266,21 +297,21 @@ tiras de color muestran los cuatro candidatos de cada módulo.
 
 - **Tira comparativa por módulo**: cuatro tarjetas (provisional + tres libres) con la tarjeta
   oscura, la fila clara, chips de contexto y el contraste de 20 px.
-- **Los cinco módulos juntos**: grid de la app en oscuro (OweNo, NotNow, Finanzas, Agenda,
+- **Los cinco módulos juntos**: grid de la app en oscuro (OweNo, NotNow, Finanzas, Fechas,
   Papeles), barra lateral del panel en claro y widgets del dashboard.
 
 ## Recomendación
 
-- **Agenda (`events`)**
-  - **Nombre:** `Agenda` / «Agenda». Alternativas: `Dates` / «Fechas» y `Occasions` / «Ocasiones».
+- **Fechas (`events`)**
+  - **Nombre:** decidido `Dates` / «Fechas».
   - **Color:** **violet** (`#7624F4` / `#9D6CFF`): 4,7:1 en tile oscuro y 5,4:1 en fila clara.
-    Alternativa: **sky** (`#035ADE` / `#5B9BFF`), 5,7:1 / 5,1:1, si se prefiere azul de agenda.
+    Alternativa: **sky** (`#035ADE` / `#5B9BFF`), 5,7:1 / 5,1:1, si se prefiere azul de calendario.
     Descartar `rose` (token destructivo) y `amber` (compite con Papeles y roza `--warning`).
   - **Icono:** **D · reloj de arena** ([`events-d-hourglass.svg`](events-d-hourglass.svg)), la más
     limpia y distintiva a 20 px. Segunda: **F · despertador**, si pesa más «recordatorio con hora»;
     tercera: **E · banderín**; **G · copa** solo si el módulo se presenta como celebraciones.
 - **Papeles (`documents`)**
-  - **Nombre:** `Papers` / «Papeles». Alternativa: `Records` / «Registros».
+  - **Nombre:** decidido `Papers` / «Papeles».
   - **Color:** **amber** (`#B45309` / `#FBBF24`): 8,8:1 en tile oscuro y 4,3:1 en fila clara (pasa
     el 3:1 de icono; no usar como texto en claro). Es el único cálido de la familia. Alternativa:
     **sky** (`#035ADE` / `#5B9BFF`), 5,7:1 / 5,1:1. Descartar `slate` (cromo idéntico a
@@ -289,7 +320,7 @@ tiras de color muestran los cuatro candidatos de cada módulo.
     la más específica: documento y caducidad en una silueta propia. Segunda: **D · carpeta con
     hoja**; tercera: **G · sello de goma**; **F · caja de archivo** si se prefiere el archivador.
 - **Regla entre los dos:** no compartir color. El par recomendado es **violet + amber**; si Papeles
-  toma **sky**, Agenda se queda en **violet** (y no al revés con los dos en sky).
+  toma **sky**, Fechas se queda en **violet** (y no al revés con los dos en sky).
 
 ## Reproducir la hoja y los mockups
 
@@ -297,17 +328,27 @@ tiras de color muestran los cuatro candidatos de cada módulo.
 cd docs/mockups/events-documents-branding-2
 CHROME=~/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell
 
-# Hoja de nombres, iconos y color (1600×4979)
+# Hoja de nombres, iconos y color (1600×4879)
 "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
-  --window-size=1600,4979 --screenshot="$PWD/proposals.png" "file://$PWD/sheet.html"
+  --window-size=1600,4879 --screenshot="$PWD/proposals.png" "file://$PWD/sheet.html"
 
-# Mockups (1440×7868)
+# Mockups (1440×7974)
 "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
-  --window-size=1440,7868 --screenshot="$PWD/mockups.png" "file://$PWD/mockups.html"
+  --window-size=1440,7974 --screenshot="$PWD/mockups.png" "file://$PWD/mockups.html"
 
-# Mockups para móvil (390×17147)
+# Mockups para móvil (390×17482)
 "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
-  --window-size=390,17147 --screenshot="$PWD/mockups-mobile.png" "file://$PWD/mockups.html"
+  --window-size=390,17482 --screenshot="$PWD/mockups-mobile.png" "file://$PWD/mockups.html"
+
+# Imágenes pequeñas por opción (760 px de ancho)
+# Con ?only=<id> la página muestra solo ese panel; el alto sale de medir scrollHeight.
+for spec in fechas-violet:1254 fechas-sky:1243 papeles-amber:1352 \
+            papeles-sky:1352 fechas-iconos:811 papeles-iconos:867; do
+  id="${spec%%:*}"; h="${spec##*:}"
+  "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
+    --window-size=760,"$h" --screenshot="$PWD/mobile/$id.png" \
+    "file://$PWD/mobile/options.html?only=$id"
+done
 ```
 
 Los altos son `document.documentElement.scrollHeight` a ese ancho; si cambia el texto, se obtiene
@@ -315,6 +356,6 @@ con `--dump-dom` y un `<script>document.title=document.documentElement.scrollHei
 inyectado en una copia, o con Playwright: `../../apps/admin/node_modules/.bin/playwright screenshot
 --viewport-size=1440,900 --full-page mockups.html mockups.png`.
 
-`sheet.html` y `mockups.html` son las fuentes: los iconos se incrustan desde los SVG de este
-directorio y los números de contraste están calculados con la fórmula WCAG, no generados en el
-navegador.
+`sheet.html`, `mockups.html` y `mobile/options.html` son las fuentes: los iconos se incrustan desde
+los SVG de este directorio y los números de contraste están calculados con la fórmula WCAG, no
+generados en el navegador.
