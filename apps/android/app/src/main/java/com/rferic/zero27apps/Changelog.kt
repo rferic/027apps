@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.7",
+            date = "2026-12-20",
+            notes = mapOf(
+                "en" to listOf(
+                    "Documents: see expiry labels, the due-soon block and filters by category and group.",
+                ),
+                "es" to listOf(
+                    "Documentos: consulta las etiquetas de caducidad, el bloque «Por vencer» y los filtros por categoría y grupo.",
+                ),
+                "ca" to listOf(
+                    "Documents: consulta les etiquetes de caducitat, el bloc «Per vèncer» i els filtres per categoria i grup.",
+                ),
+                "gl" to listOf(
+                    "Documentos: consulta as etiquetas de caducidade, o bloque «Por vencer» e os filtros por categoría e grupo.",
+                ),
+                "eu" to listOf(
+                    "Dokumentuak: ikusi iraungitze-etiketak, «Laster iraungitzen» blokea eta kategoria eta taldeko iragazkiak.",
+                ),
+                "pt" to listOf(
+                    "Documentos: consulta as etiquetas de validade, o bloco «A vencer» e os filtros por categoria e grupo.",
+                ),
+                "fr" to listOf(
+                    "Documents : consultez les étiquettes d'expiration, le bloc « Bientôt expiré » et les filtres par catégorie et groupe.",
+                ),
+                "it" to listOf(
+                    "Documenti: consulta le etichette di scadenza, il blocco «In scadenza» e i filtri per categoria e gruppo.",
+                ),
+                "de" to listOf(
+                    "Dokumente: Ablauf-Labels, den Block „Bald ablaufend“ und Filter nach Kategorie und Gruppe ansehen.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.6",
             date = "2026-12-20",
             notes = mapOf(

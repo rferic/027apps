@@ -566,3 +566,35 @@ export const DOCUMENT_EXPIRY_LABELS: readonly DocumentLabelSet[] = [
     }
   }
 ];
+export const DOCUMENT_EXPIRY_UI_LABELS: readonly DocumentLabelSet[] = [
+  {
+    "key": "Expires in {days} days",
+    "label": "Expires in {days} days",
+    "labels": {
+      "en": "Expires in {days} days",
+      "es": "Caduca en {days} días",
+      "ca": "Caduca en {days} dies",
+      "it": "Scade tra {days} giorni",
+      "fr": "Expire dans {days} jours",
+      "de": "Läuft in {days} Tagen ab",
+      "pt": "Expira em {days} dias",
+      "gl": "Caduca en {days} días",
+      "eu": "{days} egun barru iraungiko da"
+    }
+  },
+  {
+    "key": "≤ {days} days",
+    "label": "≤ {days} days",
+    "labels": {
+      "en": "≤ {days} days",
+      "es": "≤ {days} días",
+      "ca": "≤ {days} dies",
+      "it": "≤ {days} giorni",
+      "fr": "≤ {days} jours",
+      "de": "≤ {days} Tagen",
+      "pt": "≤ {days} dias",
+      "gl": "≤ {days} días",
+      "eu": "≤ {days} egun"
+    }
+  }
+];

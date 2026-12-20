@@ -1,0 +1,41 @@
+import { expiryText, type ExpiryProjection } from "@027apps/documents/expiry.js";
+import { DocumentExpiryBadge } from "./document-expiry-badge";
+
+export interface DueSoonItem {
+  id: string;
+  categoryLabel: string;
+  subject?: string | null;
+  holderLabel?: string | null;
+  expiry: ExpiryProjection;
+}
+
+/** PWA "Due soon" block: only the data, with no mention of events or alerts. */
+export function DueSoonBlock({
+  items,
+  locale,
+}: {
+  items: readonly DueSoonItem[];
+  locale: string;
+}) {
+  if (items.length === 0) return null;
+  const heading = expiryText("Expiring soon", locale);
+  return (
+    <section aria-label={heading} data-due-soon="true" className="app-doc-due-soon">
+      <h2 className="app-doc-due-soon-title">{heading}</h2>
+      <ul className="app-doc-due-soon-list">
+        {items.map((item) => (
+          <li key={item.id} className="app-doc-due-soon-row">
+            <span className="app-doc-due-soon-text">
+              <span className="app-doc-due-soon-title">{item.categoryLabel}</span>
+              {item.subject ? <span className="app-member-note">{item.subject}</span> : null}
+              {item.holderLabel ? (
+                <span className="app-member-note">{item.holderLabel}</span>
+              ) : null}
+            </span>
+            <DocumentExpiryBadge expiry={item.expiry} locale={locale} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

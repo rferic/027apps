@@ -5,6 +5,7 @@
   "Driving licence": "Carnet de conducir",
   "Energy certificate": "Certificado enerxético",
   "Expired {days} days ago": "Caducado hai {days} días",
+  "Expires in {days} days": "Caduca en {days} días",
   "Expires today": "Caduca hoxe",
   "Expiring soon": "Por vencer",
   "Health and travel": "Saúde e viaxe",
@@ -32,5 +33,6 @@
   "Vehicle registration": "Permiso de circulación",
   "Visa": "Visado",
   "household or private.": "household ou private.",
-  "{document} expires in {days} days": "{document} caduca en {days} días"
+  "{document} expires in {days} days": "{document} caduca en {days} días",
+  "≤ {days} days": "≤ {days} días"
 }

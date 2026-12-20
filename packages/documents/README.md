@@ -37,8 +37,20 @@ schema.
   callers: listings and details expose only `number_last4`, and the full number
   is revealed only by `GET /api/v1/documents/{id}/number` (`Cache-Control:
   no-store`, 60 reveals per user per hour).
+- Expiry as a read-time projection (`@027apps/documents/expiry.js`):
+  `days_left` from `expires_on` and today in `localization.timezone`, the visual
+  60/30/7 bands, the due-soon block, the `none` state for documents without an
+  expiry and the alerts-switch visibility rule (expiry, not archived and event
+  port available). The label is never persisted and no job writes it; nothing
+  in these strings mentions events or promises reminders.
+- Documents list projection (`@027apps/documents/list.js`): expiry order by
+  default (expired first, no-expiry last), ordering by category (group order,
+  category order, expiry), filters by category, group (key or its categories),
+  state and expiry status, and `q` over holder, subject and the translated
+  category name.
 - Settings: `documents.default_visibility`.
 - Locales: English, Spanish, Catalan, Italian, French, German, Portuguese,
-  Galician and Basque labels for categories, states and expiry copy.
+  Galician and Basque labels for categories, states and expiry copy, including
+  the short list label and the `≤ 7/30/60` band labels.
 
 The API and event bridge land in their sprint tasks.

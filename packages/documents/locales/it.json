@@ -5,6 +5,7 @@
   "Driving licence": "Patente di guida",
   "Energy certificate": "Certificato energetico",
   "Expired {days} days ago": "Scaduto da {days} giorni",
+  "Expires in {days} days": "Scade tra {days} giorni",
   "Expires today": "Scade oggi",
   "Expiring soon": "In scadenza",
   "Health and travel": "Salute e viaggi",
@@ -32,5 +33,6 @@
   "Vehicle registration": "Libretto di circolazione",
   "Visa": "Visto",
   "household or private.": "household o private.",
-  "{document} expires in {days} days": "{document} scade tra {days} giorni"
+  "{document} expires in {days} days": "{document} scade tra {days} giorni",
+  "≤ {days} days": "≤ {days} giorni"
 }

@@ -140,6 +140,48 @@ const MODULE_NAME = {
   eu: "Dokumentuak",
 };
 
+/**
+ * Short expiry copy used outside the event title (spec §6.1): the list row
+ * label without the category prefix and the visual band label. They are
+ * presentation strings, never stored.
+ */
+const EXPIRY_UI_COPY = [
+  {
+    key: "Expires in {days} days",
+    labels: {
+      en: "Expires in {days} days",
+      es: "Caduca en {days} días",
+      ca: "Caduca en {days} dies",
+      it: "Scade tra {days} giorni",
+      fr: "Expire dans {days} jours",
+      de: "Läuft in {days} Tagen ab",
+      pt: "Expira em {days} dias",
+      gl: "Caduca en {days} días",
+      eu: "{days} egun barru iraungiko da",
+    },
+  },
+  {
+    key: "≤ {days} days",
+    labels: {
+      en: "≤ {days} days",
+      es: "≤ {days} días",
+      ca: "≤ {days} dies",
+      it: "≤ {days} giorni",
+      fr: "≤ {days} jours",
+      de: "≤ {days} Tagen",
+      pt: "≤ {days} dias",
+      gl: "≤ {days} días",
+      eu: "≤ {days} egun",
+    },
+  },
+];
+
+const expiryUi = EXPIRY_UI_COPY.map((row) => ({
+  key: row.key,
+  label: row.labels.en,
+  labels: row.labels,
+}));
+
 const SETTINGS_COPY = [
   {
     key: "Default visibility",
@@ -199,6 +241,7 @@ export const DOCUMENT_GROUPS: readonly DocumentGroup[] = ${JSON.stringify(groups
 export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = ${JSON.stringify(categories, null, 2)};
 export const DOCUMENT_STATES: readonly DocumentLabelSet[] = ${JSON.stringify(states, null, 2)};
 export const DOCUMENT_EXPIRY_LABELS: readonly DocumentLabelSet[] = ${JSON.stringify(expiry, null, 2)};
+export const DOCUMENT_EXPIRY_UI_LABELS: readonly DocumentLabelSet[] = ${JSON.stringify(expiryUi, null, 2)};
 `;
 writeFileSync(resolve(PACKAGE, "src", "catalogue.generated.ts"), ts);
 
@@ -209,6 +252,7 @@ for (const locale of LOCALES) {
     ...categories,
     ...states,
     ...expiry,
+    ...expiryUi,
     ...SETTINGS_COPY,
   ].map((row) => [row.labels.en, row.labels[locale]]);
   for (const [textEn, translated] of entries) map[textEn] = translated;

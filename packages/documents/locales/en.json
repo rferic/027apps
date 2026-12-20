@@ -5,6 +5,7 @@
   "Driving licence": "Driving licence",
   "Energy certificate": "Energy certificate",
   "Expired {days} days ago": "Expired {days} days ago",
+  "Expires in {days} days": "Expires in {days} days",
   "Expires today": "Expires today",
   "Expiring soon": "Expiring soon",
   "Health and travel": "Health and travel",
@@ -32,5 +33,6 @@
   "Vehicle registration": "Vehicle registration",
   "Visa": "Visa",
   "household or private.": "household or private.",
-  "{document} expires in {days} days": "{document} expires in {days} days"
+  "{document} expires in {days} days": "{document} expires in {days} days",
+  "≤ {days} days": "≤ {days} days"
 }

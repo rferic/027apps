@@ -1808,5 +1808,9 @@
   "No number": "Sin número",
   "Reveal number": "Mostrar número",
   "Stored apart from the rest of the document and shown only when you ask.": "Se guarda aparte del resto del documento y se muestra solo cuando lo pides.",
-  "The number could not be revealed. Try again.": "No se pudo mostrar el número. Inténtalo de nuevo."
+  "The number could not be revealed. Try again.": "No se pudo mostrar el número. Inténtalo de nuevo.",
+  "Search documents": "Buscar documentos",
+  "Sort by": "Ordenar por",
+  "Expiry date": "Fecha de caducidad",
+  "Category order": "Orden de categoría"
 }

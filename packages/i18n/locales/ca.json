@@ -1808,5 +1808,9 @@
   "No number": "Sense número",
   "Reveal number": "Mostra el número",
   "Stored apart from the rest of the document and shown only when you ask.": "Es desa a part de la resta del document i es mostra només quan ho demanes.",
-  "The number could not be revealed. Try again.": "No s'ha pogut mostrar el número. Torna-ho a provar."
+  "The number could not be revealed. Try again.": "No s'ha pogut mostrar el número. Torna-ho a provar.",
+  "Search documents": "Cercar documents",
+  "Sort by": "Ordenar per",
+  "Expiry date": "Data de caducitat",
+  "Category order": "Ordre de categoria"
 }
