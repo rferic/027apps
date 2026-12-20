@@ -1,0 +1,292 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/manifest.js";
+
+/**
+ * The Events package contract: valid manifest, exact digests, safe SQL, the
+ * 1.0.0 foundation (three time shapes, participants, reminders, audience view
+ * and policies), documented capabilities and the nine locales.
+ */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
+
+type Setting = {
+  key: string;
+  type: string;
+  default?: unknown;
+  min?: number;
+  max?: number;
+  label: string;
+  help?: string;
+  is_public: boolean;
+  is_secret: boolean;
+  mcp_access: string;
+  sort_order: number;
+};
+
+type Manifest = {
+  key: string;
+  name: string;
+  version: string;
+  contract: number;
+  is_public: boolean;
+  branding: { color: string; icon: string; description: string };
+  migrations: { version: string; up: string; down: string; digest: string; down_digest: string }[];
+  settings: { category: string; label: string; icon?: string; sort_order: number; settings: Setting[] }[];
+  scopes: string[];
+  events: { type: string; target: string; notify?: string[] }[];
+  jobs: { key: string; schedule: string; fn: string; timeout_seconds: number }[];
+  i18n: string[];
+  docs: Record<string, string>;
+  requires?: unknown[];
+  mcp_tools?: unknown[];
+  admin_pages?: unknown[];
+  admin_screens?: unknown[];
+  dashboard_widgets?: unknown[];
+  app_actions?: unknown[];
+};
+
+let raw: string;
+let manifest: Manifest;
+
+beforeAll(async () => {
+  raw = await readFile(resolve(ROOT, "manifest.json"), "utf8");
+  manifest = JSON.parse(raw) as Manifest;
+});
+
+const sha = (file: string) =>
+  `sha256:${createHash("sha256").update(readFileSync(resolve(ROOT, file))).digest("hex")}`;
+
+const flat = (sql: string) => sql.replace(/\s+/g, " ");
+
+describe("events manifest", () => {
+  it("validates against the Core contract with the events identity", () => {
+    const parsed = validateManifest(JSON.parse(raw));
+    expect(parsed.key).toBe("events");
+    expect(parsed.name).toBe("Events");
+    expect(parsed.version).toBe("1.0.0");
+    expect(parsed.contract).toBe(1);
+    expect(parsed.is_public).toBe(false);
+    expect(parsed.branding.color).toBe("rose");
+    expect(parsed.scopes).toEqual(["events:read", "events:read_write"]);
+    expect([...parsed.i18n].sort()).toEqual([...LOCALES].sort());
+    expect(parsed.requires).toEqual([]);
+    expect(parsed.mcp_tools).toEqual([]);
+    expect(parsed.admin_pages).toEqual([]);
+    expect(parsed.dashboard_widgets).toEqual([]);
+    expect(parsed.app_actions).toEqual([]);
+  });
+
+  it("stands alone: no dependency on another module", () => {
+    expect(manifest.requires ?? []).toEqual([]);
+    for (const migration of manifest.migrations) {
+      const sql = readFileSync(resolve(ROOT, migration.up), "utf8");
+      expect(sql).not.toMatch(/\bmodule_(?!events\b)[a-z0-9_]+\b/);
+    }
+  });
+
+  it("declares only the 1.0.0 foundation migration with matching digests", () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0"]);
+    const [migration] = manifest.migrations;
+    expect(migration).toBeDefined();
+    expect(migration?.up).toBe("./sql/001-init.sql");
+    expect(migration?.down).toBe("./sql/001-init.down.sql");
+    expect(sha(migration!.up), "1.0.0 up").toBe(migration?.digest);
+    expect(sha(migration!.down), "1.0.0 down").toBe(migration?.down_digest);
+  });
+
+  it("keeps every migration file inside what the installer allows", async () => {
+    for (const migration of manifest.migrations) {
+      for (const file of [migration.up, migration.down]) {
+        const sql = await readFile(resolve(ROOT, file), "utf8");
+        expect(() => assertSafeModuleSql(sql, manifest.key), file).not.toThrow();
+        const audited = sql
+          .replace(/public\s*\.\s*core_current_user_id\s*\(/gi, "core_current_user_id(")
+          .replace(/references\s+public\s*\.\s*profiles\s*\(/gi, "references profiles(");
+        expect(audited, file).not.toMatch(/\bpublic\s*\./i);
+      }
+    }
+  });
+
+  it("ships the three time shapes, audience view and policies in 1.0.0", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/001-init.sql"), "utf8"));
+    for (const column of [
+      "all_day",
+      "starts_on",
+      "ends_on",
+      "starts_at",
+      "ends_at",
+      "tz",
+      "notes",
+      "reminder_spec",
+      "last_edited_by",
+      "last_edited_at",
+      "archived_at",
+    ]) {
+      expect(up, column).toContain(column);
+    }
+    for (const check of [
+      "check (all_day = (starts_on is not null))",
+      "check (ends_on is null or (all_day and ends_on >= starts_on))",
+      "check (ends_at is null or (not all_day and ends_at > starts_at))",
+      "check (recurrence = 'none' or all_day)",
+      "check (recurrence = 'none' or kind in ('birthday','anniversary'))",
+      "check (kind not in ('birthday','anniversary') or recurrence = 'yearly')",
+      "check (jsonb_typeof(reminder_spec) = 'array')",
+    ]) {
+      expect(up, check).toContain(check);
+    }
+    expect(up).toContain("create table events (");
+    expect(up).toContain("create table event_participants (");
+    expect(up).toContain("create table event_reminders (");
+    expect(up).toContain("create view events_my_events as");
+    expect(up).toContain("e.archived_at is null");
+    expect(up).toContain("on delete set null");
+    expect(up).toContain("create index events_owner on events (created_by, starts_at)");
+    expect(up).toContain("create index events_owner_days on events (created_by, starts_on)");
+    expect(up).toContain("create index events_starts_at on events (starts_at)");
+    expect(up).toContain("create index events_yearly on events (starts_at)");
+    expect(up).toContain("create unique index event_reminders_once");
+    expect(up).toContain("alter table events enable row level security");
+    expect(up).toContain("alter table event_participants enable row level security");
+    expect(up).toContain("alter table event_reminders enable row level security");
+    expect(up).toContain("using (id in (select event_id from events_my_events))");
+    expect(up).toContain("using (event_id in (select event_id from events_my_events))");
+    expect(up).not.toMatch(/create policy[^;]*for (insert|update|delete|all)/i);
+  });
+
+  it("leaves the 1.1.0 source projection and dismissal out of the 1.0.0 migration", async () => {
+    const up = await readFile(resolve(ROOT, "sql/001-init.sql"), "utf8");
+    for (const future of [
+      "source_module_key",
+      "source_record_id",
+      "source_field",
+      "dismissed_at",
+      "dismissed_by",
+      "events_source_unique",
+      "event_link_ops",
+    ]) {
+      expect(up, future).not.toContain(future);
+    }
+  });
+
+  it("reverses the view before the tables it reads in the down migration", async () => {
+    const down = await readFile(resolve(ROOT, "sql/001-init.down.sql"), "utf8");
+    const viewAt = down.indexOf("drop view if exists events_my_events");
+    const reminderAt = down.indexOf("drop table if exists event_reminders");
+    const participantAt = down.indexOf("drop table if exists event_participants");
+    const eventAt = down.indexOf("drop table if exists events");
+    expect(viewAt).toBeGreaterThanOrEqual(0);
+    expect(reminderAt).toBeGreaterThan(viewAt);
+    expect(participantAt).toBeGreaterThan(reminderAt);
+    expect(eventAt).toBeGreaterThan(participantAt);
+  });
+
+  it("declares the settings, scopes, event and base jobs of the module", () => {
+    expect(manifest.settings.map((group) => group.category)).toEqual(["events"]);
+    const [group] = manifest.settings;
+    expect(group?.label).toBe("Events");
+    expect(group?.icon).toBe("calendar");
+    expect(group?.sort_order).toBe(100);
+    expect(group?.settings.map((setting) => setting.key)).toEqual([
+      "default_reminder_value",
+      "default_reminder_unit",
+      "max_reminders",
+    ]);
+    const settings = new Map(group!.settings.map((setting) => [setting.key, setting]));
+    expect(settings.get("default_reminder_value")).toMatchObject({
+      type: "int",
+      min: 1,
+      max: 365,
+      default: 1,
+    });
+    expect(settings.get("default_reminder_unit")).toMatchObject({
+      type: "string",
+      default: "days",
+    });
+    expect(settings.get("max_reminders")).toMatchObject({
+      type: "int",
+      min: 1,
+      max: 10,
+      default: 5,
+    });
+    for (const setting of group!.settings) {
+      expect(setting.is_public).toBe(false);
+      expect(setting.is_secret).toBe(false);
+      expect(setting.mcp_access).toBe("read");
+    }
+
+    expect(manifest.events).toEqual([
+      { type: "events.reminder", target: "user", notify: ["push"] },
+    ]);
+    expect(manifest.jobs).toEqual([
+      { key: "remind", schedule: "*/5 * * * *", fn: "job_remind", timeout_seconds: 60 },
+      { key: "reconcile", schedule: "10 0 * * *", fn: "job_reconcile", timeout_seconds: 120 },
+    ]);
+  });
+
+  it("points every capability document at a real file and covers what it declares", () => {
+    expect(manifest.docs).toEqual({
+      readme: "README.md",
+      api: "docs/api.md",
+      settings: "docs/settings.md",
+      events: "docs/events.md",
+    });
+    for (const [capability, file] of Object.entries(manifest.docs)) {
+      const path = resolve(ROOT, file);
+      expect(existsSync(path), `${capability}: ${file}`).toBe(true);
+      expect(statSync(path).size, `${capability}: ${file}`).toBeGreaterThan(0);
+    }
+    const api = readFileSync(resolve(ROOT, manifest.docs.api!), "utf8");
+    for (const scope of manifest.scopes) expect(api).toContain(scope);
+    const settings = readFileSync(resolve(ROOT, manifest.docs.settings!), "utf8");
+    for (const setting of manifest.settings[0]!.settings) expect(settings).toContain(setting.key);
+    const events = readFileSync(resolve(ROOT, manifest.docs.events!), "utf8");
+    for (const event of manifest.events) expect(events).toContain(event.type);
+  });
+
+  it("ships an icon the branding points at", () => {
+    expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
+    const iconPath = resolve(ROOT, manifest.branding.icon);
+    expect(existsSync(iconPath)).toBe(true);
+    const svg = readFileSync(iconPath, "utf8");
+    expect(svg).toMatch(/<svg[\s>]/i);
+    expect(svg).toContain("currentColor");
+  });
+
+  it("ships all nine locales with the same keys and real translations", () => {
+    expect([...manifest.i18n].sort()).toEqual([...LOCALES].sort());
+    const english = JSON.parse(readFileSync(resolve(ROOT, "locales/en.json"), "utf8")) as Record<
+      string,
+      string
+    >;
+    for (const required of [
+      "Events",
+      "Default reminder value",
+      "Default reminder unit",
+      "hours or days",
+      "Maximum reminders per event",
+    ]) {
+      expect(english[required], required).toBe(required);
+    }
+    for (const locale of LOCALES) {
+      const path = resolve(ROOT, "locales", `${locale}.json`);
+      expect(existsSync(path), locale).toBe(true);
+      const copy = JSON.parse(readFileSync(path, "utf8")) as Record<string, string>;
+      expect(Object.keys(copy).sort(), locale).toEqual(Object.keys(english).sort());
+      for (const [key, value] of Object.entries(copy)) {
+        expect(typeof value, `${locale}: ${key}`).toBe("string");
+        expect(value.trim().length, `${locale}: ${key}`).toBeGreaterThan(0);
+      }
+    }
+    const spanish = JSON.parse(readFileSync(resolve(ROOT, "locales/es.json"), "utf8")) as Record<
+      string,
+      string
+    >;
+    expect(spanish.Events).toBe("Eventos");
+  });
+});
