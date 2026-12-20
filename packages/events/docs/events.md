@@ -6,6 +6,23 @@ The module declares one notification event:
   reminder job emits one notice per recipient for each due reminder; another
   module never emits a reminder for an event.
 
+## Source projections and bridge trace
+
+Migration 1.1.0 adds the source projection to `events`: a `source` event owns
+the full terna `(source_module_key, source_record_id, source_field)`, and no
+other kind carries those columns. The partial unique index
+`events_source_unique` allows one projection per terna; dismissing it
+(`dismissed_at` and `dismissed_by`, only on `source`) does not free the terna,
+so a repeated origin create cannot revive it. The audience view
+`events_my_events` excludes dismissed projections.
+
+`event_link_ops` records one row per bridge operation
+(`source_module_key`, `source_record_id`, `source_field`, `op` in
+`create`/`update`/`remove`, `actor_id`, `outcome` in `ok`/`refused`, `code`,
+`created_at`). It has no foreign key to `events`, so the trace survives the
+event deletion; it is not exposed to `authenticated` and its retention is 365
+days pruned by the bridge adapter on every operation.
+
 ## Jobs
 
 | Job | Schedule (UTC) | Function |

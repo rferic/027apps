@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "rose"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "contract": 1,
   "is_public": false,
   "app": {
@@ -19,6 +19,13 @@
       "down": "./sql/001-init.down.sql",
       "digest": "sha256:ef83ec11c4aca0e63846903e5fae92c0e0b163c57ee1eb449fa2655edd09d4c6",
       "down_digest": "sha256:7b7c07a4192969817b4173369cd88a5de33c5f0cdf2fa4aa036cd0145188b8a9"
+    },
+    {
+      "version": "1.1.0",
+      "up": "./sql/002-source.sql",
+      "down": "./sql/002-source.down.sql",
+      "digest": "sha256:66f12e79640a89ea7eb58ac56fb7da5b3000730e811ef0007eec46fb237b82ae",
+      "down_digest": "sha256:e9493377645312650055380a874e9c50a518af7d1bb35a13c77abcf91b46c19f"
     }
   ],
   "settings": [
