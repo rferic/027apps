@@ -34,7 +34,9 @@ schema.
   a renewal that does not advance the expiry is refused with
   `expiry_not_advanced`.
 - Document numbers in a separate table with no read policy for authenticated
-  callers.
+  callers: listings and details expose only `number_last4`, and the full number
+  is revealed only by `GET /api/v1/documents/{id}/number` (`Cache-Control:
+  no-store`, 60 reveals per user per hour).
 - Settings: `documents.default_visibility`.
 - Locales: English, Spanish, Catalan, Italian, French, German, Portuguese,
   Galician and Basque labels for categories, states and expiry copy.

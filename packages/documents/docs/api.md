@@ -34,3 +34,21 @@ machine behind `POST /documents/{id}/renewal` and `POST /documents/{id}/archive`
 
 There are no automatic transitions: an expired document keeps its stored state
 until an explicit action runs.
+
+## Document numbers
+
+The full number lives only in the separate `document_numbers` table, which has
+RLS enabled and no policy for `authenticated`: only the service role reads it.
+The service normalizes it on write (trimmed, whitespace collapsed, uppercase,
+1–40 characters) and stores its last four characters in `documents.number_last4`.
+
+- `listDocumentSummaries` and `getDocumentSummary` select only `documents`
+  columns and `number_last4`; their query never touches `document_numbers`.
+- `saveDocumentNumber` upserts or clears the single number row and recomputes
+  `number_last4` on write, never on read.
+- `revealDocumentNumber` is the only query that reads the full number. It
+  checks visibility first (another user's `private` document is a uniform
+  `not_found`) and is exposed only by `GET /api/v1/documents/{id}/number`,
+  which requires `documents:read`, answers `Cache-Control: no-store`, never
+  logs the value and is limited to 60 reveals per user per hour. The panel and
+  PWA reveal actions spend the same hourly bucket and module gate.

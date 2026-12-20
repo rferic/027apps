@@ -1802,5 +1802,11 @@
   "Variable": "Aldakorra",
   "View movements": "Ikusi mugimenduak",
   "{count} selected rows are missing attributes.": "{count} hautatutako lerroei atributuak falta zaizkie.",
-  "{count} selected rows have no category.": "{count} hautatutako lerroek ez dute kategoririk."
+  "{count} selected rows have no category.": "{count} hautatutako lerroek ez dute kategoririk.",
+  "Document number": "Dokumentuaren zenbakia",
+  "Hide number": "Ezkutatu zenbakia",
+  "No number": "Zenbakirik gabe",
+  "Reveal number": "Erakutsi zenbakia",
+  "Stored apart from the rest of the document and shown only when you ask.": "Dokumentuaren gainerakotik aparte gordetzen da eta eskatzen duzunean bakarrik erakusten da.",
+  "The number could not be revealed. Try again.": "Ezin izan da zenbakia erakutsi. Saiatu berriro."
 }

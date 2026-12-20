@@ -1802,5 +1802,11 @@
   "Variable": "Variabel",
   "View movements": "Bewegungen ansehen",
   "{count} selected rows are missing attributes.": "{count} ausgewählten Zeilen fehlen Attribute.",
-  "{count} selected rows have no category.": "{count} ausgewählte Zeilen haben keine Kategorie."
+  "{count} selected rows have no category.": "{count} ausgewählte Zeilen haben keine Kategorie.",
+  "Document number": "Dokumentennummer",
+  "Hide number": "Nummer ausblenden",
+  "No number": "Keine Nummer",
+  "Reveal number": "Nummer anzeigen",
+  "Stored apart from the rest of the document and shown only when you ask.": "Getrennt vom restlichen Dokument gespeichert und nur angezeigt, wenn du danach fragst.",
+  "The number could not be revealed. Try again.": "Die Nummer konnte nicht angezeigt werden. Versuche es erneut."
 }

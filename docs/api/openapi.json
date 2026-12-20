@@ -3138,6 +3138,18 @@
         ],
         "type": "object"
       },
+      "DocumentNumber": {
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ],
+        "type": "object"
+      },
       "Environment": {
         "additionalProperties": false,
         "properties": {
@@ -20539,6 +20551,60 @@
         "summary": "Set the device master switch and the kinds it silences.",
         "x-027-scopes": [
           "devices:write"
+        ]
+      }
+    },
+    "/documents/{id}/number": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentNumber"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "404": {
+            "description": "Unknown document, another user's private document or a number already purged."
+          },
+          "429": {
+            "description": "More than 60 reveals in one hour for this user."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Reveal the full document number (no-store; 60 reveals per user per hour).",
+        "x-027-scopes": [
+          "documents:read"
         ]
       }
     },

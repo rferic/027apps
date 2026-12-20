@@ -1802,5 +1802,11 @@
   "Variable": "Variable",
   "View movements": "Ver movimientos",
   "{count} selected rows are missing attributes.": "A {count} filas seleccionadas les faltan atributos.",
-  "{count} selected rows have no category.": "{count} filas seleccionadas no tienen categoría."
+  "{count} selected rows have no category.": "{count} filas seleccionadas no tienen categoría.",
+  "Document number": "Número de documento",
+  "Hide number": "Ocultar número",
+  "No number": "Sin número",
+  "Reveal number": "Mostrar número",
+  "Stored apart from the rest of the document and shown only when you ask.": "Se guarda aparte del resto del documento y se muestra solo cuando lo pides.",
+  "The number could not be revealed. Try again.": "No se pudo mostrar el número. Inténtalo de nuevo."
 }

@@ -1067,4 +1067,32 @@ class ApiPathRedactionTest {
         assertNull(vercelProtectionBypass("https://027apps-git-staging-eric-rf.vercel.app", ""))
         assertNull(vercelProtectionBypass("not a url", "bypass-secret"))
     }
+
+    @Test
+    fun `reveals the document number through its own route`() = runTest {
+        val id = "11111111-1111-4111-8111-111111111111"
+        var path: String? = null
+        var method: HttpMethod? = null
+        val engine = MockEngine { request ->
+            path = request.url.encodedPath
+            method = request.method
+            respond(
+                content = """{"number":"12345678Z"}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val number = ApiClient(
+            "https://example.test",
+            engine,
+            { "token" },
+            { RefreshResult.Rejected },
+            {},
+        ).documentNumber(id)
+
+        assertEquals("12345678Z", number)
+        assertEquals("/api/v1/documents/$id/number", path)
+        assertEquals(HttpMethod.Get, method)
+    }
 }

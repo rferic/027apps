@@ -13,6 +13,7 @@
     "./catalogue.generated.js": "./src/catalogue.generated.ts",
     "./service.js": "./src/service.ts",
     "./renewals.js": "./src/renewals.ts",
+    "./numbers.js": "./src/numbers.ts",
     "./errors.js": "./src/errors.ts",
     "./domain/*.js": "./src/*.ts"
   },
