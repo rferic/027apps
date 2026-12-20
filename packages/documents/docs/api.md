@@ -1,17 +1,68 @@
 # Documents API
 
-The module endpoints will live under `/api/v1/documents` (`moduleKey:
-"documents"`) and require one of the two scopes this module declares.
+The module endpoints live under `/api/v1/documents` (`moduleKey:
+"documents"`) and require one of the two scopes this module declares. Every
+operation is published in the generated OpenAPI document
+(`docs/api/openapi.json`); `pnpm check:openapi` keeps the route handlers and
+the registry in step.
 
 ## Scopes
 
 - `documents:read`: read the visible documents, their holders, the closed
   category catalogue and the document detail without the full number.
 - `documents:read_write`: create and edit holders and documents, manage their
-  renewal state and archive them.
+  renewal state, archive or delete them and turn the alerts switch on or off.
 
-The API routes, validation and OpenAPI entries land in their sprint task. The
-schema already enforces the closed `state` and `visibility` values, the
+## Endpoints
+
+All responses are JSON (error envelope ADR 0007) and all bodies are strict zod
+schemas: unknown fields are a `validation_failed` (400). Reads are limited to
+120 requests per minute per user and writes to 60; the number reveal keeps its
+own 60-per-hour bucket.
+
+| Method | Path | Scope | What it does |
+|---|---|---|---|
+| GET | `/documents` | `documents:read` | Filtered list (`holder_id`, `category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `group_key`, `group_label`, `days_left`, `expiry_status`, `alerts_enabled`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). Never returns the full number or file data. |
+| POST | `/documents` | `documents:read_write` | Creates a document with a mandatory `category_key`, optional dates, `number` and `alerts_enabled`; returns the document projection and `event_link` (`null` when the events module is unavailable). Optional `Idempotency-Key`. |
+| GET | `/documents/{id}` | `documents:read` | Detail without the full number, with the expiry projection, `alerts_enabled` and the link state (or `null` without events). |
+| PATCH | `/documents/{id}` | `documents:read_write` | Edits fields, category, expiry and the alerts switch (on requires an expiry and an available port; off calls `remove` first; removing the expiry turns alerts off). Optional `Idempotency-Key`. |
+| DELETE | `/documents/{id}` | `documents:read_write` | Deletes the document after unlinking the event (or keeps a pending removal when the bridge is unavailable). Optional `Idempotency-Key`; answers 204. |
+| GET | `/documents/{id}/number` | `documents:read` | The only path to the full number: `Cache-Control: no-store`, never logged, 60 reveals per user per hour. |
+| POST | `/documents/{id}/renewal` | `documents:read_write` | `{ action: "start" \| "finish" \| "cancel", expires_on? }`; `finish` requires a later date. Optional `Idempotency-Key`. |
+| POST | `/documents/{id}/archive` | `documents:read_write` | `{ archived: true \| false }`; archiving never changes `state`. Optional `Idempotency-Key`. |
+| POST | `/documents/{id}/event` | `documents:read_write` | Turns alerts on: requires an expiry and `available()`, creates (or regenerates a dismissed) link and seals `alerts_enabled = true`. Optional `Idempotency-Key`. |
+| DELETE | `/documents/{id}/event` | `documents:read_write` | Turns alerts off: calls `remove` and, only when it answers, deletes the link and sets `alerts_enabled = false`; a failure answers `event_link_sync_failed`. Optional `Idempotency-Key`. |
+| GET | `/documents/categories` | `documents:read` | Closed catalogue (5 groups, 17 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). |
+| GET | `/documents/holders` | `documents:read` | Holders with their visible document count and cursor pagination. |
+| POST | `/documents/holders` | `documents:read_write` | Creates a holder; an active name is unique (`conflict`). Optional `Idempotency-Key`. |
+| PATCH | `/documents/holders/{id}` | `documents:read_write` | Renames, links/unlinks `user_id` and/or archives. Optional `Idempotency-Key`. |
+| DELETE | `/documents/holders/{id}` | `documents:read_write` | Deletes an empty holder; one with documents answers `holder_has_documents`. Optional `Idempotency-Key`; answers 204. |
+
+Writes are idempotent through the Core `withIdempotency` contract over
+`public.api_idempotency` when the client sends an `Idempotency-Key`: the same
+key and payload replays the stored answer without repeating the write, and the
+same key with another payload answers `conflict`.
+
+There are **no file routes**: no endpoint accepts `multipart/form-data`, a
+binary body or a file path, there is no `GET /documents/{id}/file`, and no DTO
+mentions attachments. Multipart and `application/octet-stream` bodies are
+refused with `validation_failed`. Document files live only encrypted on the
+Android app.
+
+The number is never in a list, detail, event title or log: listings and detail
+return only `number_last4` and `GET /documents/{id}/number` is the only query
+that reads `document_numbers`. `event_link: null` means the events module is
+not available and clients render nothing for it.
+
+Domain error codes mapped by the envelope: `holder_has_documents` (409),
+`expiry_not_advanced` (400), `category_not_found` (400),
+`invalid_renewal_transition` (409), `document_archived` (409),
+`private_requires_holder_user` (400), `alerts_require_expiry` (400),
+`event_link_unavailable` (503), `event_link_no_access` (403, reserved and not
+emitted in v1), `event_link_invalid_input` (400),
+`event_link_source_mismatch` (400) and `event_link_sync_failed` (409).
+
+The schema already enforces the closed `state` and `visibility` values, the
 mandatory category reference and the date ordering checks.
 
 ## Renewal transitions
@@ -140,7 +191,7 @@ days old or older. `documents.number_last4` is left untouched and the job is
 idempotent; it returns `{"purged": n}` and has no notices. Live documents and
 documents archived less than 30 days ago keep their full number.
 
-Deleting a document (`DELETE /documents/{id}` once the API lands) cascades its
+Deleting a document (`DELETE /documents/{id}`) cascades its
 number and renewal history. If the document has an event link and the port is
 available, `remove(source)` runs before the delete and a failure keeps the
 document and the link (`event_link_sync_failed`). If the bridge is unavailable

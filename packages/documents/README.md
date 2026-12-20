@@ -84,4 +84,9 @@ calls no other module.
   Galician and Basque labels for categories, states and expiry copy, including
   the short list label and the `≤ 7/30/60` band labels.
 
-The API routes land in their sprint task.
+The API routes live under `/api/v1/documents` with `documents:read` and
+`documents:read_write`, strict zod validation, the ADR 0007 envelope, optional
+`Idempotency-Key` replay through Core `withIdempotency`, cursor pagination for
+the document and holder lists, a strict JSON-only contract with no file routes
+and an OpenAPI registry kept in step by `pnpm check:openapi`. See
+[`docs/api.md`](docs/api.md).

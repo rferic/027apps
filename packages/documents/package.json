@@ -17,6 +17,8 @@
     "./list.js": "./src/list.ts",
     "./event-bridge.js": "./src/event-bridge.ts",
     "./numbers.js": "./src/numbers.ts",
+    "./views.js": "./src/views.ts",
+    "./holders.js": "./src/holders.ts",
     "./errors.js": "./src/errors.ts",
     "./domain/*.js": "./src/*.ts"
   },

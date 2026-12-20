@@ -2,7 +2,7 @@
 
 Public guide for integrating with a 027Apps instance. This document is the **human entry point**; the normative contract is the generated **OpenAPI** document.
 
-> **Status (2026-12-14): partial — 244 operations documented (186 canonical, 58 deprecated aliases).** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
+> **Status (2026-12-20): partial — 261 operations documented (203 canonical, 58 deprecated aliases).** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
 
 ## Contents
 
@@ -107,6 +107,18 @@ Every error from `/api/v1` uses the same envelope:
 | `currency_not_enabled` | 400 | The currency is not enabled on this instance | No — pick an enabled one |
 | `locale_not_available` | 400 | The locale is not served by this instance | No — pick an enabled one |
 | `currency_is_default` | 409 | The instance default currency cannot be disabled | No — choose another default first |
+| `holder_has_documents` | 409 | A document holder that still has documents cannot be deleted (Documents module) | No — archive the holder instead |
+| `expiry_not_advanced` | 400 | A renewal attempted to set an expiry equal to or earlier than the current one (Documents module) | No — pick a later date |
+| `category_not_found` | 400 | The category key is not in the closed Documents catalogue | No — use a seeded category |
+| `invalid_renewal_transition` | 409 | The requested renewal action is not valid from the document's current state (Documents module) | Usually no — refresh and decide |
+| `document_archived` | 409 | An archived document cannot be renewed or have alerts enabled (Documents module) | No — unarchive it first |
+| `private_requires_holder_user` | 400 | A private document requires a holder linked to a user, and such a holder cannot be unlinked or deleted away (Documents module) | No — link the holder to a user |
+| `alerts_require_expiry` | 400 | The alerts switch was turned on for a document without an expiry date (Documents module) | No — set an expiry first |
+| `event_link_unavailable` | 503 | The events module is not installed, active or accessible to the caller, so its link cannot be used (Documents module) | No — the document still works without it |
+| `event_link_no_access` | 403 | Reserved in the Documents/Events port; not emitted in v1 | No |
+| `event_link_invalid_input` | 400 | The event link request was rejected as invalid (Documents module) | No — fix the link input |
+| `event_link_source_mismatch` | 400 | The event link source does not match the document (Documents module) | No |
+| `event_link_sync_failed` | 409 | The linked event could not be created, updated or removed, so the document's link or switch was kept unchanged (Documents module) | Yes — retry when the events module answers |
 | `cors_origin_not_allowed` | 403 | The `Origin` is not in the instance allowlist | No |
 | `payload_too_large` | 413 | The request body exceeds the 1 MB cap | No |
 | `already_setup` | 409 | The instance already has a `super_admin`; `/setup` is closed | No |
@@ -154,7 +166,7 @@ is a `not_found` (404) so the list cannot be used to enumerate users. Every filt
 `validation_failed` (400). Both filters run in the same query as the count, so `total` is the
 filtered total across every page, never the size of the page you received.
 
-**Previsto: cursor pagination.** For large or live lists (declared per resource) the target is an opaque `next_cursor`; it is **not implemented** and no endpoint accepts `cursor=` today.
+**Cursor pagination (Documents).** The Documents lists (`GET /documents`, `GET /documents/holders`) accept an opaque `cursor` plus `limit` (1..100, default 50) and answer `{ …, next_cursor }`; pass `next_cursor` back as `cursor` for the next page, and send no cursor for the first. A malformed cursor or one from another sort is a `validation_failed` (400).
 
 ## 6. Rate limiting
 
@@ -175,7 +187,9 @@ On excess: `429` with `Retry-After` (seconds) and `{ "error": { "code": "rate_li
 
 > **Partially implemented.** The module routes that create something read `Idempotency-Key`
 > today: NotNow's create task, complete task and request task, OweNo's create movement and
-> CSV import, and Finances' import confirmation (where the header is mandatory). The Core routes
+> CSV import, Finances' import confirmation (where the header is mandatory) and the Documents
+> writes (create, edit, delete, renewal, archive, event link and holders; optional header that
+> replays the stored answer). The Core routes
 > (invitations, API keys, admin writes) and the client-generated `id`
 > below are **not** implemented: repeating those writes makes a second resource, so treat a network
 > failure there as ambiguous. MCP writes follow the same contract (§10.5).
@@ -229,7 +243,7 @@ The CI **fails** if a declared capability is not documented, and checks that eve
 
 ### Core endpoints (at a glance)
 
-The table reflects the **244 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet. The 58 `deprecated` operations are the `/api/v1/todo` aliases of NotNow's `/api/v1/notnow` routes: they are served by an internal rewrite, not a redirect, and exist only for the Android app already in production.
+The table reflects the **261 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet. The 58 `deprecated` operations are the `/api/v1/todo` aliases of NotNow's `/api/v1/notnow` routes: they are served by an internal rewrite, not a redirect, and exist only for the Android app already in production.
 
 | Area | Endpoints | Notes |
 |---|---|---|
@@ -247,6 +261,7 @@ The table reflects the **244 operations currently documented** (the authoritativ
 | Devices | `POST/GET /devices`, `DELETE /devices/{id}` | push registration and revocation |
 | OweNo (module) | `GET/POST /oweno/groups`, `GET /oweno/groups/{id}`, `GET/POST /oweno/groups/{id}/members`, `POST /oweno/groups/{id}/members/accept` (also `/{memberId}/link` for admins), `GET/POST /oweno/groups/{id}/movements`, `DELETE .../movements/{movementId}`, `GET .../balances`, `GET .../settlement`, `POST .../imports/preview`, `POST/GET .../imports` | module endpoints gated by `moduleKey`: the scopes are checked against the module grant, not Core roles; amounts are integer minor units; an `invited` member sees the group without figures, a settlement has one receiver, and only the creator imports or edits members |
 | Finances (module) | `GET/POST /finances/accounts/{id}/members`, `PATCH/DELETE /finances/accounts/{id}/members/{memberId}`, `POST /finances/accounts/{id}/leave`, `POST /finances/extract`, `GET/POST /finances/imports`, `GET /finances/imports/{id}`, `PATCH /finances/movements/{id}`, `GET /finances/catalogue` (and `/finances/categories`) | module endpoints gated by `moduleKey: "finanzas"` with `finanzas:read` for reads and `finanzas:read_write` for writes and extraction; extraction is multipart, returns the client-side review with a signed 2 h review token and writes only `ai_usage`; `POST /imports` and `PATCH /movements/{id}` require `Idempotency-Key`; confirmation returns `created`, `skipped` row ids and `import_id`; a movement correction accepts only category, attributes and envelope and records an audited `override` decision; catalogue labels and attribute domains arrive localized in the request language |
+| Documents (module) | `GET/POST /documents`, `GET/PATCH/DELETE /documents/{id}`, `GET /documents/{id}/number`, `POST /documents/{id}/renewal`, `POST /documents/{id}/archive`, `POST/DELETE /documents/{id}/event`, `GET /documents/categories`, `GET/POST /documents/holders`, `PATCH/DELETE /documents/holders/{id}` | module endpoints gated by `moduleKey: "documents"` with `documents:read` for reads and `documents:read_write` for writes; JSON only with no file routes, multipart or attachment fields; lists filter by holder, category, group, state, expiry band and text, sort by expiry or category and use cursor pagination; an optional `Idempotency-Key` replays writes; the full number is revealed only by `/documents/{id}/number` (`no-store`, 60 per user per hour) and lists/detail expose only `number_last4`; `alerts_enabled` travels in list/detail/create/edit and turning it on requires an expiry (`alerts_require_expiry`) and availability (`event_link_unavailable`); `event_link` is `null` when the events module is unavailable; renewal refuses an expiry that does not advance (`expiry_not_advanced`) and holders with documents refuse deletion (`holder_has_documents`) |
 | Demo data | `GET/POST/DELETE /demo` | sample members, one category and an invitation with `@example.test` addresses; **can only be seeded with `demo.enabled` and never in production** unless `ALLOW_DEMO_DATA=true`; clearing refuses while a module still holds demo rows |
 | Settings & currency | `GET /settings`, `PATCH /settings`, `PATCH /settings/{category}/{key}`, `GET /settings-categories`, `GET /currencies`, `PATCH /currencies`, `PATCH /currencies/{code}` | `security.*`, `instance.public_url` and `cors_allowlist` are **super-admin** only |
 | i18n | `GET /translations?locale=` | ETag-cached (304 on `If-None-Match`) |
@@ -486,7 +501,7 @@ administration. The API-key path is unchanged.
 
 - The **OpenAPI document is generated** from the same schemas that validate requests and responses — it cannot drift from the implementation (delta 2026-10-27 in the API spec). Generation uses zod 4's native `z.toJSONSchema()`; the registry in `packages/core/src/openapi/registry.ts` maps each route handler to its shared schemas and scopes.
 - Each instance **serves it** at `GET /api/v1/openapi.json` (no auth needed to read the schema; the API itself still requires credentials).
-- A copy is committed to the repository at `docs/api/openapi.json` for review (**244 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
+- A copy is committed to the repository at `docs/api/openapi.json` for review (**261 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
 - Every operation publishes the credentials it actually accepts: `session` routes list `sessionAuth` and `apiKeyAuth`; `/setup/test-email` and `/maintenance/status` are `sessionAuth` only; `/maintenance/run` is `apiKeyAuth` only.
 - A browsable rendering is available in the admin panel at `/docs/api` (Scalar, bundled locally so the CSP needs no CDN; the client/agent/MCP toolbars are disabled).
 

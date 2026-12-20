@@ -1,7 +1,8 @@
 import { withDoor } from "@027apps/core/api/door.js";
 import { checkRateLimit } from "@027apps/core/api/rate-limit.js";
 import { DomainError, type DomainErrorCode } from "@027apps/core/errors.js";
-import type { Caller, JsonValue } from "@027apps/core/api/types.js";
+import type { Caller, JsonValue, RequestContext } from "@027apps/core/api/types.js";
+import { CategoryNotFoundError } from "@027apps/documents/catalogue.js";
 import { DocumentsDomainError, type DocumentsErrorCode } from "@027apps/documents/errors.js";
 import {
   DOCUMENT_NUMBER_REVEAL_LIMIT,
@@ -11,8 +12,12 @@ import {
   revealDocumentNumber,
   type DocumentsDeps,
 } from "@027apps/documents/service.js";
+import type { Locale } from "@027apps/i18n/types.js";
+import type { ZodType } from "zod";
+import { ZodError, z } from "zod";
 import type { RevealDocumentNumberResult } from "@/lib/document-numbers";
 import { getInfra, runInTransaction } from "@/lib/api/door";
+import { resolveLocale } from "@/lib/locale";
 
 /** The shared budget bucket of the explicit number reveal (60 per user per hour). */
 export const DOCUMENT_NUMBER_REVEAL_BUCKET = "documents:number-reveal";
@@ -51,6 +56,18 @@ const GENERIC_CODES: Partial<Record<DocumentsErrorCode, DomainErrorCode>> = {
   forbidden: "insufficient_scope",
   not_found: "not_found",
   conflict: "conflict",
+  holder_has_documents: "holder_has_documents",
+  expiry_not_advanced: "expiry_not_advanced",
+  category_not_found: "category_not_found",
+  invalid_renewal_transition: "invalid_renewal_transition",
+  document_archived: "document_archived",
+  private_requires_holder_user: "private_requires_holder_user",
+  alerts_require_expiry: "alerts_require_expiry",
+  event_link_unavailable: "event_link_unavailable",
+  event_link_no_access: "event_link_no_access",
+  event_link_invalid_input: "event_link_invalid_input",
+  event_link_source_mismatch: "event_link_source_mismatch",
+  event_link_sync_failed: "event_link_sync_failed",
 };
 
 /** The module's domain error mapped to the Core envelope; unknown errors stay 500. */
@@ -59,7 +76,114 @@ export function documentsDomainError(error: unknown): never {
     const mapped = GENERIC_CODES[error.code];
     if (mapped) throw new DomainError(mapped, error.message, error.details);
   }
+  if (error instanceof CategoryNotFoundError) {
+    const key = error.message.replace(/^category_not_found:\s*/, "");
+    throw new DomainError("category_not_found", "Unknown category", { category_key: key });
+  }
   throw error;
+}
+
+const UUID = z.uuid();
+
+/** A person behind the caller: a session, delegated key or OAuth token. */
+export function documentsRequireUserId(caller: Caller): string {
+  if (caller.kind === "session" || caller.kind === "delegated" || caller.kind === "oauth") {
+    return caller.userId;
+  }
+  throw new DomainError("insufficient_scope");
+}
+
+export interface DocumentsHandlerArgs {
+  documents: DocumentsDeps;
+  userId: string;
+  locale: Locale;
+  ctx: RequestContext;
+}
+
+interface DocumentsRouteOptions {
+  scopes: string[];
+  rateLimit: {
+    identity: "user" | "ip" | "key";
+    limit: number;
+    windowSeconds?: number;
+    bucket?: string;
+  };
+  schema?: ZodType;
+  /** Uuid path segments validated inside the door: a malformed id is a 404. */
+  ids?: Record<string, string>;
+}
+
+/**
+ * Runs one Documents route through the module gate: module `documents`, its
+ * scopes, rate limit, zod body and the ADR 0007 envelope. Multipart and binary
+ * bodies are refused at the edge: this module has no file routes (spec §2.1).
+ */
+export function handleDocuments(
+  req: Request,
+  options: DocumentsRouteOptions,
+  fn: (
+    args: DocumentsHandlerArgs,
+  ) => Promise<JsonValue | { status: number; body: JsonValue }>,
+): Promise<Response> {
+  return (async () => {
+    const { deps, auth, settingsDeps } = await getInfra();
+    const { ids, ...doorOptions } = options;
+    return withDoor(
+      req,
+      { ...doorOptions, moduleKey: "documents", auth, rateLimit: { ...options.rateLimit } },
+      deps,
+      async (ctx) => {
+        for (const value of Object.values(ids ?? {})) {
+          if (!UUID.safeParse(value).success) {
+            throw new DomainError("not_found", "malformed id");
+          }
+        }
+        const contentType = (req.headers.get("content-type") ?? "").toLowerCase();
+        if (
+          contentType.startsWith("multipart/") ||
+          contentType.startsWith("application/octet-stream")
+        ) {
+          throw new DomainError("validation_failed", "binary and multipart bodies are not accepted");
+        }
+        const userId = documentsRequireUserId(ctx.caller);
+        const locale = resolveLocale({
+          query: ctx.searchParams.get("locale"),
+          acceptLanguage: req.headers.get("accept-language"),
+        });
+        try {
+          return await fn({
+            documents: {
+              db: settingsDeps.db,
+              withTransaction: runInTransaction,
+              caller: ctx.caller,
+              locale,
+            },
+            userId,
+            locale,
+            ctx,
+          });
+        } catch (error) {
+          throw documentsDomainError(error);
+        }
+      },
+    );
+  })();
+}
+
+/** Parses a query string through zod; a bad parameter is a 400 validation_failed. */
+export function parseDocumentsQuery<T>(schema: ZodType<T>, req: Request): T {
+  try {
+    return schema.parse(Object.fromEntries(new URL(req.url).searchParams));
+  } catch (error) {
+    if (error instanceof ZodError) {
+      const flattened = error.flatten();
+      throw new DomainError("validation_failed", "Invalid query", {
+        formErrors: flattened.formErrors,
+        fieldErrors: flattened.fieldErrors,
+      });
+    }
+    throw error;
+  }
 }
 
 /**

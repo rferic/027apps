@@ -169,8 +169,8 @@ async function instanceTimezone(deps: DocumentsDeps, db: QueryClient): Promise<s
   }
 }
 
-/** Day used for `started_on`/`finished_on`: `localization.timezone`, default UTC. */
-async function instanceToday(deps: DocumentsDeps, db: QueryClient): Promise<string> {
+/** Day used for `started_on`/`finished_on` and `days_left`: `localization.timezone`, default UTC. */
+export async function instanceToday(deps: DocumentsDeps, db: QueryClient): Promise<string> {
   const now = nowOf(deps);
   const timezone = await instanceTimezone(deps, db);
   return localDate(now, timezone);
@@ -185,18 +185,26 @@ interface LockedDocument {
   archived: boolean;
 }
 
-async function lockDocument(db: QueryClient, documentId: string): Promise<LockedDocument> {
+async function lockDocument(
+  db: QueryClient,
+  documentId: string,
+  actorId: string | null,
+): Promise<LockedDocument> {
   const { rows } = await db.query(
-    `select id, category_key, state, alerts_enabled,
-            to_char(expires_on, 'YYYY-MM-DD') as expires_on,
-            archived_at
-       from module_documents.documents
-      where id = $1
-      for update`,
+    `select d.id, d.category_key, d.state, d.alerts_enabled,
+            to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
+            d.archived_at, d.visibility, h.user_id as holder_user_id
+       from module_documents.documents d
+       join module_documents.holders h on h.id = d.holder_id
+      where d.id = $1
+      for update of d`,
     [documentId],
   );
   const row = rows[0];
   if (!row) throw new DocumentsDomainError("not_found", "Document not found");
+  if (!isVisibleTo(String(row.visibility), nullableText(row.holder_user_id), actorId)) {
+    throw new DocumentsDomainError("not_found", "Document not found");
+  }
   return {
     id: String(row.id),
     category_key: String(row.category_key),
@@ -238,7 +246,7 @@ async function startRenewalTx(
   actorId: string | null,
   documentId: string,
 ): Promise<RenewalActionResult> {
-  const document = await lockDocument(db, documentId);
+  const document = await lockDocument(db, documentId, actorId);
   if (document.archived) {
     throw new DocumentsDomainError("document_archived", "an archived document cannot be renewed");
   }
@@ -276,7 +284,7 @@ async function cancelRenewalTx(
   actorId: string | null,
   documentId: string,
 ): Promise<RenewalActionResult> {
-  const document = await lockDocument(db, documentId);
+  const document = await lockDocument(db, documentId, actorId);
   if (document.archived) {
     throw new DocumentsDomainError("document_archived", "an archived document cannot be renewed");
   }
@@ -311,7 +319,7 @@ async function finishRenewalTx(
   documentId: string,
   expiresOn: string | undefined,
 ): Promise<RenewalActionResult> {
-  const document = await lockDocument(db, documentId);
+  const document = await lockDocument(db, documentId, actorId);
   if (document.archived) {
     throw new DocumentsDomainError("document_archived", "an archived document cannot be renewed");
   }
@@ -437,6 +445,7 @@ export async function archiveDocument(
   const id = requireUuid(documentId, "document id");
   const now = nowOf(deps).toISOString();
   return run(deps, async (db) => {
+    await lockVisibleDocument(db, id, actor);
     const { rows } = await db.query(
       `update module_documents.documents
           set archived_at = case
@@ -485,6 +494,7 @@ export type DocumentVisibility = "household" | "private";
 export interface DocumentSummary {
   id: string;
   holder_id: string;
+  holder_name: string | null;
   category_key: string;
   subject: string | null;
   issuer: string | null;
@@ -549,7 +559,8 @@ interface DocumentEventLinkRow {
   updated_at: string;
 }
 
-const DOCUMENT_SUMMARY_SELECT = `d.id, d.holder_id, d.category_key, d.subject, d.issuer,
+const DOCUMENT_SUMMARY_SELECT = `d.id, d.holder_id, h.display_name as holder_name,
+  d.category_key, d.subject, d.issuer,
   d.number_last4,
   to_char(d.issued_on, 'YYYY-MM-DD') as issued_on,
   to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
@@ -572,10 +583,14 @@ const LINK_COLUMNS_L = `l.id, l.record_id, l.document_id, l.source_field,
   l.removal_requested_at, l.dismissed_at, l.last_error, l.created_by,
   l.created_at, l.updated_at`;
 
-function toSummary(row: Record<string, unknown>): DocumentSummary {
+function toSummary(
+  row: Record<string, unknown>,
+  holderName: string | null | undefined = undefined,
+): DocumentSummary {
   return {
     id: String(row.id),
     holder_id: String(row.holder_id),
+    holder_name: holderName === undefined ? nullableText(row.holder_name) : holderName,
     category_key: String(row.category_key),
     subject: nullableText(row.subject),
     issuer: nullableText(row.issuer),
@@ -983,7 +998,7 @@ export async function listDocumentSummaries(
       // Lazy reconciliation never breaks a read: the link stays visible as
       // unsynchronized and is retried on the next read.
     }
-    return rows.map(toSummary);
+    return rows.map((row) => toSummary(row));
   });
 }
 
@@ -1201,14 +1216,18 @@ async function defaultDocumentVisibility(
 async function loadHolder(
   db: QueryClient,
   holderId: string,
-): Promise<{ id: string; user_id: string | null }> {
+): Promise<{ id: string; user_id: string | null; display_name: string }> {
   const { rows } = await db.query(
-    "select id, user_id from module_documents.holders where id = $1",
+    "select id, user_id, display_name from module_documents.holders where id = $1",
     [holderId],
   );
   const row = rows[0];
   if (!row) throw new DocumentsDomainError("not_found", "Holder not found");
-  return { id: String(row.id), user_id: nullableText(row.user_id) };
+  return {
+    id: String(row.id),
+    user_id: nullableText(row.user_id),
+    display_name: String(row.display_name),
+  };
 }
 
 async function lockVisibleSummary(
@@ -1383,7 +1402,7 @@ export async function createDocument(
         actor,
       ],
     );
-    let document = toSummary(rows[0]!);
+    let document = toSummary(rows[0]!, holder.display_name);
     if (normalizedNumber !== null) {
       await db.query(
         `insert into module_documents.document_numbers
@@ -1421,7 +1440,7 @@ export async function createDocument(
           returning ${DOCUMENT_SUMMARY_RETURNING}`,
         [document.id, nowIso],
       );
-      document = toSummary(updated.rows[0]!);
+      document = toSummary(updated.rows[0]!, holder.display_name);
     }
     const link = await selectLinkByRecordId(db, document.id);
     return { document, event_link: linkViewFor(document, link, available) };
@@ -1712,7 +1731,7 @@ export async function updateDocument(
       ],
     );
     if (!updated.rows[0]) throw new DocumentsDomainError("not_found", "Document not found");
-    const saved = toSummary(updated.rows[0]!);
+    const saved = toSummary(updated.rows[0]!, document.holder_name);
     if (hasNumber) {
       if (normalizedNumber === null) {
         await db.query("delete from module_documents.document_numbers where document_id = $1", [id]);
@@ -1771,7 +1790,7 @@ export async function disableDocumentAlerts(
   const now = nowOf(deps);
   const nowIso = now.toISOString();
   return run(deps, async (db) => {
-    await lockVisibleSummary(db, id, actor);
+    const { document: current } = await lockVisibleSummary(db, id, actor);
     const port = await resolveDocumentEventPort(deps, db, actor);
     const available = await portIsAvailable(port);
     try {
@@ -1792,7 +1811,7 @@ export async function disableDocumentAlerts(
       [id, actor, nowIso],
     );
     if (!updated.rows[0]) throw new DocumentsDomainError("not_found", "Document not found");
-    const saved = toSummary(updated.rows[0]!);
+    const saved = toSummary(updated.rows[0]!, current.holder_name);
     return { document: saved, event_link: linkViewFor(saved, null, available) };
   });
 }
