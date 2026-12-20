@@ -213,7 +213,7 @@ describe("documents package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'documents'",
       );
-      expect(registry[0]!.version).toBe("1.2.0");
+      expect(registry[0]!.version).toBe("1.3.0");
       expect(registry[0]!.public_names).toEqual({
         en: "Documents",
         es: "Documentos",
@@ -231,7 +231,7 @@ describe("documents package", () => {
           where module_key = 'documents' and direction = 'up'
           order by version`,
       );
-      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0", "1.2.0"]);
+      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0", "1.2.0", "1.3.0"]);
 
       const { rows: settings } = await query(
         c,

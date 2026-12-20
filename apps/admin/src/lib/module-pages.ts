@@ -1,6 +1,9 @@
 import type { ComponentType } from "react";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import FixtureOverview from "@027apps/fixture/admin/overview/page";
+import DocumentsHoldersPanelPage from "@/components/documents/holders-page";
+import DocumentsOverviewPage from "@/components/documents/overview-page";
+import DocumentsPage from "@/components/documents/documents-page";
 import FinanzasImports from "@027apps/finanzas/admin/imports/page";
 import FinanzasMembers from "@027apps/finanzas/admin/members/page";
 import FinanzasOverview from "@027apps/finanzas/admin/overview/page";
@@ -21,6 +24,9 @@ import TodoOverviewPage from "@/components/todo/overview-page";
  * panel never renders a package's page from an untrusted path.
  */
 export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageContext }>> = {
+  "documents/overview": DocumentsOverviewPage,
+  "documents/documents": DocumentsPage,
+  "documents/holders": DocumentsHoldersPanelPage,
   "fixture/overview": FixtureOverview,
   "finanzas/overview": FinanzasOverview,
   "finanzas/members": FinanzasMembers,

@@ -19,11 +19,12 @@ renewal state and visibility, the separate document number table and RLS), the
 1.1.0 DDL (`document_renewals`, the append-only cycle history with its RLS,
 and the daily `job_retention` function) and the 1.2.0 DDL
 (`document_event_links` and `documents.alerts_enabled` with the
-`alerts_enabled => expires_on is not null` check), and seeds its settings and
-nine locales; activation makes it visible to the users it is granted to.
-Uninstalling reverses the migrations in reverse order (1.2.0 → 1.1.0 → 1.0.0),
-drops the six tables and their views without leaving anything behind, and
-calls no other module.
+`alerts_enabled => expires_on is not null` check), and the 1.3.0 DDL
+(`widget_metric` and `widget_summary`), and seeds its settings and nine
+locales; activation makes it visible to the users it is granted to.
+Uninstalling reverses the migrations in reverse order (1.3.0 → 1.2.0 → 1.1.0
+→ 1.0.0), drops the six tables, their views and widget functions without
+leaving anything behind, and calls no other module.
 
 ## Capabilities
 
@@ -79,10 +80,31 @@ calls no other module.
   (`DocumentRetentionNotice`); the PWA and Android surfaces do not. Garbage
   collection of events is the events module's job: uninstalling documents calls
   nobody (K5) and only its own `down` migrations remove its schema objects.
+- Panel pages (`/panel/documents`, `/panel/documents/documents`,
+  `/panel/documents/holders`): the overview shows the 60-day due-soon block,
+  what is in progress and what is expired; the documents page filters by
+  category, group, holder, state and expiry band, orders by expiry or category,
+  shows `days_left`, the localized expiry band and only the masked number, and
+  opens the detail (`?document=<id>`) with category/group/subject, the reveal
+  button, renewal history, renewal/archive/delete actions and the alerts switch
+  only with an expiry and an available event port; the create/edit forms
+  require a category grouped by the five catalogue groups and ask about the
+  event only when the port is available. The holders page creates, renames,
+  links, archives and deletes empty holders. Every page uses the module service
+  (same visibility rules as the API), mentions events only when the port is
+  available, and states that files are stored only on the Android app: the
+  panel manages metadata, never files. The generic module settings page shows
+  `default_visibility` and names no bridge when there is none.
+- Dashboard widgets (1.3.0, `widget_metric` for the panel and `widget_summary`
+  for the app): the panel metric counts active documents in the 60-day window,
+  in progress and expired; the app summary returns the next visible renewal
+  with its days left and category label. Both return English keys translated
+  by the module locales and never mention files or promise reminders.
 - Settings: `documents.default_visibility`.
 - Locales: English, Spanish, Catalan, Italian, French, German, Portuguese,
-  Galician and Basque labels for categories, states and expiry copy, including
-  the short list label and the `≤ 7/30/60` band labels.
+  Galician and Basque labels for categories, states, expiry copy, panel pages
+  and widget strings, including the short list label and the
+  `≤ 7/30/60` band labels.
 
 The API routes live under `/api/v1/documents` with `documents:read` and
 `documents:read_write`, strict zod validation, the ADR 0007 envelope, optional

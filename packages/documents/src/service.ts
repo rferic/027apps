@@ -646,6 +646,27 @@ async function portIsAvailable(port: EventLinkPort): Promise<boolean> {
   }
 }
 
+/**
+ * Whether the Core event port answers `available()` for this caller: the
+ * panel asks before painting the create-form event question or an alerts
+ * switch, so no event copy appears when the events module is not available.
+ * A resolver failure degrades to unavailable, never to an error page.
+ */
+export async function isDocumentEventLinkAvailable(
+  deps: DocumentsDeps,
+  actorId: string | null,
+): Promise<boolean> {
+  const actor = requireActor(actorId);
+  try {
+    return await run(deps, async (db) => {
+      const port = await resolveDocumentEventPort(deps, db, actor);
+      return portIsAvailable(port);
+    });
+  } catch {
+    return false;
+  }
+}
+
 function eventLinkErrorCode(error: unknown): string {
   return error instanceof EventLinkError ? error.code : "unavailable";
 }
@@ -1203,8 +1224,8 @@ function parseState(value: unknown): DocumentState {
   return value;
 }
 
-async function defaultDocumentVisibility(
-  deps: DocumentsDeps,
+/** Visibility a new document starts with, from `documents.default_visibility`. */
+export async function getDefaultDocumentVisibility(
   db: QueryClient,
 ): Promise<DocumentVisibility> {
   const { rows } = await db.query("select value from public.settings where key = $1", [
@@ -1370,7 +1391,7 @@ export async function createDocument(
     const holder = await loadHolder(db, holderId);
     const visibility =
       input.visibility === undefined || input.visibility === null
-        ? await defaultDocumentVisibility(deps, db)
+        ? await getDefaultDocumentVisibility(db)
         : parseVisibility(input.visibility);
     if (visibility === "private" && holder.user_id === null) {
       throw new DocumentsDomainError(
