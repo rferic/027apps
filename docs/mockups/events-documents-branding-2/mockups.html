@@ -245,36 +245,50 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <div>
     <div class="eyebrow">027apps · propuestas de marca · ronda 2</div>
     <h1>Fechas y Papeles · mockups de marca</h1>
-    <p class="hero-sub">Los módulos <code>events</code> y <code>documents</code> pintados como quedarían de verdad: pantallas reales en <b>tema oscuro (app)</b> y <b>tema claro (panel)</b>, con los tokens de <code>design-tokens.css</code>, los slots <code>--module-*</code> y los componentes <code>.app-mod-card</code> / <code>PanelNav</code>. Los nombres <b>Dates</b> / «Fechas» y <b>Papers</b> / «Papeles» están decididos por el propietario; color e iconos siguen abiertos y se comparan aquí y en las imágenes pequeñas de <code>mobile/</code>. Las pantallas usan la opción recomendada: <b>Fechas · violet · D</b> y <b>Papeles · amber · E</b>. Las claves técnicas siguen siendo <code>events</code> y <code>documents</code>.</p>
+    <p class="hero-sub">Los módulos <code>events</code> y <code>documents</code> pintados como quedarían de verdad: pantallas reales en <b>tema oscuro (app)</b> y <b>tema claro (panel)</b>, con los tokens de <code>design-tokens.css</code>, los slots <code>--module-*</code> y los componentes <code>.app-mod-card</code> / <code>PanelNav</code>. Nombres decididos: <b>Dates</b> / «Fechas» y <b>Papers</b> / «Papeles». Tras la auditoría de color (ΔE00 ≥ 12 y Δh ≥ 20° frente a cada módulo y semántico), la opción recomendada pasa a <b>Fechas · fuchsia · D</b> y <b>Papeles · cyan · E</b>; el resto de candidatos se compara en las tiras de color y en <code>mobile/</code>. Las claves técnicas siguen siendo <code>events</code> y <code>documents</code>.</p>
   </div>
   <div class="picks">
-    <div class="pick-pill"><span>events</span><b>Dates / «Fechas» · violet · D · reloj de arena</b></div>
-    <div class="pick-pill"><span>documents</span><b>Papers / «Papeles» · amber · E · documento con reloj</b></div>
+    <div class="pick-pill"><span>events</span><b>Dates / «Fechas» · fuchsia (recomendado) · D · reloj de arena</b></div>
+    <div class="pick-pill"><span>documents</span><b>Papers / «Papeles» · cyan (recomendado) · E · documento con reloj</b></div>
   </div>
 </header>
 
 <section class="module" id="fechas">
   <div class="module-head">
-    <div><div class="eyebrow">events</div><h2>Fechas</h2><p class="module-sub">Nombre decidido: <b>Dates</b> / «Fechas». Calendario del mes, próximos, detalle compartido y tarjeta del módulo. Icono recomendado D · reloj de arena (opciones D–G). Color recomendado: violet (alternativa sky).</p></div>
+    <div><div class="eyebrow">events</div><h2>Fechas</h2><p class="module-sub">Nombre decidido: <b>Dates</b> / «Fechas». Calendario del mes, próximos, detalle compartido y tarjeta del módulo. Color recomendado: <b>fuchsia</b> (alternativa válida cyan; violet y sky quedan cerca de NotNow indigo). Icono recomendado D · reloj de arena (opciones D–G).</p></div>
   </div>
 
   <h3 class="subhead">Tira de color · elige viendo la tarjeta, la fila del panel y los chips</h3>
   <div class="colors"><div class="color-card">
-  <div class="row-between"><h4>rose</h4><span class="role">provisional actual</span></div>
-  <div class="small muted mono">#BE123C · claro<br>#FB7185 · oscuro</div>
+  <div class="row-between"><h4>fuchsia</h4><span class="role rec">recomendado</span></div>
+  <div class="small muted mono">#A21CAF · claro<br>#E879F9 · oscuro</div>
   <div class="mini-card">
-    <span class="mini-tile" style="background:color-mix(in srgb,#FB7185 14%,transparent);color:#FB7185"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+    <span class="mini-tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>
     <span class="mini-name">Fechas</span><span class="mini-ver">v1.1.0</span>
   </div>
-  <div class="mini-row"><span style="display:inline-flex;color:#BE123C"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <div class="mini-row"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div>
-  <div class="mini-ctx theme-dark" style="--tone:#FB7185"><span class="mini-chip"><i class="dot tone"></i>Cumpleaños de Ana</span><span class="mini-chip"><i class="dot tone"></i>Todo el día</span></div>
-  <div class="small muted">Icono 20 px: <b>tile 5,9:1</b> · <b>fila 5,4:1</b><br>Es el token destructivo: en pantalla pide atención como un error.</div>
+  <div class="mini-ctx theme-dark" style="--tone:#E879F9"><span class="mini-chip"><i class="dot tone"></i>Cumpleaños de Ana</span><span class="mini-chip"><i class="dot tone"></i>Todo el día</span></div>
+  <div class="small muted">Icono 20 px: <b>tile 6,36:1</b> · <b>fila 5,44:1</b><br>ΔE00 mín. 16,9 / 21,0 vs NotNow indigo; Δh 22,4° / 29,5°. Semánticos ≥ 23,3. Pasa el umbral.</div>
 </div><div class="color-card">
-  <div class="row-between"><h4>violet</h4><span class="role rec">recomendado</span></div>
+  <div class="row-between"><h4>cyan</h4><span class="role">alternativa válida</span></div>
+  <div class="small muted mono">#0E7490 · claro<br>#22D3EE · oscuro</div>
+  <div class="mini-card">
+    <span class="mini-tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>
+    <span class="mini-name">Fechas</span><span class="mini-ver">v1.1.0</span>
+  </div>
+  <div class="mini-row"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div>
+  <div class="mini-ctx theme-dark" style="--tone:#22D3EE"><span class="mini-chip"><i class="dot tone"></i>Cumpleaños de Ana</span><span class="mini-chip"><i class="dot tone"></i>Todo el día</span></div>
+  <div class="small muted">Icono 20 px: <b>tile 8,31:1</b> · <b>fila 4,61:1</b><br>ΔE00 mín. 20,8 / 21,4 vs Finanzas graphite; Δh 36,0° / 48,7°. Semánticos ≥ 15,6.</div>
+</div><div class="color-card">
+  <div class="row-between"><h4>violet</h4><span class="role" style="color:#b93815">marcar</span></div>
   <div class="small muted mono">#7624F4 · claro<br>#9D6CFF · oscuro</div>
   <div class="mini-card">
     <span class="mini-tile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
@@ -286,9 +300,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div>
   <div class="mini-ctx theme-dark" style="--tone:#9D6CFF"><span class="mini-chip"><i class="dot tone"></i>Cumpleaños de Ana</span><span class="mini-chip"><i class="dot tone"></i>Todo el día</span></div>
-  <div class="small muted">Icono 20 px: <b>tile 4,7:1</b> · <b>fila 5,4:1</b><br>Celebración sin ser rojo; se separa de NotNow indigo por tono.</div>
+  <div class="small muted">Icono 20 px: <b>tile 4,70:1</b> · <b>fila 5,42:1</b><br>Cerca de NotNow indigo: ΔE00 7,2 / 11,4 y Δh 7,5° / 13,7° (bajo 12 / 20°).</div>
 </div><div class="color-card">
-  <div class="row-between"><h4>sky</h4><span class="role">candidato</span></div>
+  <div class="row-between"><h4>sky</h4><span class="role" style="color:#b93815">marcar</span></div>
   <div class="small muted mono">#035ADE · claro<br>#5B9BFF · oscuro</div>
   <div class="mini-card">
     <span class="mini-tile" style="background:color-mix(in srgb,#5B9BFF 14%,transparent);color:#5B9BFF"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
@@ -300,9 +314,23 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div>
   <div class="mini-ctx theme-dark" style="--tone:#5B9BFF"><span class="mini-chip"><i class="dot tone"></i>Cumpleaños de Ana</span><span class="mini-chip"><i class="dot tone"></i>Todo el día</span></div>
-  <div class="small muted">Icono 20 px: <b>tile 5,7:1</b> · <b>fila 5,1:1</b><br>Azul de calendario; en la barra se acerca a NotNow indigo.</div>
+  <div class="small muted">Icono 20 px: <b>tile 5,71:1</b> · <b>fila 5,13:1</b><br>Cerca de NotNow indigo: ΔE00 8,9 / 9,7 y Δh 10,0° / 13,3° (bajo 12 / 20°).</div>
 </div><div class="color-card">
-  <div class="row-between"><h4>amber</h4><span class="role">candidato</span></div>
+  <div class="row-between"><h4>rose</h4><span class="role" style="color:#b93815">descartar</span></div>
+  <div class="small muted mono">#BE123C · claro<br>#FB7185 · oscuro</div>
+  <div class="mini-card">
+    <span class="mini-tile" style="background:color-mix(in srgb,#FB7185 14%,transparent);color:#FB7185"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>
+    <span class="mini-name">Fechas</span><span class="mini-ver">v1.1.0</span>
+  </div>
+  <div class="mini-row"><span style="display:inline-flex;color:#BE123C"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div>
+  <div class="mini-ctx theme-dark" style="--tone:#FB7185"><span class="mini-chip"><i class="dot tone"></i>Cumpleaños de Ana</span><span class="mini-chip"><i class="dot tone"></i>Todo el día</span></div>
+  <div class="small muted">Idéntico a <b>--destructive</b> (ΔE00 0,0 en ambos temas): en pantalla se lee como error.</div>
+</div><div class="color-card">
+  <div class="row-between"><h4>amber</h4><span class="role" style="color:#b93815">descartar</span></div>
   <div class="small muted mono">#B45309 · claro<br>#FBBF24 · oscuro</div>
   <div class="mini-card">
     <span class="mini-tile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
@@ -314,13 +342,13 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div>
   <div class="mini-ctx theme-dark" style="--tone:#FBBF24"><span class="mini-chip"><i class="dot tone"></i>Cumpleaños de Ana</span><span class="mini-chip"><i class="dot tone"></i>Todo el día</span></div>
-  <div class="small muted">Icono 20 px: <b>tile 8,8:1</b> · <b>fila 4,3:1</b><br>Cálido de recordatorio; compite con Papeles amber y con --warning.</div>
+  <div class="small muted">Roza <b>--warning</b> en claro (ΔE00 9,8) y como texto en fila 4,32:1 &lt; 4,5; además compite con Papeles.</div>
 </div></div>
 
   <h3 class="subhead">Calendario del mes · app (oscuro) y panel (claro)</h3>
   <div class="screen-pair">
     <div><div class="cap">App · tema oscuro · 390 px</div><div class="app-frame theme-dark"><div class="app-content">
-<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#9D6CFF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><h1 class="app-title">Fechas</h1></header>
 <div class="seg-row"><div class="seg"><span class="on">Calendario</span><span>Próximos</span></div><button class="btn btn-primary btn-sm"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style=""><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nuevo</button></div>
@@ -356,9 +384,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
       M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
   </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
   <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav active"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav active"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   </div>
   <div class="panel-nav-group">
@@ -368,7 +396,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   </div>
 </aside></div><main class="panel-main">
 <div class="panel-head">
-  <h1 class="panel-title"><span class="app-tile" style="--tone:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <h1 class="panel-title"><span class="app-tile" style="--tone:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>Fechas</h1>
   <div style="display:flex;gap:8px;align-items:center"><div class="seg"><span class="on">Calendario</span><span>Próximos</span></div><button class="btn btn-primary btn-sm"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style=""><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nuevo evento</button></div>
@@ -403,7 +431,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <h3 class="subhead">Próximos · app (oscuro) y panel (claro)</h3>
   <div class="screen-pair">
     <div><div class="cap">App · tema oscuro</div><div class="app-frame theme-dark"><div class="app-content">
-<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#9D6CFF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><h1 class="app-title">Fechas</h1></header>
 <div class="seg-row"><div class="seg"><span>Calendario</span><span class="on">Próximos</span></div><button class="btn btn-primary btn-sm"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style=""><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nuevo</button></div>
@@ -453,9 +481,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
       M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
   </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
   <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav active"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav active"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   </div>
   <div class="panel-nav-group">
@@ -465,7 +493,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   </div>
 </aside></div><main class="panel-main">
 <div class="panel-head">
-  <h1 class="panel-title"><span class="app-tile" style="--tone:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <h1 class="panel-title"><span class="app-tile" style="--tone:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>Fechas · Próximos</h1>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg"><span>Calendario</span><span class="on">Próximos</span></div><button class="btn btn-primary btn-sm"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style=""><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nuevo evento</button></div>
@@ -503,12 +531,12 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
 
   <h3 class="subhead">Detalle de evento compartido · app (oscuro) y panel (claro)</h3>
   <div class="screen-pair">
-    <div><div class="cap">App · tema oscuro</div><div class="app-frame theme-dark"><div class="app-content"><header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#9D6CFF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+    <div><div class="cap">App · tema oscuro</div><div class="app-frame theme-dark"><div class="app-content"><header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><h1 class="app-title">Detalle</h1></header>
 <div class="card" style="display:flex;flex-direction:column;gap:14px">
   <div>
-    <div class="row-between" style="align-items:flex-start"><h2 class="detail-title">Cumpleaños de Ana</h2><span class="chip chip--tone" style="--tone:#9D6CFF"><i class="dot tone"></i>Cumpleaños</span></div>
+    <div class="row-between" style="align-items:flex-start"><h2 class="detail-title">Cumpleaños de Ana</h2><span class="chip chip--tone" style="--tone:#E879F9"><i class="dot tone"></i>Cumpleaños</span></div>
     <div class="small muted" style="margin-top:4px">Creado por Ana · Se repite cada año</div>
   </div>
   <div class="fact-grid">
@@ -521,7 +549,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   </div>
   <div>
     <div class="fact-label" style="margin-bottom:6px">Recordatorios</div>
-    <div class="chips"><span class="chip chip--tone" style="--tone:#9D6CFF"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style=""><path d="M12 3.5c-3.3 0-5.5 2.5-5.5 5.9v3.8L5 16.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9.4c0-3.4-2.2-5.9-5.5-5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 1 día antes</span><span class="chip chip--tone" style="--tone:#9D6CFF"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style=""><path d="M12 3.5c-3.3 0-5.5 2.5-5.5 5.9v3.8L5 16.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9.4c0-3.4-2.2-5.9-5.5-5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 2 horas antes</span><span class="chip">+ Añadir</span></div>
+    <div class="chips"><span class="chip chip--tone" style="--tone:#E879F9"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style=""><path d="M12 3.5c-3.3 0-5.5 2.5-5.5 5.9v3.8L5 16.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9.4c0-3.4-2.2-5.9-5.5-5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 1 día antes</span><span class="chip chip--tone" style="--tone:#E879F9"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style=""><path d="M12 3.5c-3.3 0-5.5 2.5-5.5 5.9v3.8L5 16.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9.4c0-3.4-2.2-5.9-5.5-5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 2 horas antes</span><span class="chip">+ Añadir</span></div>
     <div class="small muted" style="margin-top:6px">Avisa a Ana, Luis y Marta. Máximo 5 recordatorios.</div>
   </div>
   <div><div class="fact-label">Notas</div><p class="small" style="margin:4px 0 0">Llevar la tarta de chocolate.</p></div>
@@ -543,9 +571,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
       M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
   </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
   <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav active"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav active"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   </div>
   <div class="panel-nav-group">
@@ -555,7 +583,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   </div>
 </aside></div><main class="panel-main">
 <div class="panel-head">
-  <h1 class="panel-title"><span class="app-tile" style="--tone:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <h1 class="panel-title"><span class="app-tile" style="--tone:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>Fechas · Detalle</h1>
   <span class="small muted">/panel/events?event=…</span>
@@ -563,7 +591,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
 
 <div class="card" style="display:flex;flex-direction:column;gap:14px">
   <div>
-    <div class="row-between" style="align-items:flex-start"><h2 class="detail-title">Cumpleaños de Ana</h2><span class="chip chip--tone" style="--tone:#7624F4"><i class="dot tone"></i>Cumpleaños</span></div>
+    <div class="row-between" style="align-items:flex-start"><h2 class="detail-title">Cumpleaños de Ana</h2><span class="chip chip--tone" style="--tone:#A21CAF"><i class="dot tone"></i>Cumpleaños</span></div>
     <div class="small muted" style="margin-top:4px">Creado por Ana · Se repite cada año</div>
   </div>
   <div class="fact-grid">
@@ -576,7 +604,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   </div>
   <div>
     <div class="fact-label" style="margin-bottom:6px">Recordatorios</div>
-    <div class="chips"><span class="chip chip--tone" style="--tone:#7624F4"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style=""><path d="M12 3.5c-3.3 0-5.5 2.5-5.5 5.9v3.8L5 16.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9.4c0-3.4-2.2-5.9-5.5-5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 1 día antes</span><span class="chip chip--tone" style="--tone:#7624F4"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style=""><path d="M12 3.5c-3.3 0-5.5 2.5-5.5 5.9v3.8L5 16.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9.4c0-3.4-2.2-5.9-5.5-5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 2 horas antes</span><span class="chip">+ Añadir</span></div>
+    <div class="chips"><span class="chip chip--tone" style="--tone:#A21CAF"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style=""><path d="M12 3.5c-3.3 0-5.5 2.5-5.5 5.9v3.8L5 16.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9.4c0-3.4-2.2-5.9-5.5-5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 1 día antes</span><span class="chip chip--tone" style="--tone:#A21CAF"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style=""><path d="M12 3.5c-3.3 0-5.5 2.5-5.5 5.9v3.8L5 16.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9.4c0-3.4-2.2-5.9-5.5-5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 2 horas antes</span><span class="chip">+ Añadir</span></div>
     <div class="small muted" style="margin-top:6px">Avisa a Ana, Luis y Marta. Máximo 5 recordatorios.</div>
   </div>
   <div><div class="fact-label">Notas</div><p class="small" style="margin:4px 0 0">Llevar la tarta de chocolate.</p></div>
@@ -592,12 +620,36 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
 
 <section class="module" id="papeles">
   <div class="module-head">
-    <div><div class="eyebrow">documents</div><h2>Papeles</h2><p class="module-sub">Nombre decidido: <b>Papers</b> / «Papeles». Lista con categorías y bandas de caducidad, bloque «Por vencer», ficha con interruptor de alertas y archivos locales (solo app Android), y tarjeta del módulo. Icono recomendado E · documento con reloj (opciones D–G). Color recomendado: amber (alternativa sky).</p></div>
+    <div><div class="eyebrow">documents</div><h2>Papeles</h2><p class="module-sub">Nombre decidido: <b>Papers</b> / «Papeles». Lista con categorías y bandas de caducidad, bloque «Por vencer», ficha con interruptor de alertas y archivos locales (solo app Android), y tarjeta del módulo. Color recomendado: <b>cyan</b> (alternativa válida fuchsia; amber con reserva por --warning y 4,32:1 como texto). Icono recomendado E · documento con reloj (opciones D–G).</p></div>
   </div>
 
   <h3 class="subhead">Tira de color · elige viendo la tarjeta, la fila del panel y los chips</h3>
   <div class="colors"><div class="color-card">
-  <div class="row-between"><h4>amber</h4><span class="role">provisional actual</span></div>
+  <div class="row-between"><h4>cyan</h4><span class="role rec">recomendado</span></div>
+  <div class="small muted mono">#0E7490 · claro<br>#22D3EE · oscuro</div>
+  <div class="mini-card">
+    <span class="mini-tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span>
+    <span class="mini-name">Papeles</span><span class="mini-ver">v1.1.0</span>
+  </div>
+  <div class="mini-row"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
+  <div class="mini-ctx theme-dark" style="--tone:#22D3EE"><span class="mini-chip"><i class="dot tone"></i>ITV · Coche de Ana</span><span class="mini-chip"><i class="dot tone"></i>≤ 7 días</span></div>
+  <div class="small muted">Icono 20 px: <b>tile 8,31:1</b> · <b>fila 4,61:1</b><br>ΔE00 mín. 20,8 / 21,4 vs Finanzas graphite; Δh 36,0° / 48,7°. Semánticos ≥ 15,6; texto en fila 4,61:1.</div>
+</div><div class="color-card">
+  <div class="row-between"><h4>fuchsia</h4><span class="role">alternativa válida</span></div>
+  <div class="small muted mono">#A21CAF · claro<br>#E879F9 · oscuro</div>
+  <div class="mini-card">
+    <span class="mini-tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span>
+    <span class="mini-name">Papeles</span><span class="mini-ver">v1.1.0</span>
+  </div>
+  <div class="mini-row"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
+  <div class="mini-ctx theme-dark" style="--tone:#E879F9"><span class="mini-chip"><i class="dot tone"></i>ITV · Coche de Ana</span><span class="mini-chip"><i class="dot tone"></i>≤ 7 días</span></div>
+  <div class="small muted">Icono 20 px: <b>tile 6,36:1</b> · <b>fila 5,44:1</b><br>ΔE00 mín. 16,9 / 21,0 vs NotNow indigo; Δh 22,4° / 29,5°. Semánticos ≥ 23,3. Si no lo usa Fechas.</div>
+</div><div class="color-card">
+  <div class="row-between"><h4>amber</h4><span class="role" style="color:#9a5b00">reserva</span></div>
   <div class="small muted mono">#B45309 · claro<br>#FBBF24 · oscuro</div>
   <div class="mini-card">
     <span class="mini-tile" style="background:color-mix(in srgb,#FBBF24 14%,transparent);color:#FBBF24"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
@@ -607,9 +659,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <div class="mini-row"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   <div class="mini-ctx theme-dark" style="--tone:#FBBF24"><span class="mini-chip"><i class="dot tone"></i>ITV · Coche de Ana</span><span class="mini-chip"><i class="dot tone"></i>≤ 7 días</span></div>
-  <div class="small muted">Icono 20 px: <b>tile 8,8:1</b> · <b>fila 4,3:1</b><br>Papel y carpeta kraft; único cálido de la familia, pero roza --warning y baja a 4,3:1 en fila clara.</div>
+  <div class="small muted">Icono 20 px: <b>tile 8,77:1</b> · <b>fila 4,32:1</b><br>Módulos lejos (ΔE00 39,6–39,7), pero roza --warning en claro (9,8) y 4,32:1 como texto en fila.</div>
 </div><div class="color-card">
-  <div class="row-between"><h4>sky</h4><span class="role">candidato</span></div>
+  <div class="row-between"><h4>sky</h4><span class="role" style="color:#b93815">marcar</span></div>
   <div class="small muted mono">#035ADE · claro<br>#5B9BFF · oscuro</div>
   <div class="mini-card">
     <span class="mini-tile" style="background:color-mix(in srgb,#5B9BFF 14%,transparent);color:#5B9BFF"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
@@ -619,9 +671,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <div class="mini-row"><span style="display:inline-flex;color:#035ADE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   <div class="mini-ctx theme-dark" style="--tone:#5B9BFF"><span class="mini-chip"><i class="dot tone"></i>ITV · Coche de Ana</span><span class="mini-chip"><i class="dot tone"></i>≤ 7 días</span></div>
-  <div class="small muted">Icono 20 px: <b>tile 5,7:1</b> · <b>fila 5,1:1</b><br>Sello azul e institución; en la barra se acerca a NotNow indigo.</div>
+  <div class="small muted">Icono 20 px: <b>tile 5,71:1</b> · <b>fila 5,13:1</b><br>Cerca de NotNow indigo: ΔE00 8,9 / 9,7 y Δh 10,0° / 13,3° (bajo 12 / 20°).</div>
 </div><div class="color-card">
-  <div class="row-between"><h4>violet</h4><span class="role">candidato</span></div>
+  <div class="row-between"><h4>violet</h4><span class="role" style="color:#b93815">marcar</span></div>
   <div class="small muted mono">#7624F4 · claro<br>#9D6CFF · oscuro</div>
   <div class="mini-card">
     <span class="mini-tile" style="background:color-mix(in srgb,#9D6CFF 14%,transparent);color:#9D6CFF"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
@@ -631,9 +683,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <div class="mini-row"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   <div class="mini-ctx theme-dark" style="--tone:#9D6CFF"><span class="mini-chip"><i class="dot tone"></i>ITV · Coche de Ana</span><span class="mini-chip"><i class="dot tone"></i>≤ 7 días</span></div>
-  <div class="small muted">Icono 20 px: <b>tile 4,7:1</b> · <b>fila 5,4:1</b><br>Tinta morada; choca con Fechas si también es violeta.</div>
+  <div class="small muted">Icono 20 px: <b>tile 4,70:1</b> · <b>fila 5,42:1</b><br>Cerca de NotNow indigo: ΔE00 7,2 / 11,4 y Δh 7,5° / 13,7° (bajo 12 / 20°).</div>
 </div><div class="color-card">
-  <div class="row-between"><h4>slate</h4><span class="role">candidato</span></div>
+  <div class="row-between"><h4>slate</h4><span class="role" style="color:#b93815">descartar</span></div>
   <div class="small muted mono">#5B6472 · claro<br>#8A8F98 · oscuro</div>
   <div class="mini-card">
     <span class="mini-tile" style="background:color-mix(in srgb,#8A8F98 14%,transparent);color:#8A8F98"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
@@ -643,13 +695,13 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <div class="mini-row"><span style="display:inline-flex;color:#5B6472"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   <div class="mini-ctx theme-dark" style="--tone:#8A8F98"><span class="mini-chip"><i class="dot tone"></i>ITV · Coche de Ana</span><span class="mini-chip"><i class="dot tone"></i>≤ 7 días</span></div>
-  <div class="small muted">Icono 20 px: <b>tile 5,0:1</b> · <b>fila 5,1:1</b><br>Archivo neutro; en claro es exactamente --muted-foreground y se pega a Finanzas graphite.</div>
+  <div class="small muted">Idéntico a <b>--muted-foreground</b> (ΔE00 0,0) y pegado a Finanzas graphite (ΔE00 12,6 / 8,0; Δh 1,5° / 3,7°).</div>
 </div></div>
 
   <h3 class="subhead">Lista con categorías y bandas de caducidad · app (oscuro) y panel (claro)</h3>
   <div class="screen-pair">
     <div><div class="cap">App · tema oscuro</div><div class="app-frame theme-dark"><div class="app-content">
-<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#FBBF24"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><h1 class="app-title">Papeles</h1></header>
 <div class="search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style=""><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="muted">Buscar por titular, sujeto o categoría</span></div>
 <div class="chips"><span class="chip chip--on">Todos</span><span class="chip">Personal</span><span class="chip">Vehículo</span><span class="chip">Vivienda</span><span class="chip">Salud y viaje</span><span class="chip">Otros</span></div>
@@ -714,9 +766,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
       M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
   </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
   <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav active"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav active"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   </div>
   <div class="panel-nav-group">
@@ -726,7 +778,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   </div>
 </aside></div><main class="panel-main">
 <div class="panel-head">
-  <h1 class="panel-title"><span class="app-tile" style="--tone:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <h1 class="panel-title"><span class="app-tile" style="--tone:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span>Papeles · Documentos</h1>
   <button class="btn btn-primary btn-sm"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style=""><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nuevo documento</button>
 </div>
@@ -782,7 +834,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <h3 class="subhead">Bloque «Por vencer» · app (oscuro) y panel (claro)</h3>
   <div class="screen-pair">
     <div><div class="cap">App · tema oscuro</div><div class="app-frame theme-dark"><div class="app-content">
-<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#FBBF24"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+<header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><h1 class="app-title">Papeles</h1></header>
 <section class="card due-card"><h2 class="card-title" style="margin:0 0 4px">Por vencer</h2><div class="due-row"><div class="grow"><div class="row-title">ITV</div><div class="small muted">Coche de Ana · Ana</div></div><span class="expiry"><span class="exp-label">Caduca en 5 días</span><span class="band">≤ 7 días</span></span></div><div class="due-row"><div class="grow"><div class="row-title">Seguro de hogar</div><div class="small muted">Vivienda · Familia</div></div><span class="expiry"><span class="exp-label">Caduca en 24 días</span><span class="band">≤ 30 días</span></span></div><div class="due-row"><div class="grow"><div class="row-title">Pasaporte</div><div class="small muted">Luis · Luis</div></div><span class="expiry"><span class="exp-label">Caduca en 48 días</span><span class="band">≤ 60 días</span></span></div></section>
 <div class="card">
@@ -809,9 +861,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
       M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
   </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
   <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav active"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav active"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   </div>
   <div class="panel-nav-group">
@@ -821,7 +873,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   </div>
 </aside></div><main class="panel-main">
 <div class="panel-head">
-  <h1 class="panel-title"><span class="app-tile" style="--tone:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <h1 class="panel-title"><span class="app-tile" style="--tone:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span>Papeles · Resumen</h1>
   <button class="btn btn-primary btn-sm"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style=""><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nuevo documento</button>
 </div>
@@ -849,11 +901,11 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
 
   <h3 class="subhead">Ficha del documento · interruptor de alertas y archivos locales</h3>
   <div class="screen-pair">
-    <div><div class="cap">App Android · tema oscuro · con archivos locales</div><div class="app-frame theme-dark"><div class="app-content"><header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#FBBF24"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+    <div><div class="cap">App Android · tema oscuro · con archivos locales</div><div class="app-frame theme-dark"><div class="app-content"><header class="app-head"><span class="app-back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style=""><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="app-tile" style="--tone:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><h1 class="app-title">ITV</h1></header>
 <div class="card" style="display:flex;flex-direction:column;gap:14px">
   <div>
-    <div class="row-between" style="align-items:flex-start"><h2 class="detail-title">ITV</h2><span class="chip chip--tone" style="--tone:#FBBF24"><i class="dot tone"></i>Vehículo</span></div>
+    <div class="row-between" style="align-items:flex-start"><h2 class="detail-title">ITV</h2><span class="chip chip--tone" style="--tone:#22D3EE"><i class="dot tone"></i>Vehículo</span></div>
     <div class="small muted" style="margin-top:4px">Coche de Ana · Titular: Ana</div>
   </div>
   <div class="fact-grid">
@@ -899,9 +951,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
       M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
   </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
   <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav active"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav active"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   </div>
   <div class="panel-nav-group">
@@ -911,14 +963,14 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   </div>
 </aside></div><main class="panel-main">
 <div class="panel-head">
-  <h1 class="panel-title"><span class="app-tile" style="--tone:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <h1 class="panel-title"><span class="app-tile" style="--tone:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span>Papeles · Detalle</h1>
   <span class="small muted">/panel/documents/documents?document=…</span>
 </div>
 
 <div class="card" style="display:flex;flex-direction:column;gap:14px">
   <div>
-    <div class="row-between" style="align-items:flex-start"><h2 class="detail-title">ITV</h2><span class="chip chip--tone" style="--tone:#B45309"><i class="dot tone"></i>Vehículo</span></div>
+    <div class="row-between" style="align-items:flex-start"><h2 class="detail-title">ITV</h2><span class="chip chip--tone" style="--tone:#0E7490"><i class="dot tone"></i>Vehículo</span></div>
     <div class="small muted" style="margin-top:4px">Coche de Ana · Titular: Ana</div>
   </div>
   <div class="fact-grid">
@@ -954,7 +1006,7 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
 
 <section class="module" id="familia">
   <div class="module-head">
-    <div><div class="eyebrow">familia</div><h2>Los cinco módulos juntos</h2><p class="module-sub">Nombres decididos: Fechas y Papeles. OweNo (emerald), NotNow (indigo), Finanzas (graphite), Fechas (violet, opción recomendada) y Papeles (amber, opción recomendada) en el grid de la app y en la barra lateral del panel.</p></div>
+    <div><div class="eyebrow">familia</div><h2>Los cinco módulos juntos</h2><p class="module-sub">Nombres decididos: Fechas y Papeles. Color recomendado: Fechas fuchsia y Papeles cyan (ΔE00 37,3 / 47,3 y Δh 90,5° / 105,1° entre ellos; ambos lejos de OweNo, NotNow y Finanzas). La familia se ve en el grid de la app y en la barra lateral del panel.</p></div>
   </div>
   <div class="screen-pair">
     <div><div class="cap">App · Módulos · tema oscuro</div><div class="app-frame theme-dark"><div class="app-content">
@@ -976,12 +1028,12 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <circle cx="13.9" cy="13" r="2.4" /></svg></span>
   <span class="app-mod-name">Finanzas</span><span class="app-mod-version">v1.14.0</span>
 </div></li><li><div class="app-mod-card">
-  <span class="app-mod-tile" style="--tone:#9D6CFF"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <span class="app-mod-tile" style="--tone:#E879F9"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span>
   <span class="app-mod-name">Fechas</span><span class="app-mod-version">v1.1.0</span>
 </div></li><li><div class="app-mod-card">
-  <span class="app-mod-tile" style="--tone:#FBBF24"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <span class="app-mod-tile" style="--tone:#22D3EE"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span>
   <span class="app-mod-name">Papeles</span><span class="app-mod-version">v1.1.0</span>
 </div></li></ul>
@@ -1005,9 +1057,9 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
       M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
   </g></svg></span><span>NotNow</span></div><div class="pnav"><span style="display:inline-flex;color:#334155"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
   <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#7624F4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+  <circle cx="13.9" cy="13" r="2.4" /></svg></span><span>Finanzas</span></div><div class="pnav"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#B45309"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span>Fechas</span></div><div class="pnav"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span>Papeles</span></div>
   </div>
   <div class="panel-nav-group">
@@ -1019,15 +1071,15 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
   <div style="display:flex;flex-direction:column;gap:12px">
     <div class="panel-card">
       <div class="card-title" style="margin-bottom:8px">Dashboard · widgets</div>
-      <div class="widget-row"><span class="app-tile" style="--tone:#7624F4"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
+      <div class="widget-row"><span class="app-tile" style="--tone:#A21CAF"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style=""><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
   <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
   <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><div class="grow"><div class="row-title">Próximos eventos</div><div class="small muted">3 en los próximos 7 días · Siguiente: Cumpleaños de Ana</div></div><span class="small muted">Fechas</span></div>
-      <div class="widget-row"><span class="app-tile" style="--tone:#B45309"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+      <div class="widget-row"><span class="app-tile" style="--tone:#0E7490"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style=""><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
   <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><div class="grow"><div class="row-title">Renovaciones en ventana</div><div class="small muted">3 en 60 días · 1 en trámite · 1 caducado</div></div><span class="small muted">Papeles</span></div>
     </div>
     <div class="panel-card">
       <div class="card-title" style="margin-bottom:6px">La familia recomendada</div>
-      <p class="small muted" style="margin:0">OweNo emerald · NotNow indigo · Finanzas graphite · Fechas violet · Papeles amber: opción recomendada de color; las alternativas están en la hoja y en <code>mobile/</code>. Los cinco iconos son de una tinta y se separan por silueta a 20 px.</p>
+      <p class="small muted" style="margin:0">OweNo emerald · NotNow indigo · Finanzas graphite · Fechas fuchsia · Papeles cyan: pareja recomendada tras la auditoría de color; violet, sky y amber quedan marcados en la hoja. Las opciones están en <code>mobile/</code>.</p>
     </div>
   </div>
 </div></main></div></div>
@@ -1035,12 +1087,12 @@ code { font-size: .92em; background: #e3e5e8; padding: 1px 5px; border-radius: 5
 </section>
 
 <section class="module" id="recomendacion">
-  <div class="module-head"><div><div class="eyebrow">resumen</div><h2>Recomendación de esta ronda</h2></div></div>
+  <div class="module-head"><div><div class="eyebrow">resumen</div><h2>Recomendación tras la auditoría de color</h2></div></div>
   <div class="rec-grid">
-    <div class="rec-card"><div class="role rec">Fechas · events</div><h3>Nombre decidido <code>Dates</code> / «Fechas»</h3><p>Color recomendado <b>violet</b> <span class="sw" style="background:#7624F4"></span><span class="sw" style="background:#9D6CFF"></span>; alternativa <b>sky</b>. Icono recomendado <b>D · reloj de arena</b>; opciones <b>E</b>, <b>F</b>, <b>G</b>.</p></div>
-    <div class="rec-card"><div class="role rec">Papeles · documents</div><h3>Nombre decidido <code>Papers</code> / «Papeles»</h3><p>Color recomendado <b>amber</b> <span class="sw" style="background:#B45309"></span><span class="sw" style="background:#FBBF24"></span>; alternativa <b>sky</b>. Icono recomendado <b>E · documento con reloj</b>; opciones <b>D</b>, <b>F</b>, <b>G</b>.</p></div>
+    <div class="rec-card"><div class="role rec">Fechas · events</div><h3>Nombre decidido <code>Dates</code> / «Fechas»</h3><p>Color recomendado <b>fuchsia</b> <span class="sw" style="background:#A21CAF"></span><span class="sw" style="background:#E879F9"></span> (ΔE00 mín. 16,9 / 21,0 vs NotNow indigo; Δh 22,4° / 29,5°; icono 6,36:1 / 5,44:1). Alternativa válida <b>cyan</b>. Marcados: <b>violet</b> y <b>sky</b> (cerca de NotNow indigo: ΔE00 7,2–9,7; Δh 7,5°–13,3°). Icono recomendado <b>D · reloj de arena</b>; opciones <b>E</b>, <b>F</b>, <b>G</b>.</p></div>
+    <div class="rec-card"><div class="role rec">Papeles · documents</div><h3>Nombre decidido <code>Papers</code> / «Papeles»</h3><p>Color recomendado <b>cyan</b> <span class="sw" style="background:#0E7490"></span><span class="sw" style="background:#22D3EE"></span> (ΔE00 mín. 20,8 / 21,4 vs Finanzas graphite; Δh 36,0° / 48,7°; icono 8,31:1 / 4,61:1; texto fila 4,61:1). Alternativa válida <b>fuchsia</b> (si Fechas no lo usa); <b>amber</b> con reserva (roza --warning en claro: ΔE00 9,8; texto fila 4,32:1). Icono recomendado <b>E · documento con reloj</b>; opciones <b>D</b>, <b>F</b>, <b>G</b>.</p></div>
   </div>
-  <p class="foot">Las pantallas son maquetas estáticas: no tocan manifiestos, código ni traducciones. En móvil la página se apila en una columna y no tiene scroll horizontal. Las imágenes pequeñas por opción (color e iconos) están en <code>mobile/</code>. El detalle completo de nombres, iconos, color y lectura honesta a 20 px está en <code>README.md</code>.</p>
+  <p class="foot">Las pantallas son maquetas estáticas: no tocan manifiestos, código ni traducciones. En móvil la página se apila en una columna y no tiene scroll horizontal. Las imágenes pequeñas por opción (color e iconos, incluidas las nuevas fuchsia y cyan) están en <code>mobile/</code>; el detalle de umbrales, ΔE00, Δh y contraste está en <code>README.md</code> y en la hoja.</p>
 </section>
 </div>
 
