@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.6",
+            date = "2026-12-20",
+            notes = mapOf(
+                "en" to listOf(
+                    "Documents: enter a document's number and reveal it only when you ask.",
+                ),
+                "es" to listOf(
+                    "Documentos: escribe el número de un documento y muéstralo solo cuando lo pidas.",
+                ),
+                "ca" to listOf(
+                    "Documents: escriu el número d'un document i mostra'l només quan ho demanis.",
+                ),
+                "gl" to listOf(
+                    "Documentos: escribe o número dun documento e amósao só cando o pidas.",
+                ),
+                "eu" to listOf(
+                    "Dokumentuak: idatzi dokumentu baten zenbakia eta erakutsi eskatzen duzunean bakarrik.",
+                ),
+                "pt" to listOf(
+                    "Documentos: escreve o número de um documento e mostra-o apenas quando o pedires.",
+                ),
+                "fr" to listOf(
+                    "Documents : saisissez le numéro d'un document et affichez-le uniquement lorsque vous le demandez.",
+                ),
+                "it" to listOf(
+                    "Documenti: inserisci il numero di un documento e mostralo solo quando lo chiedi.",
+                ),
+                "de" to listOf(
+                    "Dokumente: Gib die Nummer eines Dokuments ein und zeige sie nur auf Anfrage an.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.5",
             date = "2026-12-10",
             notes = mapOf(

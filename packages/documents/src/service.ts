@@ -1,5 +1,6 @@
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { DocumentsDomainError } from "./errors";
+import { normalizeDocumentNumber, numberLast4 } from "./numbers";
 import {
   assertExpiryAdvances,
   localDate,
@@ -414,4 +415,206 @@ export async function listRenewalHistory(
     [id],
   );
   return rows.map(toCycle);
+}
+
+// --- Document numbers (spec 2026-12-14 §4.2, §8.1, §10.1) ------------------
+
+export type DocumentVisibility = "household" | "private";
+
+/**
+ * The projection every listing and detail read returns. It selects only
+ * `documents` columns and `number_last4`: the query never touches
+ * `document_numbers`, so a listing cannot leak the full number even by
+ * accident.
+ */
+export interface DocumentSummary {
+  id: string;
+  holder_id: string;
+  category_key: string;
+  subject: string | null;
+  issuer: string | null;
+  number_last4: string | null;
+  issued_on: string | null;
+  expires_on: string | null;
+  state: DocumentState;
+  visibility: DocumentVisibility;
+  archived_at: string | null;
+  renewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DocumentNumberWriteResult {
+  id: string;
+  number_last4: string | null;
+}
+
+export interface RevealedDocumentNumber {
+  number: string;
+}
+
+const DOCUMENT_SUMMARY_SELECT = `d.id, d.holder_id, d.category_key, d.subject, d.issuer,
+  d.number_last4,
+  to_char(d.issued_on, 'YYYY-MM-DD') as issued_on,
+  to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
+  d.state, d.visibility, d.archived_at, d.renewed_at, d.created_at, d.updated_at`;
+
+function toSummary(row: Record<string, unknown>): DocumentSummary {
+  return {
+    id: String(row.id),
+    holder_id: String(row.holder_id),
+    category_key: String(row.category_key),
+    subject: nullableText(row.subject),
+    issuer: nullableText(row.issuer),
+    number_last4: nullableText(row.number_last4),
+    issued_on: nullableText(row.issued_on),
+    expires_on: nullableText(row.expires_on),
+    state: String(row.state) as DocumentState,
+    visibility: String(row.visibility) as DocumentVisibility,
+    archived_at: toIso(row.archived_at),
+    renewed_at: toIso(row.renewed_at),
+    created_at: toIso(row.created_at) ?? "",
+    updated_at: toIso(row.updated_at) ?? "",
+  };
+}
+
+/** Household documents are shared; private ones belong to the holder's user. */
+function isVisibleTo(visibility: string, holderUserId: string | null, actorId: string | null): boolean {
+  return visibility === "household" || (actorId !== null && holderUserId === actorId);
+}
+
+interface VisibleDocument {
+  id: string;
+  visibility: DocumentVisibility;
+  holderUserId: string | null;
+}
+
+async function lockVisibleDocument(
+  db: QueryClient,
+  documentId: string,
+  actorId: string | null,
+): Promise<VisibleDocument> {
+  const { rows } = await db.query(
+    `select d.id, d.visibility, h.user_id as holder_user_id
+       from module_documents.documents d
+       join module_documents.holders h on h.id = d.holder_id
+      where d.id = $1
+      for update of d`,
+    [documentId],
+  );
+  const row = rows[0];
+  if (!row) throw new DocumentsDomainError("not_found", "Document not found");
+  const visibility = String(row.visibility);
+  const holderUserId = nullableText(row.holder_user_id);
+  if (!isVisibleTo(visibility, holderUserId, actorId)) {
+    throw new DocumentsDomainError("not_found", "Document not found");
+  }
+  return { id: String(row.id), visibility: visibility as DocumentVisibility, holderUserId };
+}
+
+/** Visible documents without the full number: only `number_last4`. */
+export async function listDocumentSummaries(
+  deps: DocumentsDeps,
+  actorId: string | null,
+): Promise<DocumentSummary[]> {
+  const actor = requireActor(actorId);
+  const { rows } = await deps.db.query(
+    `select ${DOCUMENT_SUMMARY_SELECT}
+       from module_documents.documents d
+       join module_documents.holders h on h.id = d.holder_id
+      where d.visibility = 'household' or h.user_id = $1
+      order by d.created_at desc, d.id desc`,
+    [actor],
+  );
+  return rows.map(toSummary);
+}
+
+/** One visible document without the full number, or a uniform 404. */
+export async function getDocumentSummary(
+  deps: DocumentsDeps,
+  actorId: string | null,
+  documentId: string,
+): Promise<DocumentSummary> {
+  const actor = requireActor(actorId);
+  const id = requireUuid(documentId, "document id");
+  const { rows } = await deps.db.query(
+    `select ${DOCUMENT_SUMMARY_SELECT}
+       from module_documents.documents d
+       join module_documents.holders h on h.id = d.holder_id
+      where d.id = $1
+        and (d.visibility = 'household' or h.user_id = $2)`,
+    [id, actor],
+  );
+  const row = rows[0];
+  if (!row) throw new DocumentsDomainError("not_found", "Document not found");
+  return toSummary(row);
+}
+
+/**
+ * Stores or clears the full number in `document_numbers` and mirrors its last
+ * four characters in `documents.number_last4`. The last four characters are
+ * computed from the normalized value on write, never read back from the full
+ * number.
+ */
+export async function saveDocumentNumber(
+  deps: DocumentsDeps,
+  actorId: string | null,
+  documentId: string,
+  number: string | null,
+): Promise<DocumentNumberWriteResult> {
+  const normalized = normalizeDocumentNumber(number);
+  const actor = requireActor(actorId);
+  const id = requireUuid(documentId, "document id");
+  const now = nowOf(deps).toISOString();
+  return run(deps, async (db) => {
+    await lockVisibleDocument(db, id, actor);
+    const last4 = normalized === null ? null : numberLast4(normalized);
+    await db.query(
+      `update module_documents.documents
+          set number_last4 = $2, updated_by = $3, updated_at = $4::timestamptz
+        where id = $1`,
+      [id, last4, actor, now],
+    );
+    if (normalized === null) {
+      await db.query("delete from module_documents.document_numbers where document_id = $1", [id]);
+    } else {
+      await db.query(
+        `insert into module_documents.document_numbers
+           (document_id, number, created_at, updated_at)
+         values ($1, $2, $3::timestamptz, $3::timestamptz)
+         on conflict (document_id) do update
+           set number = excluded.number, updated_at = excluded.updated_at`,
+        [id, normalized, now],
+      );
+    }
+    return { id, number_last4: last4 };
+  });
+}
+
+/**
+ * The only query that reads the full number. Visibility is checked before the
+ * value is returned; a missing document, another user's private document and a
+ * purged number all answer the same `not_found`.
+ */
+export async function revealDocumentNumber(
+  deps: DocumentsDeps,
+  actorId: string | null,
+  documentId: string,
+): Promise<RevealedDocumentNumber> {
+  const actor = requireActor(actorId);
+  const id = requireUuid(documentId, "document id");
+  const { rows } = await deps.db.query(
+    `select dn.number
+       from module_documents.documents d
+       join module_documents.holders h on h.id = d.holder_id
+       left join module_documents.document_numbers dn on dn.document_id = d.id
+      where d.id = $1
+        and (d.visibility = 'household' or h.user_id = $2)`,
+    [id, actor],
+  );
+  const number = rows[0] ? nullableText(rows[0].number) : null;
+  if (number === null || number.length === 0) {
+    throw new DocumentsDomainError("not_found", "Document not found");
+  }
+  return { number };
 }

@@ -1802,5 +1802,11 @@
   "Variable": "Variable",
   "View movements": "Veure moviments",
   "{count} selected rows are missing attributes.": "A {count} files seleccionades els falten atributs.",
-  "{count} selected rows have no category.": "{count} files seleccionades no tenen categoria."
+  "{count} selected rows have no category.": "{count} files seleccionades no tenen categoria.",
+  "Document number": "Número de document",
+  "Hide number": "Amaga el número",
+  "No number": "Sense número",
+  "Reveal number": "Mostra el número",
+  "Stored apart from the rest of the document and shown only when you ask.": "Es desa a part de la resta del document i es mostra només quan ho demanes.",
+  "The number could not be revealed. Try again.": "No s'ha pogut mostrar el número. Torna-ho a provar."
 }

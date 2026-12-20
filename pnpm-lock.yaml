@@ -20,6 +20,9 @@ importers:
       '@027apps/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@027apps/documents':
+        specifier: workspace:*
+        version: link:../../packages/documents
       '@027apps/finanzas':
         specifier: workspace:*
         version: link:../../packages/finanzas

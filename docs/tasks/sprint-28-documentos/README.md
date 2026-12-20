@@ -40,7 +40,7 @@ Las tres decisiones del propietario, literales:
 
 **El entregable de este rediseño es documental.** La spec y este README son el contrato de diseño;
 la [spec](spec.md) aprobable y el desglose de tareas viven en este directorio, y la implementación
-en curso está en la rama `sprint/28-documentos-impl` (tareas 02 y 04 ya implementadas). El número 28
+en curso está en la rama `sprint/28-documentos-impl` (tareas 02, 03 y 04 ya implementadas). El número 28
 se asigna con este directorio (regla de [`docs/tasks/README.md`](../README.md)).
 
 ## Lo que ya existe (no se reinventa)
