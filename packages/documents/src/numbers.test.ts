@@ -4,6 +4,7 @@ import {
   DOCUMENT_NUMBER_MAX_LENGTH,
   DOCUMENT_NUMBER_REVEAL_LIMIT,
   DOCUMENT_NUMBER_REVEAL_WINDOW_SECONDS,
+  DOCUMENT_NUMBER_RETENTION_DAYS,
   maskedDocumentNumber,
   normalizeDocumentNumber,
   numberLast4,
@@ -52,5 +53,9 @@ describe("document number domain", () => {
   it("pins the reveal budget to 60 per hour", () => {
     expect(DOCUMENT_NUMBER_REVEAL_LIMIT).toBe(60);
     expect(DOCUMENT_NUMBER_REVEAL_WINDOW_SECONDS).toBe(3600);
+  });
+
+  it("pins the archived number retention window to 30 days", () => {
+    expect(DOCUMENT_NUMBER_RETENTION_DAYS).toBe(30);
   });
 });

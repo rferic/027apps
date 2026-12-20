@@ -141,6 +141,7 @@
   "Archive group": "Arquivar grupo",
   "Archive group?": "Arquivar o grupo?",
   "Archived": "Arquivado",
+  "Archived documents lose their full number after {days} days. Only the last four characters are kept.": "Os documentos arquivados perden o número completo aos {days} días. Só se conservan os catro últimos caracteres.",
   "Ask an administrator for a new invitation.": "Pide unha nova invitación a unha persoa administradora.",
   "Ask for a task and the holder answers": "Pide unha tarefa e quen a ten responde",
   "Ask the admin for more seats": "Pide máis prazas ao administrador",

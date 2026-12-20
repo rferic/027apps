@@ -141,6 +141,7 @@
   "Archive group": "Artxibatu taldea",
   "Archive group?": "Taldea artxibatu?",
   "Archived": "Artxibatuta",
+  "Archived documents lose their full number after {days} days. Only the last four characters are kept.": "Artxibatutako dokumentuek {days} egunetan galtzen dute zenbaki osoa. Azken lau karaktereak soilik gordetzen dira.",
   "Ask an administrator for a new invitation.": "Eskatu gonbidapen berria administratzaile bati.",
   "Ask for a task and the holder answers": "Eskatu zeregina eta duenak erantzuten du",
   "Ask the admin for more seats": "Eskatu plaza gehiago administratzaileari",

@@ -117,9 +117,11 @@ describe("documents expiry projection", () => {
     }
     expect(sql).not.toMatch(/trigger\s+\w*expiry/i);
     const manifest = JSON.parse(readFileSync(resolve(root, "manifest.json"), "utf8")) as {
-      jobs?: unknown[];
+      jobs?: { key: string; fn: string }[];
     };
-    expect(manifest.jobs).toBeUndefined();
+    expect(manifest.jobs).toEqual([
+      { key: "retention", schedule: "30 3 * * *", fn: "job_retention", timeout_seconds: 60 },
+    ]);
   });
 });
 

@@ -21,8 +21,8 @@
       "version": "1.1.0",
       "up": "./sql/002-renewals.sql",
       "down": "./sql/002-renewals.down.sql",
-      "digest": "sha256:f7097146e6105fb142999d3105ec8e38cc61d248e877d61e751dcbafe0de1d04",
-      "down_digest": "sha256:04b60c72a3c2fe697a3cdebc5db12a5880d759b2a05d4676bd27465bbd995c87"
+      "digest": "sha256:78c2a785e786086d0051e800c660c55104bb699f38c23e77a72fd7ce9f585763",
+      "down_digest": "sha256:a58da07462a1ada8d1d4416aa92746267d02b7acb2c905c2c22822eb79ed7d80"
     },
     {
       "version": "1.2.0",
@@ -67,6 +67,14 @@
   "scopes": [
     "documents:read",
     "documents:read_write"
+  ],
+  "jobs": [
+    {
+      "key": "retention",
+      "schedule": "30 3 * * *",
+      "fn": "job_retention",
+      "timeout_seconds": 60
+    }
   ],
   "docs": {
     "readme": "README.md",

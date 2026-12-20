@@ -28,6 +28,7 @@ type Manifest = {
   events?: unknown;
   channels?: unknown;
   requires?: unknown;
+  jobs?: { key: string; schedule: string; fn: string; timeout_seconds: number }[];
   docs: Record<string, string>;
 };
 
@@ -100,6 +101,25 @@ describe("documents manifest", () => {
         expect(audited).not.toMatch(/\bpublic\s*\./i);
       }
     }
+  });
+
+  it("declares only the daily retention job in the manifest", () => {
+    expect(manifest.jobs).toEqual([
+      {
+        key: "retention",
+        schedule: "30 3 * * *",
+        fn: "job_retention",
+        timeout_seconds: 60,
+      },
+    ]);
+  });
+
+  it("defines and drops the retention job function in the 1.1.0 migration", async () => {
+    const up = await readFile(resolve(ROOT, "sql/002-renewals.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/002-renewals.down.sql"), "utf8");
+    expect(up).toContain("create function job_retention() returns jsonb");
+    expect(up).toContain("interval '30 days'");
+    expect(down).toContain("drop function if exists job_retention();");
   });
 
   it("declares only the default_visibility setting under the documents category", () => {

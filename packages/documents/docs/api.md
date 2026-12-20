@@ -127,6 +127,32 @@ use case's transaction (`@027apps/core/api/event-links.js`):
   the expiry turns the switch off and calls `remove`, or leaves a pending
   removal when the bridge is down.
 - `document_event_links` is invisible to `authenticated` for writes and its
-  read policy only exposes links of visible documents; the module has no new
-  job, no notification type, no `events`/`channels`/`requires` manifest entry
-  and never imports another module.
+  read policy only exposes links of visible documents; the bridge has no job,
+  no notification type, no `events`/`channels`/`requires` manifest entry and
+  never imports another module.
+
+## Retention, deletion and clean uninstall
+
+Retention is a constant, not a setting: the manifest's single job `retention`
+(`job_retention`, schedule `30 3 * * *`, timeout 60 s, in migration 1.1.0)
+deletes the `document_numbers` row of every document whose `archived_at` is 30
+days old or older. `documents.number_last4` is left untouched and the job is
+idempotent; it returns `{"purged": n}` and has no notices. Live documents and
+documents archived less than 30 days ago keep their full number.
+
+Deleting a document (`DELETE /documents/{id}` once the API lands) cascades its
+number and renewal history. If the document has an event link and the port is
+available, `remove(source)` runs before the delete and a failure keeps the
+document and the link (`event_link_sync_failed`). If the bridge is unavailable
+the delete proceeds: the link keeps `record_id`, sets `document_id` to null and
+stamps `removal_requested_at`; the next visible read drains it with one
+idempotent `remove` and deletes the row when the port answers.
+
+`down` reverses in strict order: 1.2.0 drops `document_event_links` and
+`documents.alerts_enabled`, 1.1.0 drops `job_retention` and `document_renewals`,
+and 1.0.0 drops the `my_documents`/`my_holders` views and the remaining tables
+(`document_numbers`, `documents`, `document_categories`, `holders`). The
+uninstaller removes the module's settings, translations and registry row.
+Uninstalling documents never calls the events port or another module (K5):
+event projections stay in the events schema and that module hides orphans on
+read.

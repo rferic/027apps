@@ -141,6 +141,7 @@
   "Archive group": "Gruppe archivieren",
   "Archive group?": "Gruppe archivieren?",
   "Archived": "Archiviert",
+  "Archived documents lose their full number after {days} days. Only the last four characters are kept.": "Archivierte Dokumente verlieren ihre vollständige Nummer nach {days} Tagen. Nur die letzten vier Zeichen werden behalten.",
   "Ask an administrator for a new invitation.": "Bitte einen Administrator um eine neue Einladung.",
   "Ask for a task and the holder answers": "Eine Aufgabe anfragen — wer sie hat, antwortet",
   "Ask the admin for more seats": "Bitte den Administrator um mehr Plätze",

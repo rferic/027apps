@@ -12,6 +12,12 @@ export const DOCUMENT_NUMBER_MAX_LENGTH = 40;
 /** The explicit reveal is limited to 60 requests per user per hour. */
 export const DOCUMENT_NUMBER_REVEAL_LIMIT = 60;
 export const DOCUMENT_NUMBER_REVEAL_WINDOW_SECONDS = 3600;
+/**
+ * The full number of an archived document is purged 30 days after
+ * `archived_at` while `number_last4` stays (spec §8.2). A constant, never a
+ * setting: the retention job runs without a session.
+ */
+export const DOCUMENT_NUMBER_RETENTION_DAYS = 30;
 
 /** Empty input means the document has no number; null clears it. */
 export function normalizeDocumentNumber(value: string | null | undefined): string | null {
