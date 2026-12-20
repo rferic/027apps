@@ -5,6 +5,7 @@
   "Driving licence": "Führerschein",
   "Energy certificate": "Energieausweis",
   "Expired {days} days ago": "Seit {days} Tagen abgelaufen",
+  "Expires in {days} days": "Läuft in {days} Tagen ab",
   "Expires today": "Läuft heute ab",
   "Expiring soon": "Bald ablaufend",
   "Health and travel": "Gesundheit und Reisen",
@@ -32,5 +33,6 @@
   "Vehicle registration": "Zulassungsbescheinigung",
   "Visa": "Visum",
   "household or private.": "household oder private.",
-  "{document} expires in {days} days": "{document} läuft in {days} Tagen ab"
+  "{document} expires in {days} days": "{document} läuft in {days} Tagen ab",
+  "≤ {days} days": "≤ {days} Tagen"
 }

@@ -35,6 +35,40 @@ machine behind `POST /documents/{id}/renewal` and `POST /documents/{id}/archive`
 There are no automatic transitions: an expired document keeps its stored state
 until an explicit action runs.
 
+## Expiry projection and list
+
+Expiry status is derived when reading, never stored as a column and never
+written by a job (spec §6, §4.3.10):
+
+- `projectExpiry(expires_on, today)` and `projectExpiryAt(expires_on, now, timezone)`
+  return `days_left` (`expires_on - today` in `localization.timezone`), the
+  derived `expiry_status` (`none`, `expired`, `due_7`, `due_30`, `due_60`, `ok`)
+  and `band_days` (`7`, `30` or `60`; null for expired, ok and none). The
+  threshold constant is `EXPIRY_BANDS_DAYS = [60, 30, 7]`.
+- `expiryLabel`, `bandLabel` and `expiryText` resolve the label and band in the
+  nine locales. They describe only the date (`Expires today`,
+  `Expired {days} days ago`, `Up to date`, `No expiry date`, `Expiring soon`);
+  none mentions events, alerts or reminders.
+- `dueSoon(documents, today, windowDays = 60)` returns upcoming documents
+  inside the window (`0 <= days_left <= windowDays`), soonest first, excluding
+  expired, archived and no-expiry documents.
+- `canOfferAlertsSwitch(document, eventLinkAvailable)` is true only with an
+  expiry date, not archived, and the Core event port available.
+
+The list projection (`@027apps/documents/list.js`) receives the visible
+document rows and the request locale/today:
+
+- `listDocuments(documents, options)` defaults to expiry ascending, with
+  expired first and no-expiry last; `sort: "category"` orders by group
+  `sort_order`, then category `sort_order`, then expiry.
+- Filters: `category_key` (unknown keys are rejected with
+  `category_not_found`), `group_key` (a group key or the list of its category
+  keys), `state`, `expiry_status` (its bands included), `include_archived`
+  (default false) and `q` over holder name, subject and the translated
+  category label, case- and accent-insensitive.
+- Each projected item carries the localized category and group labels, the
+  expiry projection, its label and its visual band.
+
 ## Document numbers
 
 The full number lives only in the separate `document_numbers` table, which has

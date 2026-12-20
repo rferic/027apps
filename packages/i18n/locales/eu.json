@@ -1808,5 +1808,9 @@
   "No number": "Zenbakirik gabe",
   "Reveal number": "Erakutsi zenbakia",
   "Stored apart from the rest of the document and shown only when you ask.": "Dokumentuaren gainerakotik aparte gordetzen da eta eskatzen duzunean bakarrik erakusten da.",
-  "The number could not be revealed. Try again.": "Ezin izan da zenbakia erakutsi. Saiatu berriro."
+  "The number could not be revealed. Try again.": "Ezin izan da zenbakia erakutsi. Saiatu berriro.",
+  "Search documents": "Bilatu dokumentuak",
+  "Sort by": "Ordenatu honela:",
+  "Expiry date": "Iraungitze-data",
+  "Category order": "Kategoria-ordena"
 }

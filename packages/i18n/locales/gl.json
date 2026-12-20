@@ -1808,5 +1808,9 @@
   "No number": "Sen número",
   "Reveal number": "Amosar número",
   "Stored apart from the rest of the document and shown only when you ask.": "Gárdase á parte do resto do documento e amósase só cando o pides.",
-  "The number could not be revealed. Try again.": "Non se puido amosar o número. Inténtao de novo."
+  "The number could not be revealed. Try again.": "Non se puido amosar o número. Inténtao de novo.",
+  "Search documents": "Buscar documentos",
+  "Sort by": "Ordenar por",
+  "Expiry date": "Data de caducidade",
+  "Category order": "Orde de categoría"
 }

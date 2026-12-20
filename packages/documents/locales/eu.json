@@ -5,6 +5,7 @@
   "Driving licence": "Gidabaimena",
   "Energy certificate": "Ziurtagiri energetikoa",
   "Expired {days} days ago": "Duela {days} egun iraungita",
+  "Expires in {days} days": "{days} egun barru iraungiko da",
   "Expires today": "Gaur iraungitzen da",
   "Expiring soon": "Laster iraungitzen",
   "Health and travel": "Osasuna eta bidaia",
@@ -32,5 +33,6 @@
   "Vehicle registration": "Zirkulazio-baimena",
   "Visa": "Bisa",
   "household or private.": "household edo private.",
-  "{document} expires in {days} days": "{document} {days} egun barru iraungiko da"
+  "{document} expires in {days} days": "{document} {days} egun barru iraungiko da",
+  "≤ {days} days": "≤ {days} egun"
 }
