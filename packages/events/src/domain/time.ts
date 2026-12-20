@@ -262,6 +262,49 @@ export function localDate(at: Instant, tz: string): string {
 }
 
 /**
+ * The local wall-clock calendar date and `HH:MM` time of an instant in `tz`.
+ * The panel form reads and writes local dates and times in the event's timezone,
+ * the same zone its stored UTC instant and all-day anchor use.
+ */
+export function localDateTime(at: Instant, tz: string): { date: string; time: string } {
+  const instant = parseInstant(at, "instant");
+  const zone = requireTimeZone(tz);
+  const parts = localParts(instant, zone);
+  return {
+    date: `${pad(parts.year, 4)}-${pad(parts.month, 2)}-${pad(parts.day, 2)}`,
+    time: `${pad(parts.hour, 2)}:${pad(parts.minute, 2)}`,
+  };
+}
+
+const LOCAL_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/**
+ * Turns a local calendar date (`YYYY-MM-DD`) and wall-clock time (`HH:MM`) in
+ * `tz` into the canonical UTC ISO instant stored by the API (`Z`). A local
+ * time that does not exist or exists twice still resolves deterministically.
+ */
+export function instantFromLocalDateTime(date: string, time: string, tz: string): string {
+  const zone = requireTimeZone(tz);
+  const calendar = calendarDateParts(date, "startsAt");
+  const match = LOCAL_TIME.exec(time);
+  if (!match) {
+    throw validationError("startsAt time must be a local HH:MM time", { field: "startsAt" });
+  }
+  const resolved = resolveLocalWallTime(
+    {
+      year: calendar.year,
+      month: calendar.month,
+      day: calendar.day,
+      hour: Number(match[1]),
+      minute: Number(match[2]),
+      second: 0,
+    },
+    zone,
+  );
+  return resolved.toISOString();
+}
+
+/**
  * Shifts `at` by calendar days in `tz`, keeping the local wall-clock time. Two
  * calendar days across a DST change is 23 or 25 real hours, not always 48.
  */

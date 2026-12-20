@@ -78,7 +78,25 @@ describe("events manifest", () => {
     expect([...parsed.i18n].sort()).toEqual([...LOCALES].sort());
     expect(parsed.requires).toEqual([]);
     expect(parsed.mcp_tools).toEqual([]);
-    expect(parsed.admin_pages).toEqual([]);
+    expect(parsed.admin_pages).toEqual([
+      {
+        route: "overview",
+        label: "Calendar",
+        icon: "calendar",
+        group: "module",
+        role: "admin",
+      },
+      {
+        route: "upcoming",
+        label: "Upcoming",
+        icon: "calendar",
+        group: "module",
+        role: "admin",
+      },
+    ]);
+    expect(parsed.admin_screens).toEqual([
+      { key: "calendar", title: "Calendar", api_route: "/api/v1/events" },
+    ]);
     expect(parsed.dashboard_widgets).toEqual([]);
     expect(parsed.app_actions).toEqual([]);
   });
@@ -372,6 +390,8 @@ describe("events manifest", () => {
       "Default reminder unit",
       "hours or days",
       "Maximum reminders per event",
+      "Calendar",
+      "Upcoming",
     ]) {
       expect(english[required], required).toBe(required);
     }

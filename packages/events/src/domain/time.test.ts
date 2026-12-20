@@ -3,9 +3,11 @@ import { EventsDomainError } from "./errors";
 import {
   ALL_DAY_ANCHOR_HOUR,
   deriveAllDayAnchor,
+  instantFromLocalDateTime,
   isCalendarDate,
   isIsoInstant,
   localDate,
+  localDateTime,
   resolveEventTime,
   type ResolveEventTimeInput,
 } from "./time";
@@ -73,6 +75,42 @@ describe("all-day anchor", () => {
     expect(localDate("2026-04-11T23:30:00Z", "UTC")).toBe("2026-04-11");
     expect(localDate("2026-04-11T23:30:00Z", "Europe/Madrid")).toBe("2026-04-12");
     expect(localDate("2026-04-12T02:00:00Z", "America/Los_Angeles")).toBe("2026-04-11");
+  });
+
+  it("reads the local wall-clock date and time of an instant in its event timezone", () => {
+    expect(localDateTime("2026-04-11T23:30:00Z", "Europe/Madrid")).toEqual({
+      date: "2026-04-12",
+      time: "01:30",
+    });
+    expect(localDateTime("2026-01-15T08:05:00Z", "Europe/Madrid")).toEqual({
+      date: "2026-01-15",
+      time: "09:05",
+    });
+    expect(localDateTime("2026-04-12T09:00:00Z", "UTC")).toEqual({
+      date: "2026-04-12",
+      time: "09:00",
+    });
+  });
+
+  it("turns a local date and time in the event timezone back into a UTC instant", () => {
+    expect(instantFromLocalDateTime("2026-04-12", "01:30", "Europe/Madrid")).toBe(
+      "2026-04-11T23:30:00.000Z",
+    );
+    expect(instantFromLocalDateTime("2026-04-12", "09:00", "Europe/Madrid")).toBe(
+      "2026-04-12T07:00:00.000Z",
+    );
+    expect(instantFromLocalDateTime("2026-01-15", "09:05", "Europe/Madrid")).toBe(
+      "2026-01-15T08:05:00.000Z",
+    );
+  });
+
+  it("rejects invalid local dates, times and zones when converting", () => {
+    rejected(() => instantFromLocalDateTime("2026-02-30", "09:00", "UTC"));
+    rejected(() => instantFromLocalDateTime("2026-04-12", "25:00", "UTC"));
+    rejected(() => instantFromLocalDateTime("2026-04-12", "9:00", "UTC"));
+    rejected(() => instantFromLocalDateTime("2026-04-12", "09:60", "UTC"));
+    rejected(() => instantFromLocalDateTime("2026-04-12", "09:00", "Mars/Olympus"));
+    rejected(() => localDateTime("2026-04-12T09:00:00Z", "Mars/Olympus"));
   });
 });
 
