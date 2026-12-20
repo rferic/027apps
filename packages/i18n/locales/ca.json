@@ -2296,5 +2296,13 @@
   "All ({count})": "Tots ({count})",
   "Save and exit": "Desa i surt",
   "Cancel import": "Cancel·lar importació",
-  "Cancel this import? Saved progress will be lost.": "Vols cancel·lar aquesta importació? Es perdrà el progrés desat."
+  "Cancel this import? Saved progress will be lost.": "Vols cancel·lar aquesta importació? Es perdrà el progrés desat.",
+  "Date range": "Rang de dates",
+  "Select date range": "Seleccionar rang de dates",
+  "Clear dates": "Esborrar dates",
+  "Previous month": "Mes anterior",
+  "Next month": "Mes següent",
+  "Search by concept": "Cercar per concepte",
+  "Missing category": "Falta categoria",
+  "Missing attributes": "Falten atributs"
 }

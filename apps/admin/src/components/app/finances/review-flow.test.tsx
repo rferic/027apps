@@ -1107,6 +1107,50 @@ describe("Finances PWA concept review", () => {
     expect(renderReview(excluded)).not.toContain(`data-testid="review-row-${id(1)}"`);
   });
 
+  it("step 3 pending view shows only movements missing classification with clear badges", () => {
+    const missing = row({
+      row_id: id(1),
+      concept: "BIZUM A MARIA",
+      normalized_concept: "bizum a maria",
+      category_variable: true,
+      category_key: null,
+      nature: null,
+      recurring: null,
+      cost_type: null,
+      beneficiary: null,
+      reimbursable: null,
+    });
+    const missingAttributes = row({
+      row_id: id(3),
+      concept: "BIZUM A MARIA",
+      normalized_concept: "bizum a maria",
+      category_variable: true,
+      nature: null,
+    });
+    const complete = row({
+      row_id: id(2),
+      concept: "BIZUM A MARIA",
+      normalized_concept: "bizum a maria",
+      category_variable: true,
+    });
+    const state = applyActions(okReview({ rows: [missing, missingAttributes, complete], row_count: 3 }), [
+      { type: "setStep", step: 2 },
+      { type: "setStep", step: 3 },
+    ]);
+    const html = renderReview(state);
+    expect(html).toContain("Pending (2)");
+    expect(html).toContain("All (3)");
+    expect(html).toContain('data-testid="finances-individual-pending-jump"');
+    expect(html).toContain(`data-testid="review-row-${id(1)}"`);
+    expect(html).toContain(`data-testid="review-row-${id(3)}"`);
+    expect(html).not.toContain(`data-testid="review-row-${id(2)}"`);
+    expect(html).toContain(`data-testid="finances-row-missing-${id(1)}"`);
+    expect(html).toContain(`data-testid="finances-row-missing-${id(3)}"`);
+    expect(html).toContain("Missing category");
+    expect(html).toContain("Missing attributes");
+    expect(html).toContain("app-fin-movement--pending");
+  });
+
   it("shows pending step 3 groups first and exposes a concept-level edit action", () => {
     const missing = row({
       row_id: id(1),

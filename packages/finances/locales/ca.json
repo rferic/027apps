@@ -567,5 +567,13 @@
   "Tap a month to see its amount.": "Toca un mes per veure'n l'import.",
   "Amount axis": "Eix d'imports",
   "Transfers": "Transferències",
-  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Catàleg tancat de 14 grups i 69 fulles amb les seves icones i colors."
+  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Catàleg tancat de 14 grups i 69 fulles amb les seves icones i colors.",
+  "Date range": "Rang de dates",
+  "Select date range": "Seleccionar rang de dates",
+  "Clear dates": "Esborrar dates",
+  "Previous month": "Mes anterior",
+  "Next month": "Mes següent",
+  "Search by concept": "Cercar per concepte",
+  "Missing category": "Falta categoria",
+  "Missing attributes": "Falten atributs"
 }

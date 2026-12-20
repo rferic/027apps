@@ -10,6 +10,7 @@ import type { MovementFilter } from "@027apps/finances/filters.js";
 export interface FinancesFilterValues {
   from: string;
   to: string;
+  concept: string;
   categories: string[];
   nature: string;
   recurring: string;
@@ -29,6 +30,7 @@ export type FinanzaAttributeFilterField =
 
 export type FinanzaChip =
   | { kind: "date_range" }
+  | { kind: "concept" }
   | { kind: "category"; value: string }
   | { kind: "attribute"; field: FinanzaAttributeFilterField }
   | { kind: "envelope" };
@@ -61,6 +63,7 @@ export function emptyFinancesFilters(): FinancesFilterValues {
   return {
     from: "",
     to: "",
+    concept: "",
     categories: [],
     nature: "",
     recurring: "",
@@ -101,6 +104,8 @@ export function parseFinancesFilters(
 ): FinancesFilterValues {
   const from = firstParam(params, "from").trim();
   const to = firstParam(params, "to").trim();
+  const rawConcept = firstParam(params, "concept").trim();
+  const concept = rawConcept.length > 0 && rawConcept.length <= 120 ? rawConcept : "";
   const rawCategories = firstParam(params, "categories");
   const categories = [
     ...new Set(
@@ -113,6 +118,7 @@ export function parseFinancesFilters(
   return {
     from: isIsoDate(from) ? from : "",
     to: isIsoDate(to) ? to : "",
+    concept,
     categories,
     nature: domainValue("nature", firstParam(params, "nature")),
     recurring: domainValue("recurring", firstParam(params, "recurring")),
@@ -126,6 +132,7 @@ export function parseFinancesFilters(
 const PARAM_KEYS: readonly [string, keyof FinancesFilterValues][] = [
   ["from", "from"],
   ["to", "to"],
+  ["concept", "concept"],
   ["nature", "nature"],
   ["recurring", "recurring"],
   ["cost_type", "cost_type"],
@@ -165,6 +172,7 @@ export function toModuleFilter(filters: FinancesFilterValues): MovementFilter {
   const result: Record<string, unknown> = {};
   if (filters.from) result.from = filters.from;
   if (filters.to) result.to = filters.to;
+  if (filters.concept) result.concept = filters.concept;
   if (filters.categories.length > 0) result.categories = filters.categories;
   for (const [source, target] of MODULE_ATTRIBUTE_KEYS) {
     const value = filters[source];
@@ -179,6 +187,7 @@ export function toModuleFilter(filters: FinancesFilterValues): MovementFilter {
 export function activeFinancesChips(filters: FinancesFilterValues): FinanzaChip[] {
   const chips: FinanzaChip[] = [];
   if (filters.from || filters.to) chips.push({ kind: "date_range" });
+  if (filters.concept) chips.push({ kind: "concept" });
   for (const category of filters.categories) {
     chips.push({ kind: "category", value: category });
   }
@@ -195,6 +204,7 @@ export function removeFinanzaChip(
   chip: FinanzaChip,
 ): FinancesFilterValues {
   if (chip.kind === "date_range") return { ...filters, from: "", to: "" };
+  if (chip.kind === "concept") return { ...filters, concept: "" };
   if (chip.kind === "category") {
     return { ...filters, categories: filters.categories.filter((value) => value !== chip.value) };
   }
@@ -204,6 +214,7 @@ export function removeFinanzaChip(
 
 export interface FilterableReviewRow {
   occurred_on: string;
+  concept?: string | null;
   category_key: string | null;
   nature: string | null;
   recurring: string | null;
@@ -217,6 +228,20 @@ function matchesDates(row: FilterableReviewRow, filters: FinancesFilterValues): 
   if (filters.from && row.occurred_on < filters.from) return false;
   if (filters.to && row.occurred_on > filters.to) return false;
   return true;
+}
+
+function conceptNeedle(value: string): string {
+  return value
+    .trim()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+}
+
+function matchesConcept(row: FilterableReviewRow, filters: FinancesFilterValues): boolean {
+  const needle = conceptNeedle(filters.concept);
+  if (!needle) return true;
+  return conceptNeedle(row.concept ?? "").includes(needle);
 }
 
 function matchesCategories(row: FilterableReviewRow, filters: FinancesFilterValues): boolean {
@@ -254,6 +279,7 @@ export function matchesFinancesFilters(
 ): boolean {
   return (
     matchesDates(row, filters) &&
+    matchesConcept(row, filters) &&
     matchesCategories(row, filters) &&
     matchesAttributes(row, filters) &&
     matchesEnvelope(row, filters)

@@ -217,6 +217,17 @@ function missingRequiredAttributes(
   );
 }
 
+/** Which piece of classification a row is missing, if any. */
+export function individualRowMissing(
+  row: Pick<
+    ReviewRow,
+    "category_key" | "nature" | "recurring" | "cost_type" | "beneficiary" | "reimbursable"
+  >,
+): "category" | "attributes" | null {
+  if (!hasCategory(row)) return "category";
+  return missingRequiredAttributes(row) ? "attributes" : null;
+}
+
 /** True when the row carries a category and every required attribute. */
 export function hasCompleteClassification(
   row: Pick<

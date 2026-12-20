@@ -59,7 +59,9 @@ import {
   canContinueToIndividual,
   confirmableConceptGroups,
   extractionOutcome,
+  hasCompleteClassification,
   hasReviewBlockers,
+  individualRowMissing,
   invalidIndividualRows,
   needsIndividualStep,
   reviewBlockers,
@@ -1451,6 +1453,35 @@ const ConceptCard = memo(function ConceptCard({
   );
 });
 
+function IndividualMissingBadge({
+  rowId,
+  missing,
+  labels,
+}: {
+  rowId: string;
+  missing: "category" | "attributes";
+  labels: FinancesImportLabels;
+}) {
+  if (missing === "category") {
+    return (
+      <span
+        className="app-fin-badge app-fin-badge--destructive"
+        data-testid={`finances-row-missing-${rowId}`}
+      >
+        {labels.missingCategoryLabel}
+      </span>
+    );
+  }
+  return (
+    <span
+      className="app-fin-badge app-fin-badge--warning"
+      data-testid={`finances-row-missing-${rowId}`}
+    >
+      {labels.missingAttributesLabel}
+    </span>
+  );
+}
+
 const IndividualRowCard = memo(function IndividualRowCard({
   row,
   currency,
@@ -1469,10 +1500,18 @@ const IndividualRowCard = memo(function IndividualRowCard({
   onAction: (action: ReviewAction) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const missing = individualRowMissing(row);
+  const cardClass = [
+    "app-fin-movement",
+    row.identical_in_batch ? "app-fin-movement--warned" : "",
+    missing ? "app-fin-movement--pending" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <li
       data-testid={`review-row-${row.row_id}`}
-      className={row.identical_in_batch ? "app-fin-movement app-fin-movement--warned" : "app-fin-movement"}
+      className={cardClass}
     >
       <div className="app-fin-movement-head">
         <label className="app-fin-movement-include">
@@ -1490,6 +1529,13 @@ const IndividualRowCard = memo(function IndividualRowCard({
           </div>
           <div className="app-fin-movement-meta">
             <span>{row.direction === "debit" ? labels.out : labels.in}</span>
+            {missing ? (
+              <IndividualMissingBadge
+                rowId={row.row_id}
+                missing={missing}
+                labels={labels}
+              />
+            ) : null}
           </div>
         </div>
         <div className="app-fin-movement-right">
@@ -2216,10 +2262,41 @@ function ReviewIndividualStep({
     () => allGroups.filter((group) => group.invalidRows.length > 0),
     [allGroups],
   );
+  const individualRowsCount = useMemo(
+    () =>
+      allGroups.reduce(
+        (total, group) => total + group.rows.filter((row) => row.selected).length,
+        0,
+      ),
+    [allGroups],
+  );
   const [showAll, setShowAll] = useState(false);
   const groups = pending && !showAll ? pendingGroups : allGroups;
   const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [focusPendingTick, setFocusPendingTick] = useState(0);
   const editingGroup = editingKey ? allGroups.find((group) => group.key === editingKey) ?? null : null;
+
+  useEffect(() => {
+    if (focusPendingTick === 0) return;
+    const rowId = invalid[0]?.row_id;
+    if (!rowId) return;
+    const target = document.querySelector<HTMLElement>(
+      `[data-testid="review-row-${rowId}"]`,
+    );
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusPendingTick, invalid]);
+
+  function goToPending(): void {
+    setShowAll(false);
+    setFocusPendingTick((tick) => tick + 1);
+  }
+
+  function visibleRows(group: ReviewConceptGroup): ReviewRowDraft[] {
+    const selected = group.rows.filter((row) => row.selected);
+    if (!pending || showAll) return selected;
+    return selected.filter((row) => !hasCompleteClassification(row));
+  }
+
   return (
     <div className="app-fin-review">
       <ReviewHeader
@@ -2246,18 +2323,23 @@ function ReviewIndividualStep({
       <p className="app-fin-note">{labels.individualRuleNote}</p>
       {pending ? (
         <div role="alert" data-testid="finances-individual-pending" className="app-fin-alert">
-          <span className="app-fin-alert-title">
+          <button
+            type="button"
+            className="app-fin-link-button app-fin-link-button--danger app-fin-alert-title"
+            data-testid="finances-individual-pending-jump"
+            onClick={goToPending}
+          >
             {labels.resolveIndividualBeforeConfirm} ({invalid.length})
-          </span>
+          </button>
           <div className="app-fin-actions">
             <button
               type="button"
               className="app-btn app-btn--ghost"
               aria-pressed={!showAll}
               data-testid="finances-individual-show-pending"
-              onClick={() => setShowAll(false)}
+              onClick={goToPending}
             >
-              {t(labels.pendingFilter, undefined, { count: pendingGroups.length })}
+              {t(labels.pendingFilter, undefined, { count: invalid.length })}
             </button>
             <button
               type="button"
@@ -2266,7 +2348,7 @@ function ReviewIndividualStep({
               data-testid="finances-individual-show-all"
               onClick={() => setShowAll(true)}
             >
-              {t(labels.allFilter, undefined, { count: allGroups.length })}
+              {t(labels.allFilter, undefined, { count: individualRowsCount })}
             </button>
           </div>
         </div>
@@ -2342,27 +2424,31 @@ function ReviewIndividualStep({
             </label>
           )}
           <ul role="list" className="app-fin-movement-list">
-            {group.rows
-              .filter((row) => row.selected)
-              .map((row) => (
-                <IndividualRowCard
-                  key={row.row_id}
-                  row={row}
-                  currency={currency}
-                  catalogue={catalogue}
-                  accountEnvelopes={accountEnvelopes}
-                  labels={labels}
-                  locale={locale}
-                  onAction={onAction}
-                />
-              ))}
+            {visibleRows(group).map((row) => (
+              <IndividualRowCard
+                key={row.row_id}
+                row={row}
+                currency={currency}
+                catalogue={catalogue}
+                accountEnvelopes={accountEnvelopes}
+                labels={labels}
+                locale={locale}
+                onAction={onAction}
+              />
+            ))}
           </ul>
         </section>
       ))}
       {invalid.length > 0 ? (
-        <p role="alert" data-testid="finances-individual-blocked" className="app-fin-form-error">
+        <button
+          type="button"
+          role="alert"
+          data-testid="finances-individual-blocked"
+          className="app-fin-link-button app-fin-link-button--danger app-fin-form-error"
+          onClick={goToPending}
+        >
           {labels.resolveIndividualBeforeConfirm} ({invalid.length})
-        </p>
+        </button>
       ) : null}
       {editingGroup && editingGroup.representative ? (
         <ConceptEditModal

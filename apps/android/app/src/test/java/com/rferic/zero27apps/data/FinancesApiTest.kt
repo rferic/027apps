@@ -251,6 +251,7 @@ class FinancesApiTest {
             accountId = account,
             from = "2026-11-01",
             to = "2026-11-30",
+            concept = "mercadona",
             categories = listOf("food.groceries", "vehicle.fuel"),
             nature = "one_off",
             beneficiary = "children",
@@ -262,6 +263,7 @@ class FinancesApiTest {
         assertEquals("/api/v1/finances/movements", request.url.encodedPath)
         assertEquals(account, request.url.parameters["account_id"])
         assertEquals("2026-11-01", request.url.parameters["from"])
+        assertEquals("mercadona", request.url.parameters["concept"])
         assertEquals("food.groceries,vehicle.fuel", request.url.parameters["category"])
         assertEquals("one_off", request.url.parameters["nature"])
         assertEquals("children", request.url.parameters["beneficiary"])
@@ -297,6 +299,7 @@ class FinancesApiTest {
         val report = client(reportEngine).financesReport(
             from = "2026-01-01",
             to = "2026-12-31",
+            concept = "mercadona",
             categories = listOf("food", "vehicle.fuel"),
             nature = "subscription",
             recurring = "yes",
@@ -325,6 +328,7 @@ class FinancesApiTest {
         assertEquals(1234L, report.yearly.envelopes.single().months.single().amountMinor)
         val reportReq = reportEngine.requestHistory.single()
         assertEquals("/api/v1/finances/report", reportReq.url.encodedPath)
+        assertEquals("mercadona", reportReq.url.parameters["concept"])
         assertEquals("food,vehicle.fuel", reportReq.url.parameters["categories"])
         assertEquals("subscription", reportReq.url.parameters["nature"])
         assertEquals("yes", reportReq.url.parameters["recurring"])

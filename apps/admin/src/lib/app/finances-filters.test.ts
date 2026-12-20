@@ -44,6 +44,7 @@ describe("finances filters", () => {
     expect(parsed).toEqual({
       from: "2026-11-01",
       to: "2026-11-30",
+      concept: "",
       categories: ["food.groceries", "vehicle.fuel"],
       nature: "one_off",
       recurring: "",
@@ -70,6 +71,7 @@ describe("finances filters", () => {
     const filters: FinancesFilterValues = {
       from: "2026-01-01",
       to: "2026-12-31",
+      concept: "mercadona",
       categories: ["vehicle.fuel", "food.groceries"],
       nature: "one_off",
       recurring: "",
@@ -81,6 +83,7 @@ describe("finances filters", () => {
     const params = financesFilterParams(filters, { account: ENVELOPE, page: 2 });
     expect(params.get("account")).toBe(ENVELOPE);
     expect(params.get("from")).toBe("2026-01-01");
+    expect(params.get("concept")).toBe("mercadona");
     expect(params.get("categories")).toBe("food.groceries,vehicle.fuel");
     expect(params.get("nature")).toBe("one_off");
     expect(params.get("beneficiary")).toBe("children");
@@ -100,6 +103,9 @@ describe("finances filters", () => {
     expect(
       toModuleFilter({ ...emptyFinancesFilters(), cost_type: "fixed", envelope: ENVELOPE }),
     ).toEqual({ costType: "fixed", envelopeId: ENVELOPE });
+    expect(toModuleFilter({ ...emptyFinancesFilters(), concept: " café " })).toEqual({
+      concept: " café ",
+    });
     expect(toModuleFilter(emptyFinancesFilters())).toEqual({});
   });
 
@@ -107,6 +113,7 @@ describe("finances filters", () => {
     const filters: FinancesFilterValues = {
       from: "2026-11-01",
       to: "2026-11-30",
+      concept: "",
       categories: ["food.groceries", "vehicle.fuel"],
       nature: "one_off",
       recurring: "",

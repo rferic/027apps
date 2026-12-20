@@ -24,6 +24,7 @@ function parseYear(value: string): number {
 }
 
 const OPTIONAL_FILTER_KEYS = [
+  "concept",
   "nature",
   "recurring",
   "cost_type",

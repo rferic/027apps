@@ -1450,6 +1450,7 @@ class FinancesViewModel(
 data class FinancesMovementFilters(
     val from: String = "",
     val to: String = "",
+    val concept: String = "",
     val categories: Set<String> = emptySet(),
     val nature: String? = null,
     val recurring: String? = null,
@@ -1461,6 +1462,7 @@ data class FinancesMovementFilters(
 ) {
     val activeCount: Int
         get() = (if (from.isNotBlank() || to.isNotBlank()) 1 else 0) +
+            (if (concept.isNotBlank()) 1 else 0) +
             (if (categories.isNotEmpty()) 1 else 0) +
             listOf(nature, recurring, costType, beneficiary, reimbursable).count { it != null } +
             (if (envelopeId != null || noEnvelope) 1 else 0)

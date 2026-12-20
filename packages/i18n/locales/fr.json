@@ -2296,5 +2296,13 @@
   "All ({count})": "Tous ({count})",
   "Save and exit": "Enregistrer et quitter",
   "Cancel import": "Annuler l'importation",
-  "Cancel this import? Saved progress will be lost.": "Annuler cette importation ? La progression enregistrée sera perdue."
+  "Cancel this import? Saved progress will be lost.": "Annuler cette importation ? La progression enregistrée sera perdue.",
+  "Date range": "Plage de dates",
+  "Select date range": "Sélectionner une plage de dates",
+  "Clear dates": "Effacer les dates",
+  "Previous month": "Mois précédent",
+  "Next month": "Mois suivant",
+  "Search by concept": "Rechercher par libellé",
+  "Missing category": "Catégorie manquante",
+  "Missing attributes": "Attributs manquants"
 }

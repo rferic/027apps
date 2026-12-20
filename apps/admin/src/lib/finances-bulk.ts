@@ -16,6 +16,7 @@ export interface BulkFilterSource {
   /** Optional bank-account scope kept when bulk reclassification starts from a filtered list. */
   bankAccountId?: string | null;
   categories: readonly string[];
+  concept?: string | null | undefined;
   nature: string | null | undefined;
   recurring: string | null | undefined;
   cost_type: string | null | undefined;
@@ -28,6 +29,7 @@ export interface BulkFilterSource {
 const SCALAR_FILTER_FIELDS = [
   "from",
   "to",
+  "concept",
   "nature",
   "recurring",
   "cost_type",

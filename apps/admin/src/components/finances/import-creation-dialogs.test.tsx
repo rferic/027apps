@@ -63,6 +63,7 @@ describe("Finances import creation dialogs", () => {
     expect(html).toContain('data-testid="finances-import-bank-name"');
     expect(html).toContain("Entidad");
     expect(html).toContain("Últimos 4 dígitos del IBAN");
+    expect(html).toMatch(/id="finances-import-bank-last4"[^>]*inputMode="numeric"/);
     expect(html).toMatch(/id="finances-import-bank-name"[^>]*autoCapitalize="words"/);
     expect(html).toMatch(/id="finances-import-bank-institution"[^>]*autoCapitalize="words"/);
   });

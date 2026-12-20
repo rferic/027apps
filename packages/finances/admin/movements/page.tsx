@@ -22,6 +22,7 @@ export interface FinancesMovementsFilters {
   from: string | null;
   to: string | null;
   categories: string[];
+  concept: string | null;
   nature: string | null;
   recurring: string | null;
   cost_type: string | null;
@@ -93,10 +94,13 @@ export function parseMovementFilters(
   const envelope =
     envelopeRaw === "none" || UUID.test(envelopeRaw) ? envelopeRaw : null;
   const domains = catalogue.attribute_domains;
+  const rawConcept = searchValue(searchParams, "concept");
+  const concept = rawConcept.length > 0 && rawConcept.length <= 120 ? rawConcept : null;
   return {
     from,
     to,
     categories,
+    concept,
     nature: allowed(searchValue(searchParams, "nature"), domains.nature),
     recurring: allowed(searchValue(searchParams, "recurring"), domains.recurring),
     cost_type: allowed(searchValue(searchParams, "cost_type"), domains.cost_type),
@@ -133,6 +137,7 @@ export default async function FinancesMovementsPage({
   if (filters.from) query.from = filters.from;
   if (filters.to) query.to = filters.to;
   if (filters.categories.length > 0) query.categories = filters.categories;
+  if (filters.concept) query.concept = filters.concept;
   if (filters.nature) query.nature = filters.nature as MovementQuery["nature"];
   if (filters.recurring) query.recurring = filters.recurring as MovementQuery["recurring"];
   if (filters.cost_type) query.costType = filters.cost_type as MovementQuery["costType"];

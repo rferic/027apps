@@ -18,12 +18,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +49,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesEnvelopeDto
 import com.rferic.zero27apps.ui.components.AppSheet
@@ -540,27 +550,47 @@ internal fun FinancesMovementFiltersSheet(
     strings: Strings,
     onApply: (FinancesMovementFilters) -> Unit,
     onDismiss: () -> Unit,
+    locale: String = "es",
 ) {
     val palette = LocalPalette.current
     var draft by remember { mutableStateOf(initial) }
     var invalidDate by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
     AppSheet(onDismissRequest = onDismiss, title = strings.financesFilters) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = draft.from,
-                onValueChange = { draft = draft.copy(from = it.trim()); invalidDate = false },
-                label = { Text(strings.financesFromDate, fontSize = 11.sp) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                modifier = Modifier.weight(1f),
+        OutlinedTextField(
+            value = draft.concept,
+            onValueChange = { draft = draft.copy(concept = it); invalidDate = false },
+            label = { Text(strings.financesSearchConcept, fontSize = 11.sp) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("finances-concept-filter"),
+        )
+        OutlinedButton(
+            onClick = { showDatePicker = true },
+            modifier = Modifier.fillMaxWidth().testTag("finances-date-range-trigger"),
+        ) {
+            Icon(
+                Icons.Filled.DateRange,
+                contentDescription = null,
+                tint = palette.mutedForeground,
+                modifier = Modifier.width(18.dp).height(18.dp),
             )
-            OutlinedTextField(
-                value = draft.to,
-                onValueChange = { draft = draft.copy(to = it.trim()); invalidDate = false },
-                label = { Text(strings.financesToDate, fontSize = 11.sp) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                modifier = Modifier.weight(1f),
+            Spacer(Modifier.width(8.dp))
+            Text(
+                financesDateRangeText(draft.from, draft.to, locale, strings),
+                fontSize = 13.sp,
+            )
+        }
+        if (showDatePicker) {
+            FinancesDateRangeDialog(
+                initialFrom = draft.from,
+                initialTo = draft.to,
+                strings = strings,
+                onApply = { from, to ->
+                    draft = draft.copy(from = from, to = to)
+                    invalidDate = false
+                    showDatePicker = false
+                },
+                onDismiss = { showDatePicker = false },
             )
         }
         if (invalidDate) {
@@ -709,6 +739,65 @@ internal fun FinancesMovementFiltersSheet(
             ) { Text(strings.financesApply) }
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+internal fun financesDateRangeText(
+    from: String,
+    to: String,
+    locale: String,
+    strings: Strings,
+): String {
+    if (from.isBlank() && to.isBlank()) return strings.financesSelectDateRange
+    val left = if (from.isBlank()) "…" else formatDay(from, locale)
+    val right = if (to.isBlank()) "…" else formatDay(to, locale)
+    return "$left – $right"
+}
+
+private fun dateMillis(iso: String): Long? =
+    iso.takeIf { it.isNotBlank() }?.let { value ->
+        runCatching {
+            LocalDate.parse(value)
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+        }.getOrNull()
+    }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FinancesDateRangeDialog(
+    initialFrom: String,
+    initialTo: String,
+    strings: Strings,
+    onApply: (String, String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val state = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = dateMillis(initialFrom),
+        initialSelectedEndDateMillis = dateMillis(initialTo),
+    )
+    fun isoFromMillis(ms: Long?): String =
+        ms?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }.orEmpty()
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                val from = isoFromMillis(state.selectedStartDateMillis)
+                val end = isoFromMillis(state.selectedEndDateMillis)
+                val to = if (from.isNotEmpty() && end.isEmpty()) from else end
+                onApply(from, to)
+            }) { Text(strings.financesApply) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(strings.cancel) }
+        },
+    ) {
+        DateRangePicker(
+            state = state,
+            showModeToggle = false,
+            modifier = Modifier.testTag("finances-date-range-dialog"),
+        )
     }
 }
 

@@ -110,6 +110,7 @@ export interface MovementCorrectionPayload {
 }
 
 export interface MovementBulkFilterPayload {
+  concept?: string;
   from?: string;
   to?: string;
   bank_account_id?: string;

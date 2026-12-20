@@ -161,6 +161,7 @@ export default async function FinancesReportPage({
   };
   if (selectedBankId) query.bank_account_id = selectedBankId;
   if (filters.categories.length > 0) query.categories = filters.categories;
+  if (filters.concept) query.concept = filters.concept;
   if (filters.nature) query.nature = filters.nature as NonNullable<ReportQuery["nature"]>;
   if (filters.recurring) {
     query.recurring = filters.recurring as NonNullable<ReportQuery["recurring"]>;

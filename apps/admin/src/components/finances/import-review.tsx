@@ -54,7 +54,9 @@ import {
   confirmBlockers,
   confirmableConceptGroups,
   extractionOutcome,
+  hasCompleteClassification,
   hasReviewBlockers,
+  individualRowMissing,
   invalidIndividualRows,
   needsIndividualStep,
   reviewBlockers,
@@ -1333,6 +1335,29 @@ const ConceptCard = memo(function ConceptCard({
   );
 });
 
+function IndividualMissingBadge({
+  rowId,
+  missing,
+  tr,
+}: {
+  rowId: string;
+  missing: "category" | "attributes";
+  tr: Translate;
+}) {
+  if (missing === "category") {
+    return (
+      <Badge variant="destructive" data-testid={`finances-row-missing-${rowId}`}>
+        {tr("Missing category")}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="warning" data-testid={`finances-row-missing-${rowId}`}>
+      {tr("Missing attributes")}
+    </Badge>
+  );
+}
+
 function IndividualRowCard({
   row,
   state,
@@ -1353,10 +1378,14 @@ function IndividualRowCard({
   const tr: Translate = (text, params) => t(text, messages, params);
   const labels = financesClassificationLabels(tr);
   const [editing, setEditing] = useState(false);
+  const missing = individualRowMissing(row);
+  const cardTone = missing
+    ? "border-destructive/50 bg-destructive/5"
+    : "border-border bg-surface";
   return (
     <article
       data-testid={`review-row-${row.row_id}`}
-      className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3 text-xs"
+      className={`flex flex-col gap-2 rounded-card border p-3 text-xs ${cardTone}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-h-11 items-center gap-2 font-semibold">
@@ -1374,6 +1403,9 @@ function IndividualRowCard({
           {row.direction === "debit" ? tr("Out") : tr("In")}
         </span>
         <MoneyCell value={row.amount_minor} currency={state.source.currency} locale={locale} />
+        {missing ? (
+          <IndividualMissingBadge rowId={row.row_id} missing={missing} tr={tr} />
+        ) : null}
         <Badge
           variant={confidenceVariant(row.confidence)}
           data-testid={`finances-confidence-${row.row_id}`}
@@ -2038,8 +2070,34 @@ function ReviewIndividualStep({
   const accountEnvelopes = envelopes.filter(
     (entry) => entry.account_id === state.source.account_id,
   );
-  const groups = confirmableGroupsInIndividualStep(state);
+  const allGroups = confirmableGroupsInIndividualStep(state);
   const invalid = invalidIndividualRows(state);
+  const pending = invalid.length > 0;
+  const pendingGroups = allGroups.filter((group) => group.invalidRows.length > 0);
+  const individualRowsCount = allGroups.reduce(
+    (total, group) => total + group.rows.filter((row) => row.selected).length,
+    0,
+  );
+  const [showAll, setShowAll] = useState(false);
+  const [focusPendingTick, setFocusPendingTick] = useState(0);
+  const groups = pending && !showAll ? pendingGroups : allGroups;
+  useEffect(() => {
+    if (focusPendingTick === 0) return;
+    const rowId = invalid[0]?.row_id;
+    if (!rowId) return;
+    document
+      .querySelector<HTMLElement>(`[data-testid="review-row-${rowId}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusPendingTick, invalid]);
+  function goToPending(): void {
+    setShowAll(false);
+    setFocusPendingTick((tick) => tick + 1);
+  }
+  function visibleRows(group: ReviewConceptGroup): ReviewRowDraft[] {
+    const selected = group.rows.filter((row) => row.selected);
+    if (!pending || showAll) return selected;
+    return selected.filter((row) => !hasCompleteClassification(row));
+  }
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -2061,6 +2119,44 @@ function ReviewIndividualStep({
       <p className="text-[11px] leading-[15px] text-muted-foreground">
         {tr("Movements reviewed individually do not learn a rule.")}
       </p>
+      {pending ? (
+        <div
+          role="alert"
+          data-testid="finances-individual-pending"
+          className="flex flex-col gap-2 rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
+          <button
+            type="button"
+            className="self-start text-left font-semibold underline-offset-2 hover:underline"
+            data-testid="finances-individual-pending-jump"
+            onClick={goToPending}
+          >
+            {tr("Resolve these movements individually before confirming.")} ({invalid.length})
+          </button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-9"
+              aria-pressed={!showAll}
+              data-testid="finances-individual-show-pending"
+              onClick={goToPending}
+            >
+              {tr("Pending ({count})", { count: invalid.length })}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-9"
+              aria-pressed={showAll}
+              data-testid="finances-individual-show-all"
+              onClick={() => setShowAll(true)}
+            >
+              {tr("All ({count})", { count: individualRowsCount })}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {groups.map((group) => (
         <section
           key={group.key}
@@ -2123,31 +2219,31 @@ function ReviewIndividualStep({
             )}
           </header>
           <div className="flex flex-col gap-2">
-            {group.rows
-              .filter((row) => row.selected)
-              .map((row) => (
-                <IndividualRowCard
-                  key={row.row_id}
-                  row={row}
-                  state={state}
-                  catalogue={catalogue}
-                  accountEnvelopes={accountEnvelopes}
-                  messages={messages}
-                  locale={locale}
-                  onAction={onAction}
-                />
-              ))}
+            {visibleRows(group).map((row) => (
+              <IndividualRowCard
+                key={row.row_id}
+                row={row}
+                state={state}
+                catalogue={catalogue}
+                accountEnvelopes={accountEnvelopes}
+                messages={messages}
+                locale={locale}
+                onAction={onAction}
+              />
+            ))}
           </div>
         </section>
       ))}
       {invalid.length > 0 ? (
-        <p
+        <button
+          type="button"
           role="alert"
           data-testid="finances-individual-blocked"
-          className="rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+          className="rounded-control border border-destructive bg-destructive/10 px-3 py-2 text-left text-xs font-semibold text-destructive"
+          onClick={goToPending}
         >
-          {tr("Resolve these movements individually before confirming.")}
-        </p>
+          {tr("Resolve these movements individually before confirming.")} ({invalid.length})
+        </button>
       ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
       <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">

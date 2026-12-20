@@ -21,6 +21,51 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.52",
+            date = "2026-12-20",
+            notes = mapOf(
+                "en" to listOf("Finances: the last 4 digits of the account field now opens the numeric keyboard."),
+                "es" to listOf("Finanzas: el campo de los últimos 4 dígitos de la cuenta abre ahora el teclado numérico."),
+                "ca" to listOf("Finances: el camp dels últims 4 dígits del compte obre ara el teclat numèric."),
+                "gl" to listOf("Finanzas: o campo dos últimos 4 díxitos da conta abre agora o teclado numérico."),
+                "eu" to listOf("Finantzak: kontuaren azken 4 digituen eremuak teklatu numerikoa irekitzen du orain."),
+                "pt" to listOf("Finanças: o campo dos últimos 4 dígitos da conta abre agora o teclado numérico."),
+                "fr" to listOf("Finances : le champ des 4 derniers chiffres du compte ouvre désormais le clavier numérique."),
+                "it" to listOf("Finanze: il campo delle ultime 4 cifre del conto apre ora la tastiera numerica."),
+                "de" to listOf("Finanzen: Das Feld für die letzten 4 Ziffern des Kontos öffnet jetzt die Zifferntastatur."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.26.51",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finances: step 3 of the import now shows only pending movements by default, clearly marks what is missing, and the pending notice takes you to the first movement to review."),
+                "es" to listOf("Finanzas: el paso 3 de la importación muestra ahora solo los movimientos pendientes por defecto, marca claramente qué falta y el aviso de pendientes te lleva al primer movimiento que revisar."),
+                "ca" to listOf("Finances: el pas 3 de la importació mostra ara només els moviments pendents per defecte, marca clarament què falta i l'avís de pendents et porta al primer moviment a revisar."),
+                "gl" to listOf("Finanzas: o paso 3 da importación amosa agora só os movementos pendentes por defecto, marca claramente que falta e o aviso de pendentes lévao ao primeiro movemento para revisar."),
+                "eu" to listOf("Finantzak: inportazioaren 3. urratsak moveimendu pendienteak bakarrik erakusten ditu orain lehenespenez, zer falta den argi markatzen du, eta pendienteen oharrak lehenengo berrikusteko mugimendura eramaten zaitu."),
+                "pt" to listOf("Finanças: o passo 3 da importação mostra agora apenas os movimentos pendentes por predefinição, assinala claramente o que falta e o aviso de pendentes leva ao primeiro movimento a rever."),
+                "fr" to listOf("Finances : l'étape 3 de l'import n'affiche désormais par défaut que les mouvements en attente, indique clairement ce qui manque et l'avis des mouvements en attente vous emmène au premier à vérifier."),
+                "it" to listOf("Finanze: il passo 3 dell'importazione mostra ora per impostazione predefinita solo i movimenti in sospeso, segnala chiaramente cosa manca e l'avviso dei movimenti in sospeso porta al primo da rivedere."),
+                "de" to listOf("Finanzen: Schritt 3 des Imports zeigt jetzt standardmäßig nur ausstehende Bewegungen, markiert klar, was fehlt, und der Hinweis auf Ausstehendes führt zur ersten zu prüfenden Bewegung."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.26.50",
+            date = "2026-12-19",
+            notes = mapOf(
+                "en" to listOf("Finanzas: filters now use a date range picker and include a concept search to find movements."),
+                "es" to listOf("Finanzas: los filtros usan ahora un selector de rango de fechas e incluyen búsqueda por concepto para encontrar movimientos."),
+                "ca" to listOf("Finances: els filtres fan servir ara un selector de rang de dates i inclouen cerca per concepte per trobar moviments."),
+                "gl" to listOf("Finanzas: os filtros usan agora un selector de rango de datas e inclúen busca por concepto para atopar movementos."),
+                "eu" to listOf("Finantzak: iragazkiek data-tarte hautatzailea erabiltzen dute orain eta kontzeptuaren araberako bilaketa dute mugimenduak aurkitzeko."),
+                "pt" to listOf("Finanças: os filtros usam agora um seletor de intervalo de datas e incluem pesquisa por conceito para encontrar movimentos."),
+                "fr" to listOf("Finances : les filtres utilisent désormais un sélecteur de plage de dates et une recherche par libellé pour trouver des mouvements."),
+                "it" to listOf("Finanze: i filtri usano ora un selettore di intervallo di date e includono la ricerca per concetto per trovare movimenti."),
+                "de" to listOf("Finanzen: Filter verwenden jetzt eine Datumsbereichsauswahl und eine Suche nach Verwendungszweck, um Bewegungen zu finden."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.49",
             date = "2026-12-19",
             notes = mapOf(

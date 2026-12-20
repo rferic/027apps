@@ -567,5 +567,13 @@
   "Tap a month to see its amount.": "Toque num mês para ver o seu valor.",
   "Amount axis": "Eixo de valores",
   "Transfers": "Transferências",
-  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Catálogo fechado de 14 grupos e 69 folhas com os seus ícones e cores."
+  "Closed catalogue of 14 groups and 69 leaves with their icons and colours.": "Catálogo fechado de 14 grupos e 69 folhas com os seus ícones e cores.",
+  "Date range": "Intervalo de datas",
+  "Select date range": "Selecionar intervalo de datas",
+  "Clear dates": "Limpar datas",
+  "Previous month": "Mês anterior",
+  "Next month": "Próximo mês",
+  "Search by concept": "Pesquisar por conceito",
+  "Missing category": "Falta categoria",
+  "Missing attributes": "Faltam atributos"
 }

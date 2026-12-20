@@ -28,6 +28,13 @@ export interface FinancesFilterLabels {
   removeFilter: string;
   from: string;
   to: string;
+  concept: string;
+  searchConcept: string;
+  dateRange: string;
+  selectDateRange: string;
+  clearDates: string;
+  previousMonth: string;
+  nextMonth: string;
   categories: string;
   selectAll: string;
   envelope: string;
@@ -129,6 +136,8 @@ export interface FinancesImportLabels {
   pendingFilter: string;
   allFilter: string;
   resolveIndividualBeforeConfirm: string;
+  missingCategoryLabel: string;
+  missingAttributesLabel: string;
   individualMovementsReviewed: string
   noRowsToConfirm: string;
   alreadyImportedSkipped: string;
@@ -429,6 +438,13 @@ export function financesFilterLabels(tr: Translator): FinancesFilterLabels {
     removeFilter: tr("Remove {filter}"),
     from: tr("From"),
     to: tr("To"),
+    concept: tr("Concept"),
+    searchConcept: tr("Search by concept"),
+    dateRange: tr("Date range"),
+    selectDateRange: tr("Select date range"),
+    clearDates: tr("Clear dates"),
+    previousMonth: tr("Previous month"),
+    nextMonth: tr("Next month"),
     categories: tr("Categories"),
     selectAll: tr("Select all"),
     envelope: tr("Envelope"),
@@ -546,6 +562,8 @@ export function financesImportLabels(tr: Translator): FinancesImportLabels {
     pendingFilter: tr("Pending ({count})"),
     allFilter: tr("All ({count})"),
     resolveIndividualBeforeConfirm: tr("Resolve these movements individually before confirming."),
+    missingCategoryLabel: tr("Missing category"),
+    missingAttributesLabel: tr("Missing attributes"),
     individualMovementsReviewed: tr("Movements reviewed individually"),
     noRowsToConfirm: tr("No rows to confirm."),
     alreadyImportedSkipped: tr("Skipped {count} movements that were already imported."),

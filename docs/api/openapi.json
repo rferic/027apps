@@ -7772,6 +7772,10 @@
                 "maxItems": 69,
                 "type": "array"
               },
+              "concept": {
+                "maxLength": 120,
+                "type": "string"
+              },
               "cost_type": {
                 "enum": [
                   "fixed",
@@ -8390,6 +8394,10 @@
             "type": "string"
           },
           "category": {
+            "type": "string"
+          },
+          "concept": {
+            "maxLength": 120,
             "type": "string"
           },
           "cost_type": {
@@ -27321,6 +27329,15 @@
           },
           {
             "in": "query",
+            "name": "concept",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "nature",
             "required": false,
             "schema": {
@@ -27461,7 +27478,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Confirmed movements visible to the caller, newest first, with optional date range, category, closed attribute, envelope, account_id and bank_account_id filters.",
+        "summary": "Confirmed movements visible to the caller, newest first, with optional date range, concept substring, category, closed attribute, envelope, account_id and bank_account_id filters.",
         "x-027-scopes": [
           "finances:read"
         ]
@@ -27790,6 +27807,15 @@
           },
           {
             "in": "query",
+            "name": "concept",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "nature",
             "required": false,
             "schema": {
@@ -27932,7 +27958,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Spending report for a period (common filters: multiple categories, closed attributes, envelope, plus optional account_id and bank_account_id scope): consumption total excluding internal, work, banca and income, category groups with leaves ordered by magnitude, envelopes (including No envelope), beneficiaries, personal spending by cost type, nature, recurrence and reimbursable, monthly personal spending by category group (zero-filled and capped to the last 24 months), twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
+        "summary": "Spending report for a period (common filters: multiple categories, concept substring, closed attributes, envelope, plus optional account_id and bank_account_id scope): consumption total excluding internal, work, banca and income, category groups with leaves ordered by magnitude, envelopes (including No envelope), beneficiaries, personal spending by cost type, nature, recurrence and reimbursable, monthly personal spending by category group (zero-filled and capped to the last 24 months), twelve monthly buckets per envelope and the work/banca/income/internal blocks.",
         "x-027-scopes": [
           "finances:read"
         ]
@@ -27979,6 +28005,15 @@
             "name": "categories",
             "required": false,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "concept",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
               "type": "string"
             }
           },

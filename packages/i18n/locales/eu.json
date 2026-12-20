@@ -2296,5 +2296,13 @@
   "All ({count})": "Guztiak ({count})",
   "Save and exit": "Gorde eta irten",
   "Cancel import": "Inportazioa bertan behera utzi",
-  "Cancel this import? Saved progress will be lost.": "Inportazioa bertan behera utzi? Gorderiko aurrerapena galduko da."
+  "Cancel this import? Saved progress will be lost.": "Inportazioa bertan behera utzi? Gorderiko aurrerapena galduko da.",
+  "Date range": "Data tartea",
+  "Select date range": "Hautatu data tartea",
+  "Clear dates": "Garbitu datak",
+  "Previous month": "Aurreko hilabetea",
+  "Next month": "Hurrengo hilabetea",
+  "Search by concept": "Kontzeptuaren arabera bilatu",
+  "Missing category": "Kategoria falta",
+  "Missing attributes": "Atributuak falta dira"
 }

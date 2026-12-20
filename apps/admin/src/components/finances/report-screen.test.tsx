@@ -453,8 +453,8 @@ describe("Finances report screen", () => {
   it("offers the common filter modal with the grouped catalogue and select all", () => {
     const html = renderToStaticMarkup(screen());
     expect(html).toContain('id="finances-report-filters-title"');
-    expect(html).toContain('id="finances-report-filter-from"');
-    expect(html).toContain('id="finances-report-filter-to"');
+    expect(html).toContain('data-testid="finances-report-filter-date-range-trigger"');
+    expect(html).toContain('data-testid="finances-report-filter-concept"');
     expect(html).toContain("Seleccionar todo");
     expect(html).toContain('aria-label="Seleccionar todo Alimentación"');
     expect(html).toContain("Supermercado");
