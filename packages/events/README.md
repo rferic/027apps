@@ -24,6 +24,12 @@ Uninstalling reverses the migration and drops the schema.
 - Events with three exclusive time shapes: all-day (`all_day` + `starts_on`,
   optional `ends_on`), timed (`starts_at`) or a timed range (`starts_at` and
   `ends_at` after it).
+- Temporal domain (`src/domain`): validation of the three time shapes and
+  `yearly` → all-day cross-checks, the derived 09:00 `tz` anchor of all-day
+  events, annual occurrences (29 February → 28 in non-leap years), offsets in
+  `hours` (exact UTC) or `days` (local calendar days across DST), and the
+  `armReminders` re-arm plan; every reminder is relative to the start and a
+  range never creates an end reminder.
 - Audience: the creator (`created_by`) and participants with a `user_id`;
   free-text participants are informational only and grant no access.
 - Reminders: `{ value, unit }` offsets in `reminder_spec`, materialised per
