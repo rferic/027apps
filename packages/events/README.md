@@ -58,4 +58,7 @@ Uninstalling reverses both migrations and drops the schema.
   notices (one per recipient, `notify: ["push"]`, batches capped at 400 notices
   counting recipients); `reconcile` advances yearly occurrences, repairs
   `reminder_spec` and prunes retention; see `docs/events.md`.
-- API scopes `events:read` and `events:read_write`; see `docs/api.md`.
+- API `/api/v1/events` with scopes `events:read` and `events:read_write`
+  (range, upcoming, detail, participant candidates, create/update/delete and
+  leave with audience filtering, source date protection and idempotent
+  creation); see `docs/api.md`.

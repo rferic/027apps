@@ -1025,6 +1025,8 @@
   "The cookies 027Apps uses on the public site and in the panel.": "027Apps-ek web publikoan eta panelean erabiltzen dituen cookieak.",
   "The data you entered is not valid.": "Sartutako datuak ez dira baliozkoak.",
   "The database is unreachable.": "Datu-basea ezin da atzitu.",
+  "The date of a source event is managed by its origin module": "Jatorria duen gertaera baten data jatorrizko moduloak kudeatzen du.",
+  "The event owner cannot leave the event": "Gertaeraren sortzaileak ezin du gertaera utzi.",
   "The default currency cannot be disabled.": "Moneta lehenetsia ezin da desgaitu.",
   "The desktop": "Mahaigaineko",
   "The desktop panel, API v1 and the MCP server. Run 027Apps on your Vercel and Supabase; your data stays home.": "Mahaigaineko panela, API v1 eta MCP zerbitzaria. Jarri 027Apps zure Vercel eta Supabase-etan; zure datuak etxean geratzen dira.",

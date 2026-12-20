@@ -37,6 +37,8 @@ export const DOMAIN_ERROR_CODES = [
   'cors_origin_not_allowed',
   'payload_too_large',
   'currency_is_default',
+  'owner_cannot_leave',
+  'source_managed',
   'internal',
 ] as const;
 
@@ -70,6 +72,8 @@ export const DEFAULT_MESSAGES: Readonly<Record<DomainErrorCode, string>> = {
   cors_origin_not_allowed: 'CORS origin not allowed',
   payload_too_large: 'Request body too large',
   currency_is_default: 'Currency is the default and cannot be disabled',
+  owner_cannot_leave: 'The event owner cannot leave the event',
+  source_managed: 'The date of a source event is managed by its origin module',
   internal: 'Internal server error',
 };
 
@@ -100,6 +104,8 @@ export const HTTP_STATUS: Readonly<Record<DomainErrorCode, number>> = {
   cors_origin_not_allowed: 403,
   payload_too_large: 413,
   currency_is_default: 409,
+  owner_cannot_leave: 409,
+  source_managed: 409,
   internal: 500,
 };
 

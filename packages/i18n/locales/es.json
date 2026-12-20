@@ -1025,6 +1025,8 @@
   "The cookies 027Apps uses on the public site and in the panel.": "Las cookies que usa 027Apps en la web pública y en el panel.",
   "The data you entered is not valid.": "Los datos introducidos no son válidos.",
   "The database is unreachable.": "No se puede acceder a la base de datos.",
+  "The date of a source event is managed by its origin module": "La fecha de un evento con origen la gestiona su módulo de origen.",
+  "The event owner cannot leave the event": "El creador del evento no puede salir del evento.",
   "The default currency cannot be disabled.": "La moneda predeterminada no se puede desactivar.",
   "The desktop": "El panel",
   "The desktop panel, API v1 and the MCP server. Run 027Apps on your Vercel and Supabase; your data stays home.": "El panel de escritorio, API v1 y el servidor MCP. Ejecuta 027Apps en tu Vercel y tu Supabase; tus datos se quedan en casa.",

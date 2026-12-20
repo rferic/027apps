@@ -2,7 +2,7 @@
 
 Public guide for integrating with a 027Apps instance. This document is the **human entry point**; the normative contract is the generated **OpenAPI** document.
 
-> **Status (2026-12-14): partial — 244 operations documented (186 canonical, 58 deprecated aliases).** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
+> **Status (2026-12-20): partial — 254 operations documented (196 canonical, 58 deprecated aliases).** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
 
 ## Contents
 
@@ -107,6 +107,8 @@ Every error from `/api/v1` uses the same envelope:
 | `currency_not_enabled` | 400 | The currency is not enabled on this instance | No — pick an enabled one |
 | `locale_not_available` | 400 | The locale is not served by this instance | No — pick an enabled one |
 | `currency_is_default` | 409 | The instance default currency cannot be disabled | No — choose another default first |
+| `owner_cannot_leave` | 409 | The event owner tried to leave their own event (Events module) | No — the creator can only delete it |
+| `source_managed` | 409 | A local edit tried to change the date of a `source` projection (Events module) | No — the origin module owns the date |
 | `cors_origin_not_allowed` | 403 | The `Origin` is not in the instance allowlist | No |
 | `payload_too_large` | 413 | The request body exceeds the 1 MB cap | No |
 | `already_setup` | 409 | The instance already has a `super_admin`; `/setup` is closed | No |
@@ -229,7 +231,7 @@ The CI **fails** if a declared capability is not documented, and checks that eve
 
 ### Core endpoints (at a glance)
 
-The table reflects the **244 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet. The 58 `deprecated` operations are the `/api/v1/todo` aliases of NotNow's `/api/v1/notnow` routes: they are served by an internal rewrite, not a redirect, and exist only for the Android app already in production.
+The table reflects the **254 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet. The 58 `deprecated` operations are the `/api/v1/todo` aliases of NotNow's `/api/v1/notnow` routes: they are served by an internal rewrite, not a redirect, and exist only for the Android app already in production.
 
 | Area | Endpoints | Notes |
 |---|---|---|
@@ -246,6 +248,7 @@ The table reflects the **244 operations currently documented** (the authoritativ
 | API keys | `POST/GET /api-keys`, `GET/PATCH/DELETE /api-keys/{id}` | secret returned once; delegated keys act as a plain user; `user_id` optional for a super_admin; list filters `kind`, `user` and `state` (`all|active|revoked|expired`; a revoked key never counts as expired; `user` + `kind=service` → 400, another owner for a non-super_admin → 404); 5 active delegated keys per owner (409 `conflict`, `details.code = "key_limit"`); `PATCH` edits `name`, `scopes` and `expires_at` only (`expires_at: null` removes the expiry; `kind`/`role_cap`/`user_id` → 400), re-scopes inside the stored cap/owner grants and never resurrects a revoked key (409, `details.code = "revoked"`); `/keys` panel is super_admin only |
 | Devices | `POST/GET /devices`, `DELETE /devices/{id}` | push registration and revocation |
 | OweNo (module) | `GET/POST /oweno/groups`, `GET /oweno/groups/{id}`, `GET/POST /oweno/groups/{id}/members`, `POST /oweno/groups/{id}/members/accept` (also `/{memberId}/link` for admins), `GET/POST /oweno/groups/{id}/movements`, `DELETE .../movements/{movementId}`, `GET .../balances`, `GET .../settlement`, `POST .../imports/preview`, `POST/GET .../imports` | module endpoints gated by `moduleKey`: the scopes are checked against the module grant, not Core roles; amounts are integer minor units; an `invited` member sees the group without figures, a settlement has one receiver, and only the creator imports or edits members |
+| Events (module) | `GET/POST /events`, `GET /events/upcoming`, `GET /events/participant-candidates`, `GET/PATCH/DELETE /events/{id}`, `POST /events/{id}/leave` | module endpoints gated by `moduleKey: "events"` with `events:read`/`events:read_write`; reads filter by audience (creator or participant with `user_id`); any audience edits, deletes and leaves (the creator cannot leave: `409 owner_cannot_leave`); a `source` cannot be created by API and rejects local date edits (`409 source_managed`); `POST /events` honours an optional `Idempotency-Key` |
 | Finances (module) | `GET/POST /finances/accounts/{id}/members`, `PATCH/DELETE /finances/accounts/{id}/members/{memberId}`, `POST /finances/accounts/{id}/leave`, `POST /finances/extract`, `GET/POST /finances/imports`, `GET /finances/imports/{id}`, `PATCH /finances/movements/{id}`, `GET /finances/catalogue` (and `/finances/categories`) | module endpoints gated by `moduleKey: "finanzas"` with `finanzas:read` for reads and `finanzas:read_write` for writes and extraction; extraction is multipart, returns the client-side review with a signed 2 h review token and writes only `ai_usage`; `POST /imports` and `PATCH /movements/{id}` require `Idempotency-Key`; confirmation returns `created`, `skipped` row ids and `import_id`; a movement correction accepts only category, attributes and envelope and records an audited `override` decision; catalogue labels and attribute domains arrive localized in the request language |
 | Demo data | `GET/POST/DELETE /demo` | sample members, one category and an invitation with `@example.test` addresses; **can only be seeded with `demo.enabled` and never in production** unless `ALLOW_DEMO_DATA=true`; clearing refuses while a module still holds demo rows |
 | Settings & currency | `GET /settings`, `PATCH /settings`, `PATCH /settings/{category}/{key}`, `GET /settings-categories`, `GET /currencies`, `PATCH /currencies`, `PATCH /currencies/{code}` | `security.*`, `instance.public_url` and `cors_allowlist` are **super-admin** only |
@@ -486,7 +489,7 @@ administration. The API-key path is unchanged.
 
 - The **OpenAPI document is generated** from the same schemas that validate requests and responses — it cannot drift from the implementation (delta 2026-10-27 in the API spec). Generation uses zod 4's native `z.toJSONSchema()`; the registry in `packages/core/src/openapi/registry.ts` maps each route handler to its shared schemas and scopes.
 - Each instance **serves it** at `GET /api/v1/openapi.json` (no auth needed to read the schema; the API itself still requires credentials).
-- A copy is committed to the repository at `docs/api/openapi.json` for review (**244 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
+- A copy is committed to the repository at `docs/api/openapi.json` for review (**254 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
 - Every operation publishes the credentials it actually accepts: `session` routes list `sessionAuth` and `apiKeyAuth`; `/setup/test-email` and `/maintenance/status` are `sessionAuth` only; `/maintenance/run` is `apiKeyAuth` only.
 - A browsable rendering is available in the admin panel at `/docs/api` (Scalar, bundled locally so the CSP needs no CDN; the client/agent/MCP toolbars are disabled).
 

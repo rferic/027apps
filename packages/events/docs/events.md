@@ -35,6 +35,15 @@ Dismissed projections are hidden from `get`, are not revived by `create` or
 terna. Local edits that try to change the date of a `source` event are rejected
 with the domain code `source_managed` (409 in the API).
 
+## API events
+
+`/api/v1/events` serves the calendar and event lifecycle over REST (sprint 27 task 08):
+reads filter by the audience (creator or participant with `user_id`), any audience can
+edit, delete and leave, and the creator cannot leave (`owner_cannot_leave`). Time shapes
+are validated by the shared temporal domain (`allDay`/`startsOn`/`endsOn`/`startsAt`/
+`endsAt`), and local edits to the date of a `source` projection are rejected with
+`source_managed`. See `docs/api.md` for the endpoint table and resource shape.
+
 ## Jobs
 
 | Job | Schedule (UTC) | Function |
