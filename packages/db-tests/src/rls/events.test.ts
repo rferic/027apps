@@ -285,4 +285,70 @@ describe("RLS: events module", () => {
       expect(await visibleEvents(c)).toEqual([eventId]);
     });
   });
+
+  it("hides dismissed projections and never exposes the link trace to authenticated", async () => {
+    await inRollback(async (c) => {
+      await setup(c);
+      const ana = await session(c, "user");
+      const luis = await session(c, "user");
+
+      const live = await seedEvent(c, {
+        creatorId: ana.userId,
+        title: "Live source",
+        startsAt: "2026-12-20T09:00:00Z",
+      });
+      const { rows: sourceRows } = await query(
+        c,
+        `insert into module_events.events
+           (title, kind, recurrence, all_day, starts_on, starts_at, tz, created_by,
+            source_module_key, source_record_id, source_field, dismissed_at, dismissed_by)
+         values ('Dismissed source', 'source', 'none', true, '2026-12-20',
+                 '2026-12-20T09:00:00Z', 'UTC', $1,
+                 'documents', 'doc-1', 'expires_on', now(), $2)
+         returning id`,
+        [ana.userId, ana.userId],
+      );
+      const dismissed = String(sourceRows[0]!.id);
+      await addParticipant(c, dismissed, { displayName: "Luis", userId: luis.userId });
+      await addReminder(c, dismissed);
+      await query(
+        c,
+        `insert into module_events.event_link_ops
+           (source_module_key, source_record_id, source_field, op, actor_id, outcome)
+         values ('documents', 'doc-1', 'expires_on', 'create', $1, 'ok')`,
+        [ana.userId],
+      );
+
+      // Ana created the live event and sees only it; Luis was shared only the
+      // dismissed projection, so he sees neither.
+      for (const [userId, expected] of [
+        [ana.userId, [live]],
+        [luis.userId, []],
+      ] as const) {
+        await c.query("reset role");
+        await impersonate(c, userId);
+        expect(await visibleFromView(c)).toEqual(expected);
+        expect(await visibleEvents(c)).toEqual(expected);
+        expect(await visibleIds(c, "event_reminders")).toEqual([]);
+        const { rows: trace } = await query(
+          c,
+          "select id from module_events.event_link_ops",
+        );
+        expect(trace).toEqual([]);
+      }
+
+      // Authenticated cannot write the trace either (RLS, no policy).
+      await c.query("savepoint trace_write");
+      await expect(
+        query(
+          c,
+          `insert into module_events.event_link_ops
+             (source_module_key, source_record_id, source_field, op, outcome)
+           values ('documents', 'doc-2', 'expires_on', 'create', 'ok')`,
+        ),
+      ).rejects.toThrow(/row-level security/i);
+      await c.query("rollback to savepoint trace_write");
+      await c.query("reset role");
+    });
+  });
 });

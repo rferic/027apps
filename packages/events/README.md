@@ -16,8 +16,12 @@ Installing runs the 1.0.0 migration: the events tables with their three time
 shapes (all-day, timed instant and timed range), participants, the reminder
 specification and materialised reminders, the `events_my_events` audience view
 with its read-only RLS policies, then seeds settings, translations and the base
-jobs. Activating makes the module visible to the users it is granted to.
-Uninstalling reverses the migration and drops the schema.
+jobs. The 1.1.0 migration adds source projections (`source_*` columns), their
+dismissal (`dismissed_at`/`dismissed_by`), the unique terna index that
+dismissal does not free, the bridge trace `event_link_ops` that survives event
+deletion, and replaces the audience view so dismissed projections are hidden.
+Activating makes the module visible to the users it is granted to.
+Uninstalling reverses both migrations and drops the schema.
 
 ## Capabilities
 
@@ -35,6 +39,11 @@ Uninstalling reverses the migration and drops the schema.
 - Reminders: `{ value, unit }` offsets in `reminder_spec`, materialised per
   occurrence in `event_reminders` with one live row per offset and occurrence.
 - Last edit authorship (`last_edited_by` and `last_edited_at`) on every event.
+- Source projections (1.1.0): `kind = 'source'` carries the terna
+  `(source_module_key, source_record_id, source_field)`, unique among source
+  projections even when the projection is dismissed (`dismissed_at`/`dismissed_by`
+  with `kind = 'source'`); `event_link_ops` records bridge operations and its
+  service-only trace survives the event deletion.
 - Settings: `default_reminder_value`, `default_reminder_unit` and
   `max_reminders`; see `docs/settings.md`.
 - Notification event `events.reminder` and jobs `remind` and `reconcile`;

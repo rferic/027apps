@@ -12,7 +12,7 @@ import {
 } from "@027apps/core/modules/service.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
-/** The real Events package: manifest, digests, 1.0.0 DDL and RLS as shipped. */
+/** The real Events package: manifest, digests, 1.1.0 DDL and RLS as shipped. */
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../events");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
 const email = (name: string) => `events-${name}-${Date.now()}-${Math.random()}@test.local`;
@@ -216,7 +216,7 @@ async function tryInsertReminder(
 }
 
 describe("events package", () => {
-  it("installs the 1.0.0 foundation, seeds settings and translations, and uninstalls cleanly", async () => {
+  it("installs the 1.1.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
     await inRollback(async (c) => {
       const { manifest, superAdmin } = await setup(c);
 
@@ -227,6 +227,7 @@ describe("events package", () => {
           order by table_name`,
       );
       expect(tables.map((row) => row.table_name)).toEqual([
+        "event_link_ops",
         "event_participants",
         "event_reminders",
         "events",
@@ -244,6 +245,8 @@ describe("events package", () => {
         "archived_at",
         "created_at",
         "created_by",
+        "dismissed_at",
+        "dismissed_by",
         "ends_at",
         "ends_on",
         "id",
@@ -253,6 +256,9 @@ describe("events package", () => {
         "notes",
         "recurrence",
         "reminder_spec",
+        "source_field",
+        "source_module_key",
+        "source_record_id",
         "starts_at",
         "starts_on",
         "title",
@@ -260,15 +266,6 @@ describe("events package", () => {
         "updated_at",
       ]) {
         expect(names, expected).toContain(expected);
-      }
-      for (const future of [
-        "source_module_key",
-        "source_record_id",
-        "source_field",
-        "dismissed_at",
-        "dismissed_by",
-      ]) {
-        expect(names, future).not.toContain(future);
       }
 
       // Every foreign key to profiles nulls the reference on delete (D16).
@@ -283,20 +280,21 @@ describe("events package", () => {
             and c.confrelid = 'public.profiles'::regclass
           order by c.conname`,
       );
-      expect(profileFks).toHaveLength(3);
+      expect(profileFks).toHaveLength(5);
       for (const fk of profileFks) expect(fk.confdeltype, String(fk.conname)).toBe("n");
 
-      // The three tables are under RLS with SELECT-only policies for the audience.
+      // Every table is under RLS; only the three audience tables carry a SELECT policy.
       const { rows: rls } = await query(
         c,
         `select c.relname, c.relrowsecurity
            from pg_class c
            join pg_namespace n on n.oid = c.relnamespace
           where n.nspname = 'module_events'
-            and c.relname in ('events', 'event_participants', 'event_reminders')
+            and c.relname in ('events', 'event_participants', 'event_reminders', 'event_link_ops')
           order by c.relname`,
       );
       expect(rls).toEqual([
+        { relname: "event_link_ops", relrowsecurity: true },
         { relname: "event_participants", relrowsecurity: true },
         { relname: "event_reminders", relrowsecurity: true },
         { relname: "events", relrowsecurity: true },
@@ -322,6 +320,7 @@ describe("events package", () => {
       );
       expect(view).toHaveLength(1);
       expect(String(view[0]!.definition)).toContain("archived_at");
+      expect(String(view[0]!.definition)).toContain("dismissed_at");
 
       const { rows: checkDefs } = await query(
         c,
@@ -359,7 +358,7 @@ describe("events package", () => {
         c,
         "select version, jobs from public.module_registry where key = 'events'",
       );
-      expect(registry[0]?.version).toBe("1.0.0");
+      expect(registry[0]?.version).toBe("1.1.0");
       expect(registry[0]?.jobs).toEqual([
         { key: "remind", schedule: "*/5 * * * *", fn: "job_remind", timeout_seconds: 60 },
         { key: "reconcile", schedule: "10 0 * * *", fn: "job_reconcile", timeout_seconds: 120 },

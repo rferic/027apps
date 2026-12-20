@@ -9,7 +9,9 @@ import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/man
 /**
  * The Events package contract: valid manifest, exact digests, safe SQL, the
  * 1.0.0 foundation (three time shapes, participants, reminders, audience view
- * and policies), documented capabilities and the nine locales.
+ * and policies), the 1.1.0 source projection (source columns, dismissal,
+ * terna uniqueness and link trace), documented capabilities and the nine
+ * locales.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
@@ -68,7 +70,7 @@ describe("events manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("events");
     expect(parsed.name).toBe("Events");
-    expect(parsed.version).toBe("1.0.0");
+    expect(parsed.version).toBe("1.1.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("rose");
@@ -89,14 +91,19 @@ describe("events manifest", () => {
     }
   });
 
-  it("declares only the 1.0.0 foundation migration with matching digests", () => {
-    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0"]);
-    const [migration] = manifest.migrations;
-    expect(migration).toBeDefined();
-    expect(migration?.up).toBe("./sql/001-init.sql");
-    expect(migration?.down).toBe("./sql/001-init.down.sql");
-    expect(sha(migration!.up), "1.0.0 up").toBe(migration?.digest);
-    expect(sha(migration!.down), "1.0.0 down").toBe(migration?.down_digest);
+  it("declares the 1.0.0 and 1.1.0 migrations with matching digests", () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0", "1.1.0"]);
+    const [foundation, source] = manifest.migrations;
+    expect(foundation).toBeDefined();
+    expect(foundation?.up).toBe("./sql/001-init.sql");
+    expect(foundation?.down).toBe("./sql/001-init.down.sql");
+    expect(sha(foundation!.up), "1.0.0 up").toBe(foundation?.digest);
+    expect(sha(foundation!.down), "1.0.0 down").toBe(foundation?.down_digest);
+    expect(source).toBeDefined();
+    expect(source?.up).toBe("./sql/002-source.sql");
+    expect(source?.down).toBe("./sql/002-source.down.sql");
+    expect(sha(source!.up), "1.1.0 up").toBe(source?.digest);
+    expect(sha(source!.down), "1.1.0 down").toBe(source?.down_digest);
   });
 
   it("keeps every migration file inside what the installer allows", async () => {
@@ -172,6 +179,83 @@ describe("events manifest", () => {
     ]) {
       expect(up, future).not.toContain(future);
     }
+  });
+
+  it("ships the 1.1.0 source projection, dismissal, terna uniqueness and link trace", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/002-source.sql"), "utf8"));
+    for (const column of [
+      "source_module_key",
+      "source_record_id",
+      "source_field",
+      "dismissed_at",
+      "dismissed_by",
+    ]) {
+      expect(up, column).toContain(column);
+    }
+    for (const check of [
+      "(kind = 'source' and source_module_key is not null and source_record_id is not null and source_field is not null)",
+      "kind <> 'source' and source_module_key is null and source_record_id is null and source_field is null",
+      "check (dismissed_at is null or kind = 'source')",
+      "check ((dismissed_at is null) = (dismissed_by is null))",
+    ]) {
+      expect(up, check).toContain(check);
+    }
+    expect(up).toContain(
+      "create unique index events_source_unique on events (source_module_key, source_record_id, source_field) where kind = 'source'",
+    );
+    expect(up).toContain("create table event_link_ops (");
+    for (const column of [
+      "source_module_key",
+      "source_record_id",
+      "source_field",
+      "op",
+      "actor_id",
+      "outcome",
+      "code",
+      "created_at",
+    ]) {
+      expect(up, column).toContain(column);
+    }
+    expect(up).toContain("check (op in ('create','update','remove'))");
+    expect(up).toContain("check (outcome in ('ok','refused'))");
+    expect(up).toContain("references public.profiles(id) on delete set null");
+    expect(up).toContain(
+      "create index event_link_ops_source on event_link_ops (source_module_key, source_record_id, created_at desc)",
+    );
+    expect(up).toContain("alter table event_link_ops enable row level security");
+    expect(up).toContain("create or replace view events_my_events as");
+    expect(up.match(/e\.dismissed_at is null/g)).toHaveLength(2);
+    expect(up).not.toMatch(/create\s+(or\s+replace\s+)?function/i);
+    // The time shapes live in 1.0.0: 1.1.0 never touches their columns or checks.
+    expect(up).not.toMatch(/\b(all_day|starts_on|ends_on|starts_at|ends_at)\b/);
+  });
+
+  it("reverses 1.1.0 cleanly, deleting only source projections", async () => {
+    const down = flat(await readFile(resolve(ROOT, "sql/002-source.down.sql"), "utf8"));
+    for (const statement of [
+      "create or replace view events_my_events as",
+      "delete from events where kind = 'source'",
+      "drop index if exists events_source_unique",
+      "drop table if exists event_link_ops",
+      "drop column if exists dismissed_by",
+      "drop column if exists dismissed_at",
+      "drop column if exists source_module_key",
+      "drop column if exists source_record_id",
+      "drop column if exists source_field",
+    ]) {
+      expect(down, statement).toContain(statement);
+    }
+    expect(down).not.toContain("dismissed_at is null");
+    expect(down).not.toMatch(/drop table if exists events\b/i);
+    expect(down).not.toMatch(/drop table if exists event_reminders\b/i);
+    expect(down).not.toMatch(/drop table if exists event_participants\b/i);
+    const viewAt = down.indexOf("create or replace view events_my_events as");
+    const columnAt = down.indexOf("drop column if exists dismissed_at");
+    expect(viewAt).toBeGreaterThanOrEqual(0);
+    expect(columnAt).toBeGreaterThan(viewAt);
+    const deleteAt = down.indexOf("delete from events where kind = 'source'");
+    expect(deleteAt).toBeGreaterThan(viewAt);
+    expect(deleteAt).toBeLessThan(down.indexOf("drop column if exists source_module_key"));
   });
 
   it("reverses the view before the tables it reads in the down migration", async () => {
