@@ -752,7 +752,7 @@ de avisos dentro de documentos» sin perder la información que el usuario neces
   La búsqueda (`q`) mira titular, sujeto y **el nombre traducido de la categoría**; el filtro de
   grupo admite un `group_key` o la lista de sus categorías.
 - **Detalle**: enseña la categoría (con su grupo) y el sujeto, junto al titular.
-- **Bloque «Por vencer»**: en el panel (`/panel/documents`, primeras 90 días) y en el detalle del
+- **Bloque «Por vencer»**: en el panel (`/panel/documents`, primeros 60 días) y en el detalle del
   documento (su ciclo y su fecha). En la app y en la PWA, una sección con el mismo criterio.
 - **Widget de panel** `documents.metric`: documentos en ventana de 60 días, en trámite y caducados.
   **Widget de app** `documents.summary`: la próxima renovación y los días que quedan.

@@ -18,7 +18,8 @@ export type DocumentsErrorCode =
   | "event_link_no_access"
   | "event_link_invalid_input"
   | "event_link_source_mismatch"
-  | "event_link_sync_failed";
+  | "event_link_sync_failed"
+  | "alerts_require_expiry";
 
 export class DocumentsDomainError extends Error {
   readonly code: DocumentsErrorCode;

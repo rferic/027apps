@@ -15,6 +15,7 @@
     "./renewals.js": "./src/renewals.ts",
     "./expiry.js": "./src/expiry.ts",
     "./list.js": "./src/list.ts",
+    "./event-bridge.js": "./src/event-bridge.ts",
     "./numbers.js": "./src/numbers.ts",
     "./errors.js": "./src/errors.ts",
     "./domain/*.js": "./src/*.ts"
