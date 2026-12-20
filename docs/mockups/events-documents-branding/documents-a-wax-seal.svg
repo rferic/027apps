@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Documentos">
+  <!-- A · sello con cintas: documento oficial, certificado o escritura. Una tinta. -->
+  <circle cx="12" cy="8.5" r="5.2"/>
+  <path d="M8.4 12.9 7.2 21.3l3.2-1.8.4-6.6Z"/>
+  <path d="M13.2 12.9l.4 6.6 3.2 1.8-1.2-8.4Z"/>
+</svg>
