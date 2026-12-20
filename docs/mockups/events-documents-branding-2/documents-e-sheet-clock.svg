@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Documentos">
+  <!-- E · documento con reloj: la caducidad de cada documento. Una tinta. -->
+  <path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/>
+</svg>

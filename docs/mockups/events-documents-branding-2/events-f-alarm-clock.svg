@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Eventos">
+  <!-- F · despertador: recordatorios con hora. Una tinta. -->
+  <path d="M4.2 7.1C3.5 4.8 5.1 2.8 7.1 2.8c1.4 0 2.6.8 3.2 2L4.2 7.1Z"/>
+  <path d="M19.8 7.1c.7-2.3-.9-4.3-2.9-4.3-1.4 0-2.6.8-3.2 2l6.1 2.3Z"/>
+  <path d="M7.7 18.9l-2.1 2.3 1.6 1.5 2.4-2.7Z"/>
+  <path d="M16.3 18.9l2.1 2.3-1.6 1.5-2.4-2.7Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5.1a7.9 7.9 0 1 1 0 15.8 7.9 7.9 0 0 1 0-15.8Zm0 2.5a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8Z"/>
+  <path d="M12 8.4v4.6l3.1 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
