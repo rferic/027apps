@@ -142,6 +142,35 @@ describe("push data map", () => {
     });
   });
 
+  it("filters events.reminder pushes by the events.reminder kind", async () => {
+    const queries: ReturnType<typeof fakeDb>["queries"] = [];
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        if (sql.includes("set claimed_until = now()")) {
+          return {
+            rows: [
+              claimedEvent({
+                type: "events.reminder",
+                module_key: "events",
+                target: "user",
+                subject_id: "u-1",
+                resource: { event_id: "ev-1", title: "Birthday" },
+              }),
+            ],
+          };
+        }
+        if (sql.includes("select distinct d.push_token")) return { rows: [{ push_token: "tok-1" }] };
+        return { rows: [] };
+      },
+    };
+
+    await publishPending({ db, realtime: realtimePort(), push: pushPort() }, 20);
+
+    const recipients = queries.find((query) => query.sql.includes("device_notification_mutes"));
+    expect(recipients?.params).toContain("events.reminder");
+  });
+
   it("carries the request id an actionable notification answers against", async () => {
     const { data } = await pushDataFor(
       claimedEvent({
