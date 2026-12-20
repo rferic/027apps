@@ -264,7 +264,8 @@ describe("documents event links migration 1.2.0", () => {
         ...manifest,
         version: "1.1.0",
         migrations: manifest.migrations.filter(
-          (migration: { version: string }) => migration.version !== "1.2.0",
+          (migration: { version: string }) =>
+            migration.version === "1.0.0" || migration.version === "1.1.0",
         ),
       };
       await installModule(moduleDeps(c), admin, previous);
@@ -289,7 +290,7 @@ describe("documents event links migration 1.2.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "documents", manifest);
-      expect(upgraded.version).toBe("1.2.0");
+      expect(upgraded.version).toBe("1.3.0");
       const { rows: kept } = await query(
         c,
         `select id, alerts_enabled from module_documents.documents where id = $1`,
@@ -319,7 +320,7 @@ describe("documents event links migration 1.2.0", () => {
       ).rejects.toThrow();
       await c.query("rollback to savepoint alerts_check_2");
 
-      // Uninstall reverses all three migrations cleanly.
+      // Uninstall reverses all four migrations cleanly.
       await uninstallModule(moduleDeps(c), superAdmin, "documents", manifest, true);
       const { rows: schemas } = await query(
         c,

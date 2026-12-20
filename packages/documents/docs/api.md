@@ -182,6 +182,18 @@ use case's transaction (`@027apps/core/api/event-links.js`):
   no notification type, no `events`/`channels`/`requires` manifest entry and
   never imports another module.
 
+## Dashboard widgets
+
+Migration `1.3.0` (`sql/004-widgets.sql`) adds `widget_metric(uid)` for the
+panel's "Renewals in window" card and `widget_summary(uid)` for the app's
+"Next renewal" card. `widget_metric` counts active documents expiring within
+60 days (`value`), documents in progress and expired (`params`) for the
+instance; `widget_summary` returns the days left, the category label and
+`Next renewal` for the closest upcoming document visible to that user
+(`household` or their own `private`), or `No expiry date` with zero. Both are
+`stable` SQL functions over the module schema and return English keys that the
+clients translate with the module locales. `down` drops both functions.
+
 ## Retention, deletion and clean uninstall
 
 Retention is a constant, not a setting: the manifest's single job `retention`
@@ -199,7 +211,8 @@ the delete proceeds: the link keeps `record_id`, sets `document_id` to null and
 stamps `removal_requested_at`; the next visible read drains it with one
 idempotent `remove` and deletes the row when the port answers.
 
-`down` reverses in strict order: 1.2.0 drops `document_event_links` and
+`down` reverses in strict order: 1.3.0 drops `widget_summary` and
+`widget_metric`, 1.2.0 drops `document_event_links` and
 `documents.alerts_enabled`, 1.1.0 drops `job_retention` and `document_renewals`,
 and 1.0.0 drops the `my_documents`/`my_holders` views and the remaining tables
 (`document_numbers`, `documents`, `document_categories`, `holders`). The

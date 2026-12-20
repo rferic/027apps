@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "amber"
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -30,6 +30,13 @@
       "down": "./sql/003-event-links.down.sql",
       "digest": "sha256:562dd2408d9f3cd4a568c4011764c0f51abdbce193286eba5223482bab400f48",
       "down_digest": "sha256:1cc8cdbbcacf9f7de80de9756eecea4bdc20e7d9646aa621f38b91f11690e916"
+    },
+    {
+      "version": "1.3.0",
+      "up": "./sql/004-widgets.sql",
+      "down": "./sql/004-widgets.down.sql",
+      "digest": "sha256:1d556177a7c0251e7f2336c33c12a3562d6fee71067c19aa25a53cd70cb45aeb",
+      "down_digest": "sha256:c9167657210aece5af13c82cc37057eefca2a9f5e5bb8184756b2ead86c05aad"
     }
   ],
   "settings": [
@@ -74,6 +81,56 @@
       "schedule": "30 3 * * *",
       "fn": "job_retention",
       "timeout_seconds": 60
+    }
+  ],
+  "admin_pages": [
+    {
+      "route": "overview",
+      "label": "Documents overview",
+      "icon": "file",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "documents",
+      "label": "Documents",
+      "icon": "file",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "holders",
+      "label": "Holders",
+      "icon": "user",
+      "group": "module",
+      "role": "admin"
+    }
+  ],
+  "admin_screens": [
+    {
+      "key": "documents",
+      "title": "Documents",
+      "api_route": "/api/v1/documents"
+    }
+  ],
+  "dashboard_widgets": [
+    {
+      "key": "documents.summary",
+      "type": "summary",
+      "surface": "app",
+      "title": "Next renewal",
+      "icon": "file",
+      "order": 40,
+      "data_fn": "widget_summary"
+    },
+    {
+      "key": "documents.metric",
+      "type": "metric",
+      "surface": "panel",
+      "title": "Renewals in window",
+      "icon": "file",
+      "order": 95,
+      "data_fn": "widget_metric"
     }
   ],
   "docs": {

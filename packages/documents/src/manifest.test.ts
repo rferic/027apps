@@ -29,6 +29,17 @@ type Manifest = {
   channels?: unknown;
   requires?: unknown;
   jobs?: { key: string; schedule: string; fn: string; timeout_seconds: number }[];
+  admin_pages: { route: string; label: string; icon: string; group: string; role: string }[];
+  admin_screens: { key: string; title: string; api_route?: string }[];
+  dashboard_widgets: {
+    key: string;
+    type: string;
+    surface: string;
+    title: string;
+    icon: string;
+    order: number;
+    data_fn: string;
+  }[];
   docs: Record<string, string>;
 };
 
@@ -48,7 +59,7 @@ describe("documents manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("documents");
     expect(parsed.name).toBe("Documents");
-    expect(parsed.version).toBe("1.2.0");
+    expect(parsed.version).toBe("1.3.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("amber");
@@ -74,11 +85,12 @@ describe("documents manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 renewals and 1.2.0 event links migrations with matching digests and safe SQL", async () => {
+  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links and 1.3.0 widgets migrations with matching digests and safe SQL", async () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
       "1.2.0",
+      "1.3.0",
     ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
@@ -89,6 +101,9 @@ describe("documents manifest", () => {
     const eventLinks = manifest.migrations[2]!;
     expect(eventLinks.up).toBe("./sql/003-event-links.sql");
     expect(eventLinks.down).toBe("./sql/003-event-links.down.sql");
+    const widgets = manifest.migrations[3]!;
+    expect(widgets.up).toBe("./sql/004-widgets.sql");
+    expect(widgets.down).toBe("./sql/004-widgets.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -101,6 +116,57 @@ describe("documents manifest", () => {
         expect(audited).not.toMatch(/\bpublic\s*\./i);
       }
     }
+  });
+
+  it("defines the panel metric and app summary widgets in 1.3.0 without mentioning files or events", async () => {
+    expect(manifest.dashboard_widgets).toEqual([
+      {
+        key: "documents.summary",
+        type: "summary",
+        surface: "app",
+        title: "Next renewal",
+        icon: "file",
+        order: 40,
+        data_fn: "widget_summary",
+      },
+      {
+        key: "documents.metric",
+        type: "metric",
+        surface: "panel",
+        title: "Renewals in window",
+        icon: "file",
+        order: 95,
+        data_fn: "widget_metric",
+      },
+    ]);
+    const up = await readFile(resolve(ROOT, "sql/004-widgets.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/004-widgets.down.sql"), "utf8");
+    expect(up).toContain("create function widget_metric(uid uuid) returns jsonb");
+    expect(up).toContain("create function widget_summary(uid uuid) returns jsonb");
+    expect(up).toContain("current_date + 60");
+    expect(up).toContain("'in_progress'");
+    expect(up).toContain("'expired'");
+    expect(up).not.toMatch(/\b(public|storage|auth|events?)\s*\./i);
+    expect(down).toContain("drop function if exists widget_metric(uuid);");
+    expect(down).toContain("drop function if exists widget_summary(uuid);");
+  });
+
+  it("declares the panel pages, admin screen and existing component files", async () => {
+    expect(manifest.admin_pages.map((page) => page.route)).toEqual([
+      "overview",
+      "documents",
+      "holders",
+    ]);
+    for (const page of manifest.admin_pages) {
+      expect(page.group).toBe("module");
+      expect(page.role).toBe("admin");
+      const file = resolve(ROOT, "admin", page.route, "page.tsx");
+      expect(existsSync(file), file).toBe(true);
+      expect(statSync(file).size).toBeGreaterThan(0);
+    }
+    expect(manifest.admin_screens).toEqual([
+      { key: "documents", title: "Documents", api_route: "/api/v1/documents" },
+    ]);
   });
 
   it("declares only the daily retention job in the manifest", () => {
