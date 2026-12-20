@@ -17,8 +17,8 @@
       "version": "1.0.0",
       "up": "./sql/001-init.sql",
       "down": "./sql/001-init.down.sql",
-      "digest": "sha256:37dcb2e5d7c2aebe4c292c16f47903a6934fe1c30c5bf20f09c8b7739d2b59d8",
-      "down_digest": "sha256:104e132a8498271219a580f9aae63d8e7263b54c20ceacbb0607507a901ecc0e"
+      "digest": "sha256:ef83ec11c4aca0e63846903e5fae92c0e0b163c57ee1eb449fa2655edd09d4c6",
+      "down_digest": "sha256:7b7c07a4192969817b4173369cd88a5de33c5f0cdf2fa4aa036cd0145188b8a9"
     }
   ],
   "settings": [
