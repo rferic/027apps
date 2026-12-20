@@ -86,3 +86,47 @@ The service normalizes it on write (trimmed, whitespace collapsed, uppercase,
   which requires `documents:read`, answers `Cache-Control: no-store`, never
   logs the value and is limited to 60 reveals per user per hour. The panel and
   PWA reveal actions spend the same hourly bucket and module gate.
+
+## Event bridge and alerts switch
+
+Migration `1.2.0` (`sql/003-event-links.sql`) adds `document_event_links`
+(`record_id` copied for pending removals, `document_id` nullable on delete,
+`source_field = 'expires_on'`, `synced_expires_on` as the reconciliation signal,
+`removal_requested_at`, `dismissed_at`, `last_error`, `created_by`, timestamps
+and RLS read through `my_documents`) and `documents.alerts_enabled` (default
+false) with the check `not alerts_enabled or expires_on is not null`.
+
+The service uses only the Core `EventLinkPort` resolved with the caller and the
+use case's transaction (`@027apps/core/api/event-links.js`):
+
+- `createDocument`, `updateDocument`, `getDocumentDetail`,
+  `listDocumentSummaries`, `deleteDocument`, `enableDocumentAlerts`,
+  `disableDocumentAlerts` and the renewal transitions share the bridge.
+- `documentEventInput` fills `startsAt` as `expires_on` (`YYYY-MM-DD`), the
+  title as `Renew: {category label}` in the caller's locale (never holder,
+  subject or number) and only the future 60/30/7 day reminders measured from
+  the derived 09:00 anchor of `localization.timezone`.
+- `update` only rewrites the date; changing visibility or other fields never
+  pushes. A failed date push still saves the document and records `last_error`
+  on the link, leaving `synced_expires_on` stale for the next read.
+- Reads probe `available()` first: detail reconciles its live link (`get`,
+  compare `startsAt` with `expires_on`, `update` only if different, seal
+  `synced_expires_on`); list reconciles only changed rows up to
+  `RECONCILE_PER_PAGE`. A `get` `null` tries `create` once and, still `null`,
+  marks `dismissed_at` and stops retrying until the explicit switch-on
+  regenerates it (`remove` clears the dismissal, then `create`). With
+  `available()` false nothing is touched and `event_link` is `null`.
+- Pending removals (`removal_requested_at`) drain on the next read when the
+  port returns, one idempotent `remove` per row, then the link row is deleted.
+- The alerts switch starts false. Enabling requires an expiry and
+  `available()`, calls `create` (or `update` on a live link) before responding
+  and only persists `true` on success; with the port unavailable it answers
+  `event_link_unavailable`, without an expiry `alerts_require_expiry`, on an
+  archived document `document_archived`. Disabling calls `remove` first and
+  preserves link and switch on failure (`event_link_sync_failed`). Removing
+  the expiry turns the switch off and calls `remove`, or leaves a pending
+  removal when the bridge is down.
+- `document_event_links` is invisible to `authenticated` for writes and its
+  read policy only exposes links of visible documents; the module has no new
+  job, no notification type, no `events`/`channels`/`requires` manifest entry
+  and never imports another module.
