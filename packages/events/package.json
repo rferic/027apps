@@ -8,7 +8,8 @@
     "tsc": "tsc --noEmit"
   },
   "exports": {
-    "./domain/*.js": "./src/domain/*.ts"
+    "./domain/*.js": "./src/domain/*.ts",
+    "./port.js": "./src/port.ts"
   },
   "dependencies": {
     "@027apps/core": "workspace:*"

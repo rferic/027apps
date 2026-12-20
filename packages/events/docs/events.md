@@ -23,6 +23,18 @@ so a repeated origin create cannot revive it. The audience view
 event deletion; it is not exposed to `authenticated` and its retention is 365
 days pruned by the bridge adapter on every operation.
 
+The adapter (`src/port.ts`) implements Core's `EventLinkPort` inside the
+caller's transaction using a `SAVEPOINT`. `create` is idempotent by terna; a
+date-only `startsAt` (`YYYY-MM-DD`) creates an all-day event (`all_day = true`,
+`starts_on`, instance `tz`, derived 09:00 anchor) while an ISO instant creates a
+timed event (`all_day = false`, `starts_at`). `update` rewrites only the date
+(and recomputes the all-day anchor) and ignores title and reminders; `get`
+returns the calendar date for an all-day event or the instant otherwise.
+Dismissed projections are hidden from `get`, are not revived by `create` or
+`update`, and only `remove` deletes the row (dismissal included) to free the
+terna. Local edits that try to change the date of a `source` event are rejected
+with the domain code `source_managed` (409 in the API).
+
 ## Jobs
 
 | Job | Schedule (UTC) | Function |

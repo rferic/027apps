@@ -44,6 +44,13 @@ Uninstalling reverses both migrations and drops the schema.
   projections even when the projection is dismissed (`dismissed_at`/`dismissed_by`
   with `kind = 'source'`); `event_link_ops` records bridge operations and its
   service-only trace survives the event deletion.
+- Bridge adapter (`src/port.ts`, Core `EventLinkPort`): `create`/`update`/`get`/
+  `remove` over source projections in the caller's transaction with a
+  `SAVEPOINT`; `create`/`remove` are idempotent, a date-only `startsAt`
+  (`YYYY-MM-DD`) is stored as an all-day event anchored at 09:00 of the
+  instance `tz`, `update` rewrites only the date and re-arms the same offsets,
+  and a dismissed projection is not revived until `remove` frees the terna.
+  The host registers the factory in `apps/admin/src/lib/module-ports.ts`.
 - Settings: `default_reminder_value`, `default_reminder_unit` and
   `max_reminders`; see `docs/settings.md`.
 - Notification event `events.reminder` and jobs `remind` and `reconcile`;
