@@ -200,6 +200,7 @@
   "Archive group",
   "Archive group?",
   "Archived",
+  "Archived documents lose their full number after {days} days. Only the last four characters are kept.",
   "Archives the ranking and starts from zero.",
   "Are you sure?",
   "Ask an administrator for a new invitation.",

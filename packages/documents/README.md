@@ -16,11 +16,14 @@ color and icon are provisional until the sprint branding task replaces them.
 Install it from the panel (`Modules → Install`) and activate it. Installing
 runs the 1.0.0 DDL (holders, the closed 5 × 17 category catalogue, documents,
 renewal state and visibility, the separate document number table and RLS), the
-1.1.0 DDL (`document_renewals`, the append-only cycle history with its RLS) and
-the 1.2.0 DDL (`document_event_links` and `documents.alerts_enabled` with the
+1.1.0 DDL (`document_renewals`, the append-only cycle history with its RLS,
+and the daily `job_retention` function) and the 1.2.0 DDL
+(`document_event_links` and `documents.alerts_enabled` with the
 `alerts_enabled => expires_on is not null` check), and seeds its settings and
 nine locales; activation makes it visible to the users it is granted to.
-Uninstalling reverses the migrations and drops the schema.
+Uninstalling reverses the migrations in reverse order (1.2.0 → 1.1.0 → 1.0.0),
+drops the six tables and their views without leaving anything behind, and
+calls no other module.
 
 ## Capabilities
 
@@ -61,10 +64,21 @@ Uninstalling reverses the migrations and drops the schema.
   a pending removal when the expiry is removed). Reads reconcile lazily
   (detail always, list only changed rows up to `RECONCILE_PER_PAGE`), mark a
   link dismissed when `get` stays null after one `create`, and drain pending
-  removals when the bridge returns. No job and no cross-schema FK are added;
-  the module never imports `packages/events` and never declares `events`,
+  removals when the bridge returns. The bridge adds no job and no cross-schema
+  FK; the module never imports `packages/events` and never declares `events`,
   `channels` or `requires`. With the port unavailable `event_link` is null and
   no operation reaches it.
+- Retention, deletion and clean uninstall: the manifest declares a single daily
+  job (`retention`, `30 3 * * *`, `job_retention`) that purges the full number
+  of every document archived for 30 days or more while `number_last4` stays.
+  Deleting a document with a link calls `remove` first when the bridge is
+  available (a failure keeps the document and answers `event_link_sync_failed`);
+  when the bridge is down the delete proceeds and leaves a pending removal
+  (`removal_requested_at`, `document_id` null) drained on the next read when
+  the port returns. The panel detail carries the retention notice
+  (`DocumentRetentionNotice`); the PWA and Android surfaces do not. Garbage
+  collection of events is the events module's job: uninstalling documents calls
+  nobody (K5) and only its own `down` migrations remove its schema objects.
 - Settings: `documents.default_visibility`.
 - Locales: English, Spanish, Catalan, Italian, French, German, Portuguese,
   Galician and Basque labels for categories, states and expiry copy, including
