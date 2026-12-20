@@ -111,6 +111,29 @@
       "timeout_seconds": 120
     }
   ],
+  "admin_pages": [
+    {
+      "route": "overview",
+      "label": "Calendar",
+      "icon": "calendar",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "upcoming",
+      "label": "Upcoming",
+      "icon": "calendar",
+      "group": "module",
+      "role": "admin"
+    }
+  ],
+  "admin_screens": [
+    {
+      "key": "calendar",
+      "title": "Calendar",
+      "api_route": "/api/v1/events"
+    }
+  ],
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",

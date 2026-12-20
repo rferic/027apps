@@ -62,3 +62,13 @@ Uninstalling reverses both migrations and drops the schema.
   (range, upcoming, detail, participant candidates, create/update/delete and
   leave with audience filtering, source date protection and idempotent
   creation); see `docs/api.md`.
+- Panel pages (`/panel/events` with the month calendar, detail (`?event=`),
+  create/edit with the three time shapes, reminders editor, participant
+  selector and linked-source read-only date; `/panel/events/upcoming` with the
+  30-day list showing the start time or "All day"), wired through the manifest
+  `admin_pages`/`admin_screens` and the panel's server actions. Any audience
+  edits, deletes and leaves; the creator sees the disabled leave action with
+  the `owner_cannot_leave` domain error; a source keeps its date locked with
+  the origin reference and link. The participant selector reads the same
+  `participant-candidates` use case as the API and offers only people with
+  module access; settings are edited on the module card (`/panel/modules/events`).
