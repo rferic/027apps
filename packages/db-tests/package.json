@@ -17,6 +17,7 @@
     "vitest": "^5"
   },
   "dependencies": {
+    "@027apps/events": "workspace:*",
     "@027apps/finanzas": "workspace:*",
     "@027apps/owe-no": "workspace:*",
     "@027apps/todo": "workspace:*"

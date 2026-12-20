@@ -20,6 +20,9 @@ importers:
       '@027apps/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@027apps/events':
+        specifier: workspace:*
+        version: link:../../packages/events
       '@027apps/finanzas':
         specifier: workspace:*
         version: link:../../packages/finanzas
@@ -136,6 +139,9 @@ importers:
 
   packages/db-tests:
     dependencies:
+      '@027apps/events':
+        specifier: workspace:*
+        version: link:../events
       '@027apps/finanzas':
         specifier: workspace:*
         version: link:../finanzas

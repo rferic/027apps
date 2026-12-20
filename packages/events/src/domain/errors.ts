@@ -1,5 +1,5 @@
 /** Stable domain error codes mapped to API errors (ADR 0007, spec §9.1). */
-export type EventsDomainErrorCode = "validation_failed";
+export type EventsDomainErrorCode = "validation_failed" | "source_managed";
 
 export class EventsDomainError extends Error {
   constructor(
