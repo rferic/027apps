@@ -352,6 +352,7 @@ export function NewBankAccountSheet({
                 name="iban_last4"
                 className="app-input"
                 type="text"
+                inputMode="numeric"
                 maxLength={4}
                 pattern="[A-Za-z0-9]{4}"
                 autoComplete="off"

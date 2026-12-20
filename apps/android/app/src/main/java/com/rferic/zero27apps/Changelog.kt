@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.26.52",
+            date = "2026-12-20",
+            notes = mapOf(
+                "en" to listOf("Finances: the last 4 digits of the account field now opens the numeric keyboard."),
+                "es" to listOf("Finanzas: el campo de los últimos 4 dígitos de la cuenta abre ahora el teclado numérico."),
+                "ca" to listOf("Finances: el camp dels últims 4 dígits del compte obre ara el teclat numèric."),
+                "gl" to listOf("Finanzas: o campo dos últimos 4 díxitos da conta abre agora o teclado numérico."),
+                "eu" to listOf("Finantzak: kontuaren azken 4 digituen eremuak teklatu numerikoa irekitzen du orain."),
+                "pt" to listOf("Finanças: o campo dos últimos 4 dígitos da conta abre agora o teclado numérico."),
+                "fr" to listOf("Finances : le champ des 4 derniers chiffres du compte ouvre désormais le clavier numérique."),
+                "it" to listOf("Finanze: il campo delle ultime 4 cifre del conto apre ora la tastiera numerica."),
+                "de" to listOf("Finanzen: Das Feld für die letzten 4 Ziffern des Kontos öffnet jetzt die Zifferntastatur."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.51",
             date = "2026-12-19",
             notes = mapOf(

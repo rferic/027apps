@@ -366,6 +366,7 @@ export function FinancesBankAccountsPanel({
             <input
               id="finances-bank-last4"
               className={inputClass}
+              inputMode="numeric"
               value={bankLast4}
               maxLength={4}
               onChange={(event) => setBankLast4(event.target.value)}

@@ -220,7 +220,7 @@ internal fun FinancesAddBankAccountSheet(
             },
             label = { Text(strings.financesIbanLast4, fontSize = 12.sp) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
         if (ibanInvalid) {
