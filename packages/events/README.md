@@ -1,0 +1,36 @@
+# Events
+
+Family calendar with birthdays, anniversaries and reminders. The technical
+module key is `events`; the canonical API base is `/api/v1/events`.
+
+## Requirements
+
+- The Core's identity helper (`public.core_current_user_id()`), installed by
+  the platform.
+- Nothing else: the module owns its schema (`module_events`) and declares no
+  `requires`.
+
+## Install and activate
+
+Installing runs the 1.0.0 migration: the events tables with their three time
+shapes (all-day, timed instant and timed range), participants, the reminder
+specification and materialised reminders, the `events_my_events` audience view
+with its read-only RLS policies, then seeds settings, translations and the base
+jobs. Activating makes the module visible to the users it is granted to.
+Uninstalling reverses the migration and drops the schema.
+
+## Capabilities
+
+- Events with three exclusive time shapes: all-day (`all_day` + `starts_on`,
+  optional `ends_on`), timed (`starts_at`) or a timed range (`starts_at` and
+  `ends_at` after it).
+- Audience: the creator (`created_by`) and participants with a `user_id`;
+  free-text participants are informational only and grant no access.
+- Reminders: `{ value, unit }` offsets in `reminder_spec`, materialised per
+  occurrence in `event_reminders` with one live row per offset and occurrence.
+- Last edit authorship (`last_edited_by` and `last_edited_at`) on every event.
+- Settings: `default_reminder_value`, `default_reminder_unit` and
+  `max_reminders`; see `docs/settings.md`.
+- Notification event `events.reminder` and base jobs `remind` and `reconcile`;
+  see `docs/events.md`.
+- API scopes `events:read` and `events:read_write`; see `docs/api.md`.

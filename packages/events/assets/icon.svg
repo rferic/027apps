@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Events">
+  <!-- Calendar: a framed page with two binding rings and a date mark. One ink. -->
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M8 2a1 1 0 0 1 1 1v1h6V3a1 1 0 1 1 2 0v1h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V3a1 1 0 0 1 1-1ZM5 9v9h14V9H5Z"/>
+  <rect x="8" y="11" width="8" height="1.8" rx=".9"/>
+  <rect x="8" y="14" width="5" height="1.8" rx=".9"/>
+</svg>
