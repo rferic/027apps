@@ -207,6 +207,99 @@ describe("event outbox", () => {
     });
   });
 
+  it("maps events.reminder push data and drops recipients without active module access", async () => {
+    await inRollback(async (c) => {
+      const admin = await user(c, "admin");
+      const granted = await user(c);
+      const revoked = await user(c);
+      const withoutGrant = await user(c);
+      await query(
+        c,
+        `insert into public.module_registry (key, name, version, state, is_public, manifest_digest)
+         values ('events', 'Events', '1.0.0', 'active', false, $1)
+         on conflict (key) do update set state = 'active', is_public = false`,
+        [`sha256:${"0".repeat(64)}`],
+      );
+      await query(
+        c,
+        "insert into public.user_modules (user_id, module_key, granted_by) values ($1, 'events', $2)",
+        [granted.id, admin.id],
+      );
+      await query(
+        c,
+        `insert into public.user_modules (user_id, module_key, granted_by, revoked_at)
+         values ($1, 'events', $2, now())`,
+        [revoked.id, admin.id],
+      );
+      const tokens = {
+        granted: `fcm-granted-${crypto.randomUUID()}`,
+        revoked: `fcm-revoked-${crypto.randomUUID()}`,
+        withoutGrant: `fcm-no-grant-${crypto.randomUUID()}`,
+      };
+      await query(
+        c,
+        "insert into public.devices (user_id, platform, push_token) values ($1, 'android', $2)",
+        [granted.id, tokens.granted],
+      );
+      await query(
+        c,
+        "insert into public.devices (user_id, platform, push_token) values ($1, 'android', $2)",
+        [revoked.id, tokens.revoked],
+      );
+      await query(
+        c,
+        "insert into public.devices (user_id, platform, push_token) values ($1, 'android', $2)",
+        [withoutGrant.id, tokens.withoutGrant],
+      );
+
+      const sent: { tokens: string[]; data: Record<string, string> }[] = [];
+      const deps: RealtimeDeps = {
+        db: { query: (sql: string, params: unknown[] = []) => query(c, sql, params) },
+        realtime: { publish: async () => {} },
+        push: {
+          send: async (recipientTokens, data) => {
+            sent.push({ tokens: recipientTokens, data });
+            return recipientTokens.map((token) => ({ token }));
+          },
+        },
+      };
+      const startsAt = "2026-12-25T09:00:00.000Z";
+      const resource = {
+        event_id: "ev-db-1",
+        title: "Dentist",
+        value: 2,
+        unit: "hours",
+        starts_at: startsAt,
+      };
+      for (const who of [granted, revoked, withoutGrant]) {
+        await enqueueEvent(deps.db, {
+          type: "events.reminder",
+          target: "user",
+          subject_id: who.id,
+          module_key: "events",
+          resource,
+          notify: ["push"],
+        });
+      }
+
+      expect((await publishPending(deps)).published).toBe(3);
+      expect(sent).toEqual([
+        {
+          tokens: [tokens.granted],
+          data: {
+            key: "push.events_reminder",
+            module: "events",
+            resource_id: "ev-db-1",
+            title: "Dentist",
+            value: "2",
+            unit: "hours",
+            starts_at: startsAt,
+          },
+        },
+      ]);
+    });
+  });
+
   it("retries with backoff and marks failed after the attempt budget", async () => {
     await inRollback(async (c) => {
       const deps: RealtimeDeps = {
