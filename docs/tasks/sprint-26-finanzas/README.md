@@ -2,7 +2,7 @@
 id: sprint-26-finanzas
 titulo: Un módulo de finanzas: extractos bancarios, reglas y sobres
 area: core + web + app
-estado: cerrada 2026-12-15 · 15/15 tareas · T1–T14 mergeadas en staging · T15 (landing, docs, demo y auditoría) en su PR de cierre
+estado: cerrada 2026-12-15 · 15/15 tareas · en producción (v0.26.52, 2026-12-20)
 spec: docs/tasks/sprint-26-finanzas/spec.md
 plan: docs/tasks/sprint-26-finanzas/spec.md
 ---
@@ -16,9 +16,9 @@ el extracto, extrae cada movimiento **en la petición**, devuelve la revisión a
 escribe cuando el usuario confirma; de cada confirmación aprende para que el mes siguiente se
 clasifique solo. Nada del extracto se guarda: ni el fichero, ni la respuesta del modelo.
 
-**Estado.** El sprint queda cerrado con 15/15 tareas: T1–T14 están mergeadas en `staging` y la
-tarea 15 (landing, documentación del paquete, demo y auditoría de seguridad) viaja en su PR de
-cierre. La [spec](spec.md) recoge las decisiones del propietario cerradas con el prototipo
+**Estado.** El sprint queda cerrado con 15/15 tareas y en producción desde el 2026-12-20
+(v0.26.52), incluida la tarea 15 (landing, documentación del paquete, demo y auditoría de
+seguridad). La [spec](spec.md) recoge las decisiones del propietario cerradas con el prototipo
 clicable, que es local y vive fuera del repositorio (sus PNG de pantallas no se versionan). El
 número 26 se asigna con este directorio (regla de
 [`docs/tasks/README.md`](../README.md)); la rama es `sprint/26-finanzas`.
@@ -211,3 +211,17 @@ opción «Otro modelo…». Los modelos conocidos rellenan precios y límites; u
 precios manuales y límites válidos (entrada ≥ 1000, salida ≥ 100). Admite respaldos ordenados
 (añadir, quitar, subir, bajar) y guarda el objeto JSON validado con el `PATCH` de ajustes del
 módulo que la app ya usaba.
+
+## Cierre en producción (2026-12-20, v0.26.52)
+
+- Módulo **Finanzas 1.14.0** activo en producción con la migración aditiva 015 y la categoría
+  `otros.transferencias`; sin migraciones globales pendientes.
+- Extracción CSV/XLSX por fases con estructura determinista firmada como base cuando la lectura
+  de la IA rompe la continuidad, conservando las propuestas de categoría; revisión reanudable en
+  dispositivo, barra de porcentaje por verificaciones, spinner de análisis y paso 3 centrado en
+  movimientos pendientes con avisos que llevan al primero.
+- Filtros comunes con selector de rango de fechas y búsqueda por concepto (insensible a
+  mayúsculas y acentos) en movimientos, informe y acción en bloque; campo de últimos 4 dígitos con
+  teclado numérico en Android y `inputMode` numérico en PWA/panel.
+- Release firmada `v0.26.52` con APK Android `0.26.52`. El backlog abierto del sprint sigue en
+  [`backlog.md`](../backlog.md) (alta y edición de sobres y alta manual de reglas).
