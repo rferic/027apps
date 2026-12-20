@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "amber"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -23,6 +23,13 @@
       "down": "./sql/002-renewals.down.sql",
       "digest": "sha256:f7097146e6105fb142999d3105ec8e38cc61d248e877d61e751dcbafe0de1d04",
       "down_digest": "sha256:04b60c72a3c2fe697a3cdebc5db12a5880d759b2a05d4676bd27465bbd995c87"
+    },
+    {
+      "version": "1.2.0",
+      "up": "./sql/003-event-links.sql",
+      "down": "./sql/003-event-links.down.sql",
+      "digest": "sha256:562dd2408d9f3cd4a568c4011764c0f51abdbce193286eba5223482bab400f48",
+      "down_digest": "sha256:1cc8cdbbcacf9f7de80de9756eecea4bdc20e7d9646aa621f38b91f11690e916"
     }
   ],
   "settings": [

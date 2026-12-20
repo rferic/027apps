@@ -131,6 +131,7 @@ describe("documents package", () => {
       );
       expect(tables.map((row) => row.table_name)).toEqual([
         "document_categories",
+        "document_event_links",
         "document_numbers",
         "document_renewals",
         "documents",
@@ -147,7 +148,7 @@ describe("documents package", () => {
           where t.table_schema = 'module_documents' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(5);
+      expect(rls).toHaveLength(6);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -212,7 +213,7 @@ describe("documents package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'documents'",
       );
-      expect(registry[0]!.version).toBe("1.1.0");
+      expect(registry[0]!.version).toBe("1.2.0");
       expect(registry[0]!.public_names).toEqual({
         en: "Documents",
         es: "Documentos",
@@ -230,7 +231,7 @@ describe("documents package", () => {
           where module_key = 'documents' and direction = 'up'
           order by version`,
       );
-      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0"]);
+      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0", "1.2.0"]);
 
       const { rows: settings } = await query(
         c,

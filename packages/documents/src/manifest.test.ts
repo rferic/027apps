@@ -47,7 +47,7 @@ describe("documents manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("documents");
     expect(parsed.name).toBe("Documents");
-    expect(parsed.version).toBe("1.1.0");
+    expect(parsed.version).toBe("1.2.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("amber");
@@ -73,14 +73,21 @@ describe("documents manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation and 1.1.0 renewals migrations with matching digests and safe SQL", async () => {
-    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0", "1.1.0"]);
+  it("declares the 1.0.0 foundation, 1.1.0 renewals and 1.2.0 event links migrations with matching digests and safe SQL", async () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual([
+      "1.0.0",
+      "1.1.0",
+      "1.2.0",
+    ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
     expect(foundation.down).toBe("./sql/001-init.down.sql");
     const renewals = manifest.migrations[1]!;
     expect(renewals.up).toBe("./sql/002-renewals.sql");
     expect(renewals.down).toBe("./sql/002-renewals.down.sql");
+    const eventLinks = manifest.migrations[2]!;
+    expect(eventLinks.up).toBe("./sql/003-event-links.sql");
+    expect(eventLinks.down).toBe("./sql/003-event-links.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);

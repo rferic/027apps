@@ -15,11 +15,12 @@ color and icon are provisional until the sprint branding task replaces them.
 
 Install it from the panel (`Modules → Install`) and activate it. Installing
 runs the 1.0.0 DDL (holders, the closed 5 × 17 category catalogue, documents,
-renewal state and visibility, the separate document number table and RLS) and
-the 1.1.0 DDL (`document_renewals`, the append-only cycle history with its RLS),
-and seeds its settings and nine locales; activation makes it visible to the
-users it is granted to. Uninstalling reverses both migrations and drops the
-schema.
+renewal state and visibility, the separate document number table and RLS), the
+1.1.0 DDL (`document_renewals`, the append-only cycle history with its RLS) and
+the 1.2.0 DDL (`document_event_links` and `documents.alerts_enabled` with the
+`alerts_enabled => expires_on is not null` check), and seeds its settings and
+nine locales; activation makes it visible to the users it is granted to.
+Uninstalling reverses the migrations and drops the schema.
 
 ## Capabilities
 
@@ -48,9 +49,25 @@ schema.
   category order, expiry), filters by category, group (key or its categories),
   state and expiry status, and `q` over holder, subject and the translated
   category name.
+- Event bridge and alerts switch (`@027apps/documents/event-bridge.js` and the
+  service): the optional EventLinkPort creates, updates, reads and removes the
+  event linked to a document's expiry. The expiry travels as a date-only
+  `startsAt` (`YYYY-MM-DD`) so the event is all-day with its derived 09:00
+  anchor in `localization.timezone`; only future 60/30/7 reminders are sent and
+  the title is `Renew: {category label}` without holder, subject or number.
+  `alerts_enabled` starts off; enabling requires an expiry and `available()`
+  and creates/updates the event before responding; disabling or removing the
+  expiry calls `remove(source)` (a failure keeps the link and switch, or leaves
+  a pending removal when the expiry is removed). Reads reconcile lazily
+  (detail always, list only changed rows up to `RECONCILE_PER_PAGE`), mark a
+  link dismissed when `get` stays null after one `create`, and drain pending
+  removals when the bridge returns. No job and no cross-schema FK are added;
+  the module never imports `packages/events` and never declares `events`,
+  `channels` or `requires`. With the port unavailable `event_link` is null and
+  no operation reaches it.
 - Settings: `documents.default_visibility`.
 - Locales: English, Spanish, Catalan, Italian, French, German, Portuguese,
   Galician and Basque labels for categories, states and expiry copy, including
   the short list label and the `≤ 7/30/60` band labels.
 
-The API and event bridge land in their sprint tasks.
+The API routes land in their sprint task.
