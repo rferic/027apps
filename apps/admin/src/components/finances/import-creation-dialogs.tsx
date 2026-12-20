@@ -258,6 +258,7 @@ function AddBankAccountDialogContent({
           <input
             id="finances-import-bank-last4"
             className={inputClass}
+            inputMode="numeric"
             value={ibanLast4}
             maxLength={4}
             onChange={(event) => setIbanLast4(event.target.value)}
