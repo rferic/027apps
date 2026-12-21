@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.13",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Papers: detect QR codes in local attachments and view, copy or open them with confirmation.",
+                ),
+                "es" to listOf(
+                    "Papeles: detecta códigos QR en los adjuntos locales y permite verlos, copiarlos o abrirlos con confirmación.",
+                ),
+                "ca" to listOf(
+                    "Papers: detecta codis QR als adjunts locals i permet veure'ls, copiar-los o obrir-los amb confirmació.",
+                ),
+                "gl" to listOf(
+                    "Papeis: detecta códigos QR nos anexos locais e permite velos, copialos ou abrilos con confirmación.",
+                ),
+                "eu" to listOf(
+                    "Paperak: tokiko eranskinetan QR kodeak detektatzen ditu eta berrikusteko, kopiatzeko edo baieztapenarekin irekitzeko aukera ematen du.",
+                ),
+                "pt" to listOf(
+                    "Papéis: deteta códigos QR nos anexos locais e permite vê-los, copiá-los ou abri-los com confirmação.",
+                ),
+                "fr" to listOf(
+                    "Papiers : détecte les QR codes dans les pièces jointes locales et permet de les afficher, copier ou ouvrir avec confirmation.",
+                ),
+                "it" to listOf(
+                    "Carte: rileva i codici QR negli allegati locali e permette di vederli, copiarli o aprirli con conferma.",
+                ),
+                "de" to listOf(
+                    "Papiere: erkennt QR-Codes in lokalen Anhängen und zeigt, kopiert oder öffnet sie mit Bestätigung.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.12",
             date = "2026-12-21",
             notes = mapOf(
