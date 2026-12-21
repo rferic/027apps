@@ -2,6 +2,7 @@ import type { McpToolRegistry } from "@027apps/core/mcp/types.js";
 import { finanzasToolRegistry } from "./finanzas";
 import { notnowToolRegistry } from "./notnow";
 import { oweNoToolRegistry } from "./owe-no";
+import { papersToolRegistry } from "./papers";
 
 /** One module the instance serves over MCP, with its tool registry. */
 export interface McpModuleDefinition {
@@ -22,6 +23,7 @@ export const MCP_MODULES: readonly McpModuleDefinition[] = [
   { key: "todo", slug: "notnow", registry: notnowToolRegistry },
   { key: "owe-no", slug: "oweno", registry: oweNoToolRegistry },
   { key: "finanzas", slug: "finances", registry: finanzasToolRegistry },
+  { key: "papers", slug: "papers", registry: papersToolRegistry },
 ];
 
 export function mcpModuleBySlug(slug: string): McpModuleDefinition | undefined {

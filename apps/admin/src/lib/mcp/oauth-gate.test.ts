@@ -50,6 +50,12 @@ const manifests: Record<string, unknown> = {
       "utf8",
     ),
   ),
+  papers: JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL("../../../../../packages/papers/manifest.json", import.meta.url)),
+      "utf8",
+    ),
+  ),
 };
 
 const notnowManifest = manifests.todo as {

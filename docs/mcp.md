@@ -45,10 +45,10 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 | `https://<instance>/mcp/admin` | The 20 administration tools of §12, filtered to what the key role and scopes allow (service key with an admin role only) |
 
 For example, the NotNow module connects at `https://<instance>/mcp/notnow`, OweNo at
-`https://<instance>/mcp/oweno` and Finances at `https://<instance>/mcp/finances`: the segment is the
-module's public slug, not its technical key (`notnow`/`todo`, `oweno`/`owe-no`,
-`finances`/`finanzas`). OweNo's and Finances' tools are named `oweno_*` and `finances_*` for the
-same reason.
+`https://<instance>/mcp/oweno`, Finances at `https://<instance>/mcp/finances` and Papers at
+`https://<instance>/mcp/papers`: the segment is the module's public slug, not its technical key
+(`notnow`/`todo`, `oweno`/`owe-no`, `finances`/`finanzas`). OweNo's, Finances' and Papers' tools
+are named `oweno_*`, `finances_*` and `papers_*` for the same reason.
 
 Finances exposes three read-only tools, all requiring `finanzas:read`:
 `finances_list_accounts` (the caller's shared accounts and bank accounts),
@@ -58,6 +58,14 @@ or beneficiary for a period; personal spending excludes `internal.*`, `trabajo.*
 `income.*`, with work, banking, income and internal blocks reported separately). There is no
 Finances write tool. The package's [`packages/finanzas/docs/mcp.md`](../packages/finanzas/docs/mcp.md)
 documents every argument and answer.
+
+Papers exposes two read tools (`papers_list`, `papers_get`) requiring `papers:read` and three
+write tools (`papers_create`, `papers_update`, `papers_delete`) requiring `papers:read_write`;
+`papers_delete` is `optional`, so it stays out of the curated list and is discovered with
+`module_tools` or switched on per instance. Papers is metadata-only: no tool accepts or returns
+files or attachments, and `papers_get` never returns the full document number. The package's
+[`packages/papers/docs/mcp.md`](../packages/papers/docs/mcp.md) documents every argument, answer and
+error.
 
 Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
 for the catalogue alone, `module_tools` for one module's tools **with their argument schemas**, and
