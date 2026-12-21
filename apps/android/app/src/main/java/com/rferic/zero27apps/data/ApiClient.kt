@@ -494,12 +494,12 @@ class ApiClient(
             ),
         )
 
-    // --- Documents module ---------------------------------------------------
+    // --- Papers module ------------------------------------------------------
 
     /** Reveals the full number through its no-store, 60-per-hour route. */
     suspend fun documentNumber(documentId: String): String =
         read<DocumentNumberDto>(
-            request(HttpMethod.Get, "/api/v1/documents/$documentId/number"),
+            request(HttpMethod.Get, "/api/v1/papers/$documentId/number"),
         ).number
 
     /** Latest Android build published by this instance (public, no session). */

@@ -1,12 +1,12 @@
 /**
  * Cross-module event links: the port a module that owns a date uses to
- * project it into the events module without knowing its schema or declaring it
+ * project it into the dates module without knowing its schema or declaring it
  * as a dependency.
  *
  * The shape is fixed by the sprint 27/28 contract (spec §8.2): the port exposes
  * `available`, `create`, `update`, `get` and `remove`, and Core resolves it
- * from the caller's access to the events module. The concrete adapter lives in
- * the events package and is plugged in with `registerEventLinkFactory`; Core
+ * from the caller's access to the dates module. The concrete adapter lives in
+ * the dates package and is plugged in with `registerEventLinkFactory`; Core
  * owns the availability probe and the null implementation.
  */
 
@@ -65,7 +65,7 @@ export interface EventLinkPort {
   remove(source: EventLinkSource): Promise<void>;
 }
 
-/** The events module's implementation: Core supplies `available()` around it. */
+/** The dates module's implementation: Core supplies `available()` around it. */
 export type EventLinkAdapter = Omit<EventLinkPort, "available">;
 
 export type EventLinkAdapterFactory = (deps: {
@@ -73,8 +73,8 @@ export type EventLinkAdapterFactory = (deps: {
   db: QueryClient;
 }) => EventLinkAdapter;
 
-/** The module key fixed for the family events module (sprint 27 D1). */
-export const EVENT_LINK_MODULE_KEY = "events";
+/** The module key fixed for the dates module (sprint 27 D1). */
+export const EVENT_LINK_MODULE_KEY = "dates";
 
 const factories = new Map<string, EventLinkAdapterFactory>();
 
@@ -316,7 +316,7 @@ function copyReminders(reminders: EventReminderSpec[]): EventReminderSpec[] {
 
 /**
  * In-memory double of the port for tests and consumers that must not touch the
- * events schema. It keeps the contract: idempotent `create`/`remove`, `update`
+ * dates schema. It keeps the contract: idempotent `create`/`remove`, `update`
  * only rewriting `startsAt` (ignoring and not validating title/reminders),
  * `source_mismatch`, `invalid_input`, the dismissed-projection rules and the
  * `unavailable` rejection of every operation. Clock-dependent expiry of a

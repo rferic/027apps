@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@027apps/core": "workspace:*",
-    "@027apps/documents": "workspace:*",
+    "@027apps/papers": "workspace:*",
     "@027apps/fixture": "workspace:*",
     "@027apps/finanzas": "workspace:*",
     "@027apps/i18n": "workspace:*",
