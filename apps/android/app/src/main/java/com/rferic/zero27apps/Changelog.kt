@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.9",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Papers: save document photos and PDFs encrypted only on this phone.",
+                ),
+                "es" to listOf(
+                    "Papeles: guarda fotos y PDF de los documentos cifrados solo en este teléfono.",
+                ),
+                "ca" to listOf(
+                    "Papers: desa fotos i PDF dels documents xifrats només en aquest telèfon.",
+                ),
+                "gl" to listOf(
+                    "Papeis: garda fotos e PDF dos documentos cifrados só neste teléfono.",
+                ),
+                "eu" to listOf(
+                    "Paperak: dokumentuen argazkiak eta PDFak gorde telefono honetan soilik zifratuta.",
+                ),
+                "pt" to listOf(
+                    "Papéis: guarda fotos e PDF dos documentos cifrados apenas neste telemóvel.",
+                ),
+                "fr" to listOf(
+                    "Papiers : enregistrez les photos et PDF des documents chiffrés uniquement sur ce téléphone.",
+                ),
+                "it" to listOf(
+                    "Carte: salva foto e PDF dei documenti cifrati solo su questo telefono.",
+                ),
+                "de" to listOf(
+                    "Papiere: Fotos und PDFs von Dokumenten verschlüsselt nur auf diesem Telefon speichern.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.8",
             date = "2026-12-21",
             notes = mapOf(

@@ -28,6 +28,13 @@
 
         </activity>
 
+        <!-- Local paper attachments: decrypted PDF stream for a granted viewer, never exported. -->
+        <provider
+            android:name=".papers.local.PaperAttachmentProvider"
+            android:authorities="${applicationId}.papers.attachments"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"
