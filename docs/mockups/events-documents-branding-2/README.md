@@ -7,14 +7,15 @@ técnicas no cambian**: siguen siendo `events` y `documents`; el nombre canónic
 la `key` ni la API (`docs/ai/module-system.md`).
 
 El propietario **decidió los nombres**: `events` = **`Dates`** / «Fechas» y `documents` =
-**`Papers`** / «Papeles». El **logo y el color siguen abiertos**. Tras el seguimiento del
-propietario se añadieron **logos nuevos más elaborados (H–K por módulo)** y **seis opciones de color
-válidas por módulo**, auditadas con ΔE00, diferencia de tono y contraste frente a los módulos vivos
-(OweNo emerald, NotNow indigo, Finanzas graphite), los tokens semánticos, la marca y entre los dos
-módulos nuevos. Recomendación actualizada: logo **H** por módulo (Fechas: **entrada de evento**;
-Papeles: **portapapeles con hoja**); colores recomendados **Fechas fuchsia** (`#A21CAF` / `#E879F9`)
-y **Papeles cyan** (`#0E7490` / `#22D3EE`), con `ochre`, `olive`, `copper` y `magenta` como
-opciones nuevas y `violet`, `sky` y `amber` solo como referencia histórica marcada.
+**`Papers`** / «Papeles». El **logo y el color siguen abiertos**. Tras su seguimiento se añadieron
+**logos nuevos más elaborados** y **seis opciones de color válidas por módulo**, auditadas con ΔE00,
+diferencia de tono y contraste frente a los módulos vivos (OweNo emerald, NotNow indigo, Finanzas
+graphite), los tokens semánticos, la marca y entre los dos módulos nuevos. Como el propietario
+esperaba un calendario para Dates, **Fechas estrena la familia calendario L–O** (sustituye a H–K en
+su hoja) y **Papeles conserva H–K**. Recomendación actualizada: en Fechas, **M · calendario con
+reloj**; en Papeles, **H · portapapeles con hoja**; colores recomendados **Fechas fuchsia**
+(`#A21CAF` / `#E879F9`) y **Papeles cyan** (`#0E7490` / `#22D3EE`), con `ochre`, `olive`, `copper` y
+`magenta` como opciones nuevas y `violet`, `sky` y `amber` solo como referencia histórica marcada.
 
 Sobre la ronda 1 ([`../events-documents-branding/`](../events-documents-branding/), PR #520):
 
@@ -25,8 +26,9 @@ Sobre la ronda 1 ([`../events-documents-branding/`](../events-documents-branding
   [`mockups-mobile.png`](mockups-mobile.png).
 - **Más iconos.** Cuatro propuestas nuevas por módulo (D–G), distintas de las de la ronda 1 y de
   NotNow, OweNo, Finanzas y las pestañas.
-- **Logos H–K y más colores.** Juego nuevo por módulo (H–K) con recortes y capas; seis colores
-  válidos por módulo (fuchsia, cyan, ochre, olive, copper, magenta), todos compatibles por parejas.
+- **Logos de calendario y más colores.** En Fechas, juego de calendario L–O (a petición del
+  propietario, sustituye a H–K en la hoja limpia); en Papeles se mantienen H–K. Seis colores válidos
+  por módulo (fuchsia, cyan, ochre, olive, copper, magenta), todos compatibles por parejas.
 - **Más alternativas de color y auditoría.** `fuchsia` y `cyan` se suman a `violet`, `sky` y
   `amber`; cada candidato tiene ΔE00 CIEDE2000, Δh, contraste de icono/texto y veredicto contra
   todos los módulos y semánticos (sección «Colores y auditoría de colisiones»).
@@ -47,32 +49,40 @@ implementará. Fuente: [`mobile/logos-colores.html`](mobile/logos-colores.html) 
 
 | Imagen | Módulo | Qué enseña | Dimensiones | Peso |
 |---|---|---|---|---|
-| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`events`) · `Dates` / «Fechas» | Logos H–K (recomendado H · entrada de evento) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 242 223 B |
+| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`events`) · `Dates` / «Fechas» | Calendarios L–O (recomendado M · calendario con reloj) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 251 314 B |
 | [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`documents`) · `Papers` / «Papeles» | Logos H–K (recomendado H · portapapeles con hoja) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 250 367 B |
 
-Cada hoja muestra los cuatro logos nuevos en grande (64 px) y a 20 px sobre tile oscuro y fila
-clara, y para cada uno de los seis colores su par claro/oscuro, icono a 20 px en ambas superficies,
+Cada hoja muestra sus cuatro logos en grande (64 px) y a 20 px sobre tile oscuro y fila clara, y
+para cada uno de los seis colores su par claro/oscuro, icono a 20 px en ambas superficies,
 contraste de icono y texto, ΔE00/Δh mínimos frente a los módulos y ΔE00 mínimo semántico. La tira de
 familia usa la pareja recomendada **fuchsia + cyan** y comprueba que los cinco módulos no coinciden
-(ΔE00 mínimo 16,9 / 21,0). Los mockups de módulo existentes (`mockups.html`/`mockups.png`) y las
-imágenes de módulo de `mobile/` no se han tocado en este paso.
+(ΔE00 mínimo 16,9 / 21,0). Los mockups de módulo existentes (`mockups.html`/`mockups.png`), las
+imágenes de módulo de `mobile/` y `mobile/papeles-logo-color.png` no se han tocado en este paso.
 
-## Logos H–K
+## Logos de calendario para Fechas (L–O) y logos de Papeles (H–K)
 
-Juego nuevo por módulo, de una tinta (`viewBox="0 0 24 24"`, `fill`/`stroke="currentColor"`), apto
-como máscara CSS de `ModuleIcon`. Evita las formas de NotNow (nota con esquina y check), OweNo (dos
-círculos), Finanzas (monograma F), las pestañas (casa, cuadrícula, engranaje) y las propuestas
-anteriores (A–G: calendario/vela; hoja/sello/carné/carpeta; reloj de arena/banderín/despertador/copa;
-carpeta con hoja/hoja con reloj/caja/sello de goma). Archivos SVG nuevos en este directorio.
+Logos de una tinta (`viewBox="0 0 24 24"`, `fill`/`stroke="currentColor"`), aptos como máscara CSS de
+`ModuleIcon`. Evitan las formas de NotNow (nota con esquina y check), OweNo (dos círculos), Finanzas
+(monograma F), las pestañas (casa, cuadrícula, engranaje) y las propuestas anteriores (A–G:
+calendario/vela; hoja/sello/carné/carpeta; reloj de arena/banderín/despertador/copa; carpeta con
+hoja/hoja con reloj/caja/sello de goma). Tras el aviso del propietario («Respecto a Dates esperaba un
+logo de calendario o algo así»), **Fechas estrena familia calendario L–O** (sustituye a H–K en su
+hoja); **Papeles conserva H–K**. Archivos SVG en este directorio. A 20 px, 1 unidad del `viewBox`
+mide 0,833 px.
 
-### Fechas (`events`)
+### Fechas (`events`) · familia calendario L–O
+
+Calendario base de 17,6–18,0 × 16,2 u (14,7–15,0 × 13,5 px) con anillas, ranura de cabecera y
+recorte interior; los H–K anteriores (entrada, campana, marcapáginas, regalo) quedan como
+referencia en el directorio y en `mobile/options.html`, fuera de la hoja.
 
 | Logo | Nombre | Concepto | Geometría y lectura honesta a 20 px |
 |---|---|---|---|
-| **H** | Entrada de evento — [`events-h-ticket.svg`](events-h-ticket.svg) | Una fecha señalada con estrella, como una entrada troquelada. | **Recomendado.** 19,2 × 13,2 u → 16,0 × 11,0 px; estrella recortada de 5,7 px de ancho; muescas laterales de 1,25 px de radio; tres ranuras de troquel de 1,1 × 1,9 px con huecos de 1,2 px. La entrada, las muescas y la estrella se leen; las ranuras quedan como textura y no se confunden con una línea. |
-| I | Campana de aviso — [`events-i-bell.svg`](events-i-bell.svg) | Recordatorio: campana con anilla, badajo y ondas de aviso. | 12,8 px de ancho de campana; 16,1 px de alto total; anilla de 2,9 px de diámetro con calado de 1,3 px; badajo de 2,25 px separado 0,8 px; ondas de 1,25 px de grosor. La campana y el badajo se leen; las ondas se ven como dos trazos de aviso; el calado de la anilla es justo pero perceptible. |
-| J | Marcapáginas con estrella — [`events-j-bookmark.svg`](events-j-bookmark.svg) | Cinta para guardar una fecha o celebración. | 10,5 × 15,9 px; muesca en V de 3,4 px de profundidad; estrella recortada de 5,3 px de ancho; banda superior de 5,5 × 1,25 px. La cinta con muesca y la estrella se leen sin ambigüedad; la banda superior se lee como corte. |
-| K | Regalo con lazo — [`events-k-gift.svg`](events-k-gift.svg) | Cumpleaños, aniversario o regalo; la caja y su lazo. | ≈15,3 × 16,5 px; tapa de 3,3 px, base de 8,8 px, hueco de 1,0 px; cinta central de 2,0 px con huecos de 1,0 px; lazadas con huecos de ≈2 px. Caja, tapa y lazo se leen; los huecos de 1 px separan tapa, base y cinta; el lazo no se cierra en mancha. |
+| L | Calendario con corazón — [`events-l-heart.svg`](events-l-heart.svg) | Fecha del corazón: cumpleaños, aniversario o día querido marcado en el calendario. | Calendario de 14,7 × 13,5 px (15,7 px con las dos anillas de 1,7 px); ranura de cabecera de 11,3 × 1,0 px; cuatro casillas de 1,75 px; corazón recortado de 4,75 × 4,9 px. El calendario, las anillas y el corazón se leen; las casillas quedan como textura de días y el corazón destaca sin confundirse con una mancha. |
+| **M** | Calendario con reloj — [`events-m-clock.svg`](events-m-clock.svg) | Fecha y hora: calendario de espiral con reloj superpuesto para próximos y recordatorios. | **Recomendado.** Calendario de 15,0 × 13,5 px con tres anillas abiertas de 3,0 px de diámetro y 1,25 px de trazo; ranura de 10,0 × 1,0 px; tres casillas de 1,83 px; reloj de 6,0 px con esfera calada de 3,9 px, agujas de 1,08 px y hueco de separación de 1,04 px. Las anillas, el reloj y el hueco se leen; las agujas se ven dentro de la esfera y el conjunto no se emborrona. |
+| N | Calendario con campana — [`events-n-bell.svg`](events-n-bell.svg) | Recordatorio: fecha con campana y badajo. | Calendario de 14,7 × 13,5 px (15,6 px con dos anillas abiertas de 3,25 px y trazo de 1,33 px); ranura de 11,3 × 1,0 px; dos casillas de 1,58 px; campana recortada de 6,8 × 6,0 px con badajo de 1,9 px separado 0,83 px. La campana y el badajo se leen; las dos casillas son detalle fino; las anillas abiertas aportan el espiral. |
+| O | Calendario con estrella — [`events-o-star.svg`](events-o-star.svg) | Fecha destacada: día señalado con estrella. | Calendario de 14,7 × 13,5 px (15,7 px con dos anillas de 1,7 px); ranura de 11,3 × 1,0 px; dos casillas de 1,75 px; estrella recortada de 5,75 px de ancho. La estrella y el calendario se leen; las dos casillas quedan como marcas de días. |
+
 
 ### Papeles (`documents`)
 
@@ -204,7 +214,7 @@ los archivos viven solo en la app Android).
 
 ## Iconos D–G (ronda anterior, referencia)
 
-Los logos nuevos H–K están arriba; esta sección conserva la lectura de D–G como referencia. Los ocho SVG de esta ronda están en este directorio. Evitan las formas de las pestañas de la app (casa,
+Los logos nuevos (calendario L–O en Fechas; H–K en Papeles) están arriba; esta sección conserva la lectura de D–G como referencia. Los ocho SVG de esta ronda están en este directorio. Evitan las formas de las pestañas de la app (casa,
 cuadrícula 2×2, engranaje) y las de NotNow (nota maciza con esquina doblada y check recortado),
 OweNo (dos círculos superpuestos) y Finanzas (monograma F de dos barras y punto), además de las
 cuatro de la ronda 1 (calendario 0/A/B y vela C; hoja 0, sello A, carné B y carpeta C).
@@ -488,10 +498,11 @@ recomendada actualizada (fuchsia + cyan) y cada imagen lleva el veredicto de la 
 
 - **Fechas (`events`)**
   - **Nombre:** decidido `Dates` / «Fechas».
-  - **Logo:** **H · Entrada de evento** ([`events-h-ticket.svg`](events-h-ticket.svg)): entrada con
-    estrella, muescas y troquel, legible a 20 px (16,0 × 11,0 px, estrella de 5,7 px). Alternativas:
-    **I · campana de aviso** si pesa el recordatorio, **J · marcapáginas con estrella** para guardar
-    una fecha y **K · regalo con lazo** para celebración. D–G quedan como referencia anterior.
+  - **Logo:** **M · Calendario con reloj** ([`events-m-clock.svg`](events-m-clock.svg)): calendario
+    de espiral con reloj superpuesto, legible a 20 px (15,0 × 13,5 px, reloj de 6,0 px y hueco de
+    1,04 px). Alternativas de familia calendario: **L · calendario con corazón** para cumpleaños y
+    aniversarios, **N · calendario con campana** para recordatorios y **O · calendario con estrella**
+    para día destacado. H–K y D–G quedan como referencia anterior.
   - **Color:** **fuchsia** (`#A21CAF` / `#E879F9`): icono 6,36:1 / 5,44:1; texto en fila 5,44:1;
     ΔE00 mín. 16,9 / 21,0 y Δh 22,4° / 29,5° frente a NotNow indigo; semánticos ≥ 23,3. Alternativas
     válidas: **cyan**, **ochre**, **olive**, **copper** y **magenta** (tabla de seis opciones).
