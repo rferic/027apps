@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.11",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Papers: export and import your encrypted local files when moving to another phone.",
+                ),
+                "es" to listOf(
+                    "Papeles: exporta e importa tus archivos locales cifrados al cambiar de teléfono.",
+                ),
+                "ca" to listOf(
+                    "Papers: exporta i importa els teus fitxers locals xifrats en canviar de telèfon.",
+                ),
+                "gl" to listOf(
+                    "Papeis: exporta e importa os teus ficheiros locais cifrados ao cambiar de teléfono.",
+                ),
+                "eu" to listOf(
+                    "Paperak: esportatu eta inportatu zure fitxategi lokal zifratuak telefonoa aldatzean.",
+                ),
+                "pt" to listOf(
+                    "Papéis: exporta e importa os teus ficheiros locais cifrados ao mudar de telemóvel.",
+                ),
+                "fr" to listOf(
+                    "Papiers : exportez et importez vos fichiers locaux chiffrés lors d'un changement de téléphone.",
+                ),
+                "it" to listOf(
+                    "Carte: esporta e importa i tuoi file locali cifrati quando cambi telefono.",
+                ),
+                "de" to listOf(
+                    "Papiere: Exportiere und importiere deine verschlüsselten lokalen Dateien beim Telefonwechsel.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.10",
             date = "2026-12-21",
             notes = mapOf(
