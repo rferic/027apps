@@ -1895,5 +1895,7 @@
   "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history": "Caducidad opcional con bandas de 60/30/7 días, lista «por vencer» e historial de renovaciones",
   "OweNo, NotNow, Papers, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Papeles, categorías, API… Los módulos se activan y desactivan sin tocar el resto. La app muestra solo lo que está activo.",
   "Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata": "Fotos y PDF cifrados solo en la app Android; el panel y la PWA guardan metadatos",
-  "Three modules today: OweNo, NotNow and Papers. Categories, members and module management are core.": "Hoy hay tres módulos: OweNo, NotNow y Papeles. Categorías, miembros y gestión de módulos son el núcleo."
+  "Three modules today: OweNo, NotNow and Papers. Categories, members and module management are core.": "Hoy hay tres módulos: OweNo, NotNow y Papeles. Categorías, miembros y gestión de módulos son el núcleo.",
+  "View": "Vista",
+  "No documents in this category.": "No hay documentos en esta categoría."
 }

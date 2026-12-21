@@ -475,3 +475,138 @@ describe("documents panel holders", () => {
     expect(visible(html)).not.toMatch(FORBIDDEN);
   });
 });
+
+describe("documents panel folder view", () => {
+  it("paints the All / By category selector and the 10 group folders with counts and icons", async () => {
+    const html = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), { view: "folders" }),
+        actions: {},
+      }),
+    );
+    expect(html).toContain('data-paper-view-selector="true"');
+    expect(html).toContain('data-paper-view="all"');
+    expect(html).toContain('data-paper-view="folders"');
+    expect(html).toContain('aria-label="Vista"');
+    expect(html).toContain("Por categoría");
+    expect(html).toContain('data-folder-level="root"');
+    expect(html.match(/data-folder-kind="groups"/g)?.length).toBe(10);
+    expect(html).toContain('data-folder-key="personal"');
+    expect(html).toContain('data-folder-key="vehicle"');
+    expect(html).toContain('data-folder-key="work"');
+    expect(html).toContain('href="/panel/papers/papers?view=folders&amp;group_key=personal"');
+    expect(html).toContain('data-folder-count="1"');
+    expect(html).toContain("Documentos: 1");
+    expect(html).toContain("Documentos: 0");
+    expect(html).toContain("Vehículo");
+    expect(html).toContain("Trabajo");
+    expect(html).toContain('data-category-icon="user"');
+    expect(html).toContain('data-category-color="sky"');
+    expect(html).toContain('name="view" value="folders"');
+    expect(html).not.toContain('data-filter-chip="group"');
+    expect(visible(html)).not.toMatch(FORBIDDEN);
+  });
+
+  it("opens a group's category folders with a breadcrumb and no document rows", async () => {
+    const html = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), { view: "folders", group_key: "vehicle" }),
+        actions: {},
+      }),
+    );
+    expect(html).toContain('data-folder-level="group"');
+    expect(html).toContain('data-folder-kind="categories"');
+    expect(html).toContain('data-folder-key="vehicle.insurance"');
+    expect(html).toContain(
+      'href="/panel/papers/papers?view=folders&amp;group_key=vehicle&amp;category_key=vehicle.insurance"',
+    );
+    expect(html).toContain('href="/panel/papers/papers?view=folders"');
+    expect(html).toContain('data-folder-breadcrumbs="true"');
+    expect(html).toContain("Seguro de vehículo");
+    expect(html).toContain("Documentos: 1");
+    expect(html).not.toContain('data-document-row="');
+  });
+
+  it("lists the category's rows, shows the empty state and preserves folder keys in the filter form", async () => {
+    const html = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), {
+          view: "folders",
+          group_key: "vehicle",
+          category_key: "vehicle.insurance",
+        }),
+        actions: {},
+      }),
+    );
+    expect(html).toContain('data-folder-level="category"');
+    expect(html).toContain('data-document-row="22222222-2222-4222-8222-222222222222"');
+    expect(html).not.toContain('data-document-row="' + DOCUMENT + '"');
+    expect(html).toContain('name="view" value="folders"');
+    expect(html).toContain('name="group_key" value="vehicle"');
+    expect(html).toContain('name="category_key" value="vehicle.insurance"');
+    expect(html).toContain(
+      'href="/panel/papers/papers?view=folders&amp;group_key=vehicle"',
+    );
+    expect(html).not.toContain('data-filter-chip="category"');
+
+    const empty = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), {
+          view: "folders",
+          group_key: "personal",
+          category_key: "personal.dni",
+          q: "sin coincidencias",
+        }),
+        actions: {},
+      }),
+    );
+    expect(empty).toContain("No hay documentos en esta categoría.");
+    expect(empty).not.toContain('data-document-row="');
+  });
+
+  it("applies search to folder counts and keeps filters in folder and view links", async () => {
+    const html = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), { view: "folders", q: "coche" }),
+        actions: {},
+      }),
+    );
+    expect(html).toContain(
+      'href="/panel/papers/papers?q=coche&amp;view=folders&amp;group_key=vehicle"',
+    );
+    expect(html).toContain('href="/panel/papers/papers?q=coche&amp;view=all"');
+    expect(html).toContain('value="coche"');
+    expect(html).toContain('data-folder-key="vehicle" data-folder-count="1"');
+    expect(html).toContain('data-folder-key="personal" data-folder-count="0"');
+  });
+
+  it("switches views without the folder path and keeps the other filters", async () => {
+    const html = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), {
+          view: "folders",
+          group_key: "vehicle",
+          category_key: "vehicle.insurance",
+          q: "coche",
+          sort: "category",
+        }),
+        actions: {},
+      }),
+    );
+    expect(html).toContain('href="/panel/papers/papers?q=coche&amp;sort=category&amp;view=all"');
+    expect(html).toContain('href="/panel/papers/papers?q=coche&amp;sort=category&amp;view=folders"');
+  });
+
+  it("reports an unknown or mismatched folder path instead of painting folders", async () => {
+    const html = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), { view: "folders", group_key: "nope" }),
+        actions: {},
+      }),
+    );
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Esa categoría no existe.");
+    expect(html).not.toContain('data-paper-folders="true"');
+    expect(visible(html)).not.toMatch(FORBIDDEN);
+  });
+});

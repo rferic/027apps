@@ -23,6 +23,12 @@ export interface PaperLabels extends DocumentListLabels {
   saveChanges: string;
   createDocument: string;
   noMatches: string;
+  noDocumentsInCategory: string;
+  viewAll: string;
+  viewByCategory: string;
+  viewLabel: string;
+  breadcrumb: string;
+  documentsCount: string;
   archived: string;
   alertsOn: string;
   holder: string;
@@ -158,6 +164,12 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     saveChanges: tr("Save changes"),
     createDocument: tr("Create document"),
     noMatches: tr("No documents match these filters."),
+    noDocumentsInCategory: tr("No documents in this category."),
+    viewAll: tr("All"),
+    viewByCategory: tr("By category"),
+    viewLabel: tr("View"),
+    breadcrumb: tr("Breadcrumb"),
+    documentsCount: tr("Documents: {count}"),
     archived: tr("Archived"),
     alertsOn: includeEventLinks ? tr("Alerts on") : "",
     holder: tr("Holder"),

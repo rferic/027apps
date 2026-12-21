@@ -1895,5 +1895,7 @@
   "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history": "Aukerako iraungipena 60/30/7 eguneko tarteekin, «iraungitzeko dauden» zerrenda eta berritze-historia",
   "OweNo, NotNow, Papers, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Paperak, kategoriak, API… Moduluak aktibatu eta desaktibatu egiten dira gainerakoa ukitu gabe. Appak aktibo dagoena baino ez du erakusten.",
   "Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata": "Argazkiak eta PDFak Android aplikazioan soilik zifratuta; paneleak eta PWAk metadatuak gordetzen dituzte",
-  "Three modules today: OweNo, NotNow and Papers. Categories, members and module management are core.": "Gaur egun hiru modulu daude: OweNo, NotNow eta Paperak. Kategoriak, kideak eta moduluen kudeaketa dira nukleoa."
+  "Three modules today: OweNo, NotNow and Papers. Categories, members and module management are core.": "Gaur egun hiru modulu daude: OweNo, NotNow eta Paperak. Kategoriak, kideak eta moduluen kudeaketa dira nukleoa.",
+  "View": "Ikuspegia",
+  "No documents in this category.": "Ez dago dokumenturik kategoria honetan."
 }
