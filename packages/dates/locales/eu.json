@@ -17,6 +17,7 @@
   "Create event": "Sortu gertaera",
   "Dates": "Datak",
   "Days": "Egunak",
+  "Days to next event": "Hurrengo gertaerarainoko egunak",
   "Default reminder unit": "Gogorarazpenaren unitate lehenetsia",
   "Default reminder value": "Gogorarazpenaren balio lehenetsia",
   "Delete event": "Ezabatu gertaera",
@@ -41,6 +42,7 @@
   "Maximum reminders per event": "Gehienezko gogorarazpenak gertaera bakoitzeko",
   "New event": "Gertaera berria",
   "Next month": "Hurrengo hilabetea",
+  "Next: {title}": "Hurrengoa: {title}",
   "No events this month.": "Ez dago gertaerarik hilabete honetan.",
   "No participants.": "Ez dago partaiderik.",
   "No people with access.": "Ez dago sarbidea duen pertsonarik.",
@@ -72,10 +74,12 @@
   "Type": "Mota",
   "Unit": "Unitatea",
   "Upcoming": "Datozenak",
+  "Upcoming events": "Datozen gertaerak",
   "You do not have permission to edit this event.": "Ez duzu gertaera hau editatzeko baimenik.",
   "You left the event.": "Gertaeratik irten zara.",
   "Your events and the ones shared with you.": "Zure gertaerak eta zurekin partekatuak.",
   "hours or days": "orduak edo egunak",
+  "{title}": "{title}",
   "{value} days before": "{value} egun lehenago",
   "{value} hours before": "{value} ordu lehenago"
 }

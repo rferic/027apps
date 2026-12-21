@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "fuchsia"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "contract": 1,
   "is_public": false,
   "app": {
@@ -26,6 +26,13 @@
       "down": "./sql/002-source.down.sql",
       "digest": "sha256:dbea4317bcdc6af8e4179c84c49d42e67aca95975f4b29ed59e8fdd7582d98ec",
       "down_digest": "sha256:598a4a1013c77e07dfcabf015eeb4d46cecc9ec8dcaf0d9931f82c974136a638"
+    },
+    {
+      "version": "1.2.0",
+      "up": "./sql/003-widgets.sql",
+      "down": "./sql/003-widgets.down.sql",
+      "digest": "sha256:6b3dd8f04ec2e1f31ff5e5852fe12f12f21bc970c7555dc830df781f6969ca93",
+      "down_digest": "sha256:3b41bfe1beeebf4b24665c42a0a871c0f551fccb57fa4e9dd3d5fa6fa63b73ce"
     }
   ],
   "settings": [
@@ -109,6 +116,26 @@
       "schedule": "10 0 * * *",
       "fn": "job_reconcile",
       "timeout_seconds": 120
+    }
+  ],
+  "dashboard_widgets": [
+    {
+      "key": "dates.upcoming",
+      "type": "summary",
+      "surface": "panel",
+      "title": "Upcoming events",
+      "icon": "calendar",
+      "order": 20,
+      "data_fn": "widget_upcoming"
+    },
+    {
+      "key": "dates.next",
+      "type": "summary",
+      "surface": "app",
+      "title": "Days to next event",
+      "icon": "calendar",
+      "order": 20,
+      "data_fn": "widget_next"
     }
   ],
   "admin_pages": [

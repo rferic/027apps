@@ -95,16 +95,27 @@ async function withBranding(
   );
 }
 
+function readWidgetParams(value: unknown): Record<string, string | number> | undefined {
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).filter(
+    ([, entry]) => typeof entry === "string" || typeof entry === "number",
+  );
+  if (entries.length === 0) return undefined;
+  return Object.fromEntries(entries) as Record<string, string | number>;
+}
+
 function readWidgetValue(value: unknown): AppWidgetValue | null {
   if (!isRecord(value)) return null;
   const raw = value.value;
   if (typeof raw !== "string" && typeof raw !== "number") return null;
   const text = String(raw).trim();
   if (!text) return null;
+  const params = readWidgetParams(value.params);
   return {
     value: text,
     label: readString(value.label) ?? null,
     detail: readString(value.detail) ?? null,
+    ...(params ? { params } : {}),
   };
 }
 

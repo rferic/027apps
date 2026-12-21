@@ -17,6 +17,7 @@
   "Create event": "Crea evento",
   "Dates": "Date",
   "Days": "Giorni",
+  "Days to next event": "Giorni al prossimo evento",
   "Default reminder unit": "Unità del promemoria predefinita",
   "Default reminder value": "Valore del promemoria predefinito",
   "Delete event": "Elimina evento",
@@ -41,6 +42,7 @@
   "Maximum reminders per event": "Numero massimo di promemoria per evento",
   "New event": "Nuovo evento",
   "Next month": "Mese successivo",
+  "Next: {title}": "Prossimo: {title}",
   "No events this month.": "Nessun evento questo mese.",
   "No participants.": "Nessun partecipante.",
   "No people with access.": "Nessuna persona con accesso.",
@@ -72,10 +74,12 @@
   "Type": "Tipo",
   "Unit": "Unità",
   "Upcoming": "In arrivo",
+  "Upcoming events": "Prossimi eventi",
   "You do not have permission to edit this event.": "Non hai il permesso di modificare questo evento.",
   "You left the event.": "Hai lasciato l'evento.",
   "Your events and the ones shared with you.": "I tuoi eventi e quelli condivisi con te.",
   "hours or days": "ore o giorni",
+  "{title}": "{title}",
   "{value} days before": "{value} giorni prima",
   "{value} hours before": "{value} ore prima"
 }

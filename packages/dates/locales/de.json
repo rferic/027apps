@@ -17,6 +17,7 @@
   "Create event": "Ereignis erstellen",
   "Dates": "Termine",
   "Days": "Tage",
+  "Days to next event": "Tage bis zum nächsten Ereignis",
   "Default reminder unit": "Standard-Erinnerungseinheit",
   "Default reminder value": "Standard-Erinnerungswert",
   "Delete event": "Ereignis löschen",
@@ -41,6 +42,7 @@
   "Maximum reminders per event": "Maximale Erinnerungen pro Ereignis",
   "New event": "Neues Ereignis",
   "Next month": "Nächster Monat",
+  "Next: {title}": "Nächstes: {title}",
   "No events this month.": "Keine Ereignisse in diesem Monat.",
   "No participants.": "Keine Teilnehmenden.",
   "No people with access.": "Keine Personen mit Zugriff.",
@@ -72,10 +74,12 @@
   "Type": "Typ",
   "Unit": "Einheit",
   "Upcoming": "Anstehend",
+  "Upcoming events": "Anstehende Ereignisse",
   "You do not have permission to edit this event.": "Du hast keine Berechtigung, dieses Ereignis zu bearbeiten.",
   "You left the event.": "Du hast das Ereignis verlassen.",
   "Your events and the ones shared with you.": "Deine Ereignisse und die mit dir geteilten.",
   "hours or days": "Stunden oder Tage",
+  "{title}": "{title}",
   "{value} days before": "{value} Tage vorher",
   "{value} hours before": "{value} Stunden vorher"
 }

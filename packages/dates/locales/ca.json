@@ -17,6 +17,7 @@
   "Create event": "Crear esdeveniment",
   "Dates": "Dates",
   "Days": "Dies",
+  "Days to next event": "Dies fins al proper esdeveniment",
   "Default reminder unit": "Unitat del recordatori per defecte",
   "Default reminder value": "Valor del recordatori per defecte",
   "Delete event": "Eliminar esdeveniment",
@@ -41,6 +42,7 @@
   "Maximum reminders per event": "Màxim de recordatoris per esdeveniment",
   "New event": "Nou esdeveniment",
   "Next month": "Mes següent",
+  "Next: {title}": "Proper: {title}",
   "No events this month.": "No hi ha esdeveniments aquest mes.",
   "No participants.": "Sense participants.",
   "No people with access.": "No hi ha persones amb accés.",
@@ -72,10 +74,12 @@
   "Type": "Tipus",
   "Unit": "Unitat",
   "Upcoming": "Propers",
+  "Upcoming events": "Propers esdeveniments",
   "You do not have permission to edit this event.": "No tens permís per editar aquest esdeveniment.",
   "You left the event.": "Has sortit de l'esdeveniment.",
   "Your events and the ones shared with you.": "Els teus esdeveniments i els compartits amb tu.",
   "hours or days": "hores o dies",
+  "{title}": "{title}",
   "{value} days before": "{value} dies abans",
   "{value} hours before": "{value} hores abans"
 }

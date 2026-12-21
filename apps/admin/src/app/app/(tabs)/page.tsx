@@ -4,9 +4,11 @@ import { ModuleGrid } from "@/components/app/modules/module-grid";
 import { EmptyState } from "@/components/app/states";
 import { actionHref, activeModules, uniqueActions } from "@/lib/app/selection";
 import { loadAppHome } from "@/lib/app/modules";
+import type { TranslationMap } from "@027apps/i18n/types.js";
 import { loadOweHomeSummary, type OweHomeSummary } from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
 import type { AppAction, AppModule, Translator } from "@/lib/app/types";
+import { loadModuleMessages } from "@/lib/module-messages";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
 
@@ -47,6 +49,14 @@ export default async function AppHomePage() {
   const moduleByKey = new Map(modules.map((appModule) => [appModule.key, appModule] as const));
   const widgets = home.widgets.filter((widget) => moduleByKey.has(widget.moduleKey));
   const actions = actionItems(modules, tr);
+  // Each widget's module locales resolve its title, label and detail keys with
+  // their params, so no module widget speaks English in another language.
+  const widgetTranslations = new Map<string, TranslationMap>();
+  await Promise.all(
+    [...new Set(widgets.map((widget) => widget.moduleKey))].map(async (key) => {
+      widgetTranslations.set(key, await loadModuleMessages(key, locale));
+    }),
+  );
   // OweNo's card reads balances and the newest movement, as the app's home
   // does from its widget snapshot; only the module that is on gets read.
   const oweHome: OweHomeSummary | null = moduleByKey.has("owe-no")
@@ -81,6 +91,7 @@ export default async function AppHomePage() {
           tr={tr}
           locale={locale}
           oweHome={oweHome}
+          translations={widgetTranslations}
         />
       )}
 

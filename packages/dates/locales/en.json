@@ -17,6 +17,7 @@
   "Create event": "Create event",
   "Dates": "Dates",
   "Days": "Days",
+  "Days to next event": "Days to next event",
   "Default reminder unit": "Default reminder unit",
   "Default reminder value": "Default reminder value",
   "Delete event": "Delete event",
@@ -41,6 +42,7 @@
   "Maximum reminders per event": "Maximum reminders per event",
   "New event": "New event",
   "Next month": "Next month",
+  "Next: {title}": "Next: {title}",
   "No events this month.": "No events this month.",
   "No participants.": "No participants.",
   "No people with access.": "No people with access.",
@@ -72,10 +74,12 @@
   "Type": "Type",
   "Unit": "Unit",
   "Upcoming": "Upcoming",
+  "Upcoming events": "Upcoming events",
   "You do not have permission to edit this event.": "You do not have permission to edit this event.",
   "You left the event.": "You left the event.",
   "Your events and the ones shared with you.": "Your events and the ones shared with you.",
   "hours or days": "hours or days",
+  "{title}": "{title}",
   "{value} days before": "{value} days before",
   "{value} hours before": "{value} hours before"
 }

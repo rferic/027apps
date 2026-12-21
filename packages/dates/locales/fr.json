@@ -17,6 +17,7 @@
   "Create event": "Créer l'événement",
   "Dates": "Dates",
   "Days": "Jours",
+  "Days to next event": "Jours avant le prochain événement",
   "Default reminder unit": "Unité du rappel par défaut",
   "Default reminder value": "Valeur du rappel par défaut",
   "Delete event": "Supprimer l'événement",
@@ -41,6 +42,7 @@
   "Maximum reminders per event": "Nombre maximal de rappels par événement",
   "New event": "Nouvel événement",
   "Next month": "Mois suivant",
+  "Next: {title}": "Prochain : {title}",
   "No events this month.": "Aucun événement ce mois-ci.",
   "No participants.": "Aucun participant.",
   "No people with access.": "Aucune personne avec accès.",
@@ -72,10 +74,12 @@
   "Type": "Type",
   "Unit": "Unité",
   "Upcoming": "À venir",
+  "Upcoming events": "Événements à venir",
   "You do not have permission to edit this event.": "Vous n'avez pas la permission de modifier cet événement.",
   "You left the event.": "Vous avez quitté l'événement.",
   "Your events and the ones shared with you.": "Vos événements et ceux partagés avec vous.",
   "hours or days": "heures ou jours",
+  "{title}": "{title}",
   "{value} days before": "{value} jours avant",
   "{value} hours before": "{value} heures avant"
 }

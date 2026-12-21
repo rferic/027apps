@@ -369,7 +369,16 @@ describe("dates 1.1.0 source projection", () => {
 
   it("upgrades 1.0.0 to 1.1.0 keeping events and reverses 1.1.0 cleanly", async () => {
     await inRollback(async (c) => {
-      const manifest = await shippedManifest();
+      const shipped = await shippedManifest();
+      // Fix the target at 1.1.0 so this test keeps covering that upgrade after
+      // the later migrations ship.
+      const manifest = {
+        ...shipped,
+        version: "1.1.0",
+        migrations: shipped.migrations.filter(
+          (migration) => compareVersions(migration.version, "1.1.0") <= 0,
+        ),
+      };
       const admin = await session(c, "admin");
       const superAdmin = await session(c, "super_admin");
       const previous = {

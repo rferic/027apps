@@ -38,6 +38,8 @@ export interface AppWidgetValue {
   value: string;
   label: string | null;
   detail: string | null;
+  /** Scalar values the module's translated label and detail interpolate. */
+  params?: Record<string, string | number>;
 }
 
 /** One `GET /api/v1/me/dashboard?surface=app` widget. */

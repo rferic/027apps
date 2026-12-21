@@ -20,8 +20,10 @@ jobs. The 1.1.0 migration adds source projections (`source_*` columns), their
 dismissal (`dismissed_at`/`dismissed_by`), the unique terna index that
 dismissal does not free, the bridge trace `dates_event_link_ops` that survives event
 deletion, and replaces the audience view so dismissed projections are hidden.
-Activating makes the module visible to the users it is granted to.
-Uninstalling reverses both migrations and drops the schema.
+The 1.2.0 migration adds the per-user dashboard widget resolvers
+(`widget_upcoming` and `widget_next`). Activating makes the module visible to
+the users it is granted to. Uninstalling reverses the migrations and drops the
+schema.
 
 ## Capabilities
 
@@ -62,6 +64,9 @@ Uninstalling reverses both migrations and drops the schema.
   (range, upcoming, detail, participant candidates, create/update/delete and
   leave with audience filtering, source date protection and idempotent
   creation); see `docs/api.md`.
+- Dashboard widgets (1.2.0): `dates.upcoming` on the panel and `dates.next` in
+  the app, both resolved per user by `widget_upcoming(user_id)` and
+  `widget_next(user_id)`; see `docs/events.md`.
 - Panel pages (`/panel/dates` with the month calendar, detail (`?event=`),
   create/edit with the three time shapes, reminders editor, participant
   selector and linked-source read-only date; `/panel/dates/upcoming` with the
