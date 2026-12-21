@@ -190,6 +190,47 @@ class PapersModelTest {
     }
 
     @Test
+    fun `expanded catalogue filters new groups and categories and keeps their style`() {
+        val categories = toCategoryOptions(
+            listOf(
+                DocumentCategoryDto("personal.dni", "personal", 1, "DNI", color = "sky", icon = "id-card"),
+                DocumentCategoryDto("work.payslip", "work", 16, "Nómina", color = "emerald", icon = "file-badge"),
+                DocumentCategoryDto("pets.insurance", "pets", 37, "Seguro de mascota", color = "rose", icon = "shield"),
+            ),
+        )
+        val groups = toGroupOptions(
+            listOf(
+                DocumentGroupDto("personal", "Personal", 1, color = "sky", icon = "user"),
+                DocumentGroupDto("work", "Trabajo", 5, color = "slate", icon = "clipboard-check"),
+                DocumentGroupDto("pets", "Mascotas", 9, color = "teal", icon = "heart-pulse"),
+            ),
+        )
+        val documents = listOf(
+            doc("dni", "personal.dni", "personal"),
+            doc("payslip", "work.payslip", "work"),
+            doc("pet", "pets.insurance", "pets"),
+        )
+        val work = filterPapers(
+            documents,
+            DocumentListQuery(groupKey = "work"),
+            categories,
+            groups,
+            "2026-12-20",
+        )
+        assertEquals(listOf("payslip"), work.map { it.id })
+        val pets = filterPapers(
+            documents,
+            DocumentListQuery(categoryKey = "pets.insurance"),
+            categories,
+            groups,
+            "2026-12-20",
+        )
+        assertEquals(listOf("pet"), pets.map { it.id })
+        assertEquals(PaperStyle("emerald", "file-badge"), paperCategoryStyle("work.payslip", "", "", categories))
+        assertEquals(PaperStyle("slate", "clipboard-check"), paperGroupStyle("work", "", "", groups))
+    }
+
+    @Test
     fun `document style prefers the projection and falls back to the loaded catalogue`() {
         val categories = listOf(
             DocumentCategoryOption("vehicle.insurance", "vehicle", "Seguro", 7, "rose", "shield"),

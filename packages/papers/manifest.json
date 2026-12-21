@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "cyan"
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -44,6 +44,13 @@
       "down": "./sql/005-demo.down.sql",
       "digest": "sha256:7dff921e1779ce185068bd3ef36305653097c16cdc938333298944aa7ff79806",
       "down_digest": "sha256:1d0525ec07524d54602f17ea3ae49c7f6b57b06e0e512c4e0e5b92ac273582e9"
+    },
+    {
+      "version": "1.5.0",
+      "up": "./sql/006-catalogue-expand.sql",
+      "down": "./sql/006-catalogue-expand.down.sql",
+      "digest": "sha256:0800a2e15bda3ae29d31d52a0f4c18715e078987079d22a9778733244239d0a6",
+      "down_digest": "sha256:cb244b4f9795a99ef46d984a2af83180e66c46454bf5177a4861f5ec57884a7b"
     }
   ],
   "demo": {

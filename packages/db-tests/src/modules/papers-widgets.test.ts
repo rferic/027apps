@@ -81,7 +81,7 @@ async function widget(c: ClientBase, fn: "widget_metric" | "widget_summary", uid
 describe("documents dashboard widgets (1.3.0)", () => {
   it("declares the panel and app widgets in the manifest with their 1.3.0 functions", async () => {
     const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
-    expect(manifest.version).toBe("1.4.0");
+    expect(manifest.version).toBe("1.5.0");
     expect(manifest.dashboard_widgets.map((entry: { key: string }) => entry.key)).toEqual([
       "papers.summary",
       "papers.metric",

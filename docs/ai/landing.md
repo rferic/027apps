@@ -118,7 +118,7 @@ Cada módulo declara uno:
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
 | NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
-| Papers (`papers`) | Sí: catálogo cerrado de 5 grupos y 17 categorías, titulares, caducidad opcional con bandas 60/30/7, bloque «por vencer», visibilidad `household`/`private`, interruptor de alertas opt-in a través de Dates y archivos locales cifrados solo en la app Android; sin capturas propias todavía | Resumen, documentos, detalle, titulares, ajustes, widget `papers.metric` y controles de metadatos (sin archivos) | app `available` (código Android con archivos cifrados locales y export/import; APK firmado pendiente de publicar con Papers), panel `available`; PWA `available`; MCP `available` (cinco tools: `papers_list`, `papers_get`, `papers_create`, `papers_update` y `papers_delete` opcional) |
+| Papers (`papers`) | Sí: catálogo cerrado de 10 grupos y 38 categorías, titulares, caducidad opcional con bandas 60/30/7, bloque «por vencer», visibilidad `household`/`private`, interruptor de alertas opt-in a través de Dates y archivos locales cifrados solo en la app Android; sin capturas propias todavía | Resumen, documentos, detalle, titulares, ajustes, widget `papers.metric` y controles de metadatos (sin archivos) | app `available` (código Android con archivos cifrados locales y export/import; APK firmado pendiente de publicar con Papers), panel `available`; PWA `available`; MCP `available` (cinco tools: `papers_list`, `papers_get`, `papers_create`, `papers_update` y `papers_delete` opcional) |
 | Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
@@ -167,7 +167,7 @@ deadlines, requests and power seasons». La píldora «In development» se retir
 el mismo cambio que esta tabla.
 
 Papers es **`available`** en el código de esta rama (panel, PWA, Android y MCP): su ficha de la app
-declara solo lo entregado —catálogo cerrado de 5 grupos y 17 categorías, titulares, visibilidad
+declara solo lo entregado —catálogo cerrado de 10 grupos y 38 categorías, titulares, visibilidad
 `household`/`private`, caducidad opcional con bandas 60/30/7 y bloque «por vencer», historial de
 renovaciones, alertas opt-in creadas y borradas a través de un evento de Dates (los recordatorios
 son del evento enlazado), y fotos/PDF cifrados solo en la app Android mientras el panel y la PWA

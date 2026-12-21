@@ -123,6 +123,9 @@ describe("/app/papers", () => {
     expect(html).toContain('data-category-icon="car"');
     expect(html).toContain('data-filter-chip="group"');
     expect(html).toContain('data-filter-chip="category"');
+    expect(html).toContain('data-filter-value="work"');
+    expect(html).toContain("Work");
+    expect(html).toContain("Payslip");
     expect(html).toContain("Family car");
     expect(html).toContain("Ana");
     expect(html).toContain("Pending");

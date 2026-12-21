@@ -79,7 +79,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 02 | Manifest, paquete y migración 1.0.0 | Titulares, **catálogo cerrado de categorías sembrado (5 grupos × 17 categorías)**, documentos con categoría obligatoria, sujeto opcional, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`**; `expires_on` nullable | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 5 grupos y 17 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; una categoría desconocida se rechaza; el manifest no declara eventos; sin caducidad es un documento válido |
+| 02 | Manifest, paquete y migración 1.0.0 | Titulares, **catálogo cerrado de categorías sembrado (ampliado en 1.5.0 a 10 grupos × 38 categorías)**, documentos con categoría obligatoria, sujeto opcional, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`**; `expires_on` nullable | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 10 grupos y 38 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; una categoría desconocida se rechaza; el manifest no declara eventos; sin caducidad es un documento válido |
 | 03 | Números de documento en tabla aparte | `document_numbers`, `number_last4`, ruta de revelado `no-store`, sin números en listados, logs ni en el título del evento | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado se limita a 60/hora |
 | 04 | Máquina de estados e historial (1.1.0) | `pending` / `in_progress` / `renewed`, `document_renewals`, archivar sin cambiar estado, ninguna transición automática | Tabla de transiciones en verde, válidas e inválidas; renovar conserva el ciclo; una caducidad que no avanza se rechaza |
 | 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista y por categoría, búsqueda por nombre de categoría, bloque en panel y detalle | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; filtros y orden por categoría en verde; sin el puerto ninguna cadena nombra eventos ni promete avisos; un documento sin caducidad no muestra interruptor |
@@ -156,7 +156,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 - **Fuera de alcance de v1:** transferencia directa entre teléfonos, compartir adjuntos con otras
   apps, adjuntos en PWA o panel, adjuntos por MCP, OCR o edición de archivos y almacenamiento de
   archivos en el servidor (derogada la dependencia de storage y el «solo metadatos en v1»).
-- **Categorías cerradas, no un tipo único.** El catálogo se siembra por migración (5 grupos × 17
+- **Categorías cerradas, no un tipo único.** El catálogo se siembra por migración (10 grupos × 38
   categorías, 9 idiomas), la categoría es obligatoria y `other.other` siempre existe y no se borra;
   el usuario no inventa categorías y el documento tiene titular más un sujeto opcional.
 - **El número no se pinta donde se lista.** Tabla aparte, **sin política de `select` para
@@ -205,12 +205,13 @@ diseño.
   de Dates. La spec histórica habla de `documents`; el código vigente
   usa `papers`.
 - **Landing y docs.** `docs/ai/landing.md`, `/` y `/self-host` presentan Papers con lo entregado
-  (catálogo cerrado de 5 grupos × 17 categorías, titulares, visibilidad `household`/`private`,
+  (catálogo cerrado de 10 grupos × 38 categorías, titulares, visibilidad `household`/`private`,
   caducidad opcional con bandas 60/30/7 y bloque «por vencer», renovación, alertas opt-in a través
   de Dates y archivos cifrados solo en la app Android mientras panel y PWA conservan metadatos) en
   los nueve idiomas; la ficha usa el icono P en `cyan` con fallback a `assets/icon.svg` y texto,
   sin capturas falsas. `packages/papers/README.md`, `docs/api.md`, `docs/mcp.md` y
-  `docs/settings.md` reflejan el manifest 1.4.0 y las superficies reales.
+  `docs/settings.md` reflejan el manifest (1.5.0 con el catálogo ampliado) y las superficies
+  reales.
 - **Demo.** Migración 1.4.0 (`sql/005-demo.sql`) con `seed_demo(ids)` y `clear_demo()`,
   registrados en el manifest `demo`: tres documentos ficticios neutros en inglés (`Demo · Identity
   card`, `Demo · Vehicle inspection`, `Demo · Travel insurance`), tres titulares de demo (`Ana
@@ -219,6 +220,11 @@ diseño.
   contar solo documentos visibles (household o `private` propio), alineado con B5; el `down`
   restaura el cuerpo 1.3.0 y elimina los hooks. Pruebas en `packages/db-tests/src/demo/service.test.ts`
   y `packages/db-tests/src/modules/papers-widgets.test.ts`.
+- **Catálogo ampliado (extra).** La migración 1.5.0 (`sql/006-catalogue-expand.sql`) amplía el
+  catálogo cerrado a 10 grupos y 38 categorías, conserva las claves equivalentes, migra las cinco
+  categorías que cambian de grupo y mantiene `other.other` como único respaldo; su `down` vuelve al
+  catálogo 1.4.0 (5 × 17), reasigna a `other.other` los documentos de categorías nuevas sin
+  equivalente para no romper la FK `on delete restrict`, y restaura `seed_demo`.
 - **Auditoría.** Informe en [`security-audit.md`](security-audit.md): sin hallazgos críticos,
   altos ni medios abiertos. Se cerraron el relink de titular con documentos `private` (permitía
   transferir la propiedad y leer documentos ajenos con `papers:read_write`), el `widget_metric`

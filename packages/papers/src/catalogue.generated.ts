@@ -33,44 +33,80 @@ export interface DocumentLabelSet {
 export const DOCUMENT_GROUPS: readonly DocumentGroup[] = [
   {
     "key": "personal",
-    "label": "Personal",
+    "label": "Personal and identity",
     "sort_order": 1,
     "color": "sky",
     "icon": "user",
     "labels": {
-      "en": "Personal",
-      "es": "Personal",
-      "ca": "Personal",
-      "it": "Personale",
-      "fr": "Personnel",
-      "de": "Persönlich",
-      "pt": "Pessoal",
-      "gl": "Persoal",
-      "eu": "Pertsonala"
+      "en": "Personal and identity",
+      "es": "Personal e identidad",
+      "ca": "Personal i identitat",
+      "it": "Personale e identità",
+      "fr": "Personnel et identité",
+      "de": "Persönliches und Identität",
+      "pt": "Pessoal e identidade",
+      "gl": "Persoal e identidade",
+      "eu": "Pertsonala eta nortasuna"
     }
   },
   {
-    "key": "vehicle",
-    "label": "Vehicle",
+    "key": "family",
+    "label": "Family and children",
     "sort_order": 2,
-    "color": "indigo",
-    "icon": "car",
+    "color": "rose",
+    "icon": "user",
     "labels": {
-      "en": "Vehicle",
-      "es": "Vehículo",
-      "ca": "Vehicle",
-      "it": "Veicolo",
-      "fr": "Véhicule",
-      "de": "Fahrzeug",
-      "pt": "Veículo",
-      "gl": "Vehículo",
-      "eu": "Ibilgailua"
+      "en": "Family and children",
+      "es": "Familia e hijos",
+      "ca": "Família i fills",
+      "it": "Famiglia e figli",
+      "fr": "Famille et enfants",
+      "de": "Familie und Kinder",
+      "pt": "Família e filhos",
+      "gl": "Familia e fillos",
+      "eu": "Familia eta seme-alabak"
+    }
+  },
+  {
+    "key": "health",
+    "label": "Health",
+    "sort_order": 3,
+    "color": "emerald",
+    "icon": "heart-pulse",
+    "labels": {
+      "en": "Health",
+      "es": "Salud",
+      "ca": "Salut",
+      "it": "Salute",
+      "fr": "Santé",
+      "de": "Gesundheit",
+      "pt": "Saúde",
+      "gl": "Saúde",
+      "eu": "Osasuna"
+    }
+  },
+  {
+    "key": "work",
+    "label": "Work",
+    "sort_order": 4,
+    "color": "slate",
+    "icon": "clipboard-check",
+    "labels": {
+      "en": "Work",
+      "es": "Trabajo",
+      "ca": "Treball",
+      "it": "Lavoro",
+      "fr": "Travail",
+      "de": "Arbeit",
+      "pt": "Trabalho",
+      "gl": "Traballo",
+      "eu": "Lana"
     }
   },
   {
     "key": "home",
     "label": "Home",
-    "sort_order": 3,
+    "sort_order": 5,
     "color": "amber",
     "icon": "home",
     "labels": {
@@ -86,27 +122,81 @@ export const DOCUMENT_GROUPS: readonly DocumentGroup[] = [
     }
   },
   {
-    "key": "health_travel",
-    "label": "Health and travel",
-    "sort_order": 4,
-    "color": "emerald",
+    "key": "vehicle",
+    "label": "Vehicle",
+    "sort_order": 6,
+    "color": "indigo",
+    "icon": "car",
+    "labels": {
+      "en": "Vehicle",
+      "es": "Vehículo",
+      "ca": "Vehicle",
+      "it": "Veicolo",
+      "fr": "Véhicule",
+      "de": "Fahrzeug",
+      "pt": "Veículo",
+      "gl": "Vehículo",
+      "eu": "Ibilgailua"
+    }
+  },
+  {
+    "key": "education",
+    "label": "Education",
+    "sort_order": 7,
+    "color": "violet",
+    "icon": "scroll",
+    "labels": {
+      "en": "Education",
+      "es": "Estudios",
+      "ca": "Estudis",
+      "it": "Studi",
+      "fr": "Études",
+      "de": "Ausbildung",
+      "pt": "Estudos",
+      "gl": "Estudos",
+      "eu": "Ikasketak"
+    }
+  },
+  {
+    "key": "travel",
+    "label": "Travel",
+    "sort_order": 8,
+    "color": "cyan",
+    "icon": "plane",
+    "labels": {
+      "en": "Travel",
+      "es": "Viajes",
+      "ca": "Viatges",
+      "it": "Viaggi",
+      "fr": "Voyages",
+      "de": "Reisen",
+      "pt": "Viagens",
+      "gl": "Viaxes",
+      "eu": "Bidaiak"
+    }
+  },
+  {
+    "key": "pets",
+    "label": "Pets",
+    "sort_order": 9,
+    "color": "teal",
     "icon": "heart-pulse",
     "labels": {
-      "en": "Health and travel",
-      "es": "Salud y viaje",
-      "ca": "Salut i viatge",
-      "it": "Salute e viaggi",
-      "fr": "Santé et voyage",
-      "de": "Gesundheit und Reisen",
-      "pt": "Saúde e viagem",
-      "gl": "Saúde e viaxe",
-      "eu": "Osasuna eta bidaia"
+      "en": "Pets",
+      "es": "Mascotas",
+      "ca": "Mascotes",
+      "it": "Animali domestici",
+      "fr": "Animaux",
+      "de": "Haustiere",
+      "pt": "Animais de estimação",
+      "gl": "Mascotas",
+      "eu": "Maskotak"
     }
   },
   {
     "key": "other",
     "label": "Other",
-    "sort_order": 5,
+    "sort_order": 10,
     "color": "graphite",
     "icon": "folder",
     "labels": {
@@ -184,10 +274,150 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     }
   },
   {
-    "key": "personal.health_card",
+    "key": "personal.birth_certificate",
     "group_key": "personal",
-    "label": "Health card",
+    "label": "Birth certificate",
     "sort_order": 4,
+    "is_fallback": false,
+    "color": "violet",
+    "icon": "scroll",
+    "labels": {
+      "en": "Birth certificate",
+      "es": "Certificado de nacimiento",
+      "ca": "Certificat de naixement",
+      "it": "Certificato di nascita",
+      "fr": "Acte de naissance",
+      "de": "Geburtsurkunde",
+      "pt": "Certidão de nascimento",
+      "gl": "Certificado de nacemento",
+      "eu": "Jaiotza-ziurtagiria"
+    }
+  },
+  {
+    "key": "personal.marriage_certificate",
+    "group_key": "personal",
+    "label": "Marriage certificate",
+    "sort_order": 5,
+    "is_fallback": false,
+    "color": "rose",
+    "icon": "file-badge",
+    "labels": {
+      "en": "Marriage certificate",
+      "es": "Certificado de matrimonio",
+      "ca": "Certificat de matrimoni",
+      "it": "Certificato di matrimonio",
+      "fr": "Acte de mariage",
+      "de": "Heiratsurkunde",
+      "pt": "Certidão de casamento",
+      "gl": "Certificado de matrimonio",
+      "eu": "Ezkontza-ziurtagiria"
+    }
+  },
+  {
+    "key": "personal.criminal_record",
+    "group_key": "personal",
+    "label": "Criminal record certificate",
+    "sort_order": 6,
+    "is_fallback": false,
+    "color": "slate",
+    "icon": "shield",
+    "labels": {
+      "en": "Criminal record certificate",
+      "es": "Antecedentes penales",
+      "ca": "Antecedents penals",
+      "it": "Certificato del casellario giudiziale",
+      "fr": "Casier judiciaire",
+      "de": "Führungszeugnis",
+      "pt": "Registo criminal",
+      "gl": "Antecedentes penais",
+      "eu": "Zigor-aurrekarien ziurtagiria"
+    }
+  },
+  {
+    "key": "family.family_book",
+    "group_key": "family",
+    "label": "Family book",
+    "sort_order": 7,
+    "is_fallback": false,
+    "color": "rose",
+    "icon": "home",
+    "labels": {
+      "en": "Family book",
+      "es": "Libro de familia",
+      "ca": "Llibre de família",
+      "it": "Libretto di famiglia",
+      "fr": "Livret de famille",
+      "de": "Familienstammbuch",
+      "pt": "Livro de família",
+      "gl": "Libro de familia",
+      "eu": "Familia-liburua"
+    }
+  },
+  {
+    "key": "family.custody",
+    "group_key": "family",
+    "label": "Custody or guardianship",
+    "sort_order": 8,
+    "is_fallback": false,
+    "color": "teal",
+    "icon": "shield",
+    "labels": {
+      "en": "Custody or guardianship",
+      "es": "Custodia o tutela",
+      "ca": "Custòdia o tutela",
+      "it": "Affidamento o tutela",
+      "fr": "Garde ou tutelle",
+      "de": "Sorgerecht oder Vormundschaft",
+      "pt": "Custódia ou tutela",
+      "gl": "Custodia ou tutela",
+      "eu": "Zaintza edo tutoretza"
+    }
+  },
+  {
+    "key": "family.minor_travel_permit",
+    "group_key": "family",
+    "label": "Minor travel permit",
+    "sort_order": 9,
+    "is_fallback": false,
+    "color": "sky",
+    "icon": "stamp",
+    "labels": {
+      "en": "Minor travel permit",
+      "es": "Permiso de viaje de menores",
+      "ca": "Permís de viatge de menors",
+      "it": "Permesso di viaggio per minori",
+      "fr": "Autorisation de voyage pour mineurs",
+      "de": "Reisegenehmigung für Minderjährige",
+      "pt": "Autorização de viagem para menores",
+      "gl": "Permiso de viaxe de menores",
+      "eu": "Adingabeen bidaia-baimena"
+    }
+  },
+  {
+    "key": "family.school_scholarship",
+    "group_key": "family",
+    "label": "School scholarship or aid",
+    "sort_order": 10,
+    "is_fallback": false,
+    "color": "amber",
+    "icon": "file-badge",
+    "labels": {
+      "en": "School scholarship or aid",
+      "es": "Beca o ayuda escolar",
+      "ca": "Beca o ajut escolar",
+      "it": "Borsa di studio o aiuto scolastico",
+      "fr": "Bourse ou aide scolaire",
+      "de": "Stipendium oder Schulbeihilfe",
+      "pt": "Bolsa ou apoio escolar",
+      "gl": "Bolsa ou axuda escolar",
+      "eu": "Beka edo laguntza eskolarra"
+    }
+  },
+  {
+    "key": "health.health_card",
+    "group_key": "health",
+    "label": "Health card",
+    "sort_order": 11,
     "is_fallback": false,
     "color": "emerald",
     "icon": "heart-pulse",
@@ -204,10 +434,10 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     }
   },
   {
-    "key": "personal.vaccination_certificate",
-    "group_key": "personal",
+    "key": "health.vaccination_certificate",
+    "group_key": "health",
     "label": "Vaccination certificate",
-    "sort_order": 5,
+    "sort_order": 12,
     "is_fallback": false,
     "color": "cyan",
     "icon": "syringe",
@@ -224,10 +454,290 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     }
   },
   {
+    "key": "health.medical_insurance",
+    "group_key": "health",
+    "label": "Medical insurance",
+    "sort_order": 13,
+    "is_fallback": false,
+    "color": "rose",
+    "icon": "stethoscope",
+    "labels": {
+      "en": "Medical insurance",
+      "es": "Seguro médico",
+      "ca": "Assegurança mèdica",
+      "it": "Assicurazione sanitaria",
+      "fr": "Assurance santé",
+      "de": "Krankenversicherung",
+      "pt": "Seguro de saúde",
+      "gl": "Seguro médico",
+      "eu": "Aseguru medikoa"
+    }
+  },
+  {
+    "key": "health.medical_report",
+    "group_key": "health",
+    "label": "Medical report",
+    "sort_order": 14,
+    "is_fallback": false,
+    "color": "emerald",
+    "icon": "clipboard-check",
+    "labels": {
+      "en": "Medical report",
+      "es": "Informe médico",
+      "ca": "Informe mèdic",
+      "it": "Referto medico",
+      "fr": "Rapport médical",
+      "de": "Arztbericht",
+      "pt": "Relatório médico",
+      "gl": "Informe médico",
+      "eu": "Txosten medikoa"
+    }
+  },
+  {
+    "key": "work.employment_contract",
+    "group_key": "work",
+    "label": "Employment contract",
+    "sort_order": 15,
+    "is_fallback": false,
+    "color": "slate",
+    "icon": "file-pen",
+    "labels": {
+      "en": "Employment contract",
+      "es": "Contrato de trabajo",
+      "ca": "Contracte de treball",
+      "it": "Contratto di lavoro",
+      "fr": "Contrat de travail",
+      "de": "Arbeitsvertrag",
+      "pt": "Contrato de trabalho",
+      "gl": "Contrato de traballo",
+      "eu": "Lan-kontratua"
+    }
+  },
+  {
+    "key": "work.payslip",
+    "group_key": "work",
+    "label": "Payslip",
+    "sort_order": 16,
+    "is_fallback": false,
+    "color": "emerald",
+    "icon": "file-badge",
+    "labels": {
+      "en": "Payslip",
+      "es": "Nómina",
+      "ca": "Nòmina",
+      "it": "Busta paga",
+      "fr": "Bulletin de paie",
+      "de": "Gehaltsabrechnung",
+      "pt": "Recibo de vencimento",
+      "gl": "Nómina",
+      "eu": "Nominazkia"
+    }
+  },
+  {
+    "key": "work.work_history",
+    "group_key": "work",
+    "label": "Work history report",
+    "sort_order": 17,
+    "is_fallback": false,
+    "color": "sky",
+    "icon": "clipboard-check",
+    "labels": {
+      "en": "Work history report",
+      "es": "Vida laboral",
+      "ca": "Vida laboral",
+      "it": "Estratto conto contributivo",
+      "fr": "Relevé de carrière",
+      "de": "Versicherungsverlauf",
+      "pt": "Carreira contributiva",
+      "gl": "Vida laboral",
+      "eu": "Lan-bizitzaren txostena"
+    }
+  },
+  {
+    "key": "work.employer_certificate",
+    "group_key": "work",
+    "label": "Employer certificate",
+    "sort_order": 18,
+    "is_fallback": false,
+    "color": "indigo",
+    "icon": "file-badge",
+    "labels": {
+      "en": "Employer certificate",
+      "es": "Certificado de empresa",
+      "ca": "Certificat d'empresa",
+      "it": "Certificato aziendale",
+      "fr": "Attestation employeur",
+      "de": "Arbeitgeberbescheinigung",
+      "pt": "Certificado da entidade empregadora",
+      "gl": "Certificado de empresa",
+      "eu": "Enpresaren ziurtagiria"
+    }
+  },
+  {
+    "key": "work.severance",
+    "group_key": "work",
+    "label": "Severance settlement",
+    "sort_order": 19,
+    "is_fallback": false,
+    "color": "rose",
+    "icon": "file-pen",
+    "labels": {
+      "en": "Severance settlement",
+      "es": "Finiquito",
+      "ca": "Liquidació",
+      "it": "Liquidazione finale",
+      "fr": "Solde de tout compte",
+      "de": "Abschlussabrechnung",
+      "pt": "Acerto final",
+      "gl": "Liquidación",
+      "eu": "Likidazioa"
+    }
+  },
+  {
+    "key": "work.tax_return",
+    "group_key": "work",
+    "label": "Income tax return",
+    "sort_order": 20,
+    "is_fallback": false,
+    "color": "violet",
+    "icon": "file",
+    "labels": {
+      "en": "Income tax return",
+      "es": "Declaración de la renta",
+      "ca": "Declaració de la renda",
+      "it": "Dichiarazione dei redditi",
+      "fr": "Déclaration de revenus",
+      "de": "Steuererklärung",
+      "pt": "Declaração de IRS",
+      "gl": "Declaración da renda",
+      "eu": "Errenta-aitorpena"
+    }
+  },
+  {
+    "key": "home.deed",
+    "group_key": "home",
+    "label": "Title deed",
+    "sort_order": 21,
+    "is_fallback": false,
+    "color": "violet",
+    "icon": "scroll",
+    "labels": {
+      "en": "Title deed",
+      "es": "Escritura",
+      "ca": "Escriptura",
+      "it": "Atto di proprietà",
+      "fr": "Acte de propriété",
+      "de": "Eigentumsurkunde",
+      "pt": "Escritura",
+      "gl": "Escritura",
+      "eu": "Jabetza-agiria"
+    }
+  },
+  {
+    "key": "home.lease",
+    "group_key": "home",
+    "label": "Lease agreement",
+    "sort_order": 22,
+    "is_fallback": false,
+    "color": "teal",
+    "icon": "key",
+    "labels": {
+      "en": "Lease agreement",
+      "es": "Contrato de alquiler",
+      "ca": "Contracte de lloguer",
+      "it": "Contratto di locazione",
+      "fr": "Contrat de location",
+      "de": "Mietvertrag",
+      "pt": "Contrato de arrendamento",
+      "gl": "Contrato de aluguer",
+      "eu": "Alokairu-kontratua"
+    }
+  },
+  {
+    "key": "home.insurance",
+    "group_key": "home",
+    "label": "Home insurance",
+    "sort_order": 23,
+    "is_fallback": false,
+    "color": "amber",
+    "icon": "umbrella",
+    "labels": {
+      "en": "Home insurance",
+      "es": "Seguro de hogar",
+      "ca": "Assegurança de la llar",
+      "it": "Assicurazione casa",
+      "fr": "Assurance habitation",
+      "de": "Hausratversicherung",
+      "pt": "Seguro de habitação",
+      "gl": "Seguro do fogar",
+      "eu": "Etxeko asegurua"
+    }
+  },
+  {
+    "key": "home.energy_certificate",
+    "group_key": "home",
+    "label": "Energy certificate",
+    "sort_order": 24,
+    "is_fallback": false,
+    "color": "emerald",
+    "icon": "zap",
+    "labels": {
+      "en": "Energy certificate",
+      "es": "Certificado energético",
+      "ca": "Certificat energètic",
+      "it": "Certificato energetico",
+      "fr": "Diagnostic de performance énergétique",
+      "de": "Energieausweis",
+      "pt": "Certificado energético",
+      "gl": "Certificado enerxético",
+      "eu": "Ziurtagiri energetikoa"
+    }
+  },
+  {
+    "key": "home.mortgage",
+    "group_key": "home",
+    "label": "Mortgage",
+    "sort_order": 25,
+    "is_fallback": false,
+    "color": "indigo",
+    "icon": "key",
+    "labels": {
+      "en": "Mortgage",
+      "es": "Hipoteca",
+      "ca": "Hipoteca",
+      "it": "Mutuo ipotecario",
+      "fr": "Prêt immobilier",
+      "de": "Hypothek",
+      "pt": "Crédito habitação",
+      "gl": "Hipoteca",
+      "eu": "Hipoteca"
+    }
+  },
+  {
+    "key": "vehicle.registration",
+    "group_key": "vehicle",
+    "label": "Vehicle registration",
+    "sort_order": 26,
+    "is_fallback": false,
+    "color": "slate",
+    "icon": "file-badge",
+    "labels": {
+      "en": "Vehicle registration",
+      "es": "Permiso de circulación",
+      "ca": "Permís de circulació",
+      "it": "Libretto di circolazione",
+      "fr": "Certificat d'immatriculation",
+      "de": "Zulassungsbescheinigung",
+      "pt": "Certificado de matrícula",
+      "gl": "Permiso de circulación",
+      "eu": "Zirkulazio-baimena"
+    }
+  },
+  {
     "key": "vehicle.inspection",
     "group_key": "vehicle",
     "label": "Vehicle inspection",
-    "sort_order": 6,
+    "sort_order": 27,
     "is_fallback": false,
     "color": "amber",
     "icon": "clipboard-check",
@@ -247,7 +757,7 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "key": "vehicle.insurance",
     "group_key": "vehicle",
     "label": "Vehicle insurance",
-    "sort_order": 7,
+    "sort_order": 28,
     "is_fallback": false,
     "color": "rose",
     "icon": "shield",
@@ -264,30 +774,10 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     }
   },
   {
-    "key": "vehicle.registration",
-    "group_key": "vehicle",
-    "label": "Vehicle registration",
-    "sort_order": 8,
-    "is_fallback": false,
-    "color": "slate",
-    "icon": "file-badge",
-    "labels": {
-      "en": "Vehicle registration",
-      "es": "Permiso de circulación",
-      "ca": "Permís de circulació",
-      "it": "Libretto di circolazione",
-      "fr": "Certificat d'immatriculation",
-      "de": "Zulassungsbescheinigung",
-      "pt": "Certificado de matrícula",
-      "gl": "Permiso de circulación",
-      "eu": "Zirkulazio-baimena"
-    }
-  },
-  {
     "key": "vehicle.bill_of_sale",
     "group_key": "vehicle",
     "label": "Bill of sale",
-    "sort_order": 9,
+    "sort_order": 29,
     "is_fallback": false,
     "color": "violet",
     "icon": "file-pen",
@@ -304,110 +794,70 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     }
   },
   {
-    "key": "home.insurance",
-    "group_key": "home",
-    "label": "Home insurance",
-    "sort_order": 10,
-    "is_fallback": false,
-    "color": "amber",
-    "icon": "umbrella",
-    "labels": {
-      "en": "Home insurance",
-      "es": "Seguro de hogar",
-      "ca": "Assegurança de la llar",
-      "it": "Assicurazione casa",
-      "fr": "Assurance habitation",
-      "de": "Hausratversicherung",
-      "pt": "Seguro de habitação",
-      "gl": "Seguro do fogar",
-      "eu": "Etxeko asegurua"
-    }
-  },
-  {
-    "key": "home.lease",
-    "group_key": "home",
-    "label": "Lease agreement",
-    "sort_order": 11,
-    "is_fallback": false,
-    "color": "teal",
-    "icon": "key",
-    "labels": {
-      "en": "Lease agreement",
-      "es": "Contrato de alquiler",
-      "ca": "Contracte de lloguer",
-      "it": "Contratto di locazione",
-      "fr": "Contrat de location",
-      "de": "Mietvertrag",
-      "pt": "Contrato de arrendamento",
-      "gl": "Contrato de aluguer",
-      "eu": "Alokairu-kontratua"
-    }
-  },
-  {
-    "key": "home.deed",
-    "group_key": "home",
-    "label": "Title deed",
-    "sort_order": 12,
+    "key": "education.degree",
+    "group_key": "education",
+    "label": "Academic degree",
+    "sort_order": 30,
     "is_fallback": false,
     "color": "violet",
     "icon": "scroll",
     "labels": {
-      "en": "Title deed",
-      "es": "Escritura",
-      "ca": "Escriptura",
-      "it": "Atto di proprietà",
-      "fr": "Acte de propriété",
-      "de": "Eigentumsurkunde",
-      "pt": "Escritura",
-      "gl": "Escritura",
-      "eu": "Jabetza-agiria"
+      "en": "Academic degree",
+      "es": "Título académico",
+      "ca": "Títol acadèmic",
+      "it": "Titolo di studio",
+      "fr": "Diplôme universitaire",
+      "de": "Hochschulabschluss",
+      "pt": "Diploma académico",
+      "gl": "Título académico",
+      "eu": "Titulu akademikoa"
     }
   },
   {
-    "key": "home.energy_certificate",
-    "group_key": "home",
-    "label": "Energy certificate",
-    "sort_order": 13,
-    "is_fallback": false,
-    "color": "emerald",
-    "icon": "zap",
-    "labels": {
-      "en": "Energy certificate",
-      "es": "Certificado energético",
-      "ca": "Certificat energètic",
-      "it": "Certificato energetico",
-      "fr": "Diagnostic de performance énergétique",
-      "de": "Energieausweis",
-      "pt": "Certificado energético",
-      "gl": "Certificado enerxético",
-      "eu": "Ziurtagiri energetikoa"
-    }
-  },
-  {
-    "key": "health_travel.travel_insurance",
-    "group_key": "health_travel",
-    "label": "Travel insurance",
-    "sort_order": 14,
+    "key": "education.academic_certificate",
+    "group_key": "education",
+    "label": "Academic certificate",
+    "sort_order": 31,
     "is_fallback": false,
     "color": "sky",
-    "icon": "plane",
+    "icon": "file-badge",
     "labels": {
-      "en": "Travel insurance",
-      "es": "Seguro de viaje",
-      "ca": "Assegurança de viatge",
-      "it": "Assicurazione di viaggio",
-      "fr": "Assurance voyage",
-      "de": "Reiseversicherung",
-      "pt": "Seguro de viagem",
-      "gl": "Seguro de viaxe",
-      "eu": "Bidaia-asegurua"
+      "en": "Academic certificate",
+      "es": "Certificado de estudios",
+      "ca": "Certificat d'estudis",
+      "it": "Certificato di studi",
+      "fr": "Certificat de scolarité",
+      "de": "Studienbescheinigung",
+      "pt": "Certificado de estudos",
+      "gl": "Certificado de estudos",
+      "eu": "Ikasketa-ziurtagiria"
     }
   },
   {
-    "key": "health_travel.visa",
-    "group_key": "health_travel",
+    "key": "education.enrollment",
+    "group_key": "education",
+    "label": "Enrolment",
+    "sort_order": 32,
+    "is_fallback": false,
+    "color": "teal",
+    "icon": "clipboard-check",
+    "labels": {
+      "en": "Enrolment",
+      "es": "Matrícula",
+      "ca": "Matrícula",
+      "it": "Immatricolazione",
+      "fr": "Inscription",
+      "de": "Immatrikulation",
+      "pt": "Matrícula",
+      "gl": "Matrícula",
+      "eu": "Matrikula"
+    }
+  },
+  {
+    "key": "travel.visa",
+    "group_key": "travel",
     "label": "Visa",
-    "sort_order": 15,
+    "sort_order": 33,
     "is_fallback": false,
     "color": "indigo",
     "icon": "stamp",
@@ -424,30 +874,90 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     }
   },
   {
-    "key": "health_travel.medical_insurance",
-    "group_key": "health_travel",
-    "label": "Medical insurance",
-    "sort_order": 16,
+    "key": "travel.travel_insurance",
+    "group_key": "travel",
+    "label": "Travel insurance",
+    "sort_order": 34,
+    "is_fallback": false,
+    "color": "sky",
+    "icon": "plane",
+    "labels": {
+      "en": "Travel insurance",
+      "es": "Seguro de viaje",
+      "ca": "Assegurança de viatge",
+      "it": "Assicurazione di viaggio",
+      "fr": "Assurance voyage",
+      "de": "Reiseversicherung",
+      "pt": "Seguro de viagem",
+      "gl": "Seguro de viaxe",
+      "eu": "Bidaia-asegurua"
+    }
+  },
+  {
+    "key": "travel.booking",
+    "group_key": "travel",
+    "label": "Travel booking",
+    "sort_order": 35,
+    "is_fallback": false,
+    "color": "amber",
+    "icon": "clipboard-check",
+    "labels": {
+      "en": "Travel booking",
+      "es": "Reserva de viaje",
+      "ca": "Reserva de viatge",
+      "it": "Prenotazione di viaggio",
+      "fr": "Réservation de voyage",
+      "de": "Reisebuchung",
+      "pt": "Reserva de viagem",
+      "gl": "Reserva de viaxe",
+      "eu": "Bidaia-erreserba"
+    }
+  },
+  {
+    "key": "pets.vet_record",
+    "group_key": "pets",
+    "label": "Veterinary record",
+    "sort_order": 36,
+    "is_fallback": false,
+    "color": "teal",
+    "icon": "heart-pulse",
+    "labels": {
+      "en": "Veterinary record",
+      "es": "Cartilla veterinaria",
+      "ca": "Cartilla veterinària",
+      "it": "Libretto sanitario veterinario",
+      "fr": "Carnet de santé vétérinaire",
+      "de": "Heimtierausweis",
+      "pt": "Boletim veterinário",
+      "gl": "Cartilla veterinaria",
+      "eu": "Albaitaritza-txartela"
+    }
+  },
+  {
+    "key": "pets.insurance",
+    "group_key": "pets",
+    "label": "Pet insurance",
+    "sort_order": 37,
     "is_fallback": false,
     "color": "rose",
-    "icon": "stethoscope",
+    "icon": "shield",
     "labels": {
-      "en": "Medical insurance",
-      "es": "Seguro médico",
-      "ca": "Assegurança mèdica",
-      "it": "Assicurazione sanitaria",
-      "fr": "Assurance santé",
-      "de": "Krankenversicherung",
-      "pt": "Seguro de saúde",
-      "gl": "Seguro médico",
-      "eu": "Aseguru medikoa"
+      "en": "Pet insurance",
+      "es": "Seguro de mascota",
+      "ca": "Assegurança de mascota",
+      "it": "Assicurazione per animali",
+      "fr": "Assurance animaux",
+      "de": "Haustierversicherung",
+      "pt": "Seguro para animais",
+      "gl": "Seguro de mascota",
+      "eu": "Maskoten asegurua"
     }
   },
   {
     "key": "other.other",
     "group_key": "other",
     "label": "Other",
-    "sort_order": 17,
+    "sort_order": 38,
     "is_fallback": true,
     "color": "graphite",
     "icon": "file",

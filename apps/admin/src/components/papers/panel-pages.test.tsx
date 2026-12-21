@@ -194,7 +194,11 @@ describe("documents panel list", () => {
     expect(html).toContain('href="/panel/papers/papers?group_key=personal&amp;sort=category"');
     expect(html).toContain('href="/panel/papers/papers?category_key=personal.dni&amp;sort=category"');
     expect(html).toContain('data-filter-value="personal"');
+    expect(html).toContain('data-filter-value="work"');
+    expect(html).toContain('data-filter-value="pets"');
     expect(html).toContain('data-filter-chip="category"');
+    expect(html).toContain("Trabajo");
+    expect(html).toContain("Nómina");
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-color="sky"');
     expect(html).toContain("Orden de categoría");
@@ -254,6 +258,28 @@ describe("documents panel list", () => {
     expect(visible(html)).not.toMatch(FORBIDDEN);
   });
 
+  it("paints a new expanded-catalogue category and group on the detail page", async () => {
+    service.isDocumentEventLinkAvailable.mockResolvedValue(false);
+    service.getDocumentDetail.mockResolvedValue(
+      detailOf({
+        ...DUE_SOON,
+        category_key: "work.payslip",
+        subject: "Nómina de diciembre",
+      }),
+    );
+    const html = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), { document: DOCUMENT }),
+        actions: {},
+      }),
+    );
+    expect(html).toContain("Nómina");
+    expect(html).toContain("Trabajo");
+    expect(html).toContain('data-category-icon="file-badge"');
+    expect(html).toContain('data-category-color="emerald"');
+    expect(html).toContain("Nómina de diciembre");
+  });
+
   it("returns a not-found state without throwing for a missing or invalid document", async () => {
     service.getDocumentDetail.mockRejectedValueOnce(
       new DocumentsDomainError("not_found", "Document not found"),
@@ -293,6 +319,11 @@ describe("documents panel create and edit forms", () => {
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-icon="shield"');
     expect(html).toContain('data-category-icon="user"');
+    expect(html).toContain('data-category-icon="file-badge"');
+    expect(html).toContain("Familia e hijos");
+    expect(html).toContain("Trabajo");
+    expect(html).toContain("Nómina");
+    expect(html).toContain("Mascotas");
     expect(html).toContain("Elegir un titular");
     expect(html).toContain("Los archivos solo se guardan en la app Android");
     expect(html).not.toContain('name="alerts_enabled"');

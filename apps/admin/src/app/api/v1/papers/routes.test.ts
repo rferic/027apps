@@ -890,8 +890,8 @@ describe("categories and holders routes", () => {
       }[];
     };
     expect(body.locale).toBe("es");
-    expect(body.groups).toHaveLength(5);
-    expect(body.categories).toHaveLength(17);
+    expect(body.groups).toHaveLength(10);
+    expect(body.categories).toHaveLength(38);
     expect(body.categories.find((row) => row.key === "personal.dni")).toMatchObject({
       label: "DNI",
       color: "sky",
@@ -912,6 +912,23 @@ describe("categories and holders routes", () => {
       label: "Vehículo",
       color: "indigo",
       icon: "car",
+    });
+    expect(body.groups.find((row) => row.key === "pets")).toMatchObject({
+      label: "Mascotas",
+      color: "teal",
+      icon: "heart-pulse",
+    });
+    expect(body.categories.find((row) => row.key === "work.payslip")).toMatchObject({
+      group_key: "work",
+      label: "Nómina",
+      color: "emerald",
+      icon: "file-badge",
+    });
+    expect(body.categories.find((row) => row.key === "travel.visa")).toMatchObject({
+      group_key: "travel",
+      label: "Visado",
+      color: "indigo",
+      icon: "stamp",
     });
 
     const french = (await (

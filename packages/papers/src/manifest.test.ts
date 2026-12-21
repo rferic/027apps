@@ -60,7 +60,7 @@ describe("papers manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("papers");
     expect(parsed.name).toBe("Papers");
-    expect(parsed.version).toBe("1.4.0");
+    expect(parsed.version).toBe("1.5.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("cyan");
@@ -86,13 +86,14 @@ describe("papers manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets and 1.4.0 demo migrations with matching digests and safe SQL", async () => {
+  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets, 1.4.0 demo and 1.5.0 catalogue migrations with matching digests and safe SQL", async () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
       "1.2.0",
       "1.3.0",
       "1.4.0",
+      "1.5.0",
     ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
@@ -109,6 +110,9 @@ describe("papers manifest", () => {
     const demo = manifest.migrations[4]!;
     expect(demo.up).toBe("./sql/005-demo.sql");
     expect(demo.down).toBe("./sql/005-demo.down.sql");
+    const catalogue = manifest.migrations[5]!;
+    expect(catalogue.up).toBe("./sql/006-catalogue-expand.sql");
+    expect(catalogue.down).toBe("./sql/006-catalogue-expand.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -121,6 +125,20 @@ describe("papers manifest", () => {
         expect(audited).not.toMatch(/\bpublic\s*\./i);
       }
     }
+  });
+
+  it("ships the 1.5.0 catalogue expansion, its rollback policy and the updated demo seed", async () => {
+    const up = await readFile(resolve(ROOT, "sql/006-catalogue-expand.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/006-catalogue-expand.down.sql"), "utf8");
+    expect(up).toContain("update papers set category_key = 'health.health_card' where category_key = 'personal.health_card';");
+    expect(up).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(up).toContain("(marta_holder, 'travel.travel_insurance', 'Demo · Travel insurance', 'Demo',");
+    expect(down).toContain("set category_key = 'other.other'");
+    expect(down).toContain("update papers set category_key = 'personal.health_card' where category_key = 'health.health_card';");
+    // The down restores the 1.4.0 demo hook under the old category key.
+    expect(down).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(down).toContain("(marta_holder, 'health_travel.travel_insurance', 'Demo · Travel insurance', 'Demo',");
+    expect(down).not.toContain("drop table");
   });
 
   it("declares the demo hooks and ships the 1.4.0 seed/clear functions and visibility-filtered widget metric", async () => {

@@ -475,7 +475,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers/categories",
     summary:
-      "Closed category catalogue (5 groups and 17 categories) with labels translated to the request locale and each group/category colour and icon.",
+      "Closed category catalogue (10 groups and 38 categories) with labels translated to the request locale and each group/category colour and icon.",
     scopes: ["papers:read"],
     query: categoriesQuery,
     response: documentCategoriesResponseSchema,

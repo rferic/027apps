@@ -77,6 +77,9 @@ describe("PWA list filters", () => {
     expect(html).toContain("Expiry date");
     expect(html).toContain("Category order");
     expect(html).toContain("Vehicle insurance");
+    expect(html).toContain("Work");
+    expect(html).toContain("Payslip");
+    expect(html).toContain("Pets");
     expect(html).toContain('data-filter-chip="group"');
     expect(html).toContain('data-filter-chip="category"');
     expect(html).toContain('data-category-icon="shield"');
@@ -95,6 +98,31 @@ describe("PWA document detail facts", () => {
     subject: "Pasaporte de Ana",
     locale: "es",
   };
+
+  it("paints a new expanded-catalogue category and group with their colour and icon", () => {
+    const html = renderToStaticMarkup(
+      <DocumentDetailFacts
+        {...base}
+        categoryLabel="Payslip"
+        categoryColor="emerald"
+        categoryIcon="file-badge"
+        groupLabel="Work"
+        groupColor="slate"
+        groupIcon="clipboard-check"
+        subject="December payslip"
+        expiry={expiryOf("2027-01-15")}
+      />,
+    );
+    expect(html).toContain("Payslip");
+    expect(html).toContain("Work");
+    expect(html).toContain("December payslip");
+    expect(html).toContain('data-category-icon="file-badge"');
+    expect(html).toContain('data-category-color="emerald"');
+    expect(html).toContain('data-group-chip="true"');
+    expect(html).toContain('data-category-icon="clipboard-check"');
+    expect(html).toContain('data-category-color="slate"');
+    expect(html).not.toMatch(FORBIDDEN);
+  });
 
   it("paints the alerts slot only with an expiry date and the available port", () => {
     const slot = <button type="button">Cambiar</button>;
