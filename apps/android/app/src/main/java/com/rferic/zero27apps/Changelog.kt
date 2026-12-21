@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.8",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Dates: new family calendar module with upcoming events, month view, reminders, participants and a home widget.",
+                ),
+                "es" to listOf(
+                    "Fechas: nuevo módulo de calendario familiar con próximos eventos, vista mensual, recordatorios, participantes y un widget en el inicio.",
+                ),
+                "ca" to listOf(
+                    "Dates: nou mòdul de calendari familiar amb propers esdeveniments, vista mensual, recordatoris, participants i un widget a l'inici.",
+                ),
+                "gl" to listOf(
+                    "Datas: novo módulo de calendario familiar con próximos eventos, vista mensual, recordatorios, participantes e un widget no inicio.",
+                ),
+                "eu" to listOf(
+                    "Datak: familia-kalendarioaren modulu berria, hurrengo gertaerekin, hileroko ikuspegiarekin, oroigarriekin, parte-hartzaileekin eta hasierako widget batekin.",
+                ),
+                "pt" to listOf(
+                    "Datas: novo módulo de calendário familiar com próximos eventos, vista mensal, lembretes, participantes e um widget no início.",
+                ),
+                "fr" to listOf(
+                    "Dates : nouveau module de calendrier familial avec événements à venir, vue mensuelle, rappels, participants et un widget sur l'accueil.",
+                ),
+                "it" to listOf(
+                    "Date: nuovo modulo calendario familiare con prossimi eventi, vista mensile, promemoria, partecipanti e un widget nella schermata iniziale.",
+                ),
+                "de" to listOf(
+                    "Termine: neues Familienkalender-Modul mit anstehenden Ereignissen, Monatsansicht, Erinnerungen, Teilnehmenden und einem Startbildschirm-Widget.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.7",
             date = "2026-12-21",
             notes = mapOf(

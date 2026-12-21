@@ -182,4 +182,56 @@ class PushTextTest {
             PushText.body(planned, masked = false, locale = "de", fallback = "Neu"),
         )
     }
+
+    @Test
+    fun `the dates module is called Dates on the lock screen`() {
+        assertEquals("Dates", PushText.title("dates"))
+    }
+
+    @Test
+    fun `a dates reminder composes the title and the localised offset`() {
+        val days = mapOf(
+            "key" to "push.dates_reminder",
+            "module" to "dates",
+            "resource_id" to "ev-1",
+            "title" to "Cumpleaños de Ana",
+            "value" to "2",
+            "unit" to "days",
+        )
+        assertEquals(
+            "Cumpleaños de Ana — dentro de 2 días",
+            PushText.body(days, masked = false, locale = "es", fallback = "Novedad"),
+        )
+        assertEquals(
+            "Cumpleaños de Ana — in 2 days",
+            PushText.body(days, masked = false, locale = "en", fallback = "News"),
+        )
+        val hours = days + mapOf("value" to "3", "unit" to "hours")
+        assertEquals(
+            "Cumpleaños de Ana — dentro de 3 horas",
+            PushText.body(hours, masked = false, locale = "es", fallback = "Novedad"),
+        )
+    }
+
+    @Test
+    fun `a single day or hour uses the singular form in every shipped locale`() {
+        val oneDay = mapOf(
+            "key" to "push.dates_reminder",
+            "module" to "dates",
+            "title" to "Dentist",
+            "value" to "1",
+            "unit" to "days",
+        )
+        val oneHour = oneDay + mapOf("unit" to "hours")
+        assertEquals("Dentist — in 1 day", PushText.body(oneDay, false, "en", "News"))
+        assertEquals("Dentist — dentro de 1 día", PushText.body(oneDay, false, "es", "Novedad"))
+        assertEquals("Dentist — dans 1 jour", PushText.body(oneDay, false, "fr", "Nouveau"))
+        assertEquals("Dentist — in 1 Tag", PushText.body(oneDay, false, "de", "Neu"))
+        assertEquals("Dentist — in 1 hour", PushText.body(oneHour, false, "en", "News"))
+        assertEquals("Dentist — dentro de 1 hora", PushText.body(oneHour, false, "es", "Novedad"))
+        assertEquals("Dentist — tra 1 ora", PushText.body(oneHour, false, "it", "Novità"))
+        assertEquals("Dentist — 1 ordu barru", PushText.body(oneHour, false, "eu", "Berria"))
+        // A reminder without an offset still shows its title rather than a bare sentence.
+        assertEquals("Dentist", PushText.body(oneDay - "value", false, "en", "News"))
+    }
 }

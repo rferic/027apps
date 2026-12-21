@@ -313,6 +313,58 @@ class ApiClient(
 
     private fun emptyBody(): kotlinx.serialization.json.JsonObject = buildJsonObject { }
 
+    // --- Dates module -------------------------------------------------------
+
+    /** The caller's events starting in the next [days] days, ordered by start. */
+    suspend fun datesUpcoming(days: Int = 30): List<DateEventDto> =
+        read<DateEventsResponse>(request(HttpMethod.Get, "/api/v1/dates/upcoming?days=$days")).events
+
+    /** The caller's events occupying the inclusive calendar-day range [from, to]. */
+    suspend fun datesRange(from: String, to: String, kind: String? = null): List<DateEventDto> {
+        val query = buildString {
+            append("from=${from.encodeURLParameter()}&to=${to.encodeURLParameter()}")
+            if (kind != null) append("&kind=${kind.encodeURLParameter()}")
+        }
+        return read<DateEventsResponse>(request(HttpMethod.Get, "/api/v1/dates?$query")).events
+    }
+
+    suspend fun dateDetail(id: String): DateEventDto =
+        read<DateEventResponse>(request(HttpMethod.Get, "/api/v1/dates/$id")).event
+            ?: throw ApiException("not_found", 404, "missing event", null)
+
+    /** People with access to the module, for the participant selector. */
+    suspend fun dateParticipantCandidates(query: String = ""): List<DateParticipantCandidateDto> {
+        val suffix = if (query.isBlank()) "" else "?q=${query.encodeURLParameter()}"
+        return read<DateCandidatesResponse>(
+            request(HttpMethod.Get, "/api/v1/dates/participant-candidates$suffix"),
+        ).candidates
+    }
+
+    suspend fun datesCreate(body: kotlinx.serialization.json.JsonObject): DateEventDto =
+        read<DateEventResponse>(
+            request(HttpMethod.Post, "/api/v1/dates", body, headers = idempotency()),
+        ).event ?: throw ApiException("internal", 0, "missing event", null)
+
+    suspend fun datesUpdate(id: String, body: kotlinx.serialization.json.JsonObject): DateEventDto =
+        read<DateEventResponse>(
+            request(HttpMethod.Patch, "/api/v1/dates/$id", body, headers = idempotency()),
+        ).event ?: throw ApiException("internal", 0, "missing event", null)
+
+    suspend fun datesDelete(id: String) {
+        val response = request(HttpMethod.Delete, "/api/v1/dates/$id", headers = idempotency())
+        if (!response.status.isSuccess()) throw errorOf(response)
+    }
+
+    suspend fun datesLeave(id: String) {
+        val response = request(
+            HttpMethod.Post,
+            "/api/v1/dates/$id/leave",
+            emptyBody(),
+            headers = idempotency(),
+        )
+        if (!response.status.isSuccess()) throw errorOf(response)
+    }
+
     // --- OweNo module -------------------------------------------------------
 
     suspend fun oweGroups(): List<OweGroupDto> = read<OweGroupList>(request(HttpMethod.Get, "/api/v1/owe-no/groups")).groups
@@ -1014,7 +1066,20 @@ class ApiClient(
                 headers.forEach { (name, value) -> header(name, value) }
                 if (body != null) {
                     contentType(ContentType.Application.Json)
-                    setBody(body)
+                    if (body is kotlinx.serialization.json.JsonElement) {
+                        // Raw JSON trees (dates payloads with explicit nulls and
+                        // nullable fields) travel as already-encoded JSON: the
+                        // serialization converter does not resolve JsonElement
+                        // serializers at runtime and threw on JsonLiteral.
+                        setBody(
+                            io.ktor.http.content.TextContent(
+                                json.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), body),
+                                ContentType.Application.Json,
+                            ),
+                        )
+                    } else {
+                        setBody(body)
+                    }
                 }
             }
         } catch (error: IOException) {

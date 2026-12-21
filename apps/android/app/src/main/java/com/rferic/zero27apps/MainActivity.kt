@@ -20,6 +20,8 @@ class MainActivity : ComponentActivity() {
     private val startAction = mutableStateOf<String?>(null)
     /** The group a notification points at, when it does. */
     private val startGroup = mutableStateOf<String?>(null)
+    /** The event a date reminder points at, when it does. */
+    private val startEvent = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -38,6 +40,7 @@ class MainActivity : ComponentActivity() {
                 deepLink = deepLink.value,
                 startAction = startAction.value,
                 startGroup = startGroup.value,
+                startEvent = startEvent.value,
                 onStartConsumed = ::consumeStart,
             )
         }
@@ -52,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private fun consumeStart() {
         startAction.value = null
         startGroup.value = null
+        startEvent.value = null
     }
 
     /**
@@ -61,11 +65,14 @@ class MainActivity : ComponentActivity() {
      */
     private fun consumeIntent(intent: Intent?) {
         val group = intent?.getStringExtra(EXTRA_GROUP)?.takeIf(::isUuid)
+        val event = intent?.getStringExtra(EXTRA_EVENT)?.takeIf(::isUuid)
         deepLink.value = freshDeepLink(intent?.dataString)
         startAction.value = intent?.getStringExtra(EXTRA_START)?.takeIf { it in StartAction.accepted }
         startGroup.value = group
+        startEvent.value = event
         intent?.removeExtra(EXTRA_START)
         intent?.removeExtra(EXTRA_GROUP)
+        intent?.removeExtra(EXTRA_EVENT)
         intent?.data = null
     }
 
@@ -91,6 +98,7 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val EXTRA_START = "start"
         const val EXTRA_GROUP = "group"
+        const val EXTRA_EVENT = "event"
         const val LINK_KEY = "handled_deep_link"
         const val LINK_AT_KEY = "handled_deep_link_at"
         const val LINK_REPLAY_MS = 15_000L
