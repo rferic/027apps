@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090a">
+<title>Fechas · prototipo funcional · Dates</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#08090a; --surface:#0e0f11; --surface-2:#141518; --muted:#1a1b1e;
+  --muted-fg:#8a8f98; --fg:#f7f8f8; --border:rgba(255,255,255,.10);
+  --accent:#1cc29f; --accent-fg:#05231c; --destructive:#fb7185; --warning:#ff8a5c; --success:#4ade80;
+  --tone:#e879f9; --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--fg)}
+body{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4;-webkit-font-smoothing:antialiased}
+[hidden]{display:none !important}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+svg{display:block}
+.app{width:100%;max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 12%,var(--bg)) 0%,var(--bg) 240px)}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 14px calc(10px);background:rgba(8,9,10,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.topbar .tile{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--tone) 15%,transparent);color:var(--tone)}
+.title-wrap{min-width:0;flex:1}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar h1{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--fg);padding:0}
+.icon-btn:hover{background:var(--muted)}
+.icon-btn:focus-visible,.btn:focus-visible,.seg button:focus-visible,.chip-btn:focus-visible,.ev-card:focus-visible,.cal-band:focus-visible,.cal-ev:focus-visible,.tab:focus-visible,.back-link:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{flex:1;min-width:0}
+.view{padding:14px 14px 26px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid transparent;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap}
+.btn-sm{min-height:40px;padding:8px 11px;font-size:13px;border-radius:11px}
+.btn-primary{background:var(--accent);color:var(--accent-fg)}
+.btn-ghost{background:var(--surface);border-color:var(--border);color:var(--fg)}
+.btn-danger{background:color-mix(in srgb,var(--destructive) 12%,transparent);border-color:color-mix(in srgb,var(--destructive) 42%,transparent);color:var(--destructive)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-block{width:100%}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:13px;background:var(--muted);min-width:0}
+.seg button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted-fg);font-size:13px;font-weight:700;padding:0 8px}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.cal-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.cal-header h2{margin:0;font-size:17px;line-height:1.2;letter-spacing:-.01em;text-align:center;flex:1}
+.cal-actions{display:flex;align-items:center;gap:6px}
+.chip-btn{min-height:36px;min-width:44px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:12px;font-weight:700}
+.calendar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 8px 6px;min-width:0}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:10px;font-weight:800;color:var(--muted-fg);text-align:center;letter-spacing:.04em;padding:2px 0 6px}
+.cal-grid{display:flex;flex-direction:column}
+.cal-week{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--border);min-height:58px}
+.cal-day{display:flex;flex-direction:column;align-items:center;min-width:0;padding:4px 1px 5px;font-size:11px;color:var(--muted-fg)}
+.cal-day.other{opacity:.36}
+.cal-day .num{display:grid;place-items:center;width:22px;height:22px;border-radius:999px;font-weight:700;font-size:11px;line-height:1;flex:none}
+.cal-day.today .num{background:var(--accent);color:var(--accent-fg)}
+.cal-day .slot{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:0 1px}
+.cal-band{position:absolute;z-index:2;height:22px;border:1px solid color-mix(in srgb,var(--tone) 36%,transparent);border-left:3px solid var(--tone);border-radius:5px;background:color-mix(in srgb,var(--tone) 16%,transparent);color:var(--fg);font-size:9px;line-height:20px;font-weight:700;letter-spacing:-.02em;padding:0 4px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cal-band:active,.cal-ev:active{filter:brightness(1.25)}
+.cal-ev{display:block;width:100%;min-height:22px;padding:2px 3px;border:0;border-left:2px solid var(--tone);border-radius:4px;background:color-mix(in srgb,var(--tone) 13%,transparent);color:var(--fg);font-size:9px;line-height:1.2;font-weight:700;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--muted-fg);padding:0 2px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:999px;background:var(--muted-fg)}
+.dot.tone{background:var(--tone)}
+.dot.ring{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-fg)}
+.dot.dashed{background:transparent;border:1.5px dashed var(--muted-fg);width:8px;height:8px}
+.hint{margin:0 2px;font-size:12px;color:var(--muted-fg);font-weight:600}
+.stack{display:flex;flex-direction:column;gap:10px}
+.ev-card{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:72px;padding:13px;border-radius:16px;border:1px solid var(--border);background:var(--surface);color:var(--fg);text-align:left}
+.ev-card:active{background:var(--surface-2)}
+.date-badge{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;flex:none;width:42px;padding:5px 0;border-radius:11px;background:color-mix(in srgb,var(--tone) 15%,transparent);border:1px solid color-mix(in srgb,var(--tone) 28%,transparent);line-height:1}
+.date-badge b{font-size:17px;line-height:1.05}
+.date-badge span{font-size:9px;font-weight:800;color:var(--muted-fg);letter-spacing:.04em;margin-top:3px;text-transform:uppercase}
+.grow{flex:1;min-width:0}
+.row-title{font-size:15px;line-height:1.25;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.small{font-size:12px;line-height:1.4;color:var(--muted-fg)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted-fg);font-size:11px;line-height:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.tone{background:color-mix(in srgb,var(--tone) 14%,transparent);border-color:color-mix(in srgb,var(--tone) 36%,transparent);color:var(--fg)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.detail-title{margin:0;font-size:23px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+.back-row{display:flex;align-items:center;gap:6px;margin:-4px 0 0}
+.back-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px 0 0;border:0;background:transparent;color:var(--muted-fg);font-size:13px;font-weight:700}
+.back-link:hover{color:var(--fg)}
+.fact-list{display:flex;flex-direction:column;gap:0}
+.fact{padding:10px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:3px}
+.fact:first-child{border-top:0;padding-top:0}
+.fact-label{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted-fg)}
+.fact-value{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.fact-value ul{margin:0;padding-left:18px}
+.fact-value li{margin:1px 0}
+.notice{border:1px solid color-mix(in srgb,var(--tone) 32%,transparent);background:color-mix(in srgb,var(--tone) 10%,transparent);border-radius:13px;padding:10px 12px;font-size:12.5px;line-height:1.4;color:var(--fg)}
+.notice b{font-weight:700}
+.notice a{color:var(--tone);font-weight:700}
+.actions{display:flex;flex-direction:column;gap:8px}
+.disabled-note{font-size:11px;color:var(--muted-fg);margin:-4px 0 0;line-height:1.35}
+form{display:flex;flex-direction:column;gap:14px;min-width:0}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label,.field legend{font-size:12.5px;font-weight:700;color:var(--fg)}
+.field .req{color:var(--destructive)}
+.field input,.field select,.field textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:16px;line-height:1.25;min-width:0}
+.field textarea{min-height:92px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:1px;border-color:var(--accent)}
+.field input[aria-invalid="true"],.field select[aria-invalid="true"],.field textarea[aria-invalid="true"]{border-color:var(--destructive)}
+.field input:disabled,.field select:disabled,.field textarea:disabled{opacity:.55}
+.help{margin:0;font-size:11px;line-height:1.35;color:var(--muted-fg)}
+.error{margin:0;font-size:12px;line-height:1.35;color:var(--destructive);font-weight:600}
+.form-summary{border:1px solid color-mix(in srgb,var(--destructive) 40%,transparent);background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive);border-radius:12px;padding:9px 11px;font-size:12.5px;font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:6px}
+.check-list{display:flex;flex-direction:column;gap:6px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:14px;min-width:0}
+.check input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.form-actions{display:flex;flex-direction:column;gap:8px;padding-top:2px}
+.bottom-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--border);padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:2px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;text-decoration:none;color:var(--muted-fg);font-size:10.5px;font-weight:700;border-radius:12px}
+.tab svg{width:21px;height:21px}
+.tab.active{color:var(--accent)}
+.tab .pill{display:grid;place-items:center;width:54px;height:28px;border-radius:14px}
+.tab.active .pill{background:var(--muted)}
+.empty{padding:28px 16px;border:1px dashed var(--border);border-radius:16px;text-align:center;color:var(--muted-fg);font-size:13px}
+.modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:20px}
+.modal-card{width:min(100%,360px);background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.modal-card h2{margin:0;font-size:18px;line-height:1.2}
+.modal-card p{margin:0;font-size:13.5px;color:var(--muted-fg);line-height:1.4}
+.modal-actions{display:flex;gap:8px;margin-top:4px}
+.modal-actions .btn{flex:1;padding:10px 8px}
+.toast{position:fixed;left:50%;bottom:78px;transform:translate(-50%,10px);z-index:60;max-width:calc(100% - 32px);background:var(--fg);color:var(--bg);border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;text-align:center;opacity:0;visibility:hidden;transition:opacity .18s,transform .18s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media (min-width:520px){.app{border-left:1px solid var(--border);border-right:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-dates" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.60 4.80H17.40A3.40 3.40 0 0 1 20.80 8.20V17.60A3.40 3.40 0 0 1 17.40 21.00H6.60A3.40 3.40 0 0 1 3.20 17.60V8.20A3.40 3.40 0 0 1 6.60 4.80Z M10.20 10.60H13.80A2.00 2.00 0 0 1 15.80 12.60V15.80A2.00 2.00 0 0 1 13.80 17.80H10.20A2.00 2.00 0 0 1 8.20 15.80V12.60A2.00 2.00 0 0 1 10.20 10.60Z"/>
+    <rect x="7.0" y="2.2" width="3.0" height="5.6" rx="1.5"/><rect x="14.0" y="2.2" width="3.0" height="5.6" rx="1.5"/>
+  </symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V4.8h6V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <button class="icon-btn" id="backBtn" type="button" aria-label="Volver" hidden><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <span class="tile" aria-hidden="true"><svg width="22" height="22" fill="currentColor"><use href="#i-dates"/></svg></span>
+    <div class="title-wrap"><div class="eyebrow">dates · Dates / «Fechas»</div><h1 id="pageTitle" tabindex="-1">Fechas</h1></div>
+    <button class="btn btn-primary btn-sm" id="newBtn" type="button"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><use href="#i-plus"/></svg>Nuevo</button>
+  </header>
+
+  <main>
+    <section id="view-home" class="view" aria-label="Fechas">
+      <div class="seg" role="tablist" aria-label="Vista de Fechas">
+        <button type="button" role="tab" id="tabCal" aria-selected="true" aria-controls="calendarPane">Calendario</button>
+        <button type="button" role="tab" id="tabUp" aria-selected="false" aria-controls="upcomingPane">Próximos</button>
+      </div>
+
+      <div id="calendarPane" role="tabpanel" aria-labelledby="tabCal">
+        <div class="cal-header">
+          <button class="icon-btn" id="prevMonth" type="button" aria-label="Mes anterior"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <h2 id="monthLabel" aria-live="polite"></h2>
+          <div class="cal-actions">
+            <button class="chip-btn" id="todayBtn" type="button">Hoy</button>
+            <button class="icon-btn" id="nextMonth" type="button" aria-label="Mes siguiente"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          </div>
+        </div>
+        <div class="calendar" id="calendar" aria-label="Calendario del mes"></div>
+        <div class="legend" style="margin-top:8px"><span><i class="dot tone"></i>Cumpleaños</span><span><i class="dot"></i>Aniversario</span><span><i class="dot ring"></i>Recordatorio</span><span><i class="dot dashed"></i>Origen: Papeles</span></div>
+      </div>
+
+      <div id="upcomingPane" role="tabpanel" aria-labelledby="tabUp" hidden>
+        <p class="hint" id="upcomingHint">Próximos 30 días</p>
+        <div id="upcomingList" class="stack" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section id="view-detail" class="view" aria-label="Detalle del evento" hidden></section>
+    <section id="view-form" class="view" aria-label="Formulario de evento" hidden></section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navegación de la demo">
+    <a class="tab" href="index.html"><span class="pill"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"/></svg></span><span>Inicio</span></a>
+    <a class="tab active" href="index.html#modulos" aria-current="page"><span class="pill"><svg fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#i-grid"/></svg></span><span>Módulos</span></a>
+    <span class="tab" aria-hidden="true"><span class="pill"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><use href="#i-gear"/></svg></span><span>Ajustes</span></span>
+  </nav>
+</div>
+
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMsg">
+    <h2 id="modalTitle"></h2>
+    <p id="modalMsg"></p>
+    <div class="modal-actions"><button class="btn btn-ghost" id="modalCancel" type="button">Cancelar</button><button class="btn btn-danger" id="modalOk" type="button">Eliminar</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const CURRENT_USER = 'Ana';
+  const PEOPLE = ['Ana', 'Luis', 'Marta'];
+  const TYPES = ['Cumpleaños', 'Aniversario', 'Recordatorio'];
+  const REMINDERS = ['1 día antes', '2 horas antes', '30 minutos antes'];
+
+  function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+  const TODAY = startOfDay(new Date());
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function iso(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function parseISO(s){
+    if(!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    const p = s.split('-').map(Number);
+    const d = new Date(p[0], p[1]-1, p[2]);
+    return isNaN(d.getTime()) ? null : startOfDay(d);
+  }
+  function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return x; }
+  function dayDiff(a,b){ return Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()) - Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())) / 86400000); }
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+  function fmtLong(d){ return cap(new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)); }
+  function fmtShort(d){ return new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'}).format(d).replace('.',''); }
+  function fmtMonth(d){ return cap(new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(d)); }
+  function fmtMonthShort(d){ return new Intl.DateTimeFormat('es-ES',{month:'short'}).format(d).replace('.','').toUpperCase(); }
+  function fmtUpdated(isoStr){
+    const d = new Date(isoStr);
+    return cap(new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(d).replace('.',''));
+  }
+  function uid(){ return 'ev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7); }
+
+  function initialEvents(){
+    const now = new Date().toISOString();
+    const d1 = addDays(TODAY, 1);
+    const d3 = addDays(TODAY, 3);
+    const d5 = addDays(TODAY, 5);
+    const d6 = addDays(TODAY, 6);
+    const d8 = addDays(TODAY, 8);
+    const d10 = addDays(TODAY, 10);
+    return [
+      { id:'ev-cumple', title:'Cumpleaños de Ana', type:'Cumpleaños', timeForm:'all_day', date:iso(d1), endDate:'', startTime:'', endTime:'', participants:['Ana','Luis','Marta'], reminders:['1 día antes','2 horas antes'], notes:'Tarta de chocolate y velas.', creator:'Ana', source:null, updatedAt:now },
+      { id:'ev-cita', title:'Cita médica', type:'Recordatorio', timeForm:'time', date:iso(d3), endDate:'', startTime:'10:00', endTime:'', participants:['Ana','Luis'], reminders:['2 horas antes'], notes:'Llevar la tarjeta sanitaria.', creator:'Luis', source:null, updatedAt:now },
+      { id:'ev-aniversario', title:'Aniversario de boda', type:'Aniversario', timeForm:'all_day', date:iso(d5), endDate:'', startTime:'', endTime:'', participants:['Ana','Luis'], reminders:['1 día antes'], notes:'Reserva en el restaurante.', creator:'Ana', source:null, updatedAt:now },
+      { id:'ev-viaje', title:'Viaje a la nieve', type:'Aniversario', timeForm:'all_day', date:iso(d6), endDate:iso(d8), startTime:'', endTime:'', participants:['Ana','Luis','Marta'], reminders:['1 día antes'], notes:'Alquiler de botas y forfaits.', creator:'Ana', source:null, updatedAt:now },
+      { id:'ev-cena', title:'Cena de Navidad', type:'Recordatorio', timeForm:'range', date:iso(d5), endDate:'', startTime:'20:00', endTime:'23:30', participants:['Ana','Luis'], reminders:['1 día antes'], notes:'Reservado en el centro.', creator:'Luis', source:null, updatedAt:now },
+      { id:'ev-itv', title:'ITV · Coche de Ana', type:'Recordatorio', timeForm:'all_day', date:iso(d10), endDate:'', startTime:'', endTime:'', participants:['Ana'], reminders:['1 día antes'], notes:'Vínculo con Papeles: fecha bloqueada.', creator:'Ana', source:{ module:'papers', label:'Papeles', docId:'doc-itv' }, updatedAt:now }
+    ];
+  }
+
+  const state = {
+    view:'home',
+    tab:'calendar',
+    viewMonth:new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
+    events: initialEvents(),
+    selectedId:null,
+    editingId:null,
+    formReturnView:'home',
+    formSourceLocked:false,
+    formTimeForm:'all_day'
+  };
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const pageTitle = $('#pageTitle');
+  const backBtn = $('#backBtn');
+  const newBtn = $('#newBtn');
+  const viewHome = $('#view-home');
+  const viewDetail = $('#view-detail');
+  const viewForm = $('#view-form');
+  const calendar = $('#calendar');
+  const monthLabel = $('#monthLabel');
+  const calendarPane = $('#calendarPane');
+  const upcomingPane = $('#upcomingPane');
+  const upcomingList = $('#upcomingList');
+  const modal = $('#modal');
+  const toastEl = $('#toast');
+  let modalAction = null;
+  let toastTimer = null;
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+  function askConfirm(title, msg, okLabel, fn){
+    $('#modalTitle').textContent = title;
+    $('#modalMsg').textContent = msg;
+    $('#modalOk').textContent = okLabel || 'Eliminar';
+    modalAction = fn;
+    modal.hidden = false;
+    $('#modalCancel').focus();
+  }
+  function closeModal(){ modal.hidden = true; modalAction = null; }
+
+  function byId(id){ return state.events.find(e => e.id === id) || null; }
+
+  function startsAt(ev){
+    const d = parseISO(ev.date) || TODAY;
+    let h = 0, m = 0;
+    if(ev.timeForm !== 'all_day' && ev.startTime){ const p = ev.startTime.split(':').map(Number); h = p[0]||0; m = p[1]||0; }
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
+  }
+  function endsDay(ev){ return parseISO(ev.endDate) || parseISO(ev.date) || TODAY; }
+
+  function whenShort(ev){
+    if(ev.timeForm === 'all_day'){
+      if(ev.endDate && ev.endDate !== ev.date) return 'Todo el día · ' + fmtShort(parseISO(ev.date)) + '–' + fmtShort(parseISO(ev.endDate));
+      return 'Todo el día';
+    }
+    if(ev.timeForm === 'time') return (ev.startTime || '--:--') + ' h';
+    return (ev.startTime || '--:--') + '–' + (ev.endTime || '--:--');
+  }
+  function timeFormText(ev){
+    if(ev.timeForm === 'all_day'){
+      if(ev.endDate && ev.endDate !== ev.date) return 'Todo el día, del ' + fmtLong(parseISO(ev.date)).replace(/^\w/, c => c.toLowerCase()) + ' al ' + fmtLong(parseISO(ev.endDate)).replace(/^\w/, c => c.toLowerCase());
+      return 'Todo el día · ' + fmtLong(parseISO(ev.date));
+    }
+    if(ev.timeForm === 'time') return 'Hora concreta · ' + fmtShort(parseISO(ev.date)) + ' a las ' + (ev.startTime || '--:--');
+    return 'Rango con hora · ' + fmtShort(parseISO(ev.date)) + ' de ' + (ev.startTime || '--:--') + ' a ' + (ev.endTime || '--:--');
+  }
+
+  function sortEvents(list){
+    return list.slice().sort((a,b) => startsAt(a) - startsAt(b) || (a.title || '').localeCompare(b.title || ''));
+  }
+
+  /* ---------- Calendar ---------- */
+  function eventsForCalendar(){
+    const y = state.viewMonth.getFullYear(), m = state.viewMonth.getMonth();
+    const first = new Date(y, m, 1);
+    const last = new Date(y, m+1, 0);
+    const offset = (first.getDay() + 6) % 7; // Monday first
+    const start = addDays(first, -offset);
+    const weeks = [];
+    let cursor = start;
+    while(true){
+      const week = [];
+      for(let i=0;i<7;i++){ week.push(new Date(cursor)); cursor = addDays(cursor, 1); }
+      weeks.push(week);
+      if(weeks.length >= 6 || (week[6] >= last && !sameMonth(week[6], last))) break;
+      if(week[6].getTime() >= last.getTime()) break;
+    }
+    return { weeks, first, last };
+  }
+  function sameMonth(a,b){ return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth(); }
+  function sameDay(a,b){ return iso(a) === iso(b); }
+
+  function renderCalendar(){
+    const { weeks } = eventsForCalendar();
+    monthLabel.textContent = fmtMonth(state.viewMonth);
+    let html = '<div class="cal-weekdays" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">';
+    weeks.forEach(week => {
+      const weekStart = week[0], weekEnd = week[6];
+      const allDay = state.events.filter(e => e.timeForm === 'all_day').map(e => ({ ev:e, s:parseISO(e.date) || TODAY, e:endsDay(e) })).filter(o => o.s <= weekEnd && o.e >= weekStart).sort((a,b) => a.s - b.s || a.ev.title.localeCompare(b.ev.title));
+      const laneEnds = [];
+      const bands = [];
+      allDay.forEach(o => {
+        let lane = 0;
+        while(lane < laneEnds.length && laneEnds[lane] >= o.s) lane++;
+        laneEnds[lane] = o.e;
+        const startIdx = Math.max(0, week.findIndex(d => sameDay(d, o.s)));
+        const startDate = o.s < weekStart ? weekStart : o.s;
+        const endDate = o.e > weekEnd ? weekEnd : o.e;
+        const i0 = week.findIndex(d => sameDay(d, startDate));
+        const i1 = week.findIndex(d => sameDay(d, endDate));
+        const span = Math.max(1, i1 - i0 + 1);
+        bands.push({ ev:o.ev, lane, i0, span });
+      });
+      const lanes = laneEnds.length;
+      const timedByDay = week.map(day => sortEvents(state.events.filter(e => e.timeForm !== 'all_day' && e.date === iso(day))));
+      const maxTimed = Math.max.apply(null, timedByDay.map(a => a.length).concat([0]));
+      const slotsSpace = lanes * 26 + 2;
+      const weekHeight = Math.max(58, 34 + lanes * 26 + maxTimed * 24);
+      let wHtml = `<div class="cal-week" style="min-height:${weekHeight}px">`;
+      bands.forEach(b => {
+        const left = `calc(${b.i0} * 100% / 7 + 2px)`;
+        const width = `calc(${b.span} * 100% / 7 - 4px)`;
+        const top = 28 + b.lane * 26;
+        const sourceLabel = b.ev.source ? ' · Origen ' + b.ev.source.label : '';
+        wHtml += `<button type="button" class="cal-band" data-id="${b.ev.id}" style="left:${left};width:${width};top:${top}px" title="${escapeAttr(b.ev.title + ' · ' + whenShort(b.ev) + sourceLabel)}">${escapeHtml(b.ev.title)}</button>`;
+      });
+      week.forEach((day, idx) => {
+        const other = !sameMonth(day, state.viewMonth);
+        const today = sameDay(day, TODAY);
+        const timed = timedByDay[idx];
+        wHtml += `<div class="cal-day${other?' other':''}${today?' today':''}" data-date="${iso(day)}"><span class="num">${day.getDate()}</span><div class="slot" style="margin-top:${slotsSpace}px">`;
+        timed.forEach(ev => {
+          const t = ev.timeForm === 'range' ? (ev.startTime || '') : (ev.startTime || '');
+          wHtml += `<button type="button" class="cal-ev" data-id="${ev.id}" title="${escapeAttr(ev.startTime + ' · ' + ev.title)}">${escapeHtml(ev.timeForm === 'range' ? (ev.startTime + ' ' + ev.title) : (ev.startTime + ' ' + ev.title))}</button>`;
+        });
+        wHtml += '</div></div>';
+      });
+      wHtml += '</div>';
+      html += wHtml;
+    });
+    html += '</div>';
+    calendar.innerHTML = html;
+  }
+
+  function renderUpcoming(){
+    const limit = addDays(TODAY, 30);
+    const list = sortEvents(state.events.filter(e => {
+      const s = parseISO(e.date) || TODAY;
+      return s >= TODAY && s <= limit;
+    }));
+    $('#upcomingHint').textContent = 'Próximos 30 días · ' + list.length + (list.length === 1 ? ' evento' : ' eventos');
+    if(!list.length){
+      upcomingList.innerHTML = '<div class="empty">No hay eventos en los próximos 30 días.<br>Pulsa «Nuevo» para crear uno.</div>';
+      return;
+    }
+    upcomingList.innerHTML = list.map(ev => {
+      const d = parseISO(ev.date) || TODAY;
+      const source = ev.source ? '<span class="chip tone"><i class="dot tone"></i>Origen: ' + escapeHtml(ev.source.label) + '</span>' : '';
+      const participants = ev.participants.length ? ev.participants.map(p => escapeHtml(p)).join(', ') : 'Sin participantes';
+      const rem = ev.reminders.length ? ev.reminders.map(escapeHtml).join(' · ') : 'Sin recordatorios';
+      return `<button type="button" class="ev-card" data-id="${ev.id}">
+        <span class="date-badge"><b>${d.getDate()}</b><span>${fmtMonthShort(d)}</span></span>
+        <span class="grow">
+          <span class="row-title" style="display:block">${escapeHtml(ev.title)}</span>
+          <span class="small" style="display:block">${escapeHtml(ev.type)} · ${escapeHtml(whenShort(ev))}</span>
+          <span class="chips"><span class="chip tone"><i class="dot tone"></i>${escapeHtml(participants)}</span><span class="chip">${escapeHtml(rem)}</span>${source}</span>
+        </span>
+      </button>`;
+    }).join('');
+  }
+
+  function escapeHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function escapeAttr(s){ return escapeHtml(s); }
+
+  /* ---------- Views / navigation ---------- */
+  function setView(view){
+    state.view = view;
+    viewHome.hidden = view !== 'home';
+    viewDetail.hidden = view !== 'detail';
+    viewForm.hidden = view !== 'form';
+    backBtn.hidden = view === 'home';
+    newBtn.hidden = view !== 'home';
+    $('#newBtn') && ($('#newBtn').style.display = view === 'home' ? '' : 'none');
+    if(view === 'home'){
+      pageTitle.textContent = 'Fechas';
+      renderHome();
+    } else if(view === 'detail'){
+      pageTitle.textContent = 'Detalle';
+    } else if(view === 'form'){
+      pageTitle.textContent = state.editingId ? 'Editar evento' : 'Nuevo evento';
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function renderHome(){
+    renderCalendar();
+    renderUpcoming();
+    setTab(state.tab, false);
+  }
+  function setTab(tab, render){
+    state.tab = tab;
+    const isCal = tab === 'calendar';
+    $('#tabCal').setAttribute('aria-selected', isCal ? 'true' : 'false');
+    $('#tabUp').setAttribute('aria-selected', isCal ? 'false' : 'true');
+    calendarPane.hidden = !isCal;
+    upcomingPane.hidden = isCal;
+    if(render){ renderCalendar(); renderUpcoming(); }
+  }
+  function goHome(){ state.selectedId = null; state.editingId = null; setView('home'); }
+
+  /* ---------- Detail ---------- */
+  function openDetail(id){
+    if(!byId(id)) return;
+    state.selectedId = id;
+    renderDetail();
+    setView('detail');
+    const h = $('#detailTitle');
+    if(h) h.focus({ preventScroll: true });
+  }
+  function renderDetail(){
+    const ev = byId(state.selectedId);
+    if(!ev){ goHome(); return; }
+    const isCreator = ev.creator === CURRENT_USER;
+    const source = ev.source ? `<div class="notice"><b>Origen: ${escapeHtml(ev.source.label)}.</b> La fecha está bloqueada porque este evento viene de Papeles. <a href="papeles.html?doc=${encodeURIComponent(ev.source.docId || 'doc-itv')}">Ver en Papeles →</a></div>` : '';
+    const participants = ev.participants.length ? '<ul>' + ev.participants.map(p => '<li>' + escapeHtml(p) + '</li>').join('') + '</ul>' : 'Sin participantes';
+    const reminders = ev.reminders.length ? '<ul>' + ev.reminders.map(r => '<li>' + escapeHtml(r) + '</li>').join('') + '</ul>' : 'Sin recordatorios';
+    viewDetail.innerHTML = `
+      <div class="back-row"><button type="button" class="back-link" id="detailBack"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-back"/></svg>Volver</button></div>
+      <div class="card">
+        <div class="chips" style="margin-top:0"><span class="chip tone"><i class="dot tone"></i>${escapeHtml(ev.type)}</span>${ev.source ? '<span class="chip"><i class="dot dashed"></i>Origen: ' + escapeHtml(ev.source.label) + '</span>' : ''}</div>
+        <h2 class="detail-title" id="detailTitle" tabindex="-1">${escapeHtml(ev.title)}</h2>
+        <div class="fact-list">
+          <div class="fact"><span class="fact-label">Forma de tiempo</span><span class="fact-value">${escapeHtml(timeFormText(ev))}</span></div>
+          <div class="fact"><span class="fact-label">Participantes · solo personas con acceso</span><span class="fact-value">${participants}</span></div>
+          <div class="fact"><span class="fact-label">Recordatorios</span><span class="fact-value">${reminders}</span></div>
+          <div class="fact"><span class="fact-label">Notas</span><span class="fact-value">${ev.notes ? escapeHtml(ev.notes) : 'Sin notas'}</span></div>
+          <div class="fact"><span class="fact-label">Última edición</span><span class="fact-value">${escapeHtml(fmtUpdated(ev.updatedAt))}</span></div>
+        </div>
+      </div>
+      ${source}
+      <div class="actions">
+        <button type="button" class="btn btn-primary btn-block" id="editBtn"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><use href="#i-edit"/></svg>Editar</button>
+        <button type="button" class="btn btn-ghost btn-block" id="leaveBtn"${isCreator ? ' disabled aria-disabled="true" title="Eres el creador: no puedes salir"' : ''}>Salir${isCreator ? ' (eres el creador)' : ''}</button>
+        ${isCreator ? '<p class="disabled-note">Salir está deshabilitado porque eres el creador del evento.</p>' : ''}
+        <button type="button" class="btn btn-danger btn-block" id="deleteBtn"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-trash"/></svg>Borrar</button>
+      </div>`;
+    $('#detailBack').addEventListener('click', goHome);
+    $('#editBtn').addEventListener('click', () => openForm(ev.id));
+    $('#leaveBtn').addEventListener('click', () => {
+      if(isCreator) return;
+      ev.participants = ev.participants.filter(p => p !== CURRENT_USER);
+      ev.updatedAt = new Date().toISOString();
+      renderDetail();
+      renderCalendar(); renderUpcoming();
+      showToast('Has salido del evento');
+    });
+    $('#deleteBtn').addEventListener('click', () => {
+      askConfirm('Borrar evento', 'Se borrará «' + ev.title + '» de la demo. No se puede deshacer.', 'Borrar', () => {
+        state.events = state.events.filter(e => e.id !== ev.id);
+        closeModal();
+        goHome();
+        showToast('Evento borrado');
+      });
+    });
+  }
+
+  /* ---------- Form ---------- */
+  function openForm(editId){
+    state.editingId = editId || null;
+    state.formReturnView = editId ? 'detail' : 'home';
+    state.formSourceLocked = false;
+    let ev = editId ? byId(editId) : null;
+    let values = ev ? {
+      title:ev.title, type:ev.type, timeForm:ev.timeForm, date:ev.date, endDate:ev.endDate || '', startTime:ev.startTime || '', endTime:ev.endTime || '',
+      participants:ev.participants.slice(), reminders:ev.reminders.slice(), notes:ev.notes || ''
+    } : {
+      title:'', type:'Recordatorio', timeForm:'all_day', date:iso(TODAY), endDate:'', startTime:'09:00', endTime:'10:00',
+      participants:[CURRENT_USER], reminders:[], notes:''
+    };
+    if(ev && ev.source){
+      state.formSourceLocked = true;
+    }
+    state.formTimeForm = values.timeForm;
+    renderForm(values, ev);
+    setView('form');
+    const first = $('#evTitle');
+    if(first) first.focus({ preventScroll: true });
+  }
+
+  function renderForm(values, existing){
+    const locked = state.formSourceLocked;
+    const dis = locked ? ' disabled' : '';
+    const sourceNotice = locked && existing && existing.source ? `<div class="notice"><b>Fecha bloqueada.</b> Este evento viene de Papeles y su fecha no se edita aquí. <a href="papeles.html?doc=${encodeURIComponent(existing.source.docId || 'doc-itv')}">Ver en Papeles →</a></div>` : '';
+    viewForm.innerHTML = `
+      <form id="eventForm" novalidate>
+        <div class="form-summary" id="formSummary" role="alert" hidden></div>
+        <div class="field">
+          <label for="evTitle">Título <span class="req" aria-hidden="true">*</span></label>
+          <input id="evTitle" name="title" type="text" autocomplete="off" maxlength="80" value="${escapeAttr(values.title)}" aria-describedby="errTitle" required>
+          <p class="error" id="errTitle" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <label for="evType">Tipo</label>
+          <select id="evType" name="type">${TYPES.map(t => `<option value="${t}"${values.type===t?' selected':''}>${t}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label for="evTimeForm">Forma de tiempo <span class="req" aria-hidden="true">*</span></label>
+          <select id="evTimeForm" name="timeForm"${dis}>
+            <option value="all_day"${values.timeForm==='all_day'?' selected':''}>Todo el día</option>
+            <option value="time"${values.timeForm==='time'?' selected':''}>Hora concreta</option>
+            <option value="range"${values.timeForm==='range'?' selected':''}>Rango con hora</option>
+          </select>
+        </div>
+        ${sourceNotice}
+        <div class="field">
+          <label for="evDate">Fecha <span class="req" aria-hidden="true">*</span></label>
+          <input id="evDate" name="date" type="date" value="${escapeAttr(values.date)}"${dis} aria-describedby="errDate" required>
+          <p class="error" id="errDate" role="alert" hidden></p>
+        </div>
+        <div class="field" id="endDateField"${values.timeForm==='all_day'?'':' hidden'}>
+          <label for="evEndDate">Fecha de fin (opcional)</label>
+          <input id="evEndDate" name="endDate" type="date" value="${escapeAttr(values.endDate)}"${dis} aria-describedby="errEndDate">
+          <p class="help">Si pones fin, se pinta como rango de todo el día.</p>
+          <p class="error" id="errEndDate" role="alert" hidden></p>
+        </div>
+        <div class="field" id="startTimeField"${(values.timeForm==='time'||values.timeForm==='range')?'':' hidden'}>
+          <label for="evStartTime">Hora de inicio <span class="req" aria-hidden="true">*</span></label>
+          <input id="evStartTime" name="startTime" type="time" value="${escapeAttr(values.startTime)}"${dis} aria-describedby="errStartTime">
+          <p class="error" id="errStartTime" role="alert" hidden></p>
+        </div>
+        <div class="field" id="endTimeField"${values.timeForm==='range'?'':' hidden'}>
+          <label for="evEndTime">Hora de fin <span class="req" aria-hidden="true">*</span></label>
+          <input id="evEndTime" name="endTime" type="time" value="${escapeAttr(values.endTime)}"${dis} aria-describedby="errEndTime">
+          <p class="error" id="errEndTime" role="alert" hidden></p>
+        </div>
+        <fieldset>
+          <legend>Participantes · solo personas con acceso</legend>
+          <div class="check-list">${PEOPLE.map(p => `<label class="check"><input type="checkbox" name="participants" value="${p}"${values.participants.includes(p)?' checked':''}><span>${p}${p===CURRENT_USER?' (tú)':''}</span></label>`).join('')}</div>
+        </fieldset>
+        <fieldset>
+          <legend>Recordatorios</legend>
+          <div class="check-list">${REMINDERS.map(r => `<label class="check"><input type="checkbox" name="reminders" value="${r}"${values.reminders.includes(r)?' checked':''}><span>${r}</span></label>`).join('')}</div>
+        </fieldset>
+        <div class="field">
+          <label for="evNotes">Notas</label>
+          <textarea id="evNotes" name="notes" maxlength="400" placeholder="Opcional">${escapeHtml(values.notes)}</textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-block" id="saveEventBtn">Guardar evento</button>
+          <button type="button" class="btn btn-ghost btn-block" id="cancelFormBtn">Cancelar</button>
+        </div>
+      </form>`;
+
+    const form = $('#eventForm');
+    const timeFormSelect = $('#evTimeForm');
+    timeFormSelect.addEventListener('change', () => {
+      state.formTimeForm = timeFormSelect.value;
+      $('#endDateField').hidden = state.formTimeForm !== 'all_day';
+      $('#startTimeField').hidden = !(state.formTimeForm === 'time' || state.formTimeForm === 'range');
+      $('#endTimeField').hidden = state.formTimeForm !== 'range';
+      resetError('evDate','errDate'); resetError('evEndDate','errEndDate'); resetError('evStartTime','errStartTime'); resetError('evEndTime','errEndTime');
+    });
+    $('#cancelFormBtn').addEventListener('click', closeForm);
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      submitForm(existing);
+    });
+  }
+
+  function setError(fieldId, errId, msg){
+    const input = document.getElementById(fieldId);
+    const err = document.getElementById(errId);
+    if(input) input.setAttribute('aria-invalid', 'true');
+    if(err){ err.textContent = msg; err.hidden = false; }
+  }
+  function resetError(fieldId, errId){
+    const input = document.getElementById(fieldId);
+    const err = document.getElementById(errId);
+    if(input) input.removeAttribute('aria-invalid');
+    if(err){ err.textContent = ''; err.hidden = true; }
+  }
+
+  function submitForm(existing){
+    const locked = state.formSourceLocked;
+    const title = $('#evTitle').value.trim();
+    const type = $('#evType').value;
+    const timeForm = $('#evTimeForm').value;
+    const date = $('#evDate').value;
+    const endDate = timeForm === 'all_day' ? ($('#evEndDate').value || '') : '';
+    const startTime = timeForm === 'time' || timeForm === 'range' ? ($('#evStartTime').value || '') : '';
+    const endTime = timeForm === 'range' ? ($('#evEndTime').value || '') : '';
+    const participants = $$('input[name="participants"]:checked').map(el => el.value);
+    const reminders = $$('input[name="reminders"]:checked').map(el => el.value);
+    const notes = $('#evNotes').value.trim();
+
+    ['evTitle:errTitle','evDate:errDate','evEndDate:errEndDate','evStartTime:errStartTime','evEndTime:errEndTime'].forEach(pair => {
+      const [f,e] = pair.split(':'); resetError(f,e);
+    });
+    const summary = $('#formSummary');
+    summary.hidden = true; summary.textContent = '';
+    const errors = [];
+    let focusId = null;
+    function addError(fieldId, errId, msg){
+      setError(fieldId, errId, msg);
+      errors.push({fieldId, msg});
+      if(!focusId) focusId = fieldId;
+    }
+    if(!title) addError('evTitle', 'errTitle', 'Escribe un título para el evento.');
+    if(!locked){
+      if(!date) addError('evDate', 'errDate', 'Elige una fecha.');
+      else if(!parseISO(date)) addError('evDate', 'errDate', 'La fecha no es válida.');
+      if(timeForm === 'all_day' && endDate){
+        if(!parseISO(endDate)) addError('evEndDate', 'errEndDate', 'La fecha de fin no es válida.');
+        else if(date && endDate < date) addError('evEndDate', 'errEndDate', 'La fecha de fin no puede ser anterior a la fecha de inicio.');
+      }
+      if(timeForm === 'time'){
+        if(!startTime) addError('evStartTime', 'errStartTime', 'Indica la hora del evento.');
+      }
+      if(timeForm === 'range'){
+        if(!startTime) addError('evStartTime', 'errStartTime', 'Indica la hora de inicio.');
+        if(!endTime) addError('evEndTime', 'errEndTime', 'Indica la hora de fin.');
+        if(startTime && endTime && endTime <= startTime) addError('evEndTime', 'errEndTime', 'La hora de fin debe ser posterior a la hora de inicio.');
+      }
+    }
+    if(errors.length){
+      summary.textContent = 'Revisa los campos marcados: ' + errors.map(e => e.msg).join(' ');
+      summary.hidden = false;
+      const el = document.getElementById(focusId);
+      if(el) el.focus({ preventScroll: false });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    if(existing){
+      existing.title = title;
+      existing.type = type;
+      if(!locked){
+        existing.timeForm = timeForm;
+        existing.date = date;
+        existing.endDate = endDate;
+        existing.startTime = startTime;
+        existing.endTime = endTime;
+      }
+      existing.participants = participants;
+      existing.reminders = reminders;
+      existing.notes = notes;
+      existing.updatedAt = now;
+      state.selectedId = existing.id;
+      renderHome();
+      renderDetail();
+      setView('detail');
+      showToast('Evento actualizado');
+    } else {
+      const newEv = { id:uid(), title, type, timeForm, date, endDate, startTime, endTime, participants, reminders, notes, creator:CURRENT_USER, source:null, updatedAt:now };
+      state.events.push(newEv);
+      const d = parseISO(date) || TODAY;
+      state.viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+      renderHome();
+      state.tab = 'calendar';
+      setTab('calendar', false);
+      goHome();
+      showToast('Evento creado');
+    }
+  }
+  function closeForm(){
+    if(state.formReturnView === 'detail' && state.selectedId && byId(state.selectedId)){
+      renderDetail();
+      setView('detail');
+    } else {
+      goHome();
+    }
+  }
+
+  /* ---------- Wiring ---------- */
+  backBtn.addEventListener('click', () => {
+    if(state.view === 'form') closeForm();
+    else goHome();
+  });
+  newBtn.addEventListener('click', () => openForm(null));
+  $('#tabCal').addEventListener('click', () => setTab('calendar', true));
+  $('#tabUp').addEventListener('click', () => setTab('upcoming', true));
+  $('#prevMonth').addEventListener('click', () => {
+    state.viewMonth = new Date(state.viewMonth.getFullYear(), state.viewMonth.getMonth() - 1, 1);
+    renderCalendar();
+  });
+  $('#nextMonth').addEventListener('click', () => {
+    state.viewMonth = new Date(state.viewMonth.getFullYear(), state.viewMonth.getMonth() + 1, 1);
+    renderCalendar();
+  });
+  $('#todayBtn').addEventListener('click', () => {
+    state.viewMonth = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+    state.tab = 'calendar';
+    setTab('calendar', true);
+  });
+  calendar.addEventListener('click', e => {
+    const btn = e.target.closest('[data-id]');
+    if(btn) openDetail(btn.getAttribute('data-id'));
+  });
+  upcomingList.addEventListener('click', e => {
+    const btn = e.target.closest('[data-id]');
+    if(btn) openDetail(btn.getAttribute('data-id'));
+  });
+  $('#modalCancel').addEventListener('click', closeModal);
+  $('#modalOk').addEventListener('click', () => { if(modalAction) { const fn = modalAction; modalAction = null; fn(); } });
+  modal.addEventListener('click', e => { if(e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      if(!modal.hidden) closeModal();
+      else if(state.view === 'form') closeForm();
+      else if(state.view === 'detail') goHome();
+    }
+  });
+
+  renderHome();
+  setView('home');
+})();
+</script>
+</body>
+</html>

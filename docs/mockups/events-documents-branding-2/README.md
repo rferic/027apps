@@ -39,6 +39,29 @@ Hoja de iconos, nombres y color: [`proposals.png`](proposals.png) (1600×6227). 
 [`sheet.html`](sheet.html). Este directorio es solo documentación y diseño: no toca manifiestos,
 código ni traducciones.
 
+## Prototipos HTML funcionales (móvil)
+
+Sustituyen la entrega estática de mockups de módulos por **prototipos HTML funcionales e interactivos**, autocontenidos (CSS, JS y SVG en línea; sin CDNs ni fuentes externas), con `viewport` móvil y sin scroll horizontal a 390 px. Publicados con GitHub Pages desde la rama `docs/events-documents-branding-2`, carpeta `/docs`:
+
+- **Portada:** https://rferic.github.io/027apps/mockups/events-documents-branding-2/prototipo/index.html
+- **Fechas:** https://rferic.github.io/027apps/mockups/events-documents-branding-2/prototipo/fechas.html
+- **Papeles:** https://rferic.github.io/027apps/mockups/events-documents-branding-2/prototipo/papeles.html
+
+Fuentes: [`prototipo/index.html`](prototipo/index.html), [`prototipo/fechas.html`](prototipo/fechas.html) y [`prototipo/papeles.html`](prototipo/papeles.html). Los datos son de demo en memoria: recargar restablece el estado inicial.
+
+**Fechas (`dates` · `Dates` / «Fechas» · fucsia · icono P)** — app oscura con datos de demo en memoria:
+
+- Pestañas **Calendario / Próximos** que cambian sin recargar; el calendario del mes navega con meses (anterior, siguiente, Hoy), marca el día de hoy, pinta rangos de todo el día en banda (incluidos los que cruzan de semana) y eventos con hora en su celda; Próximos lista los 30 días siguientes.
+- Tocar un evento abre su **ficha**: título, tipo, forma de tiempo, participantes (solo personas con acceso), recordatorios, notas y última edición; acciones **Editar**, **Salir** (deshabilitado si eres el creador) y **Borrar** con confirmación. Si el evento es de origen `source`, la fecha queda bloqueada y aparece el enlace a Papeles.
+- **+ Nuevo** y **Editar** abren un formulario real con las tres formas de tiempo (todo el día con fin opcional, hora concreta, rango con hora), participantes, recordatorios y notas; la validación es visible (título, fecha, fin anterior al inicio, horas) y al guardar actualiza la lista y la ficha sin recargar.
+
+**Papeles (`papers` · `Papers` / «Papeles» · cyan · icono P)** — app oscura con datos de demo en memoria:
+
+- **Búsqueda** instantánea por título, titular, sujeto, categoría o número y **chips de categoría** que filtran; lista con bandas de caducidad (`≤ 7 días`, `≤ 30 días`, `≤ 60 días`, `Al día`, `Sin caducidad`), etiquetas de caducado/caduca y chip de alertas.
+- **Resumen** interactivo «Por vencer» / «En trámite» / «Caducado» con contadores recalculados al renovar, cambiar trámite o crear documentos; tocarlo filtra la lista.
+- Tocar un documento abre su **ficha**: categoría, sujeto, titular, número enmascarado con **Mostrar/Ocultar**, caducidad y banda, **interruptor de alertas**, **Renovar +1 año** (avanza la fecha), **Iniciar/Cancelar trámite**, historial y aviso de archivos solo en la app Android.
+- **Nuevo documento** abre un formulario real (categoría obligatoria, título, sujeto, titular, número, caducidad, alertas) con validación visible que añade el documento a la lista y recalcula filtros y estados. `papeles.html?doc=doc-itv` abre directamente la ficha de ITV (enlace desde el evento de Fechas).
+
 ## Mockups de módulos con el branding final
 
 [`mockups.html`](mockups.html) actualizado con el branding aceptado: **Fechas** con icono **P** y
