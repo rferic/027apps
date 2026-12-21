@@ -53,7 +53,7 @@ Branch: `sprint/28-extra-category-style` · delivery: draft PR to
 - T5: Panel surfaces (filters/chips, list, due-soon, overview, detail, create/edit selector). Status: done (`packages/papers/admin/papers/page.tsx`, `overview/page.tsx`, `apps/admin/src/components/papers/*`).
 - T6: PWA surfaces (`/app/papers` filters, list, due-soon, detail, create/edit selector). Status: done (`apps/admin/src/components/app/papers/*`, `apps/admin/src/app/app/(tabs)/papers/**`).
 - T7: Android DTOs/model/style components and screens (filters, list, due-soon, detail, form). Status: done (`DocumentDtos.kt`, `DocumentExpiry.kt`, `PapersModel.kt`, `PapersScreen.kt`, `ui/papers/PaperCategoryStyle.kt`, `ui/theme/ModuleSlots.kt`).
-- T8: Android strings/version/changelog decision, docs, full checks, commits, push, draft PR. Status: in progress.
+- T8: Android strings/version/changelog decision, docs, full checks, commits, push, draft PR. Status: done (commits 02020e21, 2a8e8625, 3e60b502; draft PR https://github.com/rferic/027apps/pull/542).
 
 ## Log
 
@@ -74,3 +74,5 @@ L7: Android: `DocumentCategoryDto`/`DocumentGroupDto`/`DocumentDto` parse the ad
 L8: Tests/commands: `pnpm lint` (0 errors, 19 pre-existing warnings), `pnpm tsc` passed, `pnpm test` passed for all packages (admin 350 files / 2711 tests, papers 9/68, core 70/1073, i18n 4/26, owe-no 2/26, todo 6/61, finanzas 16/151); `packages/db-tests` failed 529/531 only because `SUPABASE_DB_URL` is unset (same environment limit as prior sprint work; 2 passed). `pnpm --filter admin build` passed (140 pages). `pnpm check:openapi`, `pnpm check:ai-docs`, `pnpm i18n:check` passed. Android `ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :app:testDebugUnitTest :app:assembleDebug` BUILD SUCCESSFUL: 511 tests, 0 failures/errors/skips, debug APK produced. Android lint not rerun (known pre-existing errors in unrelated files from prior extra).
 
 L9: Scope/surfaces: static catalogue + API projection (`packages/papers`, `packages/core/openapi`), panel and PWA (`apps/admin/src/components/papers`, `components/app/papers`, `lib/document-expiry.ts`, `lib/app/papers.ts`, `globals.css`), Android (`ui/papers`, `ui/screens`, `ui/theme/ModuleSlots.kt`, DTOs, tests, version/changelog), docs/feature file. No SQL/schema migration, no locale string changes, no folder view, no Dates categories, no staging/other worktrees/`docs/mockups/`.
+
+L10: Delivered commits 02020e21 `feat(papers): add category colours and icons to catalogue and API`, 2a8e8625 `feat(papers): paint category colours and icons in panel and PWA`, 3e60b502 `feat(papers): show category colours and icons in Android papers`, plus the feature-doc commit; branch `sprint/28-extra-category-style` pushed; draft PR https://github.com/rferic/027apps/pull/542 against `sprint/28-documentos-impl`. Pending: coordinator review, QA and security audit; db-tests require a local Supabase `SUPABASE_DB_URL`.
