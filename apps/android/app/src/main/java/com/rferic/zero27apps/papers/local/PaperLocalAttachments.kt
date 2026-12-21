@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * Factory that wires the production encrypted store: new auth-bound Android
- * Keystore key, per-action BiometricPrompt, private `filesDir/papers` root.
+ * Keystore key, per-action BiometricPrompt, private `filesDir/027apps/papers` root.
  */
 object PaperLocalAttachments {
     fun createStore(

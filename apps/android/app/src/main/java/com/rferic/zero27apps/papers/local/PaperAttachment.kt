@@ -104,12 +104,16 @@ object PaperAttachmentMimes {
         if (mime == PDF) PaperAttachmentKind.FILE else PaperAttachmentKind.PHOTO
 }
 
-/** Paths under the app's private `filesDir`; never external storage or cache. */
+/** Paths under the app's private `filesDir/027apps/papers/`; never external storage or cache. */
 internal object PaperAttachmentPaths {
     private val DOCUMENT_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
     private val ATTACHMENT_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
-    fun root(filesDir: java.io.File): java.io.File = java.io.File(filesDir, "papers")
+    private const val APP_DIR = "027apps"
+    private const val PAPERS_DIR = "papers"
+
+    fun root(filesDir: java.io.File): java.io.File =
+        java.io.File(java.io.File(filesDir, APP_DIR), PAPERS_DIR)
 
     fun index(root: java.io.File): java.io.File = java.io.File(root, "index.enc")
 
