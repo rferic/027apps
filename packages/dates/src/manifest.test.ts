@@ -45,6 +45,7 @@ type Manifest = {
   i18n: string[];
   docs: Record<string, string>;
   requires?: unknown[];
+  mcp?: { description: string; questions: string[] };
   mcp_tools?: unknown[];
   admin_pages?: unknown[];
   admin_screens?: unknown[];
@@ -77,7 +78,66 @@ describe("dates manifest", () => {
     expect(parsed.scopes).toEqual(["dates:read", "dates:read_write"]);
     expect([...parsed.i18n].sort()).toEqual([...LOCALES].sort());
     expect(parsed.requires).toEqual([]);
-    expect(parsed.mcp_tools).toEqual([]);
+    expect(parsed.mcp).toEqual({
+      description:
+        "Personal and shared family events: birthdays, anniversaries and upcoming reminders.",
+      questions: [
+        "What is coming up this month?",
+        "When is the next birthday I share?",
+        "Which reminders do I have in the next week?",
+      ],
+    });
+    expect(parsed.mcp_tools).toEqual([
+      {
+        name: "dates_list_upcoming",
+        kind: "read",
+        audience: "user",
+        exposure: "default",
+        description: "List the caller's upcoming family events in the next N days.",
+        scopes: ["dates:read"],
+        examples: [
+          "What is coming up this month?",
+          "When is the next birthday I share?",
+          "Which reminders do I have in the next week?",
+        ],
+      },
+      {
+        name: "dates_create",
+        kind: "write",
+        audience: "user",
+        exposure: "default",
+        description: "Create an all-day, timed or ranged event owned by the caller.",
+        scopes: ["dates:read_write"],
+        examples: [
+          "Add my mother's birthday on 12 April.",
+          "Create a reminder for the dentist next Tuesday at 17:00.",
+          "Block 20 to 22 August as an all-day trip.",
+        ],
+      },
+      {
+        name: "dates_update",
+        kind: "write",
+        audience: "user",
+        exposure: "default",
+        description:
+          "Change an event's title, time shape or date, or reminders; a sourced event's date is rejected.",
+        scopes: ["dates:read_write"],
+        examples: [
+          "Move the dentist reminder to Wednesday at 18:00.",
+          "Turn the trip into a timed range from 10:00 to 14:00.",
+          "Add a reminder one day before the anniversary.",
+        ],
+      },
+      {
+        name: "dates_delete",
+        kind: "write",
+        audience: "user",
+        exposure: "optional",
+        description: "Delete an event.",
+        scopes: ["dates:read_write"],
+        examples: ["Delete the cancelled anniversary."],
+      },
+    ]);
     expect(parsed.admin_pages).toEqual([
       {
         route: "overview",
@@ -403,6 +463,7 @@ describe("dates manifest", () => {
     expect(manifest.docs).toEqual({
       readme: "README.md",
       api: "docs/api.md",
+      mcp: "docs/mcp.md",
       settings: "docs/settings.md",
       events: "docs/events.md",
     });
