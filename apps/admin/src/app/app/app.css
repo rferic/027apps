@@ -3625,7 +3625,7 @@ button.app-action-row {
   outline-offset: 2px;
 }
 
-/* ===== Documents: expiry, due-soon block and list filters ===== */
+/* ===== Papers: expiry, due-soon block and list filters ===== */
 
 .app-doc-expiry {
   display: inline-flex;

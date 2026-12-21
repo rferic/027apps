@@ -1,6 +1,6 @@
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
-import { localizedCatalogue } from "@027apps/documents/catalogue.js";
+import { localizedCatalogue } from "@027apps/papers/catalogue.js";
 import type { Translator } from "@/lib/app/types";
 
 /** Copy of the documents list filters and order controls (panel and PWA). */

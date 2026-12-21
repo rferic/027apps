@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.8",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Papers: the papers module now uses its new name and API route.",
+                ),
+                "es" to listOf(
+                    "Papeles: el módulo de papeles usa ya su nuevo nombre y ruta de API.",
+                ),
+                "ca" to listOf(
+                    "Papers: el mòdul de papers ja fa servir el seu nou nom i ruta d'API.",
+                ),
+                "gl" to listOf(
+                    "Papeis: o módulo de papeis xa usa o seu novo nome e ruta de API.",
+                ),
+                "eu" to listOf(
+                    "Paperak: paperen moduluak bere izen berria eta API bidea erabiltzen ditu orain.",
+                ),
+                "pt" to listOf(
+                    "Papéis: o módulo de papéis já usa o seu novo nome e rota de API.",
+                ),
+                "fr" to listOf(
+                    "Papiers : le module papiers utilise désormais son nouveau nom et sa nouvelle route d'API.",
+                ),
+                "it" to listOf(
+                    "Carte: il modulo carte usa ora il nuovo nome e la nuova rotta API.",
+                ),
+                "de" to listOf(
+                    "Papiere: Das Papiere-Modul verwendet jetzt seinen neuen Namen und seine neue API-Route.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.7",
             date = "2026-12-20",
             notes = mapOf(

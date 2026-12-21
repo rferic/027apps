@@ -1092,7 +1092,7 @@ class ApiPathRedactionTest {
         ).documentNumber(id)
 
         assertEquals("12345678Z", number)
-        assertEquals("/api/v1/documents/$id/number", path)
+        assertEquals("/api/v1/papers/$id/number", path)
         assertEquals(HttpMethod.Get, method)
     }
 }

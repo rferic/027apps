@@ -107,18 +107,18 @@ Every error from `/api/v1` uses the same envelope:
 | `currency_not_enabled` | 400 | The currency is not enabled on this instance | No — pick an enabled one |
 | `locale_not_available` | 400 | The locale is not served by this instance | No — pick an enabled one |
 | `currency_is_default` | 409 | The instance default currency cannot be disabled | No — choose another default first |
-| `holder_has_documents` | 409 | A document holder that still has documents cannot be deleted (Documents module) | No — archive the holder instead |
-| `expiry_not_advanced` | 400 | A renewal attempted to set an expiry equal to or earlier than the current one (Documents module) | No — pick a later date |
-| `category_not_found` | 400 | The category key is not in the closed Documents catalogue | No — use a seeded category |
-| `invalid_renewal_transition` | 409 | The requested renewal action is not valid from the document's current state (Documents module) | Usually no — refresh and decide |
-| `document_archived` | 409 | An archived document cannot be renewed or have alerts enabled (Documents module) | No — unarchive it first |
-| `private_requires_holder_user` | 400 | A private document requires a holder linked to a user, and such a holder cannot be unlinked or deleted away (Documents module) | No — link the holder to a user |
-| `alerts_require_expiry` | 400 | The alerts switch was turned on for a document without an expiry date (Documents module) | No — set an expiry first |
-| `event_link_unavailable` | 503 | The events module is not installed, active or accessible to the caller, so its link cannot be used (Documents module) | No — the document still works without it |
-| `event_link_no_access` | 403 | Reserved in the Documents/Events port; not emitted in v1 | No |
-| `event_link_invalid_input` | 400 | The event link request was rejected as invalid (Documents module) | No — fix the link input |
-| `event_link_source_mismatch` | 400 | The event link source does not match the document (Documents module) | No |
-| `event_link_sync_failed` | 409 | The linked event could not be created, updated or removed, so the document's link or switch was kept unchanged (Documents module) | Yes — retry when the events module answers |
+| `holder_has_documents` | 409 | A document holder that still has documents cannot be deleted (Papers module) | No — archive the holder instead |
+| `expiry_not_advanced` | 400 | A renewal attempted to set an expiry equal to or earlier than the current one (Papers module) | No — pick a later date |
+| `category_not_found` | 400 | The category key is not in the closed Papers catalogue | No — use a seeded category |
+| `invalid_renewal_transition` | 409 | The requested renewal action is not valid from the document's current state (Papers module) | Usually no — refresh and decide |
+| `document_archived` | 409 | An archived document cannot be renewed or have alerts enabled (Papers module) | No — unarchive it first |
+| `private_requires_holder_user` | 400 | A private document requires a holder linked to a user, and such a holder cannot be unlinked or deleted away (Papers module) | No — link the holder to a user |
+| `alerts_require_expiry` | 400 | The alerts switch was turned on for a document without an expiry date (Papers module) | No — set an expiry first |
+| `event_link_unavailable` | 503 | The dates module is not installed, active or accessible to the caller, so its link cannot be used (Papers module) | No — the document still works without it |
+| `event_link_no_access` | 403 | Reserved in the Papers/Dates port; not emitted in v1 | No |
+| `event_link_invalid_input` | 400 | The event link request was rejected as invalid (Papers module) | No — fix the link input |
+| `event_link_source_mismatch` | 400 | The event link source does not match the document (Papers module) | No |
+| `event_link_sync_failed` | 409 | The linked event could not be created, updated or removed, so the document's link or switch was kept unchanged (Papers module) | Yes — retry when the dates module answers |
 | `cors_origin_not_allowed` | 403 | The `Origin` is not in the instance allowlist | No |
 | `payload_too_large` | 413 | The request body exceeds the 1 MB cap | No |
 | `already_setup` | 409 | The instance already has a `super_admin`; `/setup` is closed | No |
@@ -166,7 +166,7 @@ is a `not_found` (404) so the list cannot be used to enumerate users. Every filt
 `validation_failed` (400). Both filters run in the same query as the count, so `total` is the
 filtered total across every page, never the size of the page you received.
 
-**Cursor pagination (Documents).** The Documents lists (`GET /documents`, `GET /documents/holders`) accept an opaque `cursor` plus `limit` (1..100, default 50) and answer `{ …, next_cursor }`; pass `next_cursor` back as `cursor` for the next page, and send no cursor for the first. A malformed cursor or one from another sort is a `validation_failed` (400).
+**Cursor pagination (Papers).** The Papers lists (`GET /papers`, `GET /papers/holders`) accept an opaque `cursor` plus `limit` (1..100, default 50) and answer `{ …, next_cursor }`; pass `next_cursor` back as `cursor` for the next page, and send no cursor for the first. A malformed cursor or one from another sort is a `validation_failed` (400).
 
 ## 6. Rate limiting
 
@@ -187,7 +187,7 @@ On excess: `429` with `Retry-After` (seconds) and `{ "error": { "code": "rate_li
 
 > **Partially implemented.** The module routes that create something read `Idempotency-Key`
 > today: NotNow's create task, complete task and request task, OweNo's create movement and
-> CSV import, Finances' import confirmation (where the header is mandatory) and the Documents
+> CSV import, Finances' import confirmation (where the header is mandatory) and the Papers
 > writes (create, edit, delete, renewal, archive, event link and holders; optional header that
 > replays the stored answer). The Core routes
 > (invitations, API keys, admin writes) and the client-generated `id`
@@ -261,7 +261,7 @@ The table reflects the **261 operations currently documented** (the authoritativ
 | Devices | `POST/GET /devices`, `DELETE /devices/{id}` | push registration and revocation |
 | OweNo (module) | `GET/POST /oweno/groups`, `GET /oweno/groups/{id}`, `GET/POST /oweno/groups/{id}/members`, `POST /oweno/groups/{id}/members/accept` (also `/{memberId}/link` for admins), `GET/POST /oweno/groups/{id}/movements`, `DELETE .../movements/{movementId}`, `GET .../balances`, `GET .../settlement`, `POST .../imports/preview`, `POST/GET .../imports` | module endpoints gated by `moduleKey`: the scopes are checked against the module grant, not Core roles; amounts are integer minor units; an `invited` member sees the group without figures, a settlement has one receiver, and only the creator imports or edits members |
 | Finances (module) | `GET/POST /finances/accounts/{id}/members`, `PATCH/DELETE /finances/accounts/{id}/members/{memberId}`, `POST /finances/accounts/{id}/leave`, `POST /finances/extract`, `GET/POST /finances/imports`, `GET /finances/imports/{id}`, `PATCH /finances/movements/{id}`, `GET /finances/catalogue` (and `/finances/categories`) | module endpoints gated by `moduleKey: "finanzas"` with `finanzas:read` for reads and `finanzas:read_write` for writes and extraction; extraction is multipart, returns the client-side review with a signed 2 h review token and writes only `ai_usage`; `POST /imports` and `PATCH /movements/{id}` require `Idempotency-Key`; confirmation returns `created`, `skipped` row ids and `import_id`; a movement correction accepts only category, attributes and envelope and records an audited `override` decision; catalogue labels and attribute domains arrive localized in the request language |
-| Documents (module) | `GET/POST /documents`, `GET/PATCH/DELETE /documents/{id}`, `GET /documents/{id}/number`, `POST /documents/{id}/renewal`, `POST /documents/{id}/archive`, `POST/DELETE /documents/{id}/event`, `GET /documents/categories`, `GET/POST /documents/holders`, `PATCH/DELETE /documents/holders/{id}` | module endpoints gated by `moduleKey: "documents"` with `documents:read` for reads and `documents:read_write` for writes; JSON only with no file routes, multipart or attachment fields; lists filter by holder, category, group, state, expiry band and text, sort by expiry or category and use cursor pagination; an optional `Idempotency-Key` replays writes; the full number is revealed only by `/documents/{id}/number` (`no-store`, 60 per user per hour) and lists/detail expose only `number_last4`; `alerts_enabled` travels in list/detail/create/edit and turning it on requires an expiry (`alerts_require_expiry`) and availability (`event_link_unavailable`); `event_link` is `null` when the events module is unavailable; renewal refuses an expiry that does not advance (`expiry_not_advanced`) and holders with documents refuse deletion (`holder_has_documents`) |
+| Papers (module) | `GET/POST /papers`, `GET/PATCH/DELETE /papers/{id}`, `GET /papers/{id}/number`, `POST /papers/{id}/renewal`, `POST /papers/{id}/archive`, `POST/DELETE /papers/{id}/event`, `GET /papers/categories`, `GET/POST /papers/holders`, `PATCH/DELETE /papers/holders/{id}` | module endpoints gated by `moduleKey: "papers"` with `papers:read` for reads and `papers:read_write` for writes; JSON only with no file routes, multipart or attachment fields; lists filter by holder, category, group, state, expiry band and text, sort by expiry or category and use cursor pagination; an optional `Idempotency-Key` replays writes; the full number is revealed only by `/papers/{id}/number` (`no-store`, 60 per user per hour) and lists/detail expose only `number_last4`; `alerts_enabled` travels in list/detail/create/edit and turning it on requires an expiry (`alerts_require_expiry`) and availability (`event_link_unavailable`); `event_link` is `null` when the dates module is unavailable; renewal refuses an expiry that does not advance (`expiry_not_advanced`) and holders with documents refuse deletion (`holder_has_documents`) |
 | Demo data | `GET/POST/DELETE /demo` | sample members, one category and an invitation with `@example.test` addresses; **can only be seeded with `demo.enabled` and never in production** unless `ALLOW_DEMO_DATA=true`; clearing refuses while a module still holds demo rows |
 | Settings & currency | `GET /settings`, `PATCH /settings`, `PATCH /settings/{category}/{key}`, `GET /settings-categories`, `GET /currencies`, `PATCH /currencies`, `PATCH /currencies/{code}` | `security.*`, `instance.public_url` and `cors_allowlist` are **super-admin** only |
 | i18n | `GET /translations?locale=` | ETag-cached (304 on `If-None-Match`) |

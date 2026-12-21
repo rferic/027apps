@@ -149,7 +149,7 @@ import {
 } from "./schemas";
 import { TODO_OPERATIONS } from "./todo";
 import { FINANZAS_OPERATIONS } from "./finanzas";
-import { DOCUMENTS_OPERATIONS } from "./documents";
+import { PAPERS_OPERATIONS } from "./papers";
 
 /**
  * Metadata layer that ties the imperative `/api/v1` route handlers to the
@@ -1601,6 +1601,6 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
   ...TODO_OPERATIONS,
   // Finances (the `finanzas` module): member endpoints of the 1.0.0 foundation.
   ...FINANZAS_OPERATIONS,
-  // Documents (the `documents` module): explicit document number reveal.
-  ...DOCUMENTS_OPERATIONS,
+  // Papers (the `papers` module): explicit document number reveal.
+  ...PAPERS_OPERATIONS,
 ];

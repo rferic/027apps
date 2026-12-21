@@ -1,4 +1,4 @@
-import { DOCUMENT_NUMBER_RETENTION_DAYS } from "@027apps/documents/numbers.js";
+import { DOCUMENT_NUMBER_RETENTION_DAYS } from "@027apps/papers/numbers.js";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import type { Translator } from "@/lib/app/types";
