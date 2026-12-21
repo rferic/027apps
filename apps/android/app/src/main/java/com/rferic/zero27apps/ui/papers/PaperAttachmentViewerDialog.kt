@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -34,6 +37,7 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentOpener
 import com.rferic.zero27apps.papers.local.PaperAttachmentPhotos
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
+import com.rferic.zero27apps.papers.local.PaperQrDecoder
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
@@ -54,6 +58,7 @@ fun PaperAttachmentViewerDialog(
     val palette = LocalPalette.current
     val context = LocalContext.current
     var bitmap by remember(attachment.attachmentId) { mutableStateOf<Bitmap?>(null) }
+    var qrContent by remember(attachment.attachmentId) { mutableStateOf<String?>(null) }
     var error by remember(attachment.attachmentId) { mutableStateOf<PaperAttachmentError?>(null) }
     var loading by remember(attachment.attachmentId) { mutableStateOf(true) }
 
@@ -71,6 +76,7 @@ fun PaperAttachmentViewerDialog(
             } else {
                 val decoded = PaperAttachmentPhotos.load(store, attachment.attachmentId)
                 bitmap = decoded
+                qrContent = PaperQrDecoder.decode(decoded)
                 loading = false
             }
         } catch (cancelled: CancellationException) {
@@ -93,12 +99,15 @@ fun PaperAttachmentViewerDialog(
             modifier = Modifier.fillMaxWidth().padding(8.dp),
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val shown = bitmap
                 val failure = error
+                val qr = qrContent
                 when {
                     loading -> {
                         CircularProgressIndicator(color = palette.accent)
@@ -122,6 +131,19 @@ fun PaperAttachmentViewerDialog(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
                         )
+                        if (qr != null) {
+                            Text(
+                                strings.paperQrDetected,
+                                color = palette.accent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            PaperQrActionsContent(
+                                content = qr,
+                                originalBitmap = shown,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
                 TextButton(onClick = onDismiss) { Text(strings.paperAttachmentClose) }

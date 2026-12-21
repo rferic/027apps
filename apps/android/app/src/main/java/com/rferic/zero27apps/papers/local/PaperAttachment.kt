@@ -20,7 +20,9 @@ enum class PaperAttachmentKind {
 
 /**
  * One local attachment record as stored in the encrypted local index. None of
- * these fields is ever sent to the server (§2.1.3).
+ * these fields is ever sent to the server (§2.1.3). `qr` records only that the
+ * image holds (or was explicitly marked as) a QR code; the payload itself is
+ * decoded in memory and never stored in the index.
  */
 @Serializable
 data class PaperAttachment(
@@ -31,6 +33,7 @@ data class PaperAttachment(
     val size: Long,
     val createdAt: Long,
     val originalName: String? = null,
+    val qr: Boolean = false,
 )
 
 @Serializable
@@ -43,6 +46,8 @@ class PaperAttachmentInput(
     val mime: String,
     val bytes: ByteArray,
     val originalName: String? = null,
+    /** Explicit "This is a QR code" choice on the add-image surface. */
+    val qrType: Boolean = false,
 )
 
 class PaperStoredAttachment(

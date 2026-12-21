@@ -162,7 +162,9 @@ fun PapersScreen(
     var formCategoryMenu by remember { mutableStateOf(false) }
     var formHolderMenu by remember { mutableStateOf(false) }
     var cameraSlots by remember { mutableStateOf<Int?>(null) }
+    var cameraQrType by remember { mutableStateOf(false) }
     var pendingAdded by remember { mutableStateOf<List<PaperAttachment>?>(null) }
+    var pendingQrRequested by remember { mutableStateOf(false) }
     var importUri by remember { mutableStateOf<Uri?>(null) }
     var importBusy by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
@@ -934,15 +936,20 @@ fun PapersScreen(
                     PaperAttachmentSection(
                         documentId = current.id,
                         store = store,
-                        onTakePhoto = { slotsAvailable ->
+                        onTakePhoto = { slotsAvailable, markQr ->
                             if (store != null) {
                                 val capped = slotsAvailable
                                     .coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
                                 cameraSlots = capped
+                                cameraQrType = markQr
                             }
                         },
                         pendingAdded = pendingAdded,
-                        onPendingAddedConsumed = { pendingAdded = null },
+                        pendingQrRequested = pendingQrRequested,
+                        onPendingAddedConsumed = {
+                            pendingAdded = null
+                            pendingQrRequested = false
+                        },
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1242,9 +1249,15 @@ fun PapersScreen(
                             com.rferic.zero27apps.papers.local.PaperAttachmentError.SCREEN_LOCK_REQUIRED,
                         )
                     val inputs = photos.map { photo ->
-                        PaperAttachmentInput(PaperAttachmentMimes.JPEG, photo.jpeg)
+                        PaperAttachmentInput(
+                            PaperAttachmentMimes.JPEG,
+                            photo.jpeg,
+                            qrType = cameraQrType,
+                        )
                     }
-                    pendingAdded = targetStore.addAll(currentDetail.document.id, inputs)
+                    val added = targetStore.addAll(currentDetail.document.id, inputs)
+                    pendingQrRequested = cameraQrType
+                    pendingAdded = added
                 },
                 onClose = { cameraSlots = null },
             )
