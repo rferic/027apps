@@ -207,7 +207,7 @@ describe("event outbox", () => {
     });
   });
 
-  it("maps events.reminder push data and drops recipients without active module access", async () => {
+  it("maps dates.reminder push data and drops recipients without active module access", async () => {
     await inRollback(async (c) => {
       const admin = await user(c, "admin");
       const granted = await user(c);
@@ -216,19 +216,19 @@ describe("event outbox", () => {
       await query(
         c,
         `insert into public.module_registry (key, name, version, state, is_public, manifest_digest)
-         values ('events', 'Events', '1.0.0', 'active', false, $1)
+         values ('dates', 'Dates', '1.0.0', 'active', false, $1)
          on conflict (key) do update set state = 'active', is_public = false`,
         [`sha256:${"0".repeat(64)}`],
       );
       await query(
         c,
-        "insert into public.user_modules (user_id, module_key, granted_by) values ($1, 'events', $2)",
+        "insert into public.user_modules (user_id, module_key, granted_by) values ($1, 'dates', $2)",
         [granted.id, admin.id],
       );
       await query(
         c,
         `insert into public.user_modules (user_id, module_key, granted_by, revoked_at)
-         values ($1, 'events', $2, now())`,
+         values ($1, 'dates', $2, now())`,
         [revoked.id, admin.id],
       );
       const tokens = {
@@ -273,10 +273,10 @@ describe("event outbox", () => {
       };
       for (const who of [granted, revoked, withoutGrant]) {
         await enqueueEvent(deps.db, {
-          type: "events.reminder",
+          type: "dates.reminder",
           target: "user",
           subject_id: who.id,
-          module_key: "events",
+          module_key: "dates",
           resource,
           notify: ["push"],
         });
@@ -287,8 +287,8 @@ describe("event outbox", () => {
         {
           tokens: [tokens.granted],
           data: {
-            key: "push.events_reminder",
-            module: "events",
+            key: "push.dates_reminder",
+            module: "dates",
             resource_id: "ev-db-1",
             title: "Dentist",
             value: "2",

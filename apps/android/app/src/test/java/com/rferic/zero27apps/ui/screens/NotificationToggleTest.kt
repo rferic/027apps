@@ -76,18 +76,18 @@ class NotificationToggleTest {
     }
 
     @Test
-    fun eventsReminderHasALabelInEveryShippedLocale() {
+    fun datesReminderHasALabelInEveryShippedLocale() {
         val es = AppStrings.es
         val expected = mapOf(
-            "en" to "Event reminders",
-            "es" to "Recordatorios de eventos",
-            "ca" to "Recordatoris d'esdeveniments",
-            "it" to "Promemoria eventi",
-            "fr" to "Rappels d'événements",
-            "de" to "Ereigniserinnerungen",
-            "pt" to "Lembretes de eventos",
-            "gl" to "Lembretes de eventos",
-            "eu" to "Gertaeren oroigarriak",
+            "en" to "Date reminders",
+            "es" to "Recordatorios de fechas",
+            "ca" to "Recordatoris de dates",
+            "it" to "Promemoria date",
+            "fr" to "Rappels de dates",
+            "de" to "Terminerinnerungen",
+            "pt" to "Lembretes de datas",
+            "gl" to "Lembretes de datas",
+            "eu" to "Daten oroigarriak",
         )
         val strings = mapOf(
             "en" to AppStrings.en,
@@ -101,7 +101,7 @@ class NotificationToggleTest {
             "eu" to AppStrings.eu,
         )
         for ((locale, label) in expected) {
-            assertEquals(label, notificationTypeLabel("events.reminder", strings.getValue(locale)))
+            assertEquals(label, notificationTypeLabel("dates.reminder", strings.getValue(locale)))
         }
         assertEquals("dentro de {n} días", es.eventReminderInDays)
         assertEquals("dentro de {n} horas", es.eventReminderInHours)

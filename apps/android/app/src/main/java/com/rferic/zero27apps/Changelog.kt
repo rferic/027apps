@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.7",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Notifications: date reminders now show their new name in the notification settings.",
+                ),
+                "es" to listOf(
+                    "Notificaciones: los recordatorios de fechas se muestran con su nuevo nombre en los ajustes de notificaciones.",
+                ),
+                "ca" to listOf(
+                    "Notificacions: els recordatoris de dates es mostren amb el seu nou nom als ajustos de notificacions.",
+                ),
+                "gl" to listOf(
+                    "Notificacións: os lembretes de datas amósanse co seu novo nome nos axustes de notificacións.",
+                ),
+                "eu" to listOf(
+                    "Jakinarazpenak: daten oroigarriak beren izen berriarekin erakusten dira jakinarazpen-ezarpenetan.",
+                ),
+                "pt" to listOf(
+                    "Notificações: os lembretes de datas aparecem com o seu novo nome nas definições de notificações.",
+                ),
+                "fr" to listOf(
+                    "Notifications : les rappels de dates s'affichent sous leur nouveau nom dans les réglages de notifications.",
+                ),
+                "it" to listOf(
+                    "Notifiche: i promemoria date compaiono con il proprio nuovo nome nelle impostazioni delle notifiche.",
+                ),
+                "de" to listOf(
+                    "Benachrichtigungen: Terminerinnerungen erscheinen mit ihrem neuen Namen in den Benachrichtigungseinstellungen.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.6",
             date = "2026-12-15",
             notes = mapOf(

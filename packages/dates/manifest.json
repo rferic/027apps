@@ -1,0 +1,143 @@
+{
+  "key": "dates",
+  "name": "Dates",
+  "branding": {
+    "description": "Family calendar with birthdays, anniversaries and reminders.",
+    "icon": "assets/icon.svg",
+    "color": "fuchsia"
+  },
+  "version": "1.1.0",
+  "contract": 1,
+  "is_public": false,
+  "app": {
+    "visible": true
+  },
+  "migrations": [
+    {
+      "version": "1.0.0",
+      "up": "./sql/001-init.sql",
+      "down": "./sql/001-init.down.sql",
+      "digest": "sha256:0949a5ae9da75019c49e5c7c48e60d490d900eaeadbabad9475af5900f450ade",
+      "down_digest": "sha256:25da6860f89d86c99876da5b3bb082ddffb096f6d2e92399c10cfe85b14baa76"
+    },
+    {
+      "version": "1.1.0",
+      "up": "./sql/002-source.sql",
+      "down": "./sql/002-source.down.sql",
+      "digest": "sha256:dbea4317bcdc6af8e4179c84c49d42e67aca95975f4b29ed59e8fdd7582d98ec",
+      "down_digest": "sha256:598a4a1013c77e07dfcabf015eeb4d46cecc9ec8dcaf0d9931f82c974136a638"
+    }
+  ],
+  "settings": [
+    {
+      "category": "dates",
+      "label": "Dates",
+      "icon": "calendar",
+      "sort_order": 100,
+      "settings": [
+        {
+          "key": "default_reminder_value",
+          "type": "int",
+          "min": 1,
+          "max": 365,
+          "default": 1,
+          "label": "Default reminder value",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "read",
+          "sort_order": 10
+        },
+        {
+          "key": "default_reminder_unit",
+          "type": "string",
+          "default": "days",
+          "label": "Default reminder unit",
+          "help": "hours or days",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "read",
+          "sort_order": 20
+        },
+        {
+          "key": "max_reminders",
+          "type": "int",
+          "min": 1,
+          "max": 10,
+          "default": 5,
+          "label": "Maximum reminders per event",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "read",
+          "sort_order": 30
+        }
+      ]
+    }
+  ],
+  "i18n": [
+    "en",
+    "es",
+    "ca",
+    "it",
+    "fr",
+    "de",
+    "pt",
+    "gl",
+    "eu"
+  ],
+  "scopes": [
+    "dates:read",
+    "dates:read_write"
+  ],
+  "events": [
+    {
+      "type": "dates.reminder",
+      "target": "user",
+      "notify": [
+        "push"
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "key": "remind",
+      "schedule": "*/5 * * * *",
+      "fn": "job_remind",
+      "timeout_seconds": 60
+    },
+    {
+      "key": "reconcile",
+      "schedule": "10 0 * * *",
+      "fn": "job_reconcile",
+      "timeout_seconds": 120
+    }
+  ],
+  "admin_pages": [
+    {
+      "route": "overview",
+      "label": "Calendar",
+      "icon": "calendar",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "upcoming",
+      "label": "Upcoming",
+      "icon": "calendar",
+      "group": "module",
+      "role": "admin"
+    }
+  ],
+  "admin_screens": [
+    {
+      "key": "calendar",
+      "title": "Calendar",
+      "api_route": "/api/v1/dates"
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "api": "docs/api.md",
+    "settings": "docs/settings.md",
+    "events": "docs/events.md"
+  }
+}

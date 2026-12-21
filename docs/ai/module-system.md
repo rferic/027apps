@@ -171,10 +171,11 @@ Ejemplo completo:
 - Cada evento declara `type`, `target` (`admins`|`all`|`user`|`channel:<pattern>`) y
   opcionalmente `notify`; un target de canal exige un `channels[].pattern`.
 - `branding`: `description` en inglés no vacía; `icon` SVG monocromo con `currentColor` y
-  safe-zone 24/48 px; `color` entre los 9 slots del DS (`teal`, `indigo`, `violet`, `amber`,
-  `rose`, `emerald`, `sky`, `slate`, `graphite` — este último añadido en la tarea 03 del
-  sprint 26; `--module-graphite` usa `#334155` en claro y `#94A3B8` en oscuro), nunca hex
-  libre. El icono se sirve en
+  safe-zone 24/48 px; `color` entre los 10 slots del DS (`teal`, `indigo`, `violet`, `amber`,
+  `rose`, `emerald`, `sky`, `slate`, `graphite`, `fuchsia` — `graphite` añadido en la tarea 03
+  del sprint 26 (`--module-graphite` usa `#334155` en claro y `#94A3B8` en oscuro) y `fuchsia`
+  en el sprint 27 para Dates (`--module-fuchsia` usa `#A21CAF` en claro y `#E879F9` en oscuro)),
+  nunca hex libre. El icono se sirve en
   `GET /api/v1/modules/{key}/icon` (público y cacheable) y el listado de módulos expone
   `branding: { color, icon }` para que la app pinte cada módulo con su color y su logo; al
   entrar en un módulo, ese color tiñe botones, enlaces y el degradado de fondo.

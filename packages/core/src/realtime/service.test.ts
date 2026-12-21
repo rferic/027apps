@@ -142,7 +142,7 @@ describe("push data map", () => {
     });
   });
 
-  it("filters events.reminder pushes by the events.reminder kind", async () => {
+  it("filters dates.reminder pushes by the dates.reminder kind", async () => {
     const queries: ReturnType<typeof fakeDb>["queries"] = [];
     const db: QueryClient = {
       async query(sql: string, params: unknown[] = []) {
@@ -151,8 +151,8 @@ describe("push data map", () => {
           return {
             rows: [
               claimedEvent({
-                type: "events.reminder",
-                module_key: "events",
+                type: "dates.reminder",
+                module_key: "dates",
                 target: "user",
                 subject_id: "u-1",
                 resource: { event_id: "ev-1", title: "Birthday" },
@@ -168,14 +168,14 @@ describe("push data map", () => {
     await publishPending({ db, realtime: realtimePort(), push: pushPort() }, 20);
 
     const recipients = queries.find((query) => query.sql.includes("device_notification_mutes"));
-    expect(recipients?.params).toContain("events.reminder");
+    expect(recipients?.params).toContain("dates.reminder");
   });
 
-  it("events.reminder sends the event id, title, offset and start", async () => {
+  it("dates.reminder sends the event id, title, offset and start", async () => {
     const { data } = await pushDataFor(
       claimedEvent({
-        type: "events.reminder",
-        module_key: "events",
+        type: "dates.reminder",
+        module_key: "dates",
         target: "user",
         subject_id: "u-1",
         resource: {
@@ -189,8 +189,8 @@ describe("push data map", () => {
     );
 
     expect(data).toEqual({
-      key: "push.events_reminder",
-      module: "events",
+      key: "push.dates_reminder",
+      module: "dates",
       resource_id: "ev-123",
       title: "Dentist",
       value: "2",
@@ -199,7 +199,7 @@ describe("push data map", () => {
     });
   });
 
-  it("drops target:user recipients without active access to the event module", async () => {
+  it("drops target:user recipients without active access to the dates module", async () => {
     const queries: ReturnType<typeof fakeDb>["queries"] = [];
     const db: QueryClient = {
       async query(sql: string, params: unknown[] = []) {
@@ -208,8 +208,8 @@ describe("push data map", () => {
           return {
             rows: [
               claimedEvent({
-                type: "events.reminder",
-                module_key: "events",
+                type: "dates.reminder",
+                module_key: "dates",
                 target: "user",
                 subject_id: "u-revoked",
                 resource: { event_id: "ev-1", title: "Birthday", value: 1, unit: "days", starts_at: "2026-12-25T09:00:00.000Z" },
@@ -235,7 +235,7 @@ describe("push data map", () => {
     const recipients = queries.find((query) => query.sql.includes("select distinct d.push_token"));
     expect(recipients?.sql).toContain("public.module_registry");
     expect(recipients?.sql).toContain("public.user_modules");
-    expect(recipients?.params).toContain("events");
+    expect(recipients?.params).toContain("dates");
   });
 
   it("keeps core user notices independent of module grants", async () => {

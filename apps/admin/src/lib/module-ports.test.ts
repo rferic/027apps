@@ -6,7 +6,7 @@ import {
 } from "@027apps/core/api/event-links.js";
 import type { Caller } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
-import { createEventLinkAdapter } from "@027apps/events/port.js";
+import { createEventLinkAdapter } from "@027apps/dates/port.js";
 import { MODULE_PORTS, registerModulePorts } from "./module-ports";
 
 const caller: Caller = { kind: "session", userId: "user-1", role: "user" };
@@ -21,11 +21,11 @@ function accessDb(): QueryClient {
 }
 
 describe("host module ports", () => {
-  it("maps the events module to the events adapter", () => {
-    expect(MODULE_PORTS.events).toBe(createEventLinkAdapter);
+  it("maps the dates module to the dates adapter", () => {
+    expect(MODULE_PORTS.dates).toBe(createEventLinkAdapter);
   });
 
-  it("registers the events EventLinkPort factory for Core resolution", async () => {
+  it("registers the dates EventLinkPort factory for Core resolution", async () => {
     unregisterEventLinkFactory(EVENT_LINK_MODULE_KEY);
     const before = await resolveEventLinkPort({ caller, db: accessDb() });
     await expect(before.available()).resolves.toBe(false);

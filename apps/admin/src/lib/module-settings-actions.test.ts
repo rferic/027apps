@@ -32,28 +32,28 @@ beforeEach(() => {
   saveModuleSettingMock.mockResolvedValue({ ok: true });
 });
 
-describe("events module settings save from the panel", () => {
-  it("saves the maximum reminders setting as an int on the events module", async () => {
+describe("dates module settings save from the panel", () => {
+  it("saves the maximum reminders setting as an int on the dates module", async () => {
     const state = await saveSettingAction(
       { status: "idle" },
       form({
-        moduleKey: "events",
-        settingKey: "events.max_reminders",
+        moduleKey: "dates",
+        settingKey: "dates.max_reminders",
         settingType: "int",
         value: "7",
       }),
     );
     expect(state).toEqual({ status: "ok" });
-    expect(saveModuleSettingMock).toHaveBeenCalledWith("events", "events.max_reminders", 7);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/panel/modules/events/settings");
+    expect(saveModuleSettingMock).toHaveBeenCalledWith("dates", "dates.max_reminders", 7);
+    expect(revalidatePathMock).toHaveBeenCalledWith("/panel/modules/dates/settings");
   });
 
   it("saves the default reminder value and unit the manifest declares", async () => {
     await saveSettingAction(
       { status: "idle" },
       form({
-        moduleKey: "events",
-        settingKey: "events.default_reminder_value",
+        moduleKey: "dates",
+        settingKey: "dates.default_reminder_value",
         settingType: "int",
         value: "3",
       }),
@@ -61,26 +61,26 @@ describe("events module settings save from the panel", () => {
     await saveSettingAction(
       { status: "idle" },
       form({
-        moduleKey: "events",
-        settingKey: "events.default_reminder_unit",
+        moduleKey: "dates",
+        settingKey: "dates.default_reminder_unit",
         settingType: "string",
         value: "hours",
       }),
     );
     expect(saveModuleSettingMock).toHaveBeenNthCalledWith(
       1,
-      "events",
-      "events.default_reminder_value",
+      "dates",
+      "dates.default_reminder_value",
       3,
     );
     expect(saveModuleSettingMock).toHaveBeenNthCalledWith(
       2,
-      "events",
-      "events.default_reminder_unit",
+      "dates",
+      "dates.default_reminder_unit",
       "hours",
     );
 
-    const manifest = await loadModuleManifest("events");
+    const manifest = await loadModuleManifest("dates");
     expect(manifest?.settings[0]?.settings.map((setting) => setting.key)).toEqual([
       "default_reminder_value",
       "default_reminder_unit",
@@ -93,8 +93,8 @@ describe("events module settings save from the panel", () => {
     const state = await saveSettingAction(
       { status: "idle" },
       form({
-        moduleKey: "events",
-        settingKey: "events.max_reminders",
+        moduleKey: "dates",
+        settingKey: "dates.max_reminders",
         settingType: "int",
         value: "99",
       }),

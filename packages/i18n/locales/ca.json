@@ -357,7 +357,7 @@
   "Paste this address in the URL field.": "Enganxa aquesta adreça al camp URL.",
   "Pick your client.": "Tria el teu client.",
   "Season closed": "Temporada tancada",
-  "Event reminders": "Recordatoris d'esdeveniments",
+  "Date reminders": "Recordatoris de dates",
   "Seat requests": "Sol·licituds de places",
   "Session by HttpOnly cookie. The proxy refreshes it and the server decides permissions.": "Sessió per cookie HttpOnly. El proxy la refresca i el servidor decideix els permisos.",
   "Sessions": "Sessions",
