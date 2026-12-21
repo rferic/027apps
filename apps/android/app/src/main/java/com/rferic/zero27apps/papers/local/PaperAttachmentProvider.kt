@@ -15,6 +15,11 @@ import java.io.IOException
  * bytes when the copy finishes. No plaintext file is ever created on disk.
  */
 class PaperAttachmentProvider : ContentProvider() {
+    private companion object {
+        /** Fits in any fresh Linux pipe (PIPE_BUF is 4096 bytes). */
+        const val SYNC_PIPE_LIMIT = 4096
+    }
+
     override fun onCreate(): Boolean = true
 
     override fun getType(uri: Uri): String? {
@@ -35,20 +40,18 @@ class PaperAttachmentProvider : ContentProvider() {
         val readSide = pipe[0]
         val writeSide = pipe[1]
         try {
-            Thread(
-                {
-                    try {
-                        ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { output ->
-                            output.write(bytes)
-                        }
-                    } catch (_: IOException) {
-                        runCatching { writeSide.close() }
-                    } finally {
-                        bytes.fill(0)
-                    }
-                },
-                "paper-pdf-stream",
-            ).start()
+            if (bytes.size <= SYNC_PIPE_LIMIT) {
+                // A fresh pipe has at least PIPE_BUF (4096) bytes of room, so
+                // writing and closing the write end here cannot block. The
+                // reader then finds every byte as soon as it gets the
+                // descriptor, and the session bytes are wiped right away.
+                ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { output ->
+                    output.write(bytes)
+                }
+                bytes.fill(0)
+            } else {
+                startStreamingThread(bytes, writeSide)
+            }
         } catch (error: Throwable) {
             bytes.fill(0)
             runCatching { readSide.close() }
@@ -56,6 +59,27 @@ class PaperAttachmentProvider : ContentProvider() {
             throw FileNotFoundException(error.message ?: "Could not start stream")
         }
         return readSide
+    }
+
+    private fun startStreamingThread(bytes: ByteArray, writeSide: ParcelFileDescriptor) {
+        Thread(
+            {
+                try {
+                    ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { output ->
+                        output.write(bytes)
+                        output.flush()
+                    }
+                } catch (_: IOException) {
+                    runCatching { writeSide.close() }
+                } finally {
+                    // Only after the whole payload was written and the write
+                    // end closed does the reader see EOF; the session bytes
+                    // are wiped at that point.
+                    bytes.fill(0)
+                }
+            },
+            "paper-pdf-stream",
+        ).apply { isDaemon = true }.start()
     }
 
     override fun query(
