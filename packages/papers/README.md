@@ -119,6 +119,16 @@ widget functions without leaving anything behind, and calls no other module.
   available, and states that files are stored only on the Android app: the
   panel manages metadata, never files. The generic module settings page shows
   `default_visibility` and names no bridge when there is none.
+- Folder view and remembered view (panel, PWA and Android): the list's
+  `All | By category` selector keeps the flat filtered list or browses the
+  closed 10 × 38 catalogue as folders (groups → categories with colour, icon
+  and visible count; opening a category shows its filtered rows; breadcrumbs
+  go up). Counts and rows reuse the visible documents already filtered by the
+  non-folder filters, so no API change is needed. The panel/PWA persist the
+  last view and opened folder in `localStorage` (`027apps.papers.view`) and
+  Android in its `papers.view` preference; missing, malformed or
+  catalogue-missing values fall back to `All`. The preference stays on the
+  device and is never sent to the server.
 - Dashboard widgets (1.3.0, `widget_metric` for the panel and `widget_summary`
   for the app): both count or select only documents visible to the caller
   (`household` or the caller's own `private` documents), matching the service

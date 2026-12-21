@@ -4,6 +4,8 @@ import {
   type DocumentCategoryColor,
   type DocumentCategoryIcon,
 } from "@027apps/papers/catalogue.js";
+import { buildPaperFolders, resolvePaperFolderPath, type PaperFolderGroup } from "@027apps/papers/folders.js";
+import type { PaperViewMode } from "@027apps/papers/preferences.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 import { dueSoon, type ExpiryProjection } from "@027apps/papers/expiry.js";
 import { listHolders, type DocumentHolderListItem } from "@027apps/papers/holders.js";
@@ -156,6 +158,10 @@ export interface PaperListData {
   holders: DocumentHolderListItem[];
   available: boolean;
   filterError: string | null;
+  view: PaperViewMode;
+  folders: PaperFolderGroup[];
+  folderGroupKey: string | null;
+  folderCategoryKey: string | null;
 }
 
 function categoryOf(locale: string, key: string) {
@@ -186,8 +192,10 @@ function dueSoonItems(
   });
 }
 
-function filterErrorOf(query: PaperListQuery, locale: string): string | null {
-  const catalogue = localizedCatalogue(locale);
+function filterErrorOf(
+  query: PaperListQuery,
+  catalogue: ReturnType<typeof localizedCatalogue>,
+): string | null {
   if (
     query.category_key &&
     !catalogue.categories.some((category) => category.key === query.category_key)
@@ -203,11 +211,172 @@ function filterErrorOf(query: PaperListQuery, locale: string): string | null {
   return null;
 }
 
+function listRowOf(
+  item: ReturnType<
+    typeof listDocuments<Awaited<ReturnType<typeof listDocumentSummaries>>[number]>
+  >[number],
+): PaperListRow {
+  return {
+    id: item.document.id,
+    categoryKey: item.category.key,
+    categoryLabel: item.category.label,
+    categoryColor: item.category.color,
+    categoryIcon: item.category.icon,
+    groupLabel: item.group.label,
+    groupColor: item.group.color,
+    groupIcon: item.group.icon,
+    subject: item.document.subject,
+    holderName: item.document.holder_name,
+    state: item.document.state,
+    numberLast4: item.document.number_last4,
+    archived: item.document.archived_at !== null,
+    alertsEnabled: item.document.alerts_enabled,
+    expiry: item.expiry,
+  };
+}
+
+type Catalogue = ReturnType<typeof localizedCatalogue>;
+
+function listViewState(
+  query: PaperListQuery,
+  catalogue: Catalogue,
+): {
+  view: PaperViewMode;
+  filterError: string | null;
+  folderPath: ReturnType<typeof resolvePaperFolderPath> | null;
+} {
+  const view = query.view ?? "all";
+  if (view !== "folders") {
+    return { view, filterError: filterErrorOf(query, catalogue), folderPath: null };
+  }
+  const folderPath = resolvePaperFolderPath(catalogue, query.group_key, query.category_key);
+  return {
+    view,
+    filterError: folderPath.ok ? null : "category_not_found",
+    folderPath,
+  };
+}
+
+function baseListOptions(query: PaperListQuery, locale: string, today: string) {
+  return {
+    today,
+    locale,
+    sort: query.sort,
+    include_archived: query.include_archived,
+    ...(query.q ? { q: query.q } : {}),
+    ...(query.state ? { state: query.state } : {}),
+    ...(query.expiry_status ? { expiry_status: query.expiry_status } : {}),
+  };
+}
+
+function folderPathKeys(folderPath: ReturnType<typeof resolvePaperFolderPath> | null): {
+  groupKey: string | null;
+  categoryKey: string | null;
+} {
+  if (!folderPath || !folderPath.ok) return { groupKey: null, categoryKey: null };
+  return {
+    groupKey: folderPath.groupKey ?? null,
+    categoryKey: folderPath.categoryKey ?? null,
+  };
+}
+
+interface ListInputs {
+  summaries: Awaited<ReturnType<typeof listDocumentSummaries>>;
+  holders: DocumentHolderListItem[];
+  available: boolean;
+  today: string;
+}
+
+function emptyListData(
+  view: PaperViewMode,
+  inputs: ListInputs,
+  filterError: string,
+): PaperListData {
+  return {
+    today: inputs.today,
+    rows: [],
+    dueSoon: [],
+    holders: inputs.holders,
+    available: inputs.available,
+    filterError,
+    view,
+    folders: [],
+    folderGroupKey: null,
+    folderCategoryKey: null,
+  };
+}
+
+function folderListData({
+  inputs,
+  locale,
+  query,
+  catalogue,
+  folderPath,
+}: {
+  inputs: ListInputs;
+  locale: string;
+  query: PaperListQuery;
+  catalogue: Catalogue;
+  folderPath: ReturnType<typeof resolvePaperFolderPath> | null;
+}): PaperListData {
+  const base = listDocuments(
+    inputs.summaries,
+    baseListOptions(query, locale, inputs.today),
+  );
+  const folders = buildPaperFolders(
+    catalogue,
+    base.map((item) => item.document.category_key),
+  );
+  const { groupKey, categoryKey } = folderPathKeys(folderPath);
+  const rows = categoryKey
+    ? base.filter((item) => item.document.category_key === categoryKey)
+    : [];
+  return {
+    today: inputs.today,
+    rows: rows.map(listRowOf),
+    dueSoon: dueSoonItems(inputs.summaries, locale, inputs.today),
+    holders: inputs.holders,
+    available: inputs.available,
+    filterError: null,
+    view: "folders",
+    folders,
+    folderGroupKey: groupKey,
+    folderCategoryKey: categoryKey,
+  };
+}
+
+function allListData(
+  inputs: ListInputs,
+  locale: string,
+  query: PaperListQuery,
+): PaperListData {
+  const options = {
+    ...baseListOptions(query, locale, inputs.today),
+    ...(query.category_key ? { category_key: query.category_key } : {}),
+    ...(query.group_key ? { group_key: query.group_key } : {}),
+  };
+  const projected = listDocuments(inputs.summaries, options);
+  return {
+    today: inputs.today,
+    rows: projected.map(listRowOf),
+    dueSoon: dueSoonItems(inputs.summaries, locale, inputs.today),
+    holders: inputs.holders,
+    available: inputs.available,
+    filterError: null,
+    view: "all",
+    folders: [],
+    folderGroupKey: null,
+    folderCategoryKey: null,
+  };
+}
+
 /**
  * The PWA list: visible summaries filtered by category, group, state and
  * expiry band, ordered by expiry or by the closed category order, plus the
- * due-soon window computed from every visible document. Never selects the
- * full number; the row carries only `number_last4`.
+ * due-soon window computed from every visible document. In the folder view
+ * the same visible rows feed the catalogue folder counts (without the folder
+ * path itself), and an opened category projects only its rows. Never selects
+ * the full number; the row carries only `number_last4`.
  */
 export async function loadPaperList(
   user: PanelUser,
@@ -217,51 +386,20 @@ export async function loadPaperList(
   const access = await paperAccess(user, locale, "read");
   if (!access) return null;
   const { deps } = access;
-  const filterError = filterErrorOf(query, locale);
+  const catalogue = localizedCatalogue(locale);
+  const state = listViewState(query, catalogue);
   const [summaries, holders, available, today] = await Promise.all([
     listDocumentSummaries(deps, user.id),
     safeHolders(deps, user.id),
     safeAvailability(deps, user.id),
     instanceToday(deps, deps.db),
   ]);
-  if (filterError) {
-    return { today, rows: [], dueSoon: [], holders, available, filterError };
+  const inputs: ListInputs = { summaries, holders, available, today };
+  if (state.filterError) return emptyListData(state.view, inputs, state.filterError);
+  if (state.view === "folders" && state.folderPath && state.folderPath.ok) {
+    return folderListData({ inputs, locale, query, catalogue, folderPath: state.folderPath });
   }
-  const projected = listDocuments(summaries, {
-    today,
-    locale,
-    sort: query.sort,
-    include_archived: query.include_archived,
-    ...(query.q ? { q: query.q } : {}),
-    ...(query.category_key ? { category_key: query.category_key } : {}),
-    ...(query.group_key ? { group_key: query.group_key } : {}),
-    ...(query.state ? { state: query.state } : {}),
-    ...(query.expiry_status ? { expiry_status: query.expiry_status } : {}),
-  });
-  return {
-    today,
-    rows: projected.map((item) => ({
-      id: item.document.id,
-      categoryKey: item.category.key,
-      categoryLabel: item.category.label,
-      categoryColor: item.category.color,
-      categoryIcon: item.category.icon,
-      groupLabel: item.group.label,
-      groupColor: item.group.color,
-      groupIcon: item.group.icon,
-      subject: item.document.subject,
-      holderName: item.document.holder_name,
-      state: item.document.state,
-      numberLast4: item.document.number_last4,
-      archived: item.document.archived_at !== null,
-      alertsEnabled: item.document.alerts_enabled,
-      expiry: item.expiry,
-    })),
-    dueSoon: dueSoonItems(summaries, locale, today),
-    holders,
-    available,
-    filterError: null,
-  };
+  return allListData(inputs, locale, query);
 }
 
 export interface PaperDetailData {

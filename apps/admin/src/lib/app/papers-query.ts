@@ -1,4 +1,5 @@
 import type { ExpiryStatus } from "@027apps/papers/expiry.js";
+import type { PaperViewMode } from "@027apps/papers/preferences.js";
 import type { DocumentState } from "@027apps/papers/renewals.js";
 
 export type PaperSort = "expiry" | "category";
@@ -10,6 +11,7 @@ export interface PaperListQuery {
   group_key?: string;
   state?: DocumentState;
   expiry_status?: ExpiryStatus;
+  view?: PaperViewMode;
   sort: PaperSort;
   include_archived: boolean;
 }
@@ -37,6 +39,10 @@ function textParam(
   return raw.slice(0, max);
 }
 
+function viewParam(value: string | string[] | undefined): PaperViewMode {
+  return firstValue(value) === "folders" ? "folders" : "all";
+}
+
 /** Turns `/app/papers` query parameters into a closed filter object. */
 export function parsePaperListQuery(
   params: Record<string, string | string[] | undefined>,
@@ -57,6 +63,7 @@ export function parsePaperListQuery(
     ...(expiryRaw && EXPIRY_STATUSES.has(expiryRaw as ExpiryStatus)
       ? { expiry_status: expiryRaw as ExpiryStatus }
       : {}),
+    view: viewParam(params.view),
     sort: firstValue(params.sort) === "category" ? "category" : "expiry",
     include_archived: archivedRaw === "1" || archivedRaw === "true",
   };

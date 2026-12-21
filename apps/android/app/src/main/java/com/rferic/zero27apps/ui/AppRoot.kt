@@ -808,6 +808,8 @@ private fun Shell(
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("papers"),
                         moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
                         onBack = { openModule = null },
+                        initialViewPreference = viewModel.paperViewPreference(),
+                        onViewPreferenceChange = viewModel::rememberPaperViewPreference,
                     )
                 }
                 tab == 1 -> ModulesScreen(

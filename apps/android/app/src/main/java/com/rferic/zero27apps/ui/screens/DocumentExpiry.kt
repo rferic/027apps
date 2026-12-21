@@ -162,6 +162,7 @@ internal data class DocumentGroupOption(
     val sortOrder: Int,
     val color: String = "",
     val icon: String = "",
+    val label: String = "",
 )
 
 internal enum class DocumentSort { EXPIRY, CATEGORY }

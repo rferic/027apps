@@ -262,6 +262,127 @@ describe("loadPaperList", () => {
     expect(badGroup).toMatchObject({ rows: [], filterError: "category_not_found" });
   });
 
+  it("builds the catalogue folders with visible counts and opens a category in folder view", async () => {
+    const root = await loadPaperList(USER, "es", {
+      view: "folders",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(root).not.toBeNull();
+    expect(root!.view).toBe("folders");
+    expect(root!.rows).toEqual([]);
+    expect(root!.folderGroupKey).toBeNull();
+    expect(root!.folderCategoryKey).toBeNull();
+    expect(root!.folders).toHaveLength(10);
+    expect(root!.folders.reduce((sum, group) => sum + group.categories.length, 0)).toBe(38);
+    expect(root!.folders.find((group) => group.key === "vehicle")).toMatchObject({
+      label: "Vehículo",
+      color: "indigo",
+      icon: "car",
+      count: 1,
+    });
+    expect(
+      root!.folders
+        .find((group) => group.key === "vehicle")
+        ?.categories.find((category) => category.key === "vehicle.insurance"),
+    ).toMatchObject({ label: "Seguro de vehículo", color: "rose", icon: "shield", count: 1 });
+    expect(root!.folders.find((group) => group.key === "personal")?.count).toBe(1);
+    expect(root!.folders.find((group) => group.key === "work")?.count).toBe(0);
+
+    const group = await loadPaperList(USER, "es", {
+      view: "folders",
+      group_key: "vehicle",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(group!.folderGroupKey).toBe("vehicle");
+    expect(group!.folderCategoryKey).toBeNull();
+    expect(group!.rows).toEqual([]);
+
+    const category = await loadPaperList(USER, "es", {
+      view: "folders",
+      group_key: "vehicle",
+      category_key: "vehicle.insurance",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(category!.folderGroupKey).toBe("vehicle");
+    expect(category!.folderCategoryKey).toBe("vehicle.insurance");
+    expect(category!.rows.map((row) => row.id)).toEqual([DOCUMENT]);
+    // Counts keep the visible catalogue even when one category is open.
+    expect(category!.folders.find((entry) => entry.key === "vehicle")?.count).toBe(1);
+
+    // A lone category resolves to its group.
+    const lone = await loadPaperList(USER, "es", {
+      view: "folders",
+      category_key: "personal.dni",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(lone!.folderGroupKey).toBe("personal");
+    expect(lone!.folderCategoryKey).toBe("personal.dni");
+    expect(lone!.rows.map((row) => row.id)).toEqual([OTHER]);
+  });
+
+  it("applies search and the non-folder filters to folder counts and category rows", async () => {
+    const filtered = await loadPaperList(USER, "es", {
+      view: "folders",
+      q: "seguro",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(filtered!.folders.find((group) => group.key === "vehicle")?.count).toBe(1);
+    expect(filtered!.folders.find((group) => group.key === "personal")?.count).toBe(0);
+    expect(filtered!.folders.find((group) => group.key === "other")?.count).toBe(0);
+
+    const category = await loadPaperList(USER, "es", {
+      view: "folders",
+      q: "seguro",
+      category_key: "vehicle.insurance",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(category!.rows.map((row) => row.id)).toEqual([DOCUMENT]);
+
+    const empty = await loadPaperList(USER, "es", {
+      view: "folders",
+      q: "seguro",
+      category_key: "personal.dni",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(empty!.rows).toEqual([]);
+  });
+
+  it("rejects an unknown or mismatched folder path without listing rows", async () => {
+    const unknownGroup = await loadPaperList(USER, "es", {
+      view: "folders",
+      group_key: "nope",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(unknownGroup).toMatchObject({
+      view: "folders",
+      rows: [],
+      filterError: "category_not_found",
+      folders: [],
+      folderGroupKey: null,
+      folderCategoryKey: null,
+    });
+
+    const mismatched = await loadPaperList(USER, "es", {
+      view: "folders",
+      group_key: "personal",
+      category_key: "vehicle.insurance",
+      sort: "expiry",
+      include_archived: false,
+    });
+    expect(mismatched).toMatchObject({
+      rows: [],
+      filterError: "category_not_found",
+    });
+  });
+
   it("falls back to no holders and no event port when those probes fail", async () => {
     mocks.listHolders.mockRejectedValue(new Error("no holders"));
     mocks.isDocumentEventLinkAvailable.mockRejectedValue(new Error("no bridge"));

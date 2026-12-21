@@ -71,11 +71,13 @@ export function PaperListSection({
   locale,
   labels,
   tr,
+  emptyMessage,
 }: {
   data: PaperListData;
   locale: string;
   labels: PaperLabels;
   tr: Translator;
+  emptyMessage?: string;
 }) {
   if (data.filterError) {
     return (
@@ -85,7 +87,7 @@ export function PaperListSection({
     );
   }
   if (data.rows.length === 0) {
-    return <EmptyState message={labels.noMatches} />;
+    return <EmptyState message={emptyMessage ?? labels.noMatches} />;
   }
   return (
     <ul role="list" className="app-doc-list">

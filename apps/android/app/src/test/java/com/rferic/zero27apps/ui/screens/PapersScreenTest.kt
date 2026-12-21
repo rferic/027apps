@@ -345,6 +345,8 @@ class PapersScreenTest {
         api: FakePapersApi,
         eventsAvailable: Boolean,
         store: PaperAttachmentStore? = null,
+        initialViewPreference: PaperViewPreference = PaperViewPreference(),
+        onViewPreferenceChange: (PaperViewPreference) -> Unit = {},
     ) {
         val client = ApiClient(
             "https://example.test",
@@ -361,6 +363,8 @@ class PapersScreenTest {
                         eventsAvailable = eventsAvailable,
                         onBack = {},
                         attachmentStore = store,
+                        initialViewPreference = initialViewPreference,
+                        onViewPreferenceChange = onViewPreferenceChange,
                     )
                 }
             }
@@ -769,5 +773,128 @@ class PapersScreenTest {
         )
         assertTrue(runBlocking { targetStore.listAttachments(otherDoc) }.isEmpty())
         assertTrue(api.requests.none { it.second.contains("file", ignoreCase = true) })
+    }
+
+    @Test
+    fun `view selector navigates the catalogue folders and remembers the opened path`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    daysLeft = 20,
+                    expiryStatus = "due_30",
+                    bandDays = 30,
+                ),
+                doc(
+                    id = "22222222-2222-4222-8222-222222222222",
+                    category = dni,
+                    subject = null,
+                    expiresOn = null,
+                    daysLeft = null,
+                    expiryStatus = "none",
+                    state = "pending",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        val saved = mutableListOf<PaperViewPreference>()
+        render(api, eventsAvailable = false, onViewPreferenceChange = { saved += it })
+
+        awaitText("Seguro de vehículo")
+        awaitText("Todos")
+        awaitText("Por categoría")
+        compose.onNodeWithText("Por categoría").performClick()
+
+        awaitText("Documentos: 1")
+        assertTrue(compose.onAllNodesWithText("Personal", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertEquals(PaperViewPreference(PaperViewMode.FOLDERS), saved.last())
+
+        compose.onNodeWithText("Vehículo", substring = true).performClick()
+        awaitGone("Personal")
+        assertTrue(compose.onAllNodesWithText("Seguro de vehículo", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertEquals(PaperViewPreference(PaperViewMode.FOLDERS, "vehicle"), saved.last())
+
+        compose.onNodeWithText("Seguro de vehículo", substring = true).performClick()
+        awaitText("Coche de Ana")
+        assertEquals(
+            PaperViewPreference(PaperViewMode.FOLDERS, "vehicle", "vehicle.insurance"),
+            saved.last(),
+        )
+
+        // Back to the group from the breadcrumb, then to the root.
+        compose.onAllNodesWithText("Vehículo").onFirst().performClick()
+        awaitGone("Coche de Ana")
+        assertTrue(compose.onAllNodesWithText("Seguro de vehículo", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertEquals(PaperViewPreference(PaperViewMode.FOLDERS, "vehicle"), saved.last())
+
+        compose.onAllNodesWithText("Por categoría").onFirst().performClick()
+        awaitText("Personal", substring = true)
+        assertTrue(compose.onAllNodesWithText("Coche de Ana").fetchSemanticsNodes().isEmpty())
+        assertEquals(PaperViewPreference(PaperViewMode.FOLDERS), saved.last())
+
+        compose.onNodeWithText("Todos").performClick()
+        awaitText("Por vencer")
+        assertEquals(PaperViewPreference(PaperViewMode.ALL), saved.last())
+    }
+
+    @Test
+    fun `restores the remembered folder and opens the category rows`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(id = docId, category = insurance)),
+        )
+        render(
+            api,
+            eventsAvailable = false,
+            initialViewPreference = PaperViewPreference(
+                PaperViewMode.FOLDERS,
+                "vehicle",
+                "vehicle.insurance",
+            ),
+        )
+        awaitText("Coche de Ana")
+        awaitText("Seguro de vehículo")
+        assertTrue(compose.onAllNodesWithText("Por vencer").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Vehículo").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `shows a clear empty state for an empty category folder`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(id = docId, category = insurance)),
+        )
+        render(
+            api,
+            eventsAvailable = false,
+            initialViewPreference = PaperViewPreference(
+                PaperViewMode.FOLDERS,
+                "personal",
+                "personal.dni",
+            ),
+        )
+        awaitText("No hay documentos en esta categoría.")
+        assertTrue(compose.onAllNodesWithText("Coche de Ana").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `an unknown or mismatched stored folder falls back to All`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(id = docId, category = insurance, daysLeft = 20, expiryStatus = "due_30")),
+        )
+        val saved = mutableListOf<PaperViewPreference>()
+        render(
+            api,
+            eventsAvailable = false,
+            initialViewPreference = PaperViewPreference(
+                PaperViewMode.FOLDERS,
+                "vehicle",
+                "personal.dni",
+            ),
+            onViewPreferenceChange = { saved += it },
+        )
+        awaitText("Por vencer")
+        awaitText("Coche de Ana")
+        compose.waitUntil(10_000) { saved.isNotEmpty() }
+        assertEquals(PaperViewPreference(PaperViewMode.ALL), saved.last())
     }
 }

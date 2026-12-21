@@ -17,6 +17,8 @@ import {
 } from "../../src/expiry";
 import { listHolders, type DocumentHolderListItem } from "../../src/holders";
 import { listDocuments, type DocumentListOptions } from "../../src/list";
+import { buildPaperFolders, resolvePaperFolderPath } from "../../src/folders";
+import type { PaperViewMode } from "../../src/preferences";
 import { DOCUMENT_NUMBER_MAX_LENGTH, DOCUMENT_NUMBER_RETENTION_DAYS, maskedDocumentNumber } from "../../src/numbers";
 import {
   getDefaultDocumentVisibility,
@@ -36,6 +38,13 @@ import {
   CategoryChip,
   CategoryChoices,
 } from "../components/category-style";
+import {
+  PaperFolderBreadcrumbs,
+  PaperFolderEmpty,
+  PaperFolderList,
+  PaperViewTabs,
+} from "../components/folder-view";
+import { PaperViewMemory } from "../components/paper-view-memory";
 import {
   CONTROL,
   PAPERS_PATH,
@@ -743,11 +752,15 @@ function ListFilters({
   catalogue,
   holders,
   values,
+  view,
+  showCatalogue = true,
 }: {
   tr: Translate;
   catalogue: CatalogueOptions;
   holders: DocumentHolderListItem[];
   values: PanelListFilterValues;
+  view: PaperViewMode;
+  showCatalogue?: boolean;
 }) {
   const expiryOptions: { value: ExpiryStatus; label: string }[] = [
     { value: "none", label: tr("No expiry date") },
@@ -764,6 +777,7 @@ function ListFilters({
       data-document-filters="true"
       className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
     >
+      <input type="hidden" name="view" value={view} />
       <input type="hidden" name="category_key" value={values.category_key ?? ""} />
       <input type="hidden" name="group_key" value={values.group_key ?? ""} />
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
@@ -828,24 +842,35 @@ function ListFilters({
           {tr("Filter")}
         </button>
       </div>
-      <CatalogueFilterChips
-        groups={choiceGroups(catalogue)}
-        categories={choiceCategories(catalogue)}
-        groupKey={values.group_key}
-        categoryKey={values.category_key}
-        labels={{
-          group: tr("Group"),
-          category: tr("Category"),
-          allGroups: tr("All groups"),
-          allCategories: tr("All categories"),
-        }}
-        hrefFor={(next) => listFiltersHref(values, next)}
-      />
+      {showCatalogue ? (
+        <CatalogueFilterChips
+          groups={choiceGroups(catalogue)}
+          categories={choiceCategories(catalogue)}
+          groupKey={values.group_key}
+          categoryKey={values.category_key}
+          labels={{
+            group: tr("Group"),
+            category: tr("Category"),
+            allGroups: tr("All groups"),
+            allCategories: tr("All categories"),
+          }}
+          hrefFor={(next) => listFiltersHref(values, next)}
+        />
+      ) : null}
     </form>
   );
 }
 
 const PAGE_SIZE = 50;
+
+function hasSearchValues(params: ModulePageContext["searchParams"]): boolean {
+  return Object.values(params).some((value) => {
+    if (Array.isArray(value)) {
+      return value.some((entry) => typeof entry === "string" && entry.trim() !== "");
+    }
+    return typeof value === "string" && value.trim() !== "";
+  });
+}
 
 async function renderList(
   context: ModulePageContext,
@@ -858,9 +883,12 @@ async function renderList(
   tr: Translate,
 ): Promise<ReactElement> {
   const params = context.searchParams;
+  const localized = localizedCatalogue(context.locale);
   const catalogue = catalogueOptions(context);
   const knownCategories = new Set(catalogue.categories.map((category) => category.key));
   const knownGroups = new Set(catalogue.groups.map((group) => group.key));
+  const view: PaperViewMode = singleParam(params.view) === "folders" ? "folders" : "all";
+  const explicit = hasSearchValues(params);
   let filterError: string | null = singleParam(params.error);
   const q = searchText(params.q, 100);
   const categoryKey = textParam(params.category_key, 64) ?? undefined;
@@ -874,8 +902,20 @@ async function renderList(
   const page = pageParam(params.page);
   const ok = singleParam(params.ok);
 
-  if (categoryKey && !knownCategories.has(categoryKey)) filterError = "category_not_found";
-  if (groupKey && !knownGroups.has(groupKey)) filterError = "category_not_found";
+  let folderGroupKey: string | undefined;
+  let folderCategoryKey: string | undefined;
+  if (view === "folders") {
+    const resolved = resolvePaperFolderPath(localized, groupKey, categoryKey);
+    if (!resolved.ok) {
+      filterError = "category_not_found";
+    } else {
+      folderGroupKey = resolved.groupKey;
+      folderCategoryKey = resolved.categoryKey;
+    }
+  } else {
+    if (categoryKey && !knownCategories.has(categoryKey)) filterError = "category_not_found";
+    if (groupKey && !knownGroups.has(groupKey)) filterError = "category_not_found";
+  }
   const state =
     stateRaw === "pending" || stateRaw === "in_progress" || stateRaw === "renewed"
       ? stateRaw
@@ -897,27 +937,52 @@ async function renderList(
     safeAvailability(deps, userId),
   ]);
 
+  const nonFolderOptions = {
+    today,
+    locale: context.locale,
+    sort,
+    include_archived: includeArchived,
+    ...(q ? { q } : {}),
+    ...(state ? { state } : {}),
+    ...(expiryStatus ? { expiry_status: expiryStatus } : {}),
+  } satisfies DocumentListOptions;
+
+  const visible = holderId
+    ? summaries.filter((summary) => summary.holder_id === holderId)
+    : summaries;
   let projected: ReturnType<typeof listDocuments<DocumentSummary>> = [];
+  let folders: ReturnType<typeof buildPaperFolders> = [];
+  let folderGroup: (typeof folders)[number] | undefined;
+  let folderCategory: (typeof folders)[number]["categories"][number] | undefined;
+
   if (!filterError) {
-    const options: DocumentListOptions = {
-      today,
-      locale: context.locale,
-      sort,
-      include_archived: includeArchived,
-      ...(q ? { q } : {}),
-      ...(categoryKey ? { category_key: categoryKey } : {}),
-      ...(groupKey ? { group_key: groupKey } : {}),
-      ...(state ? { state } : {}),
-      ...(expiryStatus ? { expiry_status: expiryStatus } : {}),
-    };
-    const visible = holderId
-      ? summaries.filter((summary) => summary.holder_id === holderId)
-      : summaries;
-    try {
-      projected = listDocuments(visible, options);
-    } catch (error) {
-      if (error instanceof DocumentsDomainError) filterError = error.code;
-      else throw error;
+    if (view === "folders") {
+      const base = listDocuments(visible, nonFolderOptions);
+      folders = buildPaperFolders(
+        localized,
+        base.map((item) => item.document.category_key),
+      );
+      folderGroup = folderGroupKey
+        ? folders.find((group) => group.key === folderGroupKey)
+        : undefined;
+      folderCategory = folderCategoryKey
+        ? folderGroup?.categories.find((category) => category.key === folderCategoryKey)
+        : undefined;
+      if (folderCategoryKey) {
+        projected = base.filter((item) => item.document.category_key === folderCategoryKey);
+      }
+    } else {
+      const options: DocumentListOptions = {
+        ...nonFolderOptions,
+        ...(categoryKey ? { category_key: categoryKey } : {}),
+        ...(groupKey ? { group_key: groupKey } : {}),
+      };
+      try {
+        projected = listDocuments(visible, options);
+      } catch (error) {
+        if (error instanceof DocumentsDomainError) filterError = error.code;
+        else throw error;
+      }
     }
   }
   const pages = Math.max(1, Math.ceil(projected.length / PAGE_SIZE));
@@ -925,9 +990,17 @@ async function renderList(
   const pageItems = projected.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const pageHref = (target: number): string => {
     const next = new URLSearchParams();
+    if (view === "folders") {
+      next.set("view", "folders");
+    }
     if (q) next.set("q", q);
-    if (categoryKey) next.set("category_key", categoryKey);
-    if (groupKey) next.set("group_key", groupKey);
+    if (view === "folders") {
+      if (folderGroupKey) next.set("group_key", folderGroupKey);
+      if (folderCategoryKey) next.set("category_key", folderCategoryKey);
+    } else {
+      if (categoryKey) next.set("category_key", categoryKey);
+      if (groupKey) next.set("group_key", groupKey);
+    }
     if (holderId) next.set("holder_id", holderId);
     if (state) next.set("state", state);
     if (expiryStatus) next.set("expiry_status", expiryStatus);
@@ -937,6 +1010,70 @@ async function renderList(
     const query = next.toString();
     return query ? `${PAPERS_PATH}?${query}` : PAPERS_PATH;
   };
+
+  const preservedFilters = (): URLSearchParams => {
+    const next = new URLSearchParams();
+    if (q) next.set("q", q);
+    if (holderId) next.set("holder_id", holderId);
+    if (state) next.set("state", state);
+    if (expiryStatus) next.set("expiry_status", expiryStatus);
+    if (sort !== "expiry") next.set("sort", sort);
+    if (includeArchived) next.set("include_archived", "1");
+    return next;
+  };
+  const viewHref = (target: PaperViewMode): string => {
+    const next = preservedFilters();
+    next.set("view", target);
+    return `${PAPERS_PATH}?${next.toString()}`;
+  };
+  const folderHref = (folder: { group_key?: string; category_key?: string }): string => {
+    const next = preservedFilters();
+    next.set("view", "folders");
+    if (folder.group_key) next.set("group_key", folder.group_key);
+    if (folder.category_key) next.set("category_key", folder.category_key);
+    return `${PAPERS_PATH}?${next.toString()}`;
+  };
+  const countTemplate = tr("Documents: {count}", { count: "{count}" });
+  const breadcrumbs = [
+    {
+      label: tr("By category"),
+      ...(folderGroupKey ? { href: folderHref({}) } : {}),
+    },
+    ...(folderGroup
+      ? [
+          {
+            label: folderGroup.label,
+            ...(folderCategoryKey ? { href: folderHref({ group_key: folderGroup.key }) } : {}),
+          },
+        ]
+      : []),
+    ...(folderCategory ? [{ label: folderCategory.label }] : []),
+  ];
+  const pagination =
+    pages > 1 ? (
+      <nav
+        aria-label={tr("Pagination")}
+        className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs"
+      >
+        {current > 1 ? (
+          <a href={pageHref(current - 1)} rel="prev" className={LINK}>
+            {tr("Previous")}
+          </a>
+        ) : (
+          <span className="text-muted-foreground">{tr("Previous")}</span>
+        )}
+        <span className="text-muted-foreground">
+          {tr("Page {page} of {pages}", { page: current, pages })}
+        </span>
+        {current < pages ? (
+          <a href={pageHref(current + 1)} rel="next" className={LINK}>
+            {tr("Next")}
+          </a>
+        ) : (
+          <span className="text-muted-foreground">{tr("Next")}</span>
+        )}
+      </nav>
+    ) : null;
 
   return (
     <section aria-labelledby="documents-list-title" className="flex flex-col gap-4">
@@ -952,6 +1089,28 @@ async function renderList(
         </a>
       </header>
 
+      <PaperViewTabs
+        view={view}
+        allHref={viewHref("all")}
+        foldersHref={viewHref("folders")}
+        labels={{
+          all: tr("All"),
+          byCategory: tr("By category"),
+          view: tr("View"),
+        }}
+      />
+      <PaperViewMemory
+        view={view}
+        groupKey={folderGroupKey}
+        categoryKey={folderCategoryKey}
+        explicit={explicit}
+        groups={localized.groups.map((group) => group.key)}
+        categories={localized.categories.map((category) => ({
+          key: category.key,
+          groupKey: category.group_key,
+        }))}
+      />
+
       <ErrorBanner code={filterError} tr={tr} />
       <OkBanner ok={ok} tr={tr} />
 
@@ -959,10 +1118,12 @@ async function renderList(
         tr={tr}
         catalogue={catalogue}
         holders={holders}
+        view={view}
+        showCatalogue={view === "all"}
         values={{
           q: q ?? undefined,
-          category_key: categoryKey,
-          group_key: groupKey,
+          category_key: view === "folders" ? folderCategoryKey : categoryKey,
+          group_key: view === "folders" ? folderGroupKey : groupKey,
           holder_id: holderId,
           state,
           expiry_status: expiryStatus,
@@ -971,49 +1132,76 @@ async function renderList(
         }}
       />
 
-      <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold">{tr("Papers")}</h2>
-        {pageItems.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{tr("No documents match these filters.")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {pageItems.map((item) => (
-              <ListRow
-                key={item.document.id}
-                item={item}
-                today={today}
-                locale={context.locale}
-                tr={tr}
-                eventLinkAvailable={available}
-              />
-            ))}
-          </ul>
-        )}
-        {pages > 1 ? (
-          <nav
-            aria-label={tr("Pagination")}
-            className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs"
+      {view === "folders" ? (
+        filterError ? null : (
+          <section
+            data-paper-folders="true"
+            data-folder-level={folderCategory ? "category" : folderGroup ? "group" : "root"}
+            className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
           >
-            {current > 1 ? (
-              <a href={pageHref(current - 1)} rel="prev" className={LINK}>
-                {tr("Previous")}
-              </a>
+            <PaperFolderBreadcrumbs label={tr("Breadcrumb")} items={breadcrumbs} />
+            {folderCategory ? (
+              <>
+                <h2 className="text-sm font-semibold">{folderCategory.label}</h2>
+                {pageItems.length === 0 ? (
+                  <PaperFolderEmpty message={tr("No documents in this category.")} />
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {pageItems.map((item) => (
+                      <ListRow
+                        key={item.document.id}
+                        item={item}
+                        today={today}
+                        locale={context.locale}
+                        tr={tr}
+                        eventLinkAvailable={available}
+                      />
+                    ))}
+                  </ul>
+                )}
+                {pagination}
+              </>
+            ) : folderGroup ? (
+              <PaperFolderList
+                kind="categories"
+                heading={folderGroup.label}
+                items={folderGroup.categories}
+                hrefFor={(key) => folderHref({ group_key: folderGroup.key, category_key: key })}
+                countTemplate={countTemplate}
+              />
             ) : (
-              <span className="text-muted-foreground">{tr("Previous")}</span>
+              <PaperFolderList
+                kind="groups"
+                heading={tr("By category")}
+                items={folders}
+                hrefFor={(key) => folderHref({ group_key: key })}
+                countTemplate={countTemplate}
+              />
             )}
-            <span className="text-muted-foreground">
-              {tr("Page {page} of {pages}", { page: current, pages })}
-            </span>
-            {current < pages ? (
-              <a href={pageHref(current + 1)} rel="next" className={LINK}>
-                {tr("Next")}
-              </a>
-            ) : (
-              <span className="text-muted-foreground">{tr("Next")}</span>
-            )}
-          </nav>
-        ) : null}
-      </section>
+          </section>
+        )
+      ) : (
+        <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+          <h2 className="text-sm font-semibold">{tr("Papers")}</h2>
+          {pageItems.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{tr("No documents match these filters.")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {pageItems.map((item) => (
+                <ListRow
+                  key={item.document.id}
+                  item={item}
+                  today={today}
+                  locale={context.locale}
+                  tr={tr}
+                  eventLinkAvailable={available}
+                />
+              ))}
+            </ul>
+          )}
+          {pagination}
+        </section>
+      )}
     </section>
   );
 }

@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { localizedCatalogue } from "@027apps/papers/catalogue.js";
 import { projectExpiry } from "@027apps/papers/expiry.js";
+import { buildPaperFolders } from "@027apps/papers/folders.js";
 
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
@@ -76,6 +78,10 @@ function data(overrides: Record<string, unknown> = {}) {
     holders: [],
     available: false,
     filterError: null,
+    view: "all",
+    folders: [],
+    folderGroupKey: null,
+    folderCategoryKey: null,
     ...overrides,
   };
 }
@@ -170,6 +176,7 @@ describe("/app/papers", () => {
       group_key: "vehicle",
       state: "in_progress",
       expiry_status: "due_30",
+      view: "all",
       sort: "category",
       include_archived: true,
     });
@@ -207,5 +214,148 @@ describe("/app/papers", () => {
       "NEXT_NOT_FOUND",
     );
     expect(mocks.notFound).toHaveBeenCalledTimes(1);
+  });
+});
+
+function foldersFixture() {
+  return buildPaperFolders(localizedCatalogue("en"), ["vehicle.insurance"]);
+}
+
+describe("/app/papers folder view", () => {
+  it("shows the All / By category selector and the 10 group folders with counts and icons", async () => {
+    mocks.loadPaperList.mockResolvedValue(
+      data({ view: "folders", rows: [], dueSoon: [], folders: foldersFixture() }),
+    );
+    const html = await render({ view: "folders" });
+
+    expect(html).toContain('data-paper-view-selector="true"');
+    expect(html).toContain('data-paper-view="all"');
+    expect(html).toContain('data-paper-view="folders"');
+    expect(html).toContain('aria-label="View"');
+    expect(html).toContain("By category");
+    expect(html).toContain('data-folder-level="root"');
+    expect(html.match(/data-folder-link|data-folder-kind="groups"/g)?.length).toBeGreaterThan(0);
+    expect(html).toContain('data-folder-key="vehicle"');
+    expect(html).toContain('href="/app/papers?view=folders&amp;group_key=vehicle"');
+    expect(html).toContain('data-folder-count="1"');
+    expect(html).toContain("Documents: 1");
+    expect(html).toContain('data-folder-key="work"');
+    expect(html).toContain("Documents: 0");
+    expect(html).toContain('data-category-icon="car"');
+    expect(html).toContain('data-category-color="indigo"');
+    expect(html).not.toContain('data-due-soon="true"');
+    expect(html).toContain('name="view" value="folders"');
+    expect(html).not.toContain('data-filter-chip="group"');
+    expect(html).toContain("Personal and identity");
+    expect(visible(html)).not.toMatch(FORBIDDEN);
+  });
+
+  it("shows a group's category folders and a breadcrumb back to the root", async () => {
+    mocks.loadPaperList.mockResolvedValue(
+      data({
+        view: "folders",
+        rows: [],
+        dueSoon: [],
+        folders: foldersFixture(),
+        folderGroupKey: "vehicle",
+      }),
+    );
+    const html = await render({ view: "folders", group_key: "vehicle" });
+
+    expect(mocks.loadPaperList).toHaveBeenCalledWith(
+      USER,
+      "en",
+      expect.objectContaining({ view: "folders", group_key: "vehicle" }),
+    );
+    expect(html).toContain('data-folder-level="group"');
+    expect(html).toContain('data-folder-kind="categories"');
+    expect(html).toContain('data-folder-key="vehicle.insurance"');
+    expect(html).toContain(
+      'href="/app/papers?view=folders&amp;group_key=vehicle&amp;category_key=vehicle.insurance"',
+    );
+    expect(html).toContain("Documents: 1");
+    expect(html).toContain('data-folder-breadcrumbs="true"');
+    expect(html).toContain('href="/app/papers?view=folders"');
+    expect(html).toContain("Vehicle insurance");
+    expect(html).not.toContain('data-document-row="');
+  });
+
+  it("shows the category's filtered rows and preserves folder keys in the filter form", async () => {
+    mocks.loadPaperList.mockResolvedValue(
+      data({
+        view: "folders",
+        folders: foldersFixture(),
+        folderGroupKey: "vehicle",
+        folderCategoryKey: "vehicle.insurance",
+      }),
+    );
+    const html = await render({
+      view: "folders",
+      group_key: "vehicle",
+      category_key: "vehicle.insurance",
+    });
+
+    expect(html).toContain('data-folder-level="category"');
+    expect(html).toContain('data-document-row="' + DOCUMENT + '"');
+    expect(html).toContain('name="view" value="folders"');
+    expect(html).toContain('name="group_key" value="vehicle"');
+    expect(html).toContain('name="category_key" value="vehicle.insurance"');
+    expect(html).toContain('href="/app/papers?view=folders"');
+    expect(html).toContain('href="/app/papers?view=folders&amp;group_key=vehicle"');
+    expect(html).not.toContain('data-filter-chip="category"');
+  });
+
+  it("shows a clear empty state for an empty category folder", async () => {
+    mocks.loadPaperList.mockResolvedValue(
+      data({
+        view: "folders",
+        rows: [],
+        folders: foldersFixture(),
+        folderGroupKey: "personal",
+        folderCategoryKey: "personal.dni",
+      }),
+    );
+    const html = await render({
+      view: "folders",
+      group_key: "personal",
+      category_key: "personal.dni",
+    });
+    expect(html).toContain("No documents in this category.");
+    expect(html).not.toContain('data-document-row="');
+  });
+
+  it("keeps search and order across folder links and the view selector", async () => {
+    mocks.loadPaperList.mockResolvedValue(
+      data({
+        view: "folders",
+        rows: [],
+        folders: foldersFixture(),
+        folderGroupKey: "vehicle",
+      }),
+    );
+    const html = await render({
+      view: "folders",
+      group_key: "vehicle",
+      q: "seguro",
+      sort: "category",
+    });
+    expect(html).toContain(
+      'href="/app/papers?q=seguro&amp;sort=category&amp;view=folders&amp;group_key=vehicle&amp;category_key=vehicle.insurance"',
+    );
+    expect(html).toContain(
+      'href="/app/papers?q=seguro&amp;sort=category&amp;view=folders"',
+    );
+    expect(html).toContain('href="/app/papers?q=seguro&amp;sort=category&amp;view=all"');
+    expect(html).toContain('value="seguro"');
+  });
+
+  it("reports an invalid folder path without painting folders", async () => {
+    mocks.loadPaperList.mockResolvedValue(
+      data({ view: "folders", rows: [], folders: [], filterError: "category_not_found" }),
+    );
+    const html = await render({ view: "folders", group_key: "nope" });
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("That category does not exist.");
+    expect(html).not.toContain('data-folder-level="');
   });
 });

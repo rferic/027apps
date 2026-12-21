@@ -4,6 +4,7 @@ import { parsePaperListQuery } from "./papers-query";
 describe("parsePaperListQuery", () => {
   it("defaults to expiry order without archived documents", () => {
     expect(parsePaperListQuery({})).toEqual({
+      view: "all",
       sort: "expiry",
       include_archived: false,
     });
@@ -26,6 +27,7 @@ describe("parsePaperListQuery", () => {
       group_key: "vehicle",
       state: "in_progress",
       expiry_status: "due_30",
+      view: "all",
       sort: "category",
       include_archived: true,
     });
@@ -41,9 +43,29 @@ describe("parsePaperListQuery", () => {
         include_archived: "true",
       }),
     ).toEqual({
+      view: "all",
       sort: "expiry",
       include_archived: true,
     });
+  });
+
+  it("keeps the folder view and a folder path while ignoring unknown views", () => {
+    expect(parsePaperListQuery({ view: "folders", group_key: "vehicle" })).toMatchObject({
+      view: "folders",
+      group_key: "vehicle",
+    });
+    expect(
+      parsePaperListQuery({
+        view: ["folders", "all"],
+        group_key: "vehicle",
+        category_key: "vehicle.insurance",
+      }),
+    ).toMatchObject({
+      view: "folders",
+      group_key: "vehicle",
+      category_key: "vehicle.insurance",
+    });
+    expect(parsePaperListQuery({ view: "tree" }).view).toBe("all");
   });
 
   it("uses the first value when a query key repeats", () => {

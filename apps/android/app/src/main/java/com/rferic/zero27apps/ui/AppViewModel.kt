@@ -30,6 +30,8 @@ import com.rferic.zero27apps.data.RefreshResult
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.SignOutScope
 import com.rferic.zero27apps.prefs.PrefsStringStore
+import com.rferic.zero27apps.ui.screens.PaperViewPreference
+import com.rferic.zero27apps.ui.screens.PaperViewPreferenceStore
 import com.rferic.zero27apps.update.UpdateThrottle
 import com.rferic.zero27apps.update.Updater
 import com.rferic.zero27apps.FcmRegistrar
@@ -65,6 +67,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private val prefs = PrefsStringStore(application)
+    private val paperViewStore = PaperViewPreferenceStore(prefs)
     private val instanceStore = InstanceStore(prefs, BuildConfig.DEFAULT_INSTANCE_URL)
     private val sessionStore = EncryptedStringStore(
         KeystoreSecretCipher(),
@@ -801,6 +804,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rememberLocation(value: String) {
         prefs.put(LOCATION_KEY, value)
+    }
+
+    /** Last Papers list view on this device; All when unset or invalid. */
+    fun paperViewPreference(): PaperViewPreference = paperViewStore.load()
+
+    fun rememberPaperViewPreference(preference: PaperViewPreference) {
+        paperViewStore.save(preference)
     }
 
     fun togglePrivacy() {
