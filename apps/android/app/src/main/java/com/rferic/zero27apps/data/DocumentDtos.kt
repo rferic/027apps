@@ -20,8 +20,12 @@ data class DocumentDto(
     @SerialName("holder_name") val holderName: String? = null,
     @SerialName("category_key") val categoryKey: String = "",
     @SerialName("category_label") val categoryLabel: String = "",
+    @SerialName("category_color") val categoryColor: String = "",
+    @SerialName("category_icon") val categoryIcon: String = "",
     @SerialName("group_key") val groupKey: String = "",
     @SerialName("group_label") val groupLabel: String = "",
+    @SerialName("group_color") val groupColor: String = "",
+    @SerialName("group_icon") val groupIcon: String = "",
     val subject: String? = null,
     val issuer: String? = null,
     @SerialName("number_last4") val numberLast4: String? = null,
@@ -71,6 +75,8 @@ data class DocumentCategoryDto(
     @SerialName("sort_order") val sortOrder: Int = 0,
     val label: String = key,
     @SerialName("is_fallback") val isFallback: Boolean = false,
+    val color: String = "",
+    val icon: String = "",
 )
 
 @Serializable
@@ -78,6 +84,8 @@ data class DocumentGroupDto(
     val key: String,
     val label: String = key,
     @SerialName("sort_order") val sortOrder: Int = 0,
+    val color: String = "",
+    val icon: String = "",
 )
 
 @Serializable

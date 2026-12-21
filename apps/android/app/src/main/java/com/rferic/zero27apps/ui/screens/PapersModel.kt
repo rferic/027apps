@@ -49,11 +49,52 @@ internal fun toCategoryOptions(categories: List<DocumentCategoryDto>): List<Docu
             groupKey = category.groupKey,
             label = category.label,
             sortOrder = category.sortOrder,
+            color = category.color,
+            icon = category.icon,
         )
     }
 
 internal fun toGroupOptions(groups: List<DocumentGroupDto>): List<DocumentGroupOption> =
-    groups.map { group -> DocumentGroupOption(key = group.key, sortOrder = group.sortOrder) }
+    groups.map { group ->
+        DocumentGroupOption(
+            key = group.key,
+            sortOrder = group.sortOrder,
+            color = group.color,
+            icon = group.icon,
+        )
+    }
+
+internal data class PaperStyle(val color: String = "", val icon: String = "")
+
+/** Style from the document projection, falling back to the loaded catalogue. */
+internal fun paperCategoryStyle(
+    categoryKey: String,
+    color: String?,
+    icon: String?,
+    categories: List<DocumentCategoryOption>,
+): PaperStyle {
+    if (!color.isNullOrBlank() && !icon.isNullOrBlank()) return PaperStyle(color, icon)
+    val option = categories.firstOrNull { it.key == categoryKey }
+    return PaperStyle(
+        color = color?.takeIf { it.isNotBlank() } ?: option?.color.orEmpty(),
+        icon = icon?.takeIf { it.isNotBlank() } ?: option?.icon.orEmpty(),
+    )
+}
+
+/** Style from the document projection, falling back to the loaded catalogue. */
+internal fun paperGroupStyle(
+    groupKey: String,
+    color: String?,
+    icon: String?,
+    groups: List<DocumentGroupOption>,
+): PaperStyle {
+    if (!color.isNullOrBlank() && !icon.isNullOrBlank()) return PaperStyle(color, icon)
+    val option = groups.firstOrNull { it.key == groupKey }
+    return PaperStyle(
+        color = color?.takeIf { it.isNotBlank() } ?: option?.color.orEmpty(),
+        icon = icon?.takeIf { it.isNotBlank() } ?: option?.icon.orEmpty(),
+    )
+}
 
 /** Applies the list filters and order already tested in [listDocuments] to DTOs. */
 internal fun filterPapers(
@@ -82,12 +123,19 @@ internal fun filterPapers(
 internal fun dueSoonPapers(
     documents: List<DocumentDto>,
     windowDays: Int = DUE_SOON_WINDOW_DAYS,
+    categories: List<DocumentCategoryOption> = emptyList(),
 ): List<DueSoonItem> {
     val rows = documents.withIndex().mapNotNull { (index, document) ->
         if (document.archived) return@mapNotNull null
         val projection = paperExpiryProjection(document)
         val days = projection.daysLeft ?: return@mapNotNull null
         if (days < 0 || days > windowDays) return@mapNotNull null
+        val style = paperCategoryStyle(
+            document.categoryKey,
+            document.categoryColor,
+            document.categoryIcon,
+            categories,
+        )
         IndexedValue(
             index,
             DueSoonItem(
@@ -96,6 +144,8 @@ internal fun dueSoonPapers(
                 subject = document.subject,
                 holderLabel = document.holderName,
                 projection = projection,
+                categoryColor = style.color,
+                categoryIcon = style.icon,
             ),
         )
     }
