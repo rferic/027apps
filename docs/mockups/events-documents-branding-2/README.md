@@ -35,6 +35,25 @@ Hoja de iconos, nombres y color: [`proposals.png`](proposals.png) (1600×6227). 
 [`sheet.html`](sheet.html). Este directorio es solo documentación y diseño: no toca manifiestos,
 código ni traducciones.
 
+## Hoja de logos y color (aprobación pendiente)
+
+Orden actual: **primero** el propietario acepta iconos y colores con esta hoja limpia, sin pantallas
+de app ni panel; **después** se harán los mockups de módulo con lo aceptado y solo entonces se
+implementará. Fuente: [`mobile/logos-colores.html`](mobile/logos-colores.html) (`?only=fechas` o
+`?only=papeles`, 760 px, sin scroll horizontal).
+
+| Imagen | Módulo | Qué enseña | Dimensiones | Peso |
+|---|---|---|---|---|
+| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`events`) · `Dates` / «Fechas» | Iconos D–G (recomendado D · reloj de arena) en 64 px y a 20 px; colores fuchsia (recomendado) y cyan; tira de la familia | 760×1335 | 157 476 B |
+| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`documents`) · `Papers` / «Papeles» | Iconos D–G (recomendado E · documento con reloj) en 64 px y a 20 px; colores cyan (recomendado) y fuchsia; tira de la familia | 760×1335 | 157 949 B |
+
+Cada hoja muestra para cada color su par claro/oscuro, el icono a 20 px en tile oscuro y fila
+clara, el contraste (icono y texto en fila), el ΔE00 mínimo frente a los otros módulos y la nota
+de no compartir color (pareja recomendada **fuchsia + cyan**). La tira de familia comprueba que
+OweNo, NotNow, Finanzas, Fechas y Papeles no coinciden (ΔE00 mínimo 16,9 / 21,0). Los mockups de
+módulo existentes (`mockups.html`/`mockups.png`) y las imágenes de módulo de `mobile/` no se han
+tocado en este paso.
+
 ## Qué se ha medido
 
 - **Superficies reales.** Tarjeta de módulo de la app en tema oscuro: `--surface` `#0E0F11`; el tile
@@ -65,7 +84,7 @@ código ni traducciones.
   (pantallas) y 760 px (panel sin barra lateral); el ancho de documento a 390 px es exactamente
   390 px. `mockups-mobile.png` es la captura a 390 px de ancho para revisar desde el móvil.
 - **Imágenes pequeñas por opción.** [`mobile/options.html`](mobile/options.html) es la fuente de las
-  diez imágenes de `mobile/` (ocho de color y dos de iconos), todas de 760 px de ancho y menos de
+  diez imágenes de módulo de `mobile/` (ocho de color y dos de iconos), todas de 760 px de ancho y menos de
   300 000 bytes: app en oscuro, panel en claro y la familia de los cinco módulos para cada color;
   y los iconos D–G de cada módulo en grande (64 px) y a 20 px sobre tile oscuro y fila clara. La
   familia usa la pareja recomendada actualizada (fuchsia + cyan) y marca en la cabecera el
@@ -458,6 +477,13 @@ for spec in fechas-fuchsia:1307 fechas-cyan:1287 fechas-violet:1307 fechas-sky:1
     --window-size=760,"$h" --screenshot="$PWD/mobile/$id.png" \
     "file://$PWD/mobile/options.html?only=$id"
 done
+
+# Hoja de logos y color (760×1335, aprobación pendiente)
+for id in fechas papeles; do
+  "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
+    --window-size=760,1335 --screenshot="$PWD/mobile/$id-logo-color.png" \
+    "file://$PWD/mobile/logos-colores.html?only=$id"
+done
 ```
 
 Los altos son `document.documentElement.scrollHeight` a ese ancho; si cambia el texto, se obtiene
@@ -465,7 +491,7 @@ con `--dump-dom` y un `<script>document.title=document.documentElement.scrollHei
 inyectado en una copia, o con Playwright: `../../apps/admin/node_modules/.bin/playwright screenshot
 --viewport-size=1440,900 --full-page mockups.html mockups.png`.
 
-`sheet.html`, `mockups.html` y `mobile/options.html` son las fuentes: los iconos se incrustan desde
+`sheet.html`, `mockups.html`, `mobile/options.html` y `mobile/logos-colores.html` son las fuentes: los iconos se incrustan desde
 los SVG de este directorio y los números de contraste están calculados con la fórmula WCAG, no
 generados en el navegador. `mobile/options.html?only=<id>&measure=1` escribe en el título
 `{h, w, iw}` para medir el alto y comprobar que no hay scroll horizontal (`w === iw`).
