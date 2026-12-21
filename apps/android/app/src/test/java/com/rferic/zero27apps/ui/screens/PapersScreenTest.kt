@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.semantics.getOrNull
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.DocumentArchiveDocumentDto
 import com.rferic.zero27apps.data.DocumentArchiveResponse
@@ -395,9 +396,15 @@ class PapersScreenTest {
             compose.onAllNodesWithText("evento", substring = true, ignoreCase = true, useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
-        assertTrue(
-            compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty(),
-        )
+        // The only toggleable left is the explicit "This is a QR code" option
+        // of the add-image surface; the alerts switch must still be absent.
+        val toggles = compose.onAllNodes(isToggleable()).fetchSemanticsNodes().filterNot { node ->
+            node.config
+                .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+                .orEmpty()
+                .any { it.text == "Es tipo QR" }
+        }
+        assertTrue(toggles.isEmpty())
     }
 
     @Test

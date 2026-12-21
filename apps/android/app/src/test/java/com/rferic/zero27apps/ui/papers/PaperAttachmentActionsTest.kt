@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.ThemePreference
@@ -59,5 +60,53 @@ class PaperAttachmentActionsTest {
         compose.onNodeWithText("Un documento admite como máximo 20 archivos").assertExists()
         compose.onNodeWithText("Hacer foto").assertIsNotEnabled()
         compose.onNodeWithText("Elegir archivo").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `explicit QR type checkbox is offered and toggles`() {
+        val checked = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperAttachmentActions(
+                        attachmentsAvailable = true,
+                        canAddMore = true,
+                        onTakePhoto = {},
+                        onChooseFile = {},
+                        qrType = checked.value,
+                        onQrTypeChange = { checked.value = it },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Es tipo QR").assertExists()
+        compose.onNodeWithText("Es tipo QR").performClick()
+        compose.waitForIdle()
+        assertEquals(true, checked.value)
+    }
+
+    @Test
+    fun `without a screen lock the QR type checkbox is disabled too`() {
+        renderWithQr(available = false)
+        compose.onNodeWithText("Es tipo QR").assertIsNotEnabled()
+    }
+
+    private fun renderWithQr(available: Boolean) {
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperAttachmentActions(
+                        attachmentsAvailable = available,
+                        canAddMore = true,
+                        onTakePhoto = {},
+                        onChooseFile = {},
+                        qrType = false,
+                        onQrTypeChange = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
     }
 }

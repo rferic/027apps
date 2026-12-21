@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -54,9 +55,10 @@ import kotlinx.coroutines.launch
 fun PaperAttachmentSection(
     documentId: String,
     store: PaperAttachmentStore?,
-    onTakePhoto: (remainingSlots: Int) -> Unit,
+    onTakePhoto: (remainingSlots: Int, qrType: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     pendingAdded: List<PaperAttachment>? = null,
+    pendingQrRequested: Boolean = false,
     onPendingAddedConsumed: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
@@ -67,6 +69,8 @@ fun PaperAttachmentSection(
     var loading by remember(documentId) { mutableStateOf(store != null && store.attachmentsAvailable()) }
     var error by remember(documentId) { mutableStateOf<PaperAttachmentError?>(null) }
     var viewing by remember(documentId) { mutableStateOf<PaperAttachment?>(null) }
+    var qrType by remember(documentId) { mutableStateOf(false) }
+    var qrToOpen by remember(documentId) { mutableStateOf<PaperAttachment?>(null) }
     val available = store?.attachmentsAvailable() == true
 
     LaunchedEffect(documentId, store, available) {
@@ -93,12 +97,15 @@ fun PaperAttachmentSection(
         }
     }
 
-    LaunchedEffect(pendingAdded) {
+    LaunchedEffect(pendingAdded, pendingQrRequested) {
         val added = pendingAdded ?: return@LaunchedEffect
         if (added.isNotEmpty()) {
             attachments = (attachments + added)
                 .distinctBy { it.attachmentId }
                 .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+            if (pendingQrRequested) {
+                added.firstOrNull { it.qr }?.let { qrToOpen = it }
+            }
         }
         onPendingAddedConsumed()
     }
@@ -111,13 +118,15 @@ fun PaperAttachmentSection(
         if (result.resultCode != Activity.RESULT_OK || uri == null || currentStore == null) {
             return@rememberLauncherForActivityResult
         }
+        val markedQr = qrType
         scope.launch {
             error = null
             try {
                 val picked = PaperFilePicker.readSelection(context, uri)
-                val added = currentStore.add(documentId, picked.toInput())
+                val added = currentStore.add(documentId, picked.toInput(markedQr))
                 attachments = (attachments + added)
                     .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+                if (markedQr && added.qr) qrToOpen = added
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: PaperAttachmentException) {
@@ -198,6 +207,20 @@ fun PaperAttachmentSection(
                         fontSize = 11.sp,
                         color = palette.mutedForeground,
                     )
+                    if (attachment.qr) {
+                        Text(
+                            strings.paperQrDetected,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.accent,
+                        )
+                        TextButton(
+                            onClick = { qrToOpen = attachment },
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
+                            Text(strings.paperQrActions, fontSize = 11.sp)
+                        }
+                    }
                 }
                 TextButton(onClick = { viewing = attachment }) {
                     Text(strings.paperAttachmentOpen)
@@ -219,10 +242,12 @@ fun PaperAttachmentSection(
             canAddMore = attachments.size < PAPER_MAX_ATTACHMENTS_PER_DOCUMENT,
             onTakePhoto = {
                 if (store != null) {
-                    onTakePhoto(PAPER_MAX_ATTACHMENTS_PER_DOCUMENT - attachments.size)
+                    onTakePhoto(PAPER_MAX_ATTACHMENTS_PER_DOCUMENT - attachments.size, qrType)
                 }
             },
             onChooseFile = { picker.launch(PaperFilePicker.openDocumentIntent()) },
+            qrType = qrType,
+            onQrTypeChange = { qrType = it },
         )
     }
 
@@ -233,6 +258,15 @@ fun PaperAttachmentSection(
             store = currentStore,
             attachment = shown,
             onDismiss = { viewing = null },
+            onError = { error = it },
+        )
+    }
+    val qrShown = qrToOpen
+    if (qrShown != null && currentStore != null) {
+        PaperQrAttachmentDialog(
+            store = currentStore,
+            attachment = qrShown,
+            onDismiss = { qrToOpen = null },
             onError = { error = it },
         )
     }
