@@ -25,6 +25,7 @@ class PaperAttachmentStore(
     private val clock: () -> Long = System::currentTimeMillis,
     private val newAttachmentId: () -> String = { UUID.randomUUID().toString() },
     private val fileDeleter: (File) -> Boolean = { it.delete() },
+    private val qrProbe: (ByteArray) -> Boolean = { bytes -> PaperQrDecoder.containsQr(bytes) },
 ) {
     internal val rootDir: File = PaperAttachmentPaths.root(filesDir)
     private val indexFile: File get() = PaperAttachmentPaths.index(rootDir)
@@ -68,7 +69,7 @@ class PaperAttachmentStore(
                 ?.substringAfterLast('\\')
                 ?.takeIf { it.isNotEmpty() }
                 ?.take(PAPER_MAX_ORIGINAL_NAME_LENGTH)
-            PreparedAttachment(mime, input.bytes, originalName)
+            PreparedAttachment(mime, input.bytes, originalName, input.qrType)
         }
         return crypto.withUnlockedKey { key ->
             val index = readIndex(key)
@@ -93,6 +94,7 @@ class PaperAttachmentStore(
                         size = item.bytes.size.toLong(),
                         createdAt = clock(),
                         originalName = item.originalName,
+                        qr = qrFlagFor(item.mime, item.bytes, item.qrType),
                     )
                     val encrypted = PaperEncryptedBlob.seal(key, item.bytes)
                     val file = PaperAttachmentPaths.attachmentFile(rootDir, documentId, attachmentId)
@@ -315,7 +317,10 @@ class PaperAttachmentStore(
             var skipped = 0
             try {
                 for (item in validated) {
-                    val attachment = item.attachment
+                    val original = item.attachment
+                    val attachment = original.copy(
+                        qr = qrFlagFor(original.mime, item.bytes, original.qr),
+                    )
                     if (attachment.attachmentId in existingIds) {
                         skipped++
                         continue
@@ -427,6 +432,17 @@ class PaperAttachmentStore(
         return removedEntries + orphanFiles
     }
 
+    /**
+     * Runs inside the unlocked block after BiometricPrompt: a QR image only
+     * stores the boolean flag in the encrypted index, never its payload. PDFs
+     * and images without a QR stay unflagged.
+     */
+    private fun qrFlagFor(mime: String, bytes: ByteArray, markedQrType: Boolean): Boolean {
+        if (mime == PaperAttachmentMimes.PDF) return false
+        val detected = runCatching { qrProbe(bytes) }.getOrDefault(false)
+        return detected || markedQrType
+    }
+
     private fun requireStorageAvailable() {
         if (!authenticator.isDeviceSecure()) {
             throw PaperAttachmentException(PaperAttachmentError.SCREEN_LOCK_REQUIRED)
@@ -507,6 +523,7 @@ class PaperAttachmentStore(
         val mime: String,
         val bytes: ByteArray,
         val originalName: String?,
+        val qrType: Boolean,
     )
 
     private data class ValidatedRestored(
