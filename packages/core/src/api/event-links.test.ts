@@ -235,7 +235,7 @@ describe("resolveEventLinkPort", () => {
     await expectUnavailable(await resolveEventLinkPort({ caller: sessionCaller, db }));
   });
 
-  it("probes an active module, the public flag or a live grant for the events key", async () => {
+  it("probes an active module, the public flag or a live grant for the dates key", async () => {
     registerEventLinkFactory(EVENT_LINK_MODULE_KEY, () => spyAdapter().adapter);
     const { db, queries } = makeAccessDb({
       module: { state: "active", isPublic: false },

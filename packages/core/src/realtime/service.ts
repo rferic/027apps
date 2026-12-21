@@ -386,7 +386,7 @@ export async function publishPending(
               ...(state ? { state } : {}),
               ...(seats ? { seats } : {}),
             };
-          } else if (event.type.startsWith("events.")) {
+          } else if (event.type.startsWith("dates.")) {
             // Sprint 27 §7.6: the reminder push opens the event and renders
             // its title and offset locally; `resource_id` names the event.
             const eventId = text(resource.event_id);

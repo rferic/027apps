@@ -23,6 +23,7 @@
   --module-sky: light-dark(#035ade, #5b9bff);
   --module-slate: light-dark(#5b6472, #8a8f98);
   --module-graphite: light-dark(#334155, #94a3b8);
+  --module-fuchsia: light-dark(#a21caf, #e879f9);
 }
 
 @theme inline {

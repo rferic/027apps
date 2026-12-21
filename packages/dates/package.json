@@ -1,0 +1,36 @@
+{
+  "name": "@027apps/dates",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "tsc": "tsc --noEmit"
+  },
+  "exports": {
+    "./admin/overview/page": "./admin/overview/page.tsx",
+    "./admin/upcoming/page": "./admin/upcoming/page.tsx",
+    "./domain/*.js": "./src/domain/*.ts",
+    "./panel.js": "./src/panel.ts",
+    "./port.js": "./src/port.ts",
+    "./service.js": "./src/service.ts"
+  },
+  "dependencies": {
+    "@027apps/core": "workspace:*",
+    "zod": "^4.6.7",
+    "@027apps/i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5",
+    "vitest": "^5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -24,8 +24,8 @@ export function notificationLabel(key: NotificationKind, tr: Translator): string
       return tr("Task requested");
     case "todo.season":
       return tr("Season closed");
-    case "events.reminder":
-      return tr("Event reminders");
+    case "dates.reminder":
+      return tr("Date reminders");
     default:
       return key;
   }

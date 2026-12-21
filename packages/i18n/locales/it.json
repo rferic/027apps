@@ -357,7 +357,7 @@
   "Paste this address in the URL field.": "Incolla questo indirizzo nel campo URL.",
   "Pick your client.": "Scegli il tuo client.",
   "Season closed": "Stagione chiusa",
-  "Event reminders": "Promemoria eventi",
+  "Date reminders": "Promemoria date",
   "Seat requests": "Richieste di posti",
   "Session by HttpOnly cookie. The proxy refreshes it and the server decides permissions.": "Sessione tramite cookie HttpOnly. Il proxy la rinnova e il server decide i permessi.",
   "Sessions": "Sessioni",

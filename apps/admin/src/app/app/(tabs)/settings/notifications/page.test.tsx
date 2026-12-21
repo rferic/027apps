@@ -62,8 +62,8 @@ describe("/app/settings/notifications", () => {
             types: [{ key: "owe_no.movement_created", label: "New expense", enabled: true }],
           },
           {
-            module: { key: "events", name: "Events" },
-            types: [{ key: "events.reminder", label: "Event reminders", enabled: true }],
+            module: { key: "dates", name: "Dates" },
+            types: [{ key: "dates.reminder", label: "Date reminders", enabled: true }],
           },
         ],
       },
@@ -78,9 +78,9 @@ describe("/app/settings/notifications", () => {
     expect(html).toContain("Answers to my requests");
     expect(html).toContain("OweNo");
     expect(html).toContain("New expense");
-    expect(html).toContain("Events");
-    expect(html).toContain("Event reminders");
-    expect(html).not.toContain("events.reminder");
+    expect(html).toContain("Dates");
+    expect(html).toContain("Date reminders");
+    expect(html).not.toContain("dates.reminder");
     expect(html).toContain("On");
     expect(html).toContain("Off");
     // Read-only: no control that would pretend to enable web push early.

@@ -102,13 +102,13 @@ describe("module page host", () => {
     await expect(render("ghost")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("checks the panel session before rendering an events route", async () => {
+  it("checks the panel session before rendering a dates route", async () => {
     requirePanelMock.mockResolvedValue({
       denied: true,
       user: { id: "u1", email: "u@example.com", displayName: "User", role: "admin" },
     });
     const html = renderToStaticMarkup(
-      await ModulePageHost({ moduleKey: "events", route: "overview" }),
+      await ModulePageHost({ moduleKey: "dates", route: "overview" }),
     );
     expect(requirePanelMock).toHaveBeenCalled();
     expect(html).toContain("forbidden");

@@ -4,16 +4,16 @@ import type { Locale } from "@027apps/i18n/types.js";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { notificationLabel } from "./notification-label";
 
-const EVENT_LABELS: Record<Locale, string> = {
-  en: "Event reminders",
-  es: "Recordatorios de eventos",
-  ca: "Recordatoris d'esdeveniments",
-  it: "Promemoria eventi",
-  fr: "Rappels d'événements",
-  de: "Ereigniserinnerungen",
-  pt: "Lembretes de eventos",
-  gl: "Lembretes de eventos",
-  eu: "Gertaeren oroigarriak",
+const DATE_LABELS: Record<Locale, string> = {
+  en: "Date reminders",
+  es: "Recordatorios de fechas",
+  ca: "Recordatoris de dates",
+  it: "Promemoria date",
+  fr: "Rappels de dates",
+  de: "Terminerinnerungen",
+  pt: "Lembretes de datas",
+  gl: "Lembretes de datas",
+  eu: "Daten oroigarriak",
 };
 
 const IN_DAYS: Record<Locale, string> = {
@@ -41,9 +41,9 @@ const IN_HOURS: Record<Locale, string> = {
 };
 
 describe("notificationLabel", () => {
-  it("names events.reminder in the nine locales", () => {
-    for (const [locale, label] of Object.entries(EVENT_LABELS) as [Locale, string][]) {
-      expect(notificationLabel("events.reminder", pwaTranslator(locale))).toBe(label);
+  it("names dates.reminder in the nine locales", () => {
+    for (const [locale, label] of Object.entries(DATE_LABELS) as [Locale, string][]) {
+      expect(notificationLabel("dates.reminder", pwaTranslator(locale))).toBe(label);
     }
   });
 

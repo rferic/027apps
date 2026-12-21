@@ -398,7 +398,7 @@ class Strings(private val values: Map<String, String>) {
     val notificationTodoOverdue: String get() = values.getValue("notificationTodoOverdue")
     val notificationTodoRequest: String get() = values.getValue("notificationTodoRequest")
     val notificationTodoSeason: String get() = values.getValue("notificationTodoSeason")
-    val notificationEventsReminder: String get() = values.getValue("notificationEventsReminder")
+    val notificationDatesReminder: String get() = values.getValue("notificationDatesReminder")
     val eventReminderInDays: String get() = values.getValue("eventReminderInDays")
     val eventReminderInHours: String get() = values.getValue("eventReminderInHours")
     val widgetTasksTitle: String get() = values.getValue("widgetTasksTitle")
@@ -830,7 +830,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Task overdue",
         "notificationTodoRequest" to "Task requested",
         "notificationTodoSeason" to "Season closed",
-        "notificationEventsReminder" to "Event reminders",
+        "notificationDatesReminder" to "Date reminders",
         "eventReminderInDays" to "in {n} days",
         "eventReminderInHours" to "in {n} hours",
         "widgetTasksTitle" to "Your tasks",
@@ -1460,7 +1460,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Tarea vencida",
         "notificationTodoRequest" to "Solicitud de tarea",
         "notificationTodoSeason" to "Temporada cerrada",
-        "notificationEventsReminder" to "Recordatorios de eventos",
+        "notificationDatesReminder" to "Recordatorios de fechas",
         "eventReminderInDays" to "dentro de {n} días",
         "eventReminderInHours" to "dentro de {n} horas",
         "widgetTasksTitle" to "Tus tareas",
@@ -2090,7 +2090,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Tasca vençuda",
         "notificationTodoRequest" to "Sol·licitud de tasca",
         "notificationTodoSeason" to "Temporada tancada",
-        "notificationEventsReminder" to "Recordatoris d'esdeveniments",
+        "notificationDatesReminder" to "Recordatoris de dates",
         "eventReminderInDays" to "d'aquí a {n} dies",
         "eventReminderInHours" to "d'aquí a {n} hores",
         "widgetTasksTitle" to "Les teves tasques",
@@ -2720,7 +2720,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Tarefa vencida",
         "notificationTodoRequest" to "Solicitude de tarefa",
         "notificationTodoSeason" to "Tempada pechada",
-        "notificationEventsReminder" to "Lembretes de eventos",
+        "notificationDatesReminder" to "Lembretes de datas",
         "eventReminderInDays" to "dentro de {n} días",
         "eventReminderInHours" to "dentro de {n} horas",
         "widgetTasksTitle" to "As túas tarefas",
@@ -3350,7 +3350,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Zeregina iraungita",
         "notificationTodoRequest" to "Zeregin-eskaera",
         "notificationTodoSeason" to "Denboraldia itxita",
-        "notificationEventsReminder" to "Gertaeren oroigarriak",
+        "notificationDatesReminder" to "Daten oroigarriak",
         "eventReminderInDays" to "{n} egun barru",
         "eventReminderInHours" to "{n} ordu barru",
         "widgetTasksTitle" to "Zure zereginak",
@@ -3980,7 +3980,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Tâche en retard",
         "notificationTodoRequest" to "Demande de tâche",
         "notificationTodoSeason" to "Saison clôturée",
-        "notificationEventsReminder" to "Rappels d'événements",
+        "notificationDatesReminder" to "Rappels de dates",
         "eventReminderInDays" to "dans {n} jours",
         "eventReminderInHours" to "dans {n} heures",
         "widgetTasksTitle" to "Vos tâches",
@@ -4610,7 +4610,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Aufgabe überfällig",
         "notificationTodoRequest" to "Aufgabenanfrage",
         "notificationTodoSeason" to "Saison geschlossen",
-        "notificationEventsReminder" to "Ereigniserinnerungen",
+        "notificationDatesReminder" to "Terminerinnerungen",
         "eventReminderInDays" to "in {n} Tagen",
         "eventReminderInHours" to "in {n} Stunden",
         "widgetTasksTitle" to "Deine Aufgaben",
@@ -5240,7 +5240,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Attività scaduta",
         "notificationTodoRequest" to "Richiesta di attività",
         "notificationTodoSeason" to "Stagione chiusa",
-        "notificationEventsReminder" to "Promemoria eventi",
+        "notificationDatesReminder" to "Promemoria date",
         "eventReminderInDays" to "tra {n} giorni",
         "eventReminderInHours" to "tra {n} ore",
         "widgetTasksTitle" to "Le tue attività",
@@ -5870,7 +5870,7 @@ object AppStrings {
         "notificationTodoOverdue" to "Tarefa vencida",
         "notificationTodoRequest" to "Pedido de tarefa",
         "notificationTodoSeason" to "Temporada fechada",
-        "notificationEventsReminder" to "Lembretes de eventos",
+        "notificationDatesReminder" to "Lembretes de datas",
         "eventReminderInDays" to "daqui a {n} dias",
         "eventReminderInHours" to "daqui a {n} horas",
         "widgetTasksTitle" to "As tuas tarefas",
