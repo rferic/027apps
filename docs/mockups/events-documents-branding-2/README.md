@@ -1,22 +1,19 @@
 # Fechas y Papeles — propuestas de marca (ronda 2)
 
-Módulos nuevos del repo: `dates` (hoy `name: Events`, color provisional `rose`, versión `1.1.0`) y
-`papers` (hoy `name: Documents`, color provisional `amber`, versión `1.1.0`). Las **claves
-técnicas son `dates` y `papers`**; el nombre canónico vive en el manifest
-(`name`) y el de interfaz en español se siembra en `public_names` desde `locales/es.json`, sin tocar
-la `key` ni la API (`docs/ai/module-system.md`).
+Módulos nuevos del repo: `dates` (nombre canónico **`Dates`** / «Fechas», color aceptado
+**fuchsia**, versión `1.1.0`) y `papers` (nombre canónico **`Papers`** / «Papeles», color aceptado
+**cyan**, versión `1.1.0`). Las **claves técnicas son `dates` y `papers`**; el nombre canónico vive
+en el manifest (`name`) y el de interfaz en español se siembra en `public_names` desde
+`locales/es.json`, sin tocar la `key` ni la API (`docs/ai/module-system.md`).
 
-El propietario **decidió los nombres**: `dates` = **`Dates`** / «Fechas» y `papers` =
-**`Papers`** / «Papeles». El **logo y el color siguen abiertos**. Tras su seguimiento se añadieron
-**logos nuevos** y **seis opciones de color válidas por módulo**, auditadas con ΔE00, diferencia de
-tono y contraste frente a los módulos vivos (OweNo emerald, NotNow indigo, Finanzas graphite), los
-tokens semánticos, la marca y entre los dos módulos nuevos. El propietario primero esperaba un
-calendario para Dates y después pidió logos **más parecidos de estilo a OweNo o Finanzas**: por eso
-la hoja actual usa **logos sólidos y geométricos P–S** en ambos módulos (sustituyen a L–O en Fechas
-y a H–K en Papeles). Recomendación actualizada: en Fechas, **P · calendario macizo con ventana**; en
-Papeles, **P · carpeta maciza**; colores recomendados **Fechas fuchsia** (`#A21CAF` / `#E879F9`) y
-**Papeles cyan** (`#0E7490` / `#22D3EE`), con `ochre`, `olive`, `copper` y `magenta` como opciones
-nuevas y `violet`, `sky` y `amber` solo como referencia histórica marcada.
+El propietario **decidió los nombres** (`dates` = **`Dates`** / «Fechas»; `papers` = **`Papers`** /
+«Papeles») y después **aceptó el branding final**: **Fechas** con color **fuchsia** (`#A21CAF` /
+`#E879F9`) e icono **P · calendario macizo con ventana**; **Papeles** con color **cyan** (`#0E7490` /
+`#22D3EE`) e icono **P · carpeta maciza**. Los dos SVG están en este directorio y son sólidos,
+geométricos y de una tinta como OweNo/Finanzas. Las seis opciones de color por módulo siguen
+documentadas como histórico de la auditoría (ΔE00, Δh y contraste frente a módulos y semánticos).
+Siguiente paso: estos **mockups de módulo con el branding final** para que el propietario los acepte
+antes de implementar; este directorio es solo documentación y diseño.
 
 Sobre la ronda 1 ([`../events-documents-branding/`](../events-documents-branding/), PR #520):
 
@@ -34,34 +31,71 @@ Sobre la ronda 1 ([`../events-documents-branding/`](../events-documents-branding
 - **Más alternativas de color y auditoría.** `fuchsia` y `cyan` se suman a `violet`, `sky` y
   `amber`; cada candidato tiene ΔE00 CIEDE2000, Δh, contraste de icono/texto y veredicto contra
   todos los módulos y semánticos (sección «Colores y auditoría de colisiones»).
-- **Imágenes pequeñas por opción.** [`mobile/`](mobile/) tiene diez imágenes ligeras: ocho de color
-  (Fechas fuchsia/cyan/violet/sky y Papeles cyan/fuchsia/amber/sky) y dos de iconos D–G, pensadas
-  para revisar desde el móvil.
+- **Mockups de módulo para móvil.** `mobile/fechas-modulo.png` y `mobile/papeles-modulo.png`
+  enseñan app oscura, panel claro y familia con el branding aceptado. [`mobile/`](mobile/) conserva
+  además las diez imágenes de comparación de color e iconos de rondas previas.
 
 Hoja de iconos, nombres y color: [`proposals.png`](proposals.png) (1600×6227). Fuente:
 [`sheet.html`](sheet.html). Este directorio es solo documentación y diseño: no toca manifiestos,
 código ni traducciones.
 
-## Hoja de logos y color (aprobación pendiente)
+## Mockups de módulos con el branding final
 
-Orden actual: **primero** el propietario acepta logo y color con esta hoja limpia, sin pantallas de
-app ni panel; **después** se harán los mockups de módulo con lo aceptado y solo entonces se
-implementará. Fuente: [`mobile/logos-colores.html`](mobile/logos-colores.html) (`?only=fechas` o
-`?only=papeles`, 760 px, sin scroll horizontal).
+[`mockups.html`](mockups.html) actualizado con el branding aceptado: **Fechas** con icono **P** y
+color **fuchsia**; **Papeles** con icono **P** y color **cyan**; nombres `Dates`/«Fechas» y
+`Papers`/«Papeles»; claves `dates`/`papers`. Mantiene las pantallas existentes (app oscura y panel
+claro; calendario, próximos y detalle compartido; lista, bloque «Por vencer» y ficha; familia de
+cinco módulos) y retira las tiras comparativas de colores ya decididos.
 
 | Imagen | Módulo | Qué enseña | Dimensiones | Peso |
 |---|---|---|---|---|
-| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`dates`) · `Dates` / «Fechas» | Logos sólidos P–S (recomendado P · calendario macizo con ventana) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 245 667 B |
-| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`papers`) · `Papers` / «Papeles» | Logos sólidos P–S (recomendado P · carpeta maciza) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 245 704 B |
+| [`mobile/fechas-modulo.png`](mobile/fechas-modulo.png) | Fechas (`dates`) · `Dates` / «Fechas» · fuchsia · P | App oscura (calendario del mes), panel claro (próximos 30 días) y familia | 760×1821 | 180 061 B |
+| [`mobile/papeles-modulo.png`](mobile/papeles-modulo.png) | Papeles (`papers`) · `Papers` / «Papeles» · cyan · P | App oscura (lista con caducidades), panel claro (por vencer, trámite y caducado) y familia | 760×2119 | 200 386 B |
+
+Fuente de las dos imágenes móviles: [`mobile/modulos.html`](mobile/modulos.html) (`?only=fechas` o
+`?only=papeles`, 760 px, sin scroll horizontal). Las pantallas completas están también en
+[`mockups.png`](mockups.png) (1440×7050) y [`mockups-mobile.png`](mockups-mobile.png) (390×14158).
+**Pendiente:** aceptación del propietario de estos mockups antes de implementar.
+
+## Hoja de logos y color (aceptada)
+
+Logo y color **ya aceptados** para ambos módulos. Fuente:
+[`mobile/logos-colores.html`](mobile/logos-colores.html) (`?only=fechas` o `?only=papeles`, 760 px,
+sin scroll horizontal).
+
+| Imagen | Módulo | Qué enseña | Dimensiones | Peso |
+|---|---|---|---|---|
+| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`dates`) · `Dates` / «Fechas» | Logos sólidos P–S (aceptado P · calendario macizo con ventana) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 245 667 B |
+| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`papers`) · `Papers` / «Papeles» | Logos sólidos P–S (aceptado P · carpeta maciza) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 245 704 B |
 
 Cada hoja muestra sus cuatro logos en grande (64 px) y a 20 px sobre tile oscuro y fila clara, y
 para cada uno de los seis colores su par claro/oscuro, icono a 20 px en ambas superficies,
 contraste de icono y texto, ΔE00/Δh mínimos frente a los módulos y ΔE00 mínimo semántico. La tira de
-familia usa la pareja recomendada **fuchsia + cyan** y comprueba que los cinco módulos no coinciden
-(ΔE00 mínimo 16,9 / 21,0). Los mockups de módulo existentes (`mockups.html`/`mockups.png`), las
-imágenes de módulo de `mobile/` y `mobile/papeles-logo-color.png` no se han tocado en este paso.
+familia usa la pareja aceptada **fuchsia + cyan** y comprueba que los cinco módulos no coinciden
+(ΔE00 mínimo 16,9 / 21,0).
 
-## Logos sólidos P–S (estilo OweNo / Finanzas)
+## Índice de imágenes para móvil
+
+Todas miden 760 px de ancho y pesan menos de 300 000 bytes.
+
+| Archivo | Contenido | Dimensiones | Peso |
+|---|---|---|---|
+| [`mobile/fechas-modulo.png`](mobile/fechas-modulo.png) | Mockup de módulo Fechas · branding aceptado (app + panel + familia) | 760×1821 | 180 061 B |
+| [`mobile/papeles-modulo.png`](mobile/papeles-modulo.png) | Mockup de módulo Papeles · branding aceptado (app + panel + familia) | 760×2119 | 200 386 B |
+| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Hoja de logos P–S y colores · Fechas | 760×1840 | 245 667 B |
+| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Hoja de logos P–S y colores · Papeles | 760×1854 | 245 704 B |
+| [`mobile/fechas-fuchsia.png`](mobile/fechas-fuchsia.png) | Opción de color Fechas · fuchsia | 760×1307 | 147 734 B |
+| [`mobile/fechas-cyan.png`](mobile/fechas-cyan.png) | Opción de color Fechas · cyan | 760×1287 | 146 233 B |
+| [`mobile/fechas-violet.png`](mobile/fechas-violet.png) | Opción de color Fechas · violet | 760×1307 | 149 473 B |
+| [`mobile/fechas-sky.png`](mobile/fechas-sky.png) | Opción de color Fechas · sky | 760×1307 | 148 807 B |
+| [`mobile/papeles-cyan.png`](mobile/papeles-cyan.png) | Opción de color Papeles · cyan | 760×1405 | 160 057 B |
+| [`mobile/papeles-fuchsia.png`](mobile/papeles-fuchsia.png) | Opción de color Papeles · fuchsia | 760×1405 | 160 300 B |
+| [`mobile/papeles-amber.png`](mobile/papeles-amber.png) | Opción de color Papeles · amber | 760×1405 | 162 278 B |
+| [`mobile/papeles-sky.png`](mobile/papeles-sky.png) | Opción de color Papeles · sky | 760×1405 | 162 329 B |
+| [`mobile/fechas-iconos.png`](mobile/fechas-iconos.png) | Iconos D–G de Fechas en grande y a 20 px (ronda previa) | 760×811 | 94 229 B |
+| [`mobile/papeles-iconos.png`](mobile/papeles-iconos.png) | Iconos D–G de Papeles en grande y a 20 px (ronda previa) | 760×867 | 97 310 B |
+
+## Logos sólidos P–S (estilo OweNo / Finanzas, aceptados)
 
 Logos de una tinta (`viewBox="0 0 24 24"`, `fill`/`stroke="currentColor"`), aptos como máscara CSS de
 `ModuleIcon`, con el lenguaje de los iconos vivos: formas **sólidas, geométricas y gruesas**, de 2–4
@@ -75,7 +109,7 @@ los SVG anteriores quedan en el directorio como referencia. A 20 px, 1 unidad de
 
 | Logo | Nombre | Concepto | Geometría y lectura honesta a 20 px |
 |---|---|---|---|
-| **P** | Calendario macizo con ventana — [`events-p-calendar.svg`](events-p-calendar.svg) | Calendario en bloque sólido con día recortado. | **Recomendado.** Bloque de 14,7 × 13,5 px (15,7 px con las dos anillas de 2,5 × 4,7 px); ventana recortada de 6,3 × 6,0 px; esquinas del bloque de 2,8 px. Bloque, anillas y ventana se leen sin ambigüedad; es el calendario más directo del juego. |
+| **P** | Calendario macizo con ventana — [`events-p-calendar.svg`](events-p-calendar.svg) | Calendario en bloque sólido con día recortado. | **Aceptado.** Bloque de 14,7 × 13,5 px (15,7 px con las dos anillas de 2,5 × 4,7 px); ventana recortada de 6,3 × 6,0 px; esquinas del bloque de 2,8 px. Bloque, anillas y ventana se leen sin ambigüedad; es el calendario más directo del juego. |
 | Q | Reloj macizo — [`events-q-clock.svg`](events-q-clock.svg) | Tiempo y cuenta atrás: reloj de aro grueso con agujas sólidas. | Aro de 15,7 px de diámetro exterior y 2,3 px de grosor; esfera calada de 11,0 px; agujas de 2,3 px de trazo con remates redondeados dentro del hueco. El reloj se lee de inmediato; el aro grueso resiste a 20 px y las agujas no se cierran. |
 | R | Calendario apaisado macizo — [`events-r-calendar-wide.svg`](events-r-calendar-wide.svg) | Bloque ancho de calendario con ventana horizontal de día. | Bloque de 16,0 × 11,8 px (13,8 px con las pestañas de 2,5 × 4,5 px); ventana de 8,3 × 3,7 px; esquinas de 3,0 px. Pestañas y ventana lo leen como calendario; es el más ancho y menos convencional del juego. |
 | S | Monograma D — [`events-s-monogram-d.svg`](events-s-monogram-d.svg) | Inicial D geométrica maciza, hermana del monograma F de Finanzas. | 13,0 × 13,7 px; barra de 2,8 px; techo, base y bolsa de 3,7 px; contra recortada de 6,5 × 6,3 px. La D se lee nítida a 20 px; no es un símbolo de calendario, pero encaja como monograma geométrico de Dates. |
@@ -84,18 +118,18 @@ los SVG anteriores quedan en el directorio como referencia. A 20 px, 1 unidad de
 
 | Logo | Nombre | Concepto | Geometría y lectura honesta a 20 px |
 |---|---|---|---|
-| **P** | Carpeta maciza — [`documents-p-folder.svg`](documents-p-folder.svg) | Carpeta sólida con lengüeta y ranura de etiqueta. | **Recomendado.** Cuerpo de 15,7 × 10,3 px; lengüeta de 7,3 × 5,2 px; ranura recortada de 7,7 × 2,5 px; esquinas de 2,7 px. Carpeta, lengüeta y ranura se leen juntas; es el icono más directo de papeles. |
+| **P** | Carpeta maciza — [`documents-p-folder.svg`](documents-p-folder.svg) | Carpeta sólida con lengüeta y ranura de etiqueta. | **Aceptado.** Cuerpo de 15,7 × 10,3 px; lengüeta de 7,3 × 5,2 px; ranura recortada de 7,7 × 2,5 px; esquinas de 2,7 px. Carpeta, lengüeta y ranura se leen juntas; es el icono más directo de papeles. |
 | Q | Hoja maciza — [`documents-q-sheet.svg`](documents-q-sheet.svg) | Documento en página sólida con tres líneas gruesas recortadas. | Hoja de 11,3 × 15,3 px; líneas de 6,0 × 2,0 px (dos) y 4,0 × 2,0 px (una), separadas 1,3 px. Página y tres líneas se leen; los huecos de 1,3 px aguantan a 20 px y no se parece a la nota con check de NotNow. |
 | R | Pila de hojas maciza — [`documents-r-stack.svg`](documents-r-stack.svg) | Dos hojas superpuestas: la trasera al 45 % y la frontal con ranura. | Hoja trasera de 11,2 × 13,2 px (opacidad .45) y frontal de 10,3 × 12,7 px desplazada 2,5 px en x y 1,7 px en y; ranura de 5,7 × 2,2 px. El desplazamiento y el gris de la trasera se leen como pila; la ranura frontal queda nítida. |
 | S | Lingote de archivo — [`documents-s-ingot.svg`](documents-s-ingot.svg) | Bloque trapezoidal macizo con ranura, como un lingote de papeles guardados. | 14,5 × 11,2 px; biseles de 2,7 px; ranura de 6,7 × 2,2 px. Bloque y ranura se leen; es el más abstracto y puede evocar un peso o lingote, pero encaja en el lenguaje geométrico de Finanzas. |
 
-## Seis opciones de color por módulo
+## Seis opciones de color por módulo (fuchsia y cyan aceptados)
 
 Las seis opciones son válidas para los dos módulos y **compatibles entre sí por parejas**: cualquier
 combinación Fechas + Papeles entre ellas cumple ΔE00 ≥ 12 y Δh ≥ 20° en ambos temas. La pareja más
-ajustada es `ochre` + `olive` (ΔE00 12,7 / 14,3; Δh 23,3° / 21,6°); la recomendada sigue siendo
-**fuchsia + cyan** (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°; contraste 1,18 / 1,36). No compartir color:
-si un módulo elige una, el otro no puede repetirla.
+ajustada es `ochre` + `olive` (ΔE00 12,7 / 14,3; Δh 23,3° / 21,6°). El propietario aceptó
+**Fechas fuchsia + Papeles cyan** (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°; contraste 1,18 / 1,36); las
+otras cuatro quedan como opciones válidas no elegidas.
 
 Mismos umbrales que arriba: icono ≥ 3:1 en tile oscuro (color al 14 % sobre `#0E0F11`) y fila
 `#ECEEF0`; texto ≥ 4,5:1 (tarjeta `#0E0F11` / fila `#ECEEF0`); ΔE00 ≥ 12 y Δh ≥ 20° frente a cada
@@ -106,8 +140,8 @@ otro módulo en ambos temas; ΔE00 ≥ 12 frente a cada semántico (`accent`, `b
 
 | Color | Claro / oscuro | Icono tile / fila | Texto fila | ΔE00 vs OweNo (L/D) | ΔE00 vs NotNow (L/D) | ΔE00 vs Finanzas (L/D) | Δh mín. (L/D) | ΔE00 semánticos (L/D) | Veredicto |
 |---|---|---|---|---|---|---|---|---|---|
-| **fuchsia** | `#A21CAF` / `#E879F9` | 6,36:1 / 5,44:1 | 5,44:1 | 46,2 / 51,3 | 16,9 / 21,0 | 26,6 / 21,9 | 22,4° / 29,5° (NotNow) | 23,3 / 23,5 (`muted-fg`) | **Recomendado Fechas** |
-| **cyan** | `#0E7490` / `#22D3EE` | 8,31:1 / 4,61:1 | 4,61:1 | 25,2 / 27,1 | 21,9 / 31,6 | 20,8 / 21,4 | 36,0° / 48,7° (Finanzas) | 15,6 / 21,7 (`muted-fg` / `accent`) | **Recomendado Papeles** |
+| **fuchsia** | `#A21CAF` / `#E879F9` | 6,36:1 / 5,44:1 | 5,44:1 | 46,2 / 51,3 | 16,9 / 21,0 | 26,6 / 21,9 | 22,4° / 29,5° (NotNow) | 23,3 / 23,5 (`muted-fg`) | **Aceptado Fechas** |
+| **cyan** | `#0E7490` / `#22D3EE` | 8,31:1 / 4,61:1 | 4,61:1 | 25,2 / 27,1 | 21,9 / 31,6 | 20,8 / 21,4 | 36,0° / 48,7° (Finanzas) | 15,6 / 21,7 (`muted-fg` / `accent`) | **Aceptado Papeles** |
 | **ochre** | `#806A0F` / `#D4B23A` | 7,37:1 / 4,53:1 | 4,53:1 | 29,2 / 33,7 | 63,3 / 60,3 | 38,4 / 40,9 | 74,2° / 72,0° (OweNo) | 26,8 / 29,1 (`success` / `warning`) | Opción válida |
 | **olive** | `#5C6B1E` / `#B6C94A` | 8,09:1 / 5,05:1 | 5,05:1 | 19,2 / 23,1 | 69,5 / 68,2 | 38,5 / 41,4 | 50,9° / 50,3° (OweNo) | 15,3 / 19,0 (`success`) | Opción válida |
 | **copper** | `#6F4A28` / `#D8B28E` | 7,63:1 / 6,72:1 | 6,72:1 | 35,6 / 35,6 | 46,2 / 42,6 | 28,6 / 27,0 | 98,8° / 92,3° (OweNo) | 18,7 / 16,7 (`warning`) | Opción válida |
@@ -313,7 +347,7 @@ los slots `--module-*` de `apps/admin/src/app/globals.css` (`light-dark()`).
 `globals.css` ya define además los slots `--module-cyan` (`#0E7490 / #22D3EE`), `--module-orange`
 (`#C2410C / #FB923C`), `--module-fuchsia` (`#A21CAF / #E879F9`), `--module-blue`
 (`#1D4ED8 / #60A5FA`), `--module-red` (`#B91C1C / #F87171`) y `--module-lime`
-(`#4D7C0F / #A3E635`). **`fuchsia` y `cyan` son los nuevos recomendados**, pero todavía no están en
+(`#4D7C0F / #A3E635`). **`fuchsia` y `cyan` son los colores aceptados**, pero todavía no están en
 el enum `MODULE_COLORS` del manifest: si el propietario los elige, el cambio de código futuro tiene
 que añadirlos al enum; este PR es solo documentación y diseño.
 
@@ -400,7 +434,7 @@ color de módulo; la auditoría compara los seis anteriores.
 | Papeles cyan vs OweNo emerald | 25,2 / 27,1 | 69,9° / 55,9° | 1,02 / 1,06 | pasa |
 | Papeles cyan vs NotNow indigo | 21,9 / 31,6 | 68,2° / 75,6° | 1,17 / 1,65 | pasa |
 | Papeles cyan vs Finanzas graphite | 20,8 / 21,4 | 36,0° / 48,7° | 1,93 / 1,42 | pasa |
-| **Fechas fuchsia vs Papeles cyan** | 37,3 / 47,3 | 90,5° / 105,1° | 1,18 / 1,36 | **pareja recomendada** |
+| **Fechas fuchsia vs Papeles cyan** | 37,3 / 47,3 | 90,5° / 105,1° | 1,18 / 1,36 | **pareja aceptada** |
 | Fechas fuchsia vs Papeles amber | 47,3 / 66,0 | 91,4° / 120,2° | 1,26 / 1,47 | pareja válida con reserva de amber |
 | Fechas cyan vs Papeles amber | 45,0 / 48,0 | 178,0° / 134,7° | 1,07 / 1,08 | pareja válida con reserva de amber |
 | Fechas violet vs Papeles amber | 52,3 / 68,7 | 106,4° / 136,0° | 1,26 / 2,09 | no recomendada: violet < umbral con NotNow |
@@ -422,19 +456,20 @@ coinciden con NotNow, pero se acercan por debajo del umbral (7,2–9,7 y 7,5°�
 y `cyan` cumplen todos los umbrales en ambos temas**; la pareja fuchsia + cyan se separa 37,3 / 47,3
 y 90,5° / 105,1°.
 
-## Mockups
+## Mockups de módulos
 
-Los mockups están en [`mockups.html`](mockups.html) (fuente), [`mockups.png`](mockups.png)
-(1440×8948) y [`mockups-mobile.png`](mockups-mobile.png) (390×19207, para revisar desde el móvil).
-Usan los nombres decididos (**Fechas · Dates** y **Papeles · Papers**) y la pareja recomendada tras
-la auditoría (**Fechas · fuchsia · D** y **Papeles · cyan · E**); las tiras de color comparan todos
-los candidatos con su veredicto y la hoja lleva las tablas de ΔE00, Δh y contraste.
+Los mockups completos están en [`mockups.html`](mockups.html) (fuente), [`mockups.png`](mockups.png)
+(1440×7050) y [`mockups-mobile.png`](mockups-mobile.png) (390×14158, para revisar desde el móvil).
+Usan el branding aceptado: **Fechas · Dates · fuchsia · P (calendario macizo con ventana)** y
+**Papeles · Papers · cyan · P (carpeta maciza)**. Las tiras comparativas de color ya decididas se
+retiraron; el histórico de opciones está en las hojas de logos y color y en las tablas de README.
 
-**Imágenes pequeñas por opción (`mobile/`)**
+Las imágenes móviles de módulo son [`mobile/fechas-modulo.png`](mobile/fechas-modulo.png) y
+[`mobile/papeles-modulo.png`](mobile/papeles-modulo.png) (ver tabla e índice arriba; fuente
+[`mobile/modulos.html`](mobile/modulos.html)). Las diez imágenes de comparación de rondas previas
+siguen en `mobile/`:
 
-Todas miden 760 px de ancho y pesan menos de 300 000 bytes; enseñan la app en oscuro, el panel en
-claro y la familia de los cinco módulos con los nombres nuevos. La familia usa la pareja
-recomendada actualizada (fuchsia + cyan) y cada imagen lleva el veredicto de la opción en cabecera.
+**Imágenes de comparación de color e iconos (rondas previas)**
 
 | Archivo | Qué enseña | Dimensiones | Peso |
 |---|---|---|---|
@@ -461,8 +496,7 @@ recomendada actualizada (fuchsia + cyan) y cada imagen lleva el veredicto de la 
   el día, anual), participantes (con una persona solo de información), recordatorios («1 día
   antes», «2 horas antes»), notas, última edición, y acciones con «Salir» deshabilitado para el
   creador.
-- **Tarjeta del módulo**: en la familia y en la tira de color; las pantallas usan fuchsia, la nueva
-  opción recomendada.
+- **Tarjeta del módulo**: en la familia; las pantallas usan fuchsia, color aceptado.
 
 **Papeles**
 
@@ -478,43 +512,36 @@ recomendada actualizada (fuchsia + cyan) y cada imagen lleva el veredicto de la 
   60, 30 y 7 días antes»), renovación e historial; en la app, **archivos locales** con «Hacer
   foto», «Elegir archivo», lista de foto/PDF y nota de cifrado en el móvil; en el panel solo la
   nota «Los archivos solo se guardan en la app Android», sin entrada de archivos.
-- **Tarjeta del módulo**: en la familia y en la tira de color; las pantallas usan cyan, la nueva
-  opción recomendada.
+- **Tarjeta del módulo**: en la familia; las pantallas usan cyan, color aceptado.
 
 **Familia y color**
 
-- **Tira comparativa por módulo**: seis tarjetas por módulo con la tarjeta oscura, la fila clara,
-  chips de contexto, contraste de 20 px y veredicto de la auditoría (`fuchsia` recomendado; `cyan`
-  alternativa; `amber` reserva; `violet`/`sky` marcados; `rose`/`slate` descartados).
 - **Los cinco módulos juntos**: grid de la app en oscuro (OweNo, NotNow, Finanzas, Fechas,
-  Papeles), barra lateral del panel en claro y widgets del dashboard, con la pareja recomendada
-  fuchsia + cyan.
+  Papeles), barra lateral del panel en claro y widgets del dashboard, con la pareja aceptada
+  fuchsia + cyan y los iconos P en Fechas y Papeles.
 
-## Recomendación
+## Branding aceptado
 
 - **Fechas (`dates`)**
-  - **Nombre:** decidido `Dates` / «Fechas».
-  - **Logo:** **P · Calendario macizo con ventana** ([`events-p-calendar.svg`](events-p-calendar.svg)):
-    bloque sólido de 14,7 × 13,5 px con dos anillas integradas y ventana de 6,3 × 6,0 px, legible a
-    20 px. Alternativas sólidas: **Q · reloj macizo**, **R · calendario apaisado macizo** y
-    **S · monograma D**. L–O, H–K y D–G quedan como referencia anterior.
+  - **Nombre:** **`Dates`** / «Fechas».
+  - **Logo:** **P · Calendario macizo con ventana**
+    ([`events-p-calendar.svg`](events-p-calendar.svg)): bloque sólido de 14,7 × 13,5 px con dos
+    anillas integradas y ventana de 6,3 × 6,0 px, legible a 20 px.
   - **Color:** **fuchsia** (`#A21CAF` / `#E879F9`): icono 6,36:1 / 5,44:1; texto en fila 5,44:1;
-    ΔE00 mín. 16,9 / 21,0 y Δh 22,4° / 29,5° frente a NotNow indigo; semánticos ≥ 23,3. Alternativas
-    válidas: **cyan**, **ochre**, **olive**, **copper** y **magenta** (tabla de seis opciones).
+    ΔE00 mín. 16,9 / 21,0 y Δh 22,4° / 29,5° frente a NotNow indigo; semánticos ≥ 23,3.
 - **Papeles (`papers`)**
-  - **Nombre:** decidido `Papers` / «Papeles».
+  - **Nombre:** **`Papers`** / «Papeles».
   - **Logo:** **P · Carpeta maciza** ([`documents-p-folder.svg`](documents-p-folder.svg)): carpeta
-    sólida de 15,7 × 10,3 px con lengüeta y ranura, legible a 20 px. Alternativas sólidas:
-    **Q · hoja maciza**, **R · pila de hojas maciza** y **S · lingote de archivo**. H–K y D–G quedan
-    como referencia anterior.
+    sólida de 15,7 × 10,3 px con lengüeta y ranura, legible a 20 px.
   - **Color:** **cyan** (`#0E7490` / `#22D3EE`): icono 8,31:1 / 4,61:1; texto en fila 4,61:1; ΔE00
-    mín. 20,8 / 21,4 y Δh 36,0° / 48,7° frente a Finanzas graphite; semánticos ≥ 15,6. Alternativas
-    válidas: **fuchsia**, **ochre**, **olive**, **copper** y **magenta**.
-- **Regla entre los dos:** no compartir color. Las seis opciones son compatibles entre sí por
-  parejas; la **pareja recomendada es fuchsia + cyan** (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°;
-  contraste 1,18 / 1,36). `fuchsia` y `cyan` ya existen como slots `--module-*`; `ochre`, `olive`,
-  `copper` y `magenta` son tokens nuevos propuestos que habría que añadir a `MODULE_COLORS` y
-  `globals.css` si se eligen (cambio de código futuro fuera de este PR).
+    mín. 20,8 / 21,4 y Δh 36,0° / 48,7° frente a Finanzas graphite; semánticos ≥ 15,6.
+- **Pareja aceptada:** fuchsia + cyan (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°; contraste 1,18 / 1,36).
+  `fuchsia` y `cyan` ya existen como slots `--module-*` en `globals.css`; la implementación futura
+  (fuera de este PR) añadirá los dos colores a `MODULE_COLORS`, los SVG P como iconos y los nombres
+  y claves decididos. Las otras cuatro opciones de color (`ochre`, `olive`, `copper`, `magenta`) y
+  los logos Q–S quedan documentados como alternativas no elegidas.
+- **Estado:** mockups de módulo con el branding aceptado listos para revisión del propietario; no se
+  implementa nada en código, manifests ni locales hasta su aceptación.
 
 ## Reproducir la hoja y los mockups
 
@@ -526,13 +553,13 @@ CHROME=~/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headle
 "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
   --window-size=1600,6227 --screenshot="$PWD/proposals.png" "file://$PWD/sheet.html"
 
-# Mockups (1440×8948)
+# Mockups (1440×7050)
 "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
-  --window-size=1440,8948 --screenshot="$PWD/mockups.png" "file://$PWD/mockups.html"
+  --window-size=1440,7050 --screenshot="$PWD/mockups.png" "file://$PWD/mockups.html"
 
-# Mockups para móvil (390×19207)
+# Mockups para móvil (390×14158)
 "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
-  --window-size=390,19207 --screenshot="$PWD/mockups-mobile.png" "file://$PWD/mockups.html"
+  --window-size=390,14158 --screenshot="$PWD/mockups-mobile.png" "file://$PWD/mockups.html"
 
 # Imágenes pequeñas por opción (760 px de ancho)
 # Con ?only=<id> la página muestra solo ese panel; el alto sale de medir scrollHeight.
@@ -552,6 +579,14 @@ for spec in fechas:1840 papeles:1854; do
     --window-size=760,"$h" --screenshot="$PWD/mobile/$id-logo-color.png" \
     "file://$PWD/mobile/logos-colores.html?only=$id"
 done
+
+# Mockups de módulo para móvil (fechas 760×1821 · papeles 760×2119)
+for spec in fechas:1821 papeles:2119; do
+  id="${spec%%:*}"; h="${spec##*:}"
+  "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
+    --window-size=760,"$h" --screenshot="$PWD/mobile/$id-modulo.png" \
+    "file://$PWD/mobile/modulos.html?only=$id"
+done
 ```
 
 Los altos son `document.documentElement.scrollHeight` a ese ancho; si cambia el texto, se obtiene
@@ -559,7 +594,7 @@ con `--dump-dom` y un `<script>document.title=document.documentElement.scrollHei
 inyectado en una copia, o con Playwright: `../../apps/admin/node_modules/.bin/playwright screenshot
 --viewport-size=1440,900 --full-page mockups.html mockups.png`.
 
-`sheet.html`, `mockups.html`, `mobile/options.html` y `mobile/logos-colores.html` son las fuentes: los iconos se incrustan desde
+`sheet.html`, `mockups.html`, `mobile/options.html`, `mobile/logos-colores.html` y `mobile/modulos.html` son las fuentes: los iconos se incrustan desde
 los SVG de este directorio y los números de contraste están calculados con la fórmula WCAG, no
 generados en el navegador. `mobile/options.html?only=<id>&measure=1` escribe en el título
 `{h, w, iw}` para medir el alto y comprobar que no hay scroll horizontal (`w === iw`).
