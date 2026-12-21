@@ -64,6 +64,11 @@ schema.
   (range, upcoming, detail, participant candidates, create/update/delete and
   leave with audience filtering, source date protection and idempotent
   creation); see `docs/api.md`.
+- MCP `/mcp/dates` with one read tool (`dates_list_upcoming`) and three write
+  tools (`dates_create`, `dates_update`, `dates_delete`), `audience: user`;
+  writes reuse the REST use cases (same time-shape validation, idempotency,
+  audit fields and `source_managed` guard) and omit notes and participants
+  from responses; see `docs/mcp.md`.
 - Dashboard widgets (1.2.0): `dates.upcoming` on the panel and `dates.next` in
   the app, both resolved per user by `widget_upcoming(user_id)` and
   `widget_next(user_id)`; see `docs/events.md`.
