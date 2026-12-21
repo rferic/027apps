@@ -89,6 +89,18 @@ Runs once a day using each event's own `tz` for calendar dates:
 - Prunes retention: terminal reminder history (`sent`, `cancelled`, `skipped`)
   after 365 days, and archived events with their reminders after 30 days.
 
+## Dismissal and delivery safety
+
+A dismissed `source` projection keeps its terna (`dismissed_at`/`dismissed_by`
+is never cleared by the origin's `create` or `update`) and is hidden from the
+audience view, API, MCP and widgets. Dismissing it also clears `reminder_spec`
+and cancels its scheduled reminders in the service. In the database 1.3.0 job
+functions, `job_remind` and `job_reconcile` ignore archived events and dismissed
+projections entirely: they never claim, skip, advance, cancel or materialise
+their reminders. `dates.reminder` push delivery is additionally filtered by
+Core to devices whose user still has active access to the `dates` module, and a
+participant who leaves stops being part of the audience before the next claim.
+
 
 ## Dashboard widgets
 

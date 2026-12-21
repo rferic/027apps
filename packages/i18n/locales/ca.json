@@ -1884,5 +1884,17 @@
   "The end must be after the start.": "La fi ha de ser posterior a l'inici.",
   "Birthdays and anniversaries must be all-day events.": "Els aniversaris i efemèrides han de ser esdeveniments de tot el dia.",
   "Reminder values must be between 1 and 365.": "Els valors dels recordatoris han d'estar entre 1 i 365.",
-  "Reminders cannot repeat the same offset.": "Els recordatoris no poden repetir el mateix desplaçament."
+  "Reminders cannot repeat the same offset.": "Els recordatoris no poden repetir el mateix desplaçament.",
+  "01–06 / WHAT'S INSIDE": "01–06 / QUÈ HI HA A DINS",
+  "01–12 / INCLUDED": "01–12 / INCLÒS",
+  "All-day, timed or ranged events with optional yearly recurrence": "Esdeveniments de tot el dia, a una hora concreta o en un rang, amb repetició anual opcional",
+  "Any audience member edits, deletes and leaves; the creator manages participants": "Qualsevol persona de l'audiència edita, elimina i surt; el creador gestiona els participants",
+  "Birthdays, anniversaries and events with push reminders and shared access.": "Aniversaris, dates assenyalades i esdeveniments amb recordatoris push i accés compartit.",
+  "Birthdays, anniversaries and push reminders.": "Aniversaris, dates assenyalades i recordatoris push.",
+  "Never forget a family date.": "No oblidis mai una data familiar.",
+  "OweNo, NotNow, Dates, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Dates, categories, API… Els mòduls s'activen i desactiven sense tocar la resta. L'aplicació només mostra el que està actiu.",
+  "Panel, PWA, Android app, dashboard widgets and MCP tools": "Panel, PWA, aplicació Android, widgets del tauler i eines MCP",
+  "Push reminders hours or days before, once per reminder": "Recordatoris push hores o dies abans, un cop per recordatori",
+  "The family calendar: birthdays, anniversaries and one-off events with push reminders before they happen. Shared only with the people you add who have access to the module.": "El calendari familiar: aniversaris, dates assenyalades i esdeveniments puntuals amb recordatoris push abans que arribin. Compartit només amb les persones que afegeixes i que tenen accés al mòdul.",
+  "Three modules today: OweNo, NotNow and Dates. Categories, members and module management are core.": "Avui hi ha tres mòduls: OweNo, NotNow i Dates. Categories, membres i gestió de mòduls són el nucli."
 }

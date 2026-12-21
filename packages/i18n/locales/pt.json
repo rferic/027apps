@@ -1884,5 +1884,17 @@
   "The end must be after the start.": "O fim deve ser posterior ao início.",
   "Birthdays and anniversaries must be all-day events.": "Os aniversários e efemérides devem ser eventos de todo o dia.",
   "Reminder values must be between 1 and 365.": "Os valores dos lembretes devem estar entre 1 e 365.",
-  "Reminders cannot repeat the same offset.": "Os lembretes não podem repetir o mesmo desvio."
+  "Reminders cannot repeat the same offset.": "Os lembretes não podem repetir o mesmo desvio.",
+  "01–06 / WHAT'S INSIDE": "01–06 / O QUE HÁ DENTRO",
+  "01–12 / INCLUDED": "01–12 / INCLUÍDO",
+  "All-day, timed or ranged events with optional yearly recurrence": "Eventos de dia inteiro, a uma hora ou num intervalo, com repetição anual opcional",
+  "Any audience member edits, deletes and leaves; the creator manages participants": "Qualquer pessoa da audiência edita, elimina e sai; o criador gere os participantes",
+  "Birthdays, anniversaries and events with push reminders and shared access.": "Aniversários, datas especiais e eventos com lembretes push e acesso partilhado.",
+  "Birthdays, anniversaries and push reminders.": "Aniversários, datas especiais e lembretes push.",
+  "Never forget a family date.": "Nunca mais esqueça uma data familiar.",
+  "OweNo, NotNow, Dates, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Datas, categorias, API… Os módulos ligam-se e desligam-se sem mexer no resto. A aplicação mostra apenas o que está ativo.",
+  "Panel, PWA, Android app, dashboard widgets and MCP tools": "Painel, PWA, aplicação Android, widgets do painel e ferramentas MCP",
+  "Push reminders hours or days before, once per reminder": "Lembretes push horas ou dias antes, uma vez por lembrete",
+  "The family calendar: birthdays, anniversaries and one-off events with push reminders before they happen. Shared only with the people you add who have access to the module.": "O calendário familiar: aniversários, datas especiais e eventos pontuais com lembretes push antes de chegarem. Partilhado apenas com as pessoas que adiciona e que têm acesso ao módulo.",
+  "Three modules today: OweNo, NotNow and Dates. Categories, members and module management are core.": "Hoje há três módulos: OweNo, NotNow e Datas. Categorias, membros e gestão de módulos são o núcleo."
 }

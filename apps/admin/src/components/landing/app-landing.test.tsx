@@ -8,6 +8,7 @@ vi.mock("@/components/landing/language-menu", () => ({ LanguageMenu: () => null 
 
 import { ANDROID_APP_DEEP_LINK } from "./android-app-link";
 import { AppLanding } from "./app-landing";
+import { SelfHostLanding } from "./self-host-landing";
 
 function render(platform: "android" | "ios" | "desktop"): string {
   return renderToStaticMarkup(<AppLanding locale="en" platform={platform} version={null} />);
@@ -95,5 +96,27 @@ describe("landing platform entry", () => {
       "Connect Claude, ChatGPT, Gemini, OpenCode or Cursor to your instance with OAuth, no keys.",
     );
     expect(html).toContain("Connect an assistant →");
+  });
+
+  it("presents Dates with only the delivered capabilities", () => {
+    const html = render("desktop");
+
+    expect(html).toContain("Three modules today: OweNo, NotNow and Dates.");
+    expect(html).toContain("Never forget a family date.");
+    expect(html).toContain("All-day, timed or ranged events with optional yearly recurrence");
+    expect(html).toContain("Push reminders hours or days before, once per reminder");
+    expect(html).toContain(
+      "Any audience member edits, deletes and leaves; the creator manages participants",
+    );
+    expect(html).toContain("Panel, PWA, Android app, dashboard widgets and MCP tools");
+    // The landing never promises the Documents bridge before it exists.
+    expect(html).not.toContain("Documents");
+  });
+
+  it("lists Dates as the third included module on the self-host landing", () => {
+    const html = renderToStaticMarkup(<SelfHostLanding locale="en" />);
+
+    expect(html).toContain("01–12 / INCLUDED");
+    expect(html).toContain("Birthdays, anniversaries and events with push reminders and shared access.");
   });
 });

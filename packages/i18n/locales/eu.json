@@ -1884,5 +1884,17 @@
   "The end must be after the start.": "Amaierak hasieraren ondoren izan behar du.",
   "Birthdays and anniversaries must be all-day events.": "Urtebetetzeak eta urteurrenak egun osoko esdevenimentuak izan behar dira.",
   "Reminder values must be between 1 and 365.": "Oroigarrien balioak 1 eta 365 artean egon behar dira.",
-  "Reminders cannot repeat the same offset.": "Oroigarriek ezin dute desfase bera errepikatu."
+  "Reminders cannot repeat the same offset.": "Oroigarriek ezin dute desfase bera errepikatu.",
+  "01–06 / WHAT'S INSIDE": "01–06 / BARRUAN ZER DAGO",
+  "01–12 / INCLUDED": "01–12 / BARNE",
+  "All-day, timed or ranged events with optional yearly recurrence": "Egun osoko, ordu jakineko edo tarte bateko gertaerak, urteko errepikapen aukerakoarekin",
+  "Any audience member edits, deletes and leaves; the creator manages participants": "Audientziako edonork editatzen, ezabatzen eta uzten du; sortzaileak kudeatzen ditu partaideak",
+  "Birthdays, anniversaries and events with push reminders and shared access.": "Urtebetetzeak, urteurrenak eta gertaerak push abisuekin eta sarbide partekatuarekin.",
+  "Birthdays, anniversaries and push reminders.": "Urtebetetzeak, urteurrenak eta push abisuak.",
+  "Never forget a family date.": "Ez ahaztu inoiz familiako data bat.",
+  "OweNo, NotNow, Dates, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Datak, kategoriak, APIa… Moduluak piztu eta itzali egiten dira gainerakoa ukitu gabe. Aplikazioak aktibo dagoena bakarrik erakusten du.",
+  "Panel, PWA, Android app, dashboard widgets and MCP tools": "Panela, PWA, Android aplikazioa, panelaren widgetak eta MCP tresnak",
+  "Push reminders hours or days before, once per reminder": "Push abisuak ordu edo egun batzuk lehenago, abisu bakoitzeko behin",
+  "The family calendar: birthdays, anniversaries and one-off events with push reminders before they happen. Shared only with the people you add who have access to the module.": "Familiako egutegia: urtebetetzeak, urteurrenak eta noizean behingo gertaerak push abisuekin iritsi aurretik. Gehitzen dituzun eta modulura sarbidea duten pertsonekin bakarrik partekatzen da.",
+  "Three modules today: OweNo, NotNow and Dates. Categories, members and module management are core.": "Gaur egun hiru modulu daude: OweNo, NotNow eta Datak. Kategoriak, kideak eta moduluen kudeaketa nukleoa dira."
 }

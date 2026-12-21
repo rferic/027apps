@@ -12,7 +12,7 @@ import {
 } from "@027apps/core/modules/service.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
-/** The real Dates package: manifest, digests, 1.2.0 DDL and RLS as shipped. */
+/** The real Dates package: manifest, digests, 1.3.0 DDL, RLS and demo hooks as shipped. */
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../dates");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
 const email = (name: string) => `dates-${name}-${Date.now()}-${Math.random()}@test.local`;
@@ -216,7 +216,7 @@ async function tryInsertReminder(
 }
 
 describe("dates package", () => {
-  it("installs the 1.2.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
+  it("installs the 1.3.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
     await inRollback(async (c) => {
       const { manifest, superAdmin } = await setup(c);
 
@@ -358,7 +358,7 @@ describe("dates package", () => {
         c,
         "select version, jobs, public_names from public.module_registry where key = 'dates'",
       );
-      expect(registry[0]?.version).toBe("1.2.0");
+      expect(registry[0]?.version).toBe("1.3.0");
       expect(registry[0]?.jobs).toEqual([
         { key: "remind", schedule: "*/5 * * * *", fn: "job_remind", timeout_seconds: 60 },
         { key: "reconcile", schedule: "10 0 * * *", fn: "job_reconcile", timeout_seconds: 120 },

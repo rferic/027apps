@@ -10,8 +10,9 @@ import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/man
  * The Dates package contract: valid manifest, exact digests, safe SQL, the
  * 1.0.0 foundation (three time shapes, participants, reminders, audience view
  * and policies), the 1.1.0 source projection (source columns, dismissal,
- * terna uniqueness and link trace), the 1.2.0 dashboard widgets, documented
- * capabilities and the nine locales.
+ * terna uniqueness and link trace), the 1.2.0 dashboard widgets, the 1.3.0
+ * demo hooks and dismissed-projection job filters, documented capabilities
+ * and the nine locales.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
@@ -44,6 +45,7 @@ type Manifest = {
   jobs: { key: string; schedule: string; fn: string; timeout_seconds: number }[];
   i18n: string[];
   docs: Record<string, string>;
+  demo?: { seed_fn: string; clear_fn: string };
   requires?: unknown[];
   mcp?: { description: string; questions: string[] };
   mcp_tools?: unknown[];
@@ -71,11 +73,10 @@ describe("dates manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("dates");
     expect(parsed.name).toBe("Dates");
-    expect(parsed.version).toBe("1.2.0");
+    expect(parsed.version).toBe("1.3.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
-    expect(parsed.branding.color).toBe("fuchsia");
-    expect(parsed.scopes).toEqual(["dates:read", "dates:read_write"]);
+    expect(parsed.branding.color).toBe("fuchsia");    expect(parsed.scopes).toEqual(["dates:read", "dates:read_write"]);
     expect([...parsed.i18n].sort()).toEqual([...LOCALES].sort());
     expect(parsed.requires).toEqual([]);
     expect(parsed.mcp).toEqual({
@@ -178,6 +179,7 @@ describe("dates manifest", () => {
       },
     ]);
     expect(parsed.app_actions).toEqual([]);
+    expect(parsed.demo).toEqual({ seed_fn: "seed_demo", clear_fn: "clear_demo" });
   });
 
   it("stands alone: no dependency on another module", () => {
@@ -188,13 +190,14 @@ describe("dates manifest", () => {
     }
   });
 
-  it("declares the 1.0.0, 1.1.0 and 1.2.0 migrations with matching digests", () => {
+  it("declares the 1.0.0, 1.1.0, 1.2.0 and 1.3.0 migrations with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
       "1.2.0",
+      "1.3.0",
     ]);
-    const [foundation, source, widgets] = manifest.migrations;
+    const [foundation, source, widgets, demo] = manifest.migrations;
     expect(foundation).toBeDefined();
     expect(foundation?.up).toBe("./sql/001-init.sql");
     expect(foundation?.down).toBe("./sql/001-init.down.sql");
@@ -210,6 +213,11 @@ describe("dates manifest", () => {
     expect(widgets?.down).toBe("./sql/003-widgets.down.sql");
     expect(sha(widgets!.up), "1.2.0 up").toBe(widgets?.digest);
     expect(sha(widgets!.down), "1.2.0 down").toBe(widgets?.down_digest);
+    expect(demo).toBeDefined();
+    expect(demo?.up).toBe("./sql/004-demo.sql");
+    expect(demo?.down).toBe("./sql/004-demo.down.sql");
+    expect(sha(demo!.up), "1.3.0 up").toBe(demo?.digest);
+    expect(sha(demo!.down), "1.3.0 down").toBe(demo?.down_digest);
   });
 
   it("keeps every migration file inside what the installer allows", async () => {
@@ -383,6 +391,36 @@ describe("dates manifest", () => {
     const down = flat(await readFile(resolve(ROOT, "sql/003-widgets.down.sql"), "utf8"));
     expect(down).toContain("drop function if exists widget_upcoming(uuid)");
     expect(down).toContain("drop function if exists widget_next(uuid)");
+    expect(down).not.toMatch(/drop table/i);
+  });
+
+  it("ships the 1.3.0 demo hooks and dismissed-projection job filters", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/004-demo.sql"), "utf8"));
+    expect(up).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(up).toContain("create or replace function clear_demo() returns jsonb");
+    expect(up).toContain("'Demo · Mum''s birthday'");
+    expect(up).toContain("create or replace function job_remind() returns jsonb");
+    expect(up).toContain("create or replace function job_reconcile() returns jsonb");
+    const remind = up.slice(
+      up.indexOf("create or replace function job_remind()"),
+      up.indexOf("create or replace function job_reconcile()"),
+    );
+    const reconcile = up.slice(up.indexOf("create or replace function job_reconcile()"));
+    // Remind never claims or skips dismissed projections as deliverable.
+    expect((remind.match(/e\.dismissed_at is null/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    // Reconcile never advances, cancels or materializes reminders for dismissed projections.
+    expect((reconcile.match(/e\.dismissed_at is null/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    // The demo hook only touches its own fixed neutral titles and is idempotent.
+    expect(up).toContain("where created_by = ana");
+    expect(up).toContain("title in (");
+    expect(up).not.toMatch(/\bpublic\s*\./i);
+
+    const down = flat(await readFile(resolve(ROOT, "sql/004-demo.down.sql"), "utf8"));
+    expect(down).toContain("drop function if exists clear_demo()");
+    expect(down).toContain("drop function if exists seed_demo(jsonb)");
+    expect(down).toContain("create or replace function job_remind() returns jsonb");
+    expect(down).toContain("create or replace function job_reconcile() returns jsonb");
+    expect(down).not.toContain("dismissed_at is null");
     expect(down).not.toMatch(/drop table/i);
   });
 

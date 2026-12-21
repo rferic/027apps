@@ -1884,5 +1884,17 @@
   "The end must be after the start.": "El fin debe ser posterior al inicio.",
   "Birthdays and anniversaries must be all-day events.": "Los cumpleaños y aniversarios deben ser eventos de todo el día.",
   "Reminder values must be between 1 and 365.": "Los valores de los recordatorios deben estar entre 1 y 365.",
-  "Reminders cannot repeat the same offset.": "Los recordatorios no pueden repetir el mismo offset."
+  "Reminders cannot repeat the same offset.": "Los recordatorios no pueden repetir el mismo offset.",
+  "01–06 / WHAT'S INSIDE": "01–06 / QUÉ HAY DENTRO",
+  "01–12 / INCLUDED": "01–12 / INCLUÍDO",
+  "All-day, timed or ranged events with optional yearly recurrence": "Eventos de todo el día, a una hora concreta o en un rango, con repetición anual opcional",
+  "Any audience member edits, deletes and leaves; the creator manages participants": "Cualquier persona de la audiencia edita, elimina y sale; el creador gestiona los participantes",
+  "Birthdays, anniversaries and events with push reminders and shared access.": "Cumpleaños, aniversarios y eventos con recordatorios push y acceso compartido.",
+  "Birthdays, anniversaries and push reminders.": "Cumpleaños, aniversarios y recordatorios push.",
+  "Never forget a family date.": "No olvides nunca una fecha familiar.",
+  "OweNo, NotNow, Dates, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Fechas, categorías, API… Los módulos se activan y desactivan sin tocar el resto. La app solo muestra lo activo.",
+  "Panel, PWA, Android app, dashboard widgets and MCP tools": "Panel, PWA, app Android, widgets del panel y herramientas MCP",
+  "Push reminders hours or days before, once per reminder": "Recordatorios push horas o días antes, una vez por recordatorio",
+  "The family calendar: birthdays, anniversaries and one-off events with push reminders before they happen. Shared only with the people you add who have access to the module.": "El calendario familiar: cumpleaños, aniversarios y eventos puntuales con recordatorios push antes de que lleguen. Compartido solo con las personas que añades y que tienen acceso al módulo.",
+  "Three modules today: OweNo, NotNow and Dates. Categories, members and module management are core.": "Hoy hay tres módulos: OweNo, NotNow y Fechas. Categorías, miembros y gestión de módulos son el núcleo."
 }
