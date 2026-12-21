@@ -808,9 +808,6 @@ private fun Shell(
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("papers"),
                         moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
                         onBack = { openModule = null },
-                        onImportFiles = {
-                            scope.launch { snackbar.showSnackbar(strings.paperImportSoon) }
-                        },
                     )
                 }
                 tab == 1 -> ModulesScreen(

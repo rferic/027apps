@@ -3,6 +3,7 @@ package com.rferic.zero27apps.papers.local
 import android.app.Activity
 import android.content.Context
 import androidx.fragment.app.FragmentActivity
+import java.io.File
 
 /**
  * Factory that wires the production encrypted store: new auth-bound Android
@@ -41,4 +42,8 @@ object PaperLocalAttachments {
         title = title,
         subtitle = subtitle,
     )
+
+    /** Whether this phone holds any local encrypted attachment files. */
+    fun hasStoredAttachments(filesDir: File): Boolean =
+        PaperAttachmentPaths.hasStoredAttachments(PaperAttachmentPaths.root(filesDir))
 }

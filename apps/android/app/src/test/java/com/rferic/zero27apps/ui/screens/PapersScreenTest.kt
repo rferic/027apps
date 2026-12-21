@@ -1,6 +1,10 @@
 package com.rferic.zero27apps.ui.screens
 
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -8,7 +12,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -33,7 +37,9 @@ import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.papers.local.FakeAuthenticator
 import com.rferic.zero27apps.papers.local.FakeUnlockableCrypto
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
+import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
+import com.rferic.zero27apps.papers.local.PaperExportImport
 import com.rferic.zero27apps.papers.local.paperTestsUseSunJce
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -48,8 +54,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -57,6 +66,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -65,7 +75,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", sdk = [35], application = Application::class)
 class PapersScreenTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @get:Rule
     val temp = TemporaryFolder()
@@ -316,7 +326,6 @@ class PapersScreenTest {
         api: FakePapersApi,
         eventsAvailable: Boolean,
         store: PaperAttachmentStore? = null,
-        onImportFiles: () -> Unit = {},
     ) {
         val client = ApiClient(
             "https://example.test",
@@ -332,7 +341,6 @@ class PapersScreenTest {
                         locale = "es",
                         eventsAvailable = eventsAvailable,
                         onBack = {},
-                        onImportFiles = onImportFiles,
                         attachmentStore = store,
                     )
                 }
@@ -580,15 +588,12 @@ class PapersScreenTest {
                 ),
             ),
         )
-        var imported = 0
-        render(api, eventsAvailable = false, onImportFiles = { imported++ })
+        render(api, eventsAvailable = false)
 
         awaitText("Seguro de vehículo")
         awaitText("Por vencer")
         assertTrue(compose.onAllNodesWithText("DNI").fetchSemanticsNodes().isNotEmpty())
-
-        compose.onNodeWithText("Importar archivos").performClick()
-        assertTrue(imported == 1)
+        compose.onNodeWithText("Importar archivos").assertExists()
 
         compose.onNodeWithText("Todos los grupos").performClick()
         awaitText("Vehículo")
@@ -679,5 +684,65 @@ class PapersScreenTest {
         }
         assertTrue(api.requests.any { it.first == HttpMethod.Get && it.second.endsWith("/$docId") })
         assertTrue(runBlocking { store.listAttachments(orphan) }.isEmpty())
+    }
+
+    @Test
+    fun `import files opens the picker, asks the passphrase and restores matching documents after unlock`() {
+        val sourceStore = newStore(FakeAuthenticator(), temp.newFolder("files-import-src"))
+        val otherDoc = "44444444-4444-4444-8444-444444444444"
+        runBlocking {
+            sourceStore.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, "imported-photo".encodeToByteArray(), "imported.jpg"),
+            )
+            sourceStore.add(
+                otherDoc,
+                PaperAttachmentInput(PaperAttachmentMimes.PDF, "%PDF-1.7".encodeToByteArray()),
+            )
+        }
+        val container = temp.newFile("export.papersx")
+        runBlocking {
+            PaperExportImport(sourceStore).export("correct horse battery") { FileOutputStream(container) }
+        }
+        val crypto = FakeUnlockableCrypto()
+        val auth = FakeAuthenticator()
+        val targetStore = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-import-dst"),
+            crypto = crypto,
+            authenticator = auth,
+        )
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false, store = targetStore)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Importar archivos").performClick()
+        compose.waitForIdle()
+        val launcher = shadowOf(compose.activity).nextStartedActivityForResult
+        assertNotNull(launcher)
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, launcher.intent.action)
+        assertTrue(launcher.intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val promptsBefore = crypto.prompts
+        compose.activity.activityResultRegistry.dispatchResult(
+            launcher.requestCode,
+            Activity.RESULT_OK,
+            Intent().setData(Uri.fromFile(container)),
+        )
+
+        awaitText("Frase de paso para importar")
+        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("correct horse battery")
+        compose.onAllNodesWithText("Importar archivos").onLast().performClick()
+
+        awaitText("Archivos restaurados: 1")
+        awaitText("Archivos sin documento visible (omitidos): 1")
+        assertEquals(promptsBefore + 1, crypto.prompts)
+        val stored = runBlocking { targetStore.listAttachments(docId) }
+        assertEquals(1, stored.size)
+        assertEquals("imported.jpg", stored.single().originalName)
+        assertEquals(
+            "imported-photo",
+            runBlocking { targetStore.readAttachment(stored.single().attachmentId) }.bytes.decodeToString(),
+        )
+        assertTrue(runBlocking { targetStore.listAttachments(otherDoc) }.isEmpty())
+        assertTrue(api.requests.none { it.second.contains("file", ignoreCase = true) })
     }
 }

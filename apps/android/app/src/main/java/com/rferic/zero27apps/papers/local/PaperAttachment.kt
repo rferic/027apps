@@ -121,6 +121,14 @@ internal object PaperAttachmentPaths {
     fun attachmentFile(root: java.io.File, documentId: String, attachmentId: String): java.io.File =
         java.io.File(documentDir(root, documentId), "$attachmentId.bin")
 
+    /** True when any document directory under [root] holds at least one file. */
+    fun hasStoredAttachments(root: java.io.File): Boolean {
+        val entries = root.listFiles() ?: return false
+        return entries.any { entry ->
+            entry.isDirectory && entry.listFiles()?.any { it.isFile } == true
+        }
+    }
+
     fun requireDocumentId(documentId: String) {
         if (!DOCUMENT_ID.matches(documentId) || documentId.contains("..")) {
             throw PaperAttachmentException(PaperAttachmentError.INVALID_DOCUMENT_ID)

@@ -217,6 +217,149 @@ class PaperAttachmentStore(
     suspend fun deleteForMissingDocument(documentId: String): Int = deleteDocument(documentId)
 
     /**
+     * True when at least one encrypted attachment file exists for export. This
+     * only inspects the private directory layout; it never unlocks the store or
+     * asks for authentication, so the migration warning can be shown upfront.
+     */
+    fun hasLocalAttachments(): Boolean = PaperAttachmentPaths.hasStoredAttachments(rootDir)
+
+    /**
+     * Reads every local attachment decrypted in memory after a single unlock.
+     * Used only by the encrypted export; callers must wipe every returned byte
+     * array after writing the container.
+     */
+    suspend fun readAllForExport(): List<PaperStoredAttachment> {
+        requireStorageAvailable()
+        if (!indexFile.exists()) return emptyList()
+        return crypto.withUnlockedKey { key ->
+            val index = readIndex(key)
+            val result = mutableListOf<PaperStoredAttachment>()
+            try {
+                val ordered = index.attachments.sortedWith(
+                    compareBy<PaperAttachment>({ it.createdAt }, { it.attachmentId }),
+                )
+                for (attachment in ordered) {
+                    val file = PaperAttachmentPaths.attachmentFile(
+                        rootDir,
+                        attachment.documentId,
+                        attachment.attachmentId,
+                    )
+                    if (!file.exists()) {
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED)
+                    }
+                    val encrypted = try {
+                        file.readBytes()
+                    } catch (error: IOException) {
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED, error)
+                    }
+                    val plain = try {
+                        PaperEncryptedBlob.open(key, encrypted)
+                    } catch (error: Exception) {
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED, error)
+                    }
+                    if (plain.size.toLong() != attachment.size) {
+                        plain.fill(0)
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED)
+                    }
+                    result += PaperStoredAttachment(attachment, plain)
+                }
+                result
+            } catch (error: Exception) {
+                result.forEach { it.bytes.fill(0) }
+                throw error
+            }
+        }
+    }
+
+    /**
+     * Restores attachments brought from an encrypted export container after one
+     * unlock. Attachment ids and metadata are preserved; an id already present
+     * is skipped instead of overwriting an existing file, and entries beyond
+     * the 20-per-document limit are skipped too. Returns how many were restored
+     * and how many were skipped.
+     */
+    suspend fun restoreAttachments(entries: List<PaperRestoredAttachment>): PaperRestoreResult {
+        if (entries.isEmpty()) return PaperRestoreResult(restored = 0, skipped = 0)
+        requireStorageAvailable()
+        val validated = entries.map { entry ->
+            val attachment = entry.attachment
+            PaperAttachmentPaths.requireDocumentId(attachment.documentId)
+            PaperAttachmentPaths.requireAttachmentId(attachment.attachmentId)
+            val mime = PaperAttachmentMimes.normalize(attachment.mime)
+                ?.takeIf { it == attachment.mime && PaperAttachmentMimes.isAccepted(it) }
+                ?: throw PaperAttachmentException(PaperAttachmentError.UNSUPPORTED_TYPE)
+            if (attachment.kind != PaperAttachmentMimes.kindOf(mime)) {
+                throw PaperAttachmentException(PaperAttachmentError.UNSUPPORTED_TYPE)
+            }
+            if (entry.bytes.isEmpty()) throw PaperAttachmentException(PaperAttachmentError.EMPTY_FILE)
+            if (entry.bytes.size.toLong() > PAPER_MAX_ATTACHMENT_BYTES) {
+                throw PaperAttachmentException(PaperAttachmentError.FILE_TOO_LARGE)
+            }
+            if (attachment.size != entry.bytes.size.toLong()) {
+                throw PaperAttachmentException(PaperAttachmentError.READ_FAILED)
+            }
+            val originalName = attachment.originalName
+                ?.trim()
+                ?.substringAfterLast('/')
+                ?.substringAfterLast('\\')
+                ?.takeIf { it.isNotEmpty() }
+                ?.take(PAPER_MAX_ORIGINAL_NAME_LENGTH)
+            ValidatedRestored(attachment.copy(mime = mime, originalName = originalName), entry.bytes)
+        }
+        return crypto.withUnlockedKey { key ->
+            val index = readIndex(key)
+            val existingIds = index.attachments.mapTo(mutableSetOf()) { it.attachmentId }
+            val counts = index.attachments.groupingBy { it.documentId }.eachCount().toMutableMap()
+            val added = mutableListOf<PaperAttachment>()
+            val writtenFiles = mutableListOf<File>()
+            var skipped = 0
+            try {
+                for (item in validated) {
+                    val attachment = item.attachment
+                    if (attachment.attachmentId in existingIds) {
+                        skipped++
+                        continue
+                    }
+                    val count = counts[attachment.documentId] ?: 0
+                    if (count >= PAPER_MAX_ATTACHMENTS_PER_DOCUMENT) {
+                        skipped++
+                        continue
+                    }
+                    val documentDir = PaperAttachmentPaths.documentDir(rootDir, attachment.documentId)
+                    if (!documentDir.exists() && !documentDir.mkdirs()) {
+                        throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED)
+                    }
+                    val encrypted = PaperEncryptedBlob.seal(key, item.bytes)
+                    val file = PaperAttachmentPaths.attachmentFile(
+                        rootDir,
+                        attachment.documentId,
+                        attachment.attachmentId,
+                    )
+                    try {
+                        writeFileAtomically(file, encrypted)
+                    } catch (error: IOException) {
+                        throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED, error)
+                    }
+                    writtenFiles += file
+                    added += attachment
+                    existingIds += attachment.attachmentId
+                    counts[attachment.documentId] = count + 1
+                }
+                if (added.isNotEmpty()) {
+                    writeIndex(key, index.copy(attachments = index.attachments + added))
+                }
+                PaperRestoreResult(restored = added.size, skipped = skipped)
+            } catch (error: PaperAttachmentException) {
+                cleanupRestoredFiles(writtenFiles)
+                throw error
+            } catch (error: Exception) {
+                cleanupRestoredFiles(writtenFiles)
+                throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED, error)
+            }
+        }
+    }
+
+    /**
      * Cleans local documents no longer in the visible list and any file or
      * index entry that no longer has a matching pair. Called on sync; the
      * screen lock is required because the index has to be decrypted.
@@ -335,6 +478,14 @@ class PaperAttachmentStore(
         if (documentDir.list()?.isEmpty() == true) documentDir.delete()
     }
 
+    private fun cleanupRestoredFiles(writtenFiles: List<File>) {
+        val directories = writtenFiles.mapNotNull { it.parentFile }.toSet()
+        writtenFiles.forEach { runCatching { it.delete() } }
+        directories.forEach { directory ->
+            if (directory.list()?.isEmpty() == true) directory.delete()
+        }
+    }
+
     private fun deleteDirectory(directory: File): Int {
         if (!directory.exists() || !directory.isDirectory) return 0
         var deleted = 0
@@ -356,5 +507,10 @@ class PaperAttachmentStore(
         val mime: String,
         val bytes: ByteArray,
         val originalName: String?,
+    )
+
+    private data class ValidatedRestored(
+        val attachment: PaperAttachment,
+        val bytes: ByteArray,
     )
 }
