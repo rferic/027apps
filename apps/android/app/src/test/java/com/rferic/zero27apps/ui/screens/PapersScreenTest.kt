@@ -1,0 +1,683 @@
+package com.rferic.zero27apps.ui.screens
+
+import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.data.DocumentArchiveDocumentDto
+import com.rferic.zero27apps.data.DocumentArchiveResponse
+import com.rferic.zero27apps.data.DocumentCatalogueResponse
+import com.rferic.zero27apps.data.DocumentCategoryDto
+import com.rferic.zero27apps.data.DocumentDto
+import com.rferic.zero27apps.data.DocumentEventLinkDto
+import com.rferic.zero27apps.data.DocumentGroupDto
+import com.rferic.zero27apps.data.DocumentHolderDto
+import com.rferic.zero27apps.data.DocumentHolderResponse
+import com.rferic.zero27apps.data.DocumentHoldersResponse
+import com.rferic.zero27apps.data.DocumentListResponse
+import com.rferic.zero27apps.data.DocumentRenewalResponse
+import com.rferic.zero27apps.data.DocumentResponse
+import com.rferic.zero27apps.data.RefreshResult
+import com.rferic.zero27apps.papers.local.FakeAuthenticator
+import com.rferic.zero27apps.papers.local.FakeUnlockableCrypto
+import com.rferic.zero27apps.papers.local.PaperAttachmentInput
+import com.rferic.zero27apps.papers.local.PaperAttachmentStore
+import com.rferic.zero27apps.papers.local.paperTestsUseSunJce
+import com.rferic.zero27apps.ui.i18n.AppStrings
+import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.theme.ThemePreference
+import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import io.ktor.http.headersOf
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", sdk = [35], application = Application::class)
+class PapersScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private val json = Json {
+        encodeDefaults = true
+        explicitNulls = true
+        ignoreUnknownKeys = true
+    }
+    private val docId = "11111111-1111-4111-8111-111111111111"
+    private val dni = DocumentCategoryDto("personal.dni", "personal", 1, "DNI")
+    private val insurance = DocumentCategoryDto("vehicle.insurance", "vehicle", 7, "Seguro de vehículo")
+    private val groups = listOf(
+        DocumentGroupDto("personal", "Personal", 1),
+        DocumentGroupDto("vehicle", "Vehículo", 2),
+    )
+    private val holder = DocumentHolderDto("h1", "Ana", documentCount = 1)
+
+    @Before
+    fun setUp() {
+        paperTestsUseSunJce()
+    }
+
+    private fun doc(
+        id: String = docId,
+        category: DocumentCategoryDto = insurance,
+        subject: String? = "Coche de Ana",
+        expiresOn: String? = "2027-01-15",
+        daysLeft: Int? = 100,
+        expiryStatus: String = "ok",
+        bandDays: Int? = null,
+        state: String = "in_progress",
+        alerts: Boolean = false,
+        numberLast4: String? = "678Z",
+    ) = DocumentDto(
+        id = id,
+        holderId = "h1",
+        holderName = "Ana",
+        categoryKey = category.key,
+        categoryLabel = category.label,
+        groupKey = category.groupKey,
+        groupLabel = if (category.groupKey == "personal") "Personal" else "Vehículo",
+        subject = subject,
+        numberLast4 = numberLast4,
+        expiresOn = expiresOn,
+        state = state,
+        alertsEnabled = alerts,
+        daysLeft = daysLeft,
+        expiryStatus = expiryStatus,
+        bandDays = bandDays,
+    )
+
+    private inner class FakePapersApi(
+        initialDocuments: List<DocumentDto> = emptyList(),
+        initialLinks: Map<String, DocumentEventLinkDto?> = emptyMap(),
+    ) {
+        val documents = initialDocuments.toMutableList()
+        val links = initialLinks.toMutableMap()
+        val requests = mutableListOf<Pair<HttpMethod, String>>()
+        val bodies = mutableListOf<Pair<String, String>>()
+        var listResponseIds: List<String>? = null
+        val hiddenDetailIds = mutableSetOf<String>()
+        var number = "12345678Z"
+
+        private fun MockRequestHandleScope.respondJson(
+            body: String,
+            status: HttpStatusCode = HttpStatusCode.OK,
+        ) =
+            respond(
+                content = body,
+                status = status,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+
+        private fun MockRequestHandleScope.error(status: HttpStatusCode, code: String) =
+            respond(
+                content = """{"error":{"code":"$code","message":"$code"}}""",
+                status = status,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+
+        fun engine(): MockEngine = MockEngine { req ->
+            val path = req.url.encodedPath
+            requests += req.method to path
+            val body = (req.body as? TextContent)?.text.orEmpty()
+            if (body.isNotEmpty()) bodies += req.method.value to body
+            val segments = path.trim('/').split('/')
+            val isPapers = segments.size >= 3 &&
+                segments[0] == "api" && segments[1] == "v1" && segments[2] == "papers"
+            val node = segments.getOrNull(3)
+            val tail = segments.getOrNull(4)
+            when {
+                !isPapers -> error(HttpStatusCode.NotFound, "not_found")
+                req.method == HttpMethod.Get && node == "categories" -> respondJson(
+                    json.encodeToString(
+                        DocumentCatalogueResponse.serializer(),
+                        DocumentCatalogueResponse(listOf(dni, insurance), groups, "es"),
+                    ),
+                )
+                req.method == HttpMethod.Get && node == "holders" -> respondJson(
+                    json.encodeToString(
+                        DocumentHoldersResponse.serializer(),
+                        DocumentHoldersResponse(listOf(holder)),
+                    ),
+                )
+                req.method == HttpMethod.Post && node == "holders" -> {
+                    val created = DocumentHolderDto("h2", "Luis")
+                    respondJson(
+                        json.encodeToString(
+                            DocumentHolderResponse.serializer(),
+                            DocumentHolderResponse(created),
+                        ),
+                        HttpStatusCode.Created,
+                    )
+                }
+                req.method == HttpMethod.Get && node == null -> {
+                    val visible = listResponseIds?.let { ids ->
+                        documents.filter { it.id in ids }
+                    } ?: documents
+                    respondJson(
+                        json.encodeToString(
+                            DocumentListResponse.serializer(),
+                            DocumentListResponse(visible),
+                        ),
+                    )
+                }
+                req.method == HttpMethod.Post && node == null -> {
+                    val created = documents.firstOrNull() ?: doc(state = "pending")
+                    respondJson(
+                        json.encodeToString(
+                            DocumentResponse.serializer(),
+                            DocumentResponse(created, links[created.id]),
+                        ),
+                        HttpStatusCode.Created,
+                    )
+                }
+                req.method == HttpMethod.Get && node != null && tail == null -> {
+                    val found = documents.firstOrNull { it.id == node }
+                    if (found == null || node in hiddenDetailIds) {
+                        error(HttpStatusCode.NotFound, "not_found")
+                    } else {
+                        respondJson(
+                            json.encodeToString(
+                                DocumentResponse.serializer(),
+                                DocumentResponse(found, links[node]),
+                            ),
+                        )
+                    }
+                }
+                node != null && tail == "number" -> respondJson("""{"number":"$number"}""")
+                node != null && tail == "event" && req.method == HttpMethod.Post -> {
+                    val found = documents.firstOrNull { it.id == node }!!
+                    val updated = found.copy(alertsEnabled = true)
+                    documents.replaceAll { if (it.id == found.id) updated else it }
+                    val link = DocumentEventLinkDto(status = "linked", syncedExpiresOn = updated.expiresOn)
+                    links[node] = link
+                    respondJson(
+                        json.encodeToString(
+                            DocumentResponse.serializer(),
+                            DocumentResponse(updated, link),
+                        ),
+                    )
+                }
+                node != null && tail == "event" && req.method == HttpMethod.Delete -> {
+                    val found = documents.firstOrNull { it.id == node }!!
+                    val updated = found.copy(alertsEnabled = false)
+                    documents.replaceAll { if (it.id == found.id) updated else it }
+                    val link = DocumentEventLinkDto(status = "offered")
+                    links[node] = link
+                    respondJson(
+                        json.encodeToString(
+                            DocumentResponse.serializer(),
+                            DocumentResponse(updated, link),
+                        ),
+                    )
+                }
+                node != null && tail == "archive" && req.method == HttpMethod.Post -> {
+                    val found = documents.firstOrNull { it.id == node }!!
+                    val archived = body.contains("\"archived\":true")
+                    val updated = found.copy(
+                        archivedAt = if (archived) "2026-12-21T00:00:00Z" else null,
+                    )
+                    documents.replaceAll { if (it.id == found.id) updated else it }
+                    respondJson(
+                        json.encodeToString(
+                            DocumentArchiveResponse.serializer(),
+                            DocumentArchiveResponse(
+                                DocumentArchiveDocumentDto(
+                                    id = updated.id,
+                                    archived = archived,
+                                    archivedAt = updated.archivedAt,
+                                    expiresOn = updated.expiresOn,
+                                    renewedAt = updated.renewedAt,
+                                    state = updated.state,
+                                ),
+                            ),
+                        ),
+                    )
+                }
+                node != null && tail == "renewal" && req.method == HttpMethod.Post -> {
+                    val found = documents.firstOrNull { it.id == node }!!
+                    val finish = body.contains("\"finish\"")
+                    val cancel = body.contains("\"cancel\"")
+                    val updated = when {
+                        finish -> found.copy(
+                            state = "renewed",
+                            expiresOn = "2029-01-15",
+                            daysLeft = 754,
+                            expiryStatus = "ok",
+                        )
+                        cancel -> found.copy(state = "pending")
+                        else -> found.copy(state = "in_progress")
+                    }
+                    documents.replaceAll { if (it.id == found.id) updated else it }
+                    respondJson(
+                        json.encodeToString(
+                            DocumentRenewalResponse.serializer(),
+                            DocumentRenewalResponse(
+                                cycle = com.rferic.zero27apps.data.DocumentRenewalCycleDto(
+                                    id = "c1",
+                                    documentId = node,
+                                    expiresBefore = found.expiresOn,
+                                    expiresAfter = if (finish) "2029-01-15" else null,
+                                    startedOn = "2026-12-21",
+                                    finishedOn = if (finish) "2026-12-21" else null,
+                                ),
+                                document = com.rferic.zero27apps.data.DocumentRenewalDocumentDto(
+                                    id = node,
+                                    state = updated.state,
+                                    expiresOn = updated.expiresOn,
+                                    renewedAt = updated.renewedAt,
+                                    archivedAt = updated.archivedAt,
+                                ),
+                            ),
+                        ),
+                    )
+                }
+                node != null && req.method == HttpMethod.Delete -> {
+                    documents.removeAll { it.id == node }
+                    respond("", HttpStatusCode.NoContent)
+                }
+                else -> error(HttpStatusCode.NotFound, "not_found")
+            }
+        }
+    }
+
+    private fun render(
+        api: FakePapersApi,
+        eventsAvailable: Boolean,
+        store: PaperAttachmentStore? = null,
+        onImportFiles: () -> Unit = {},
+    ) {
+        val client = ApiClient(
+            "https://example.test",
+            api.engine(),
+            { "token" },
+            { RefreshResult.Rejected },
+        )
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PapersScreen(
+                        api = client,
+                        locale = "es",
+                        eventsAvailable = eventsAvailable,
+                        onBack = {},
+                        onImportFiles = onImportFiles,
+                        attachmentStore = store,
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun awaitText(text: String, substring: Boolean = false) {
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+    }
+
+    private fun awaitGone(text: String, substring: Boolean = false) {
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    private fun newStore(auth: FakeAuthenticator, dir: File): PaperAttachmentStore {
+        var sequence = 0
+        return PaperAttachmentStore(
+            filesDir = dir,
+            crypto = FakeUnlockableCrypto(),
+            authenticator = auth,
+            newAttachmentId = { "att-${++sequence}" },
+        )
+    }
+
+    @Test
+    fun `without events access the detail never shows the alerts switch or event copy`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc()),
+            initialLinks = mapOf(docId to DocumentEventLinkDto(status = "offered")),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+
+        assertTrue(compose.onAllNodesWithText("En trámite").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            compose.onAllNodesWithText("Alertas", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodesWithText("evento", substring = true, ignoreCase = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    fun `detail shows facts, masked number and reveals the full number through its route`() {
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+
+        assertTrue(compose.onAllNodesWithText("Coche de Ana").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Ana").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("•••• 678Z").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("12345678Z").fetchSemanticsNodes().isEmpty())
+
+        compose.onNodeWithText("Mostrar número").performClick()
+        awaitText("12345678Z")
+        assertTrue(
+            api.requests.contains(HttpMethod.Get to "/api/v1/papers/$docId/number"),
+        )
+    }
+
+    @Test
+    fun `alerts switch appears with expiry and event link and toggles through the event routes`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(alerts = false)),
+            initialLinks = mapOf(docId to DocumentEventLinkDto(status = "offered")),
+        )
+        render(api, eventsAvailable = true)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+        awaitText("Alertas")
+
+        compose.onAllNodes(isToggleable()).onFirst().assertIsOff()
+        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        compose.waitUntil(10_000) {
+            api.requests.any { it.first == HttpMethod.Post && it.second.endsWith("/event") }
+        }
+        awaitText("Vinculado a un evento")
+        compose.onAllNodes(isToggleable()).onFirst().assertIsOn()
+
+        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        compose.waitUntil(10_000) {
+            api.requests.any { it.first == HttpMethod.Delete && it.second.endsWith("/event") }
+        }
+        awaitText("Alertas desactivadas")
+        compose.onAllNodes(isToggleable()).onFirst().assertIsOff()
+    }
+
+    @Test
+    fun `create form requires a category and only offers alerts with expiry and events`() {
+        val api = FakePapersApi()
+        render(api, eventsAvailable = true)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+
+        compose.onNodeWithText("Crear documento").assertIsNotEnabled()
+        assertTrue(compose.onAllNodesWithText("Elige una categoría.").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithText("Elegir un titular").performClick()
+        awaitText("Ana")
+        compose.onNodeWithText("Ana").performClick()
+        compose.onNodeWithText("Crear documento").assertIsNotEnabled()
+        assertTrue(compose.onAllNodesWithText("Elige una categoría.").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        awaitText("DNI")
+        compose.onNodeWithText("DNI").performClick()
+        compose.onNodeWithText("Crear documento").assertIsEnabled()
+        assertTrue(
+            compose.onAllNodesWithText("Alertas", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+
+        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("2027-01-15")
+        awaitText("Alertas")
+        awaitText("Crear un evento para esta caducidad")
+    }
+
+    @Test
+    fun `create form never shows alerts without events access even with an expiry`() {
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("2027-01-15")
+        compose.waitForIdle()
+
+        assertTrue(
+            compose.onAllNodesWithText("Alertas", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodesWithText("evento", substring = true, ignoreCase = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    fun `quick holder creation selects the new holder on the create form`() {
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithText("Añadir titular").performClick()
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Luis")
+        compose.onNodeWithText("Guardar").performClick()
+
+        awaitText("Luis")
+        compose.waitUntil(10_000) {
+            api.bodies.any { it.first == "POST" && it.second.contains("Luis") }
+        }
+        assertTrue(compose.onAllNodesWithText("Luis").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `attachments section warns and disables both add actions without a screen lock`() {
+        val auth = FakeAuthenticator(secure = false, canAuth = false)
+        val store = newStore(auth, temp.newFolder("files-nolock"))
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+
+        awaitText("Los archivos solo se guardan en la app Android")
+        awaitText("Configura un bloqueo de pantalla para guardar archivos")
+        compose.onNodeWithText("Hacer foto").assertIsNotEnabled()
+        compose.onNodeWithText("Elegir archivo").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `attachment rows show type and size and delete removes the encrypted file`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-delete"))
+        runBlocking {
+            store.add(
+                docId,
+                PaperAttachmentInput("image/jpeg", ByteArray(2048) { 7 }, "foto.jpg"),
+            )
+        }
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+        awaitText("foto.jpg")
+        assertTrue(compose.onAllNodesWithText("2 KB").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("Hacer foto").assertIsEnabled()
+
+        compose.onAllNodesWithText("Borrar").onFirst().performClick()
+        awaitText("No hay archivos en este teléfono.")
+        assertTrue(runBlocking { store.listAttachments(docId) }.isEmpty())
+    }
+
+    @Test
+    fun `module shows due soon block, import action and filters by group`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    expiresOn = "2027-01-15",
+                    daysLeft = 30,
+                    expiryStatus = "due_30",
+                    bandDays = 30,
+                ),
+                doc(
+                    id = "22222222-2222-4222-8222-222222222222",
+                    category = dni,
+                    subject = null,
+                    expiresOn = null,
+                    daysLeft = null,
+                    expiryStatus = "none",
+                    state = "pending",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        var imported = 0
+        render(api, eventsAvailable = false, onImportFiles = { imported++ })
+
+        awaitText("Seguro de vehículo")
+        awaitText("Por vencer")
+        assertTrue(compose.onAllNodesWithText("DNI").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithText("Importar archivos").performClick()
+        assertTrue(imported == 1)
+
+        compose.onNodeWithText("Todos los grupos").performClick()
+        awaitText("Vehículo")
+        compose.onNodeWithText("Vehículo").performClick()
+        awaitGone("DNI")
+        assertTrue(compose.onAllNodesWithText("Seguro de vehículo").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithText("Orden de categoría").performClick()
+        assertTrue(compose.onAllNodesWithText("Orden de categoría").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `renewal starts, finishes with a later expiry and shows the renewal history`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    state = "pending",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                    bandDays = null,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+        awaitText("Aún no hay renovaciones.")
+        compose.onNodeWithText("Iniciar renovación").performClick()
+        awaitText("Finalizar renovación")
+        awaitText("2027-01-15 → En trámite")
+
+        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("2029-01-15")
+        compose.onNodeWithText("Finalizar renovación").performClick()
+        awaitText("Renovado")
+        awaitText("2027-01-15 → 2029-01-15", substring = true)
+        assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second.endsWith("/renewal") })
+    }
+
+    @Test
+    fun `deleting a document removes it on the server and deletes its local files`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-doc-delete"))
+        runBlocking {
+            store.add(docId, PaperAttachmentInput("image/jpeg", ByteArray(32) { 1 }, "foto.jpg"))
+        }
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+        awaitText("foto.jpg")
+        compose.onAllNodesWithText("Borrar")[1].performClick()
+        awaitText("¿Borrar documento?")
+        compose.onAllNodesWithText("Borrar").onLast().performClick()
+        awaitText("Nuevo documento")
+        compose.waitUntil(10_000) { api.documents.isEmpty() }
+        compose.waitUntil(10_000) { runBlocking { store.listAttachments(docId) }.isEmpty() }
+        assertTrue(api.requests.any { it.first == HttpMethod.Delete && it.second == "/api/v1/papers/$docId" })
+    }
+
+    @Test
+    fun `list sync prunes orphans and a 404 on detail deletes that document's local files`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-404"))
+        val orphan = "33333333-3333-4333-8333-333333333333"
+        runBlocking {
+            store.add(docId, PaperAttachmentInput("application/pdf", "%PDF-1.7".encodeToByteArray()))
+            store.add(orphan, PaperAttachmentInput("image/jpeg", ByteArray(64) { 3 }, "old.jpg"))
+        }
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        api.hiddenDetailIds += docId
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.waitUntil(10_000) {
+            runBlocking { store.listAttachments(orphan) }.isEmpty()
+        }
+        assertTrue(runBlocking { store.listAttachments(docId) }.isNotEmpty())
+
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Ese elemento ya no existe.")
+        compose.waitUntil(10_000) {
+            runBlocking { store.listAttachments(docId) }.isEmpty()
+        }
+        assertTrue(api.requests.any { it.first == HttpMethod.Get && it.second.endsWith("/$docId") })
+        assertTrue(runBlocking { store.listAttachments(orphan) }.isEmpty())
+    }
+}
