@@ -1,10 +1,14 @@
 import {
   DOCUMENT_CATEGORIES,
+  DOCUMENT_CATEGORY_COLORS,
+  DOCUMENT_CATEGORY_ICONS,
   DOCUMENT_EXPIRY_LABELS,
   DOCUMENT_GROUPS,
   DOCUMENT_LOCALES,
   DOCUMENT_STATES,
   type DocumentCategory,
+  type DocumentCategoryColor,
+  type DocumentCategoryIcon,
   type DocumentGroup,
   type DocumentLabelSet,
   type DocumentLocale,
@@ -12,11 +16,15 @@ import {
 
 export {
   DOCUMENT_CATEGORIES,
+  DOCUMENT_CATEGORY_COLORS,
+  DOCUMENT_CATEGORY_ICONS,
   DOCUMENT_EXPIRY_LABELS,
   DOCUMENT_GROUPS,
   DOCUMENT_LOCALES,
   DOCUMENT_STATES,
   type DocumentCategory,
+  type DocumentCategoryColor,
+  type DocumentCategoryIcon,
   type DocumentGroup,
   type DocumentLabelSet,
   type DocumentLocale,
@@ -26,6 +34,8 @@ export interface LocalizedDocumentGroup {
   key: string;
   label: string;
   sort_order: number;
+  color: DocumentCategoryColor;
+  icon: DocumentCategoryIcon;
 }
 
 export interface LocalizedDocumentCategory {
@@ -34,6 +44,8 @@ export interface LocalizedDocumentCategory {
   label: string;
   sort_order: number;
   is_fallback: boolean;
+  color: DocumentCategoryColor;
+  icon: DocumentCategoryIcon;
 }
 
 export interface LocalizedDocumentCatalogue {
@@ -62,6 +74,8 @@ export function localizedCatalogue(locale: string | null | undefined): Localized
       key: group.key,
       label: translated(group, resolved),
       sort_order: group.sort_order,
+      color: group.color,
+      icon: group.icon,
     }));
   const categories = [...DOCUMENT_CATEGORIES]
     .sort((left, right) => left.sort_order - right.sort_order)
@@ -71,6 +85,8 @@ export function localizedCatalogue(locale: string | null | undefined): Localized
       label: translated(category, resolved),
       sort_order: category.sort_order,
       is_fallback: category.is_fallback,
+      color: category.color,
+      icon: category.icon,
     }));
   return { locale: resolved, groups, categories };
 }

@@ -19,6 +19,40 @@ const documentState = z.enum(["pending", "in_progress", "renewed"]);
 const documentVisibility = z.enum(["household", "private"]);
 const expiryStatus = z.enum(["none", "expired", "due_7", "due_30", "due_60", "ok"]);
 const bandDays = z.union([z.literal(7), z.literal(30), z.literal(60)]).nullable();
+const categoryColor = z.enum([
+  "teal",
+  "emerald",
+  "indigo",
+  "violet",
+  "amber",
+  "rose",
+  "sky",
+  "slate",
+  "graphite",
+  "cyan",
+]);
+const categoryIcon = z.enum([
+  "user",
+  "id-card",
+  "passport",
+  "car",
+  "heart-pulse",
+  "syringe",
+  "clipboard-check",
+  "shield",
+  "file-badge",
+  "file-pen",
+  "umbrella",
+  "home",
+  "key",
+  "scroll",
+  "zap",
+  "plane",
+  "stamp",
+  "stethoscope",
+  "file",
+  "folder",
+]);
 
 export const documentNumberSchema = component(
   "DocumentNumber",
@@ -35,8 +69,12 @@ export const documentSchema = component(
       holder_name: z.string().nullable(),
       category_key: z.string(),
       category_label: z.string(),
+      category_color: categoryColor,
+      category_icon: categoryIcon,
       group_key: z.string(),
       group_label: z.string(),
+      group_color: categoryColor,
+      group_icon: categoryIcon,
       subject: z.string().nullable(),
       issuer: z.string().nullable(),
       number_last4: z.string().nullable(),
@@ -159,6 +197,8 @@ export const documentCategoriesResponseSchema = component(
             key: z.string(),
             label: z.string(),
             sort_order: z.number().int(),
+            color: categoryColor,
+            icon: categoryIcon,
           })
           .strict(),
       ),
@@ -170,6 +210,8 @@ export const documentCategoriesResponseSchema = component(
             label: z.string(),
             sort_order: z.number().int(),
             is_fallback: z.boolean(),
+            color: categoryColor,
+            icon: categoryIcon,
           })
           .strict(),
       ),
@@ -331,7 +373,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers",
     summary:
-      "Visible documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Never returns the full number or files.",
+      "Visible documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Includes category/group labels, colours and icons. Never returns the full number or files.",
     scopes: ["papers:read"],
     query: listDocumentsQuery,
     response: documentListResponseSchema,
@@ -352,7 +394,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers/{id}",
     summary:
-      "One visible document without the full number, its expiry projection, alerts switch and event link state (null when the dates module is unavailable).",
+      "One visible document without the full number, its category/group labels, colours and icons, expiry projection, alerts switch and event link state (null when the dates module is unavailable).",
     scopes: ["papers:read"],
     response: documentResponseSchema,
     auth: "session",
@@ -433,7 +475,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers/categories",
     summary:
-      "Closed category catalogue (5 groups and 17 categories) with labels translated to the request locale.",
+      "Closed category catalogue (5 groups and 17 categories) with labels translated to the request locale and each group/category colour and icon.",
     scopes: ["papers:read"],
     query: categoriesQuery,
     response: documentCategoriesResponseSchema,

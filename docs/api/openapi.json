@@ -3185,6 +3185,46 @@
               "null"
             ]
           },
+          "category_color": {
+            "enum": [
+              "teal",
+              "emerald",
+              "indigo",
+              "violet",
+              "amber",
+              "rose",
+              "sky",
+              "slate",
+              "graphite",
+              "cyan"
+            ],
+            "type": "string"
+          },
+          "category_icon": {
+            "enum": [
+              "user",
+              "id-card",
+              "passport",
+              "car",
+              "heart-pulse",
+              "syringe",
+              "clipboard-check",
+              "shield",
+              "file-badge",
+              "file-pen",
+              "umbrella",
+              "home",
+              "key",
+              "scroll",
+              "zap",
+              "plane",
+              "stamp",
+              "stethoscope",
+              "file",
+              "folder"
+            ],
+            "type": "string"
+          },
           "category_key": {
             "type": "string"
           },
@@ -3231,6 +3271,46 @@
               "due_30",
               "due_60",
               "ok"
+            ],
+            "type": "string"
+          },
+          "group_color": {
+            "enum": [
+              "teal",
+              "emerald",
+              "indigo",
+              "violet",
+              "amber",
+              "rose",
+              "sky",
+              "slate",
+              "graphite",
+              "cyan"
+            ],
+            "type": "string"
+          },
+          "group_icon": {
+            "enum": [
+              "user",
+              "id-card",
+              "passport",
+              "car",
+              "heart-pulse",
+              "syringe",
+              "clipboard-check",
+              "shield",
+              "file-badge",
+              "file-pen",
+              "umbrella",
+              "home",
+              "key",
+              "scroll",
+              "zap",
+              "plane",
+              "stamp",
+              "stethoscope",
+              "file",
+              "folder"
             ],
             "type": "string"
           },
@@ -3325,8 +3405,12 @@
           "holder_name",
           "category_key",
           "category_label",
+          "category_color",
+          "category_icon",
           "group_key",
           "group_label",
+          "group_color",
+          "group_icon",
           "subject",
           "issuer",
           "number_last4",
@@ -3441,7 +3525,47 @@
             "items": {
               "additionalProperties": false,
               "properties": {
+                "color": {
+                  "enum": [
+                    "teal",
+                    "emerald",
+                    "indigo",
+                    "violet",
+                    "amber",
+                    "rose",
+                    "sky",
+                    "slate",
+                    "graphite",
+                    "cyan"
+                  ],
+                  "type": "string"
+                },
                 "group_key": {
+                  "type": "string"
+                },
+                "icon": {
+                  "enum": [
+                    "user",
+                    "id-card",
+                    "passport",
+                    "car",
+                    "heart-pulse",
+                    "syringe",
+                    "clipboard-check",
+                    "shield",
+                    "file-badge",
+                    "file-pen",
+                    "umbrella",
+                    "home",
+                    "key",
+                    "scroll",
+                    "zap",
+                    "plane",
+                    "stamp",
+                    "stethoscope",
+                    "file",
+                    "folder"
+                  ],
                   "type": "string"
                 },
                 "is_fallback": {
@@ -3464,7 +3588,9 @@
                 "group_key",
                 "label",
                 "sort_order",
-                "is_fallback"
+                "is_fallback",
+                "color",
+                "icon"
               ],
               "type": "object"
             },
@@ -3474,6 +3600,46 @@
             "items": {
               "additionalProperties": false,
               "properties": {
+                "color": {
+                  "enum": [
+                    "teal",
+                    "emerald",
+                    "indigo",
+                    "violet",
+                    "amber",
+                    "rose",
+                    "sky",
+                    "slate",
+                    "graphite",
+                    "cyan"
+                  ],
+                  "type": "string"
+                },
+                "icon": {
+                  "enum": [
+                    "user",
+                    "id-card",
+                    "passport",
+                    "car",
+                    "heart-pulse",
+                    "syringe",
+                    "clipboard-check",
+                    "shield",
+                    "file-badge",
+                    "file-pen",
+                    "umbrella",
+                    "home",
+                    "key",
+                    "scroll",
+                    "zap",
+                    "plane",
+                    "stamp",
+                    "stethoscope",
+                    "file",
+                    "folder"
+                  ],
+                  "type": "string"
+                },
                 "key": {
                   "type": "string"
                 },
@@ -3489,7 +3655,9 @@
               "required": [
                 "key",
                 "label",
-                "sort_order"
+                "sort_order",
+                "color",
+                "icon"
               ],
               "type": "object"
             },
@@ -4097,6 +4265,46 @@
                     "null"
                   ]
                 },
+                "category_color": {
+                  "enum": [
+                    "teal",
+                    "emerald",
+                    "indigo",
+                    "violet",
+                    "amber",
+                    "rose",
+                    "sky",
+                    "slate",
+                    "graphite",
+                    "cyan"
+                  ],
+                  "type": "string"
+                },
+                "category_icon": {
+                  "enum": [
+                    "user",
+                    "id-card",
+                    "passport",
+                    "car",
+                    "heart-pulse",
+                    "syringe",
+                    "clipboard-check",
+                    "shield",
+                    "file-badge",
+                    "file-pen",
+                    "umbrella",
+                    "home",
+                    "key",
+                    "scroll",
+                    "zap",
+                    "plane",
+                    "stamp",
+                    "stethoscope",
+                    "file",
+                    "folder"
+                  ],
+                  "type": "string"
+                },
                 "category_key": {
                   "type": "string"
                 },
@@ -4143,6 +4351,46 @@
                     "due_30",
                     "due_60",
                     "ok"
+                  ],
+                  "type": "string"
+                },
+                "group_color": {
+                  "enum": [
+                    "teal",
+                    "emerald",
+                    "indigo",
+                    "violet",
+                    "amber",
+                    "rose",
+                    "sky",
+                    "slate",
+                    "graphite",
+                    "cyan"
+                  ],
+                  "type": "string"
+                },
+                "group_icon": {
+                  "enum": [
+                    "user",
+                    "id-card",
+                    "passport",
+                    "car",
+                    "heart-pulse",
+                    "syringe",
+                    "clipboard-check",
+                    "shield",
+                    "file-badge",
+                    "file-pen",
+                    "umbrella",
+                    "home",
+                    "key",
+                    "scroll",
+                    "zap",
+                    "plane",
+                    "stamp",
+                    "stethoscope",
+                    "file",
+                    "folder"
                   ],
                   "type": "string"
                 },
@@ -4237,8 +4485,12 @@
                 "holder_name",
                 "category_key",
                 "category_label",
+                "category_color",
+                "category_icon",
                 "group_key",
                 "group_label",
+                "group_color",
+                "group_icon",
                 "subject",
                 "issuer",
                 "number_last4",
@@ -4667,6 +4919,46 @@
                   "null"
                 ]
               },
+              "category_color": {
+                "enum": [
+                  "teal",
+                  "emerald",
+                  "indigo",
+                  "violet",
+                  "amber",
+                  "rose",
+                  "sky",
+                  "slate",
+                  "graphite",
+                  "cyan"
+                ],
+                "type": "string"
+              },
+              "category_icon": {
+                "enum": [
+                  "user",
+                  "id-card",
+                  "passport",
+                  "car",
+                  "heart-pulse",
+                  "syringe",
+                  "clipboard-check",
+                  "shield",
+                  "file-badge",
+                  "file-pen",
+                  "umbrella",
+                  "home",
+                  "key",
+                  "scroll",
+                  "zap",
+                  "plane",
+                  "stamp",
+                  "stethoscope",
+                  "file",
+                  "folder"
+                ],
+                "type": "string"
+              },
               "category_key": {
                 "type": "string"
               },
@@ -4713,6 +5005,46 @@
                   "due_30",
                   "due_60",
                   "ok"
+                ],
+                "type": "string"
+              },
+              "group_color": {
+                "enum": [
+                  "teal",
+                  "emerald",
+                  "indigo",
+                  "violet",
+                  "amber",
+                  "rose",
+                  "sky",
+                  "slate",
+                  "graphite",
+                  "cyan"
+                ],
+                "type": "string"
+              },
+              "group_icon": {
+                "enum": [
+                  "user",
+                  "id-card",
+                  "passport",
+                  "car",
+                  "heart-pulse",
+                  "syringe",
+                  "clipboard-check",
+                  "shield",
+                  "file-badge",
+                  "file-pen",
+                  "umbrella",
+                  "home",
+                  "key",
+                  "scroll",
+                  "zap",
+                  "plane",
+                  "stamp",
+                  "stethoscope",
+                  "file",
+                  "folder"
                 ],
                 "type": "string"
               },
@@ -4807,8 +5139,12 @@
               "holder_name",
               "category_key",
               "category_label",
+              "category_color",
+              "category_icon",
               "group_key",
               "group_label",
+              "group_color",
+              "group_icon",
               "subject",
               "issuer",
               "number_last4",
@@ -31271,7 +31607,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Visible documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Never returns the full number or files.",
+        "summary": "Visible documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Includes category/group labels, colours and icons. Never returns the full number or files.",
         "x-027-scopes": [
           "papers:read"
         ]
@@ -31404,7 +31740,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "One visible document without the full number, its expiry projection, alerts switch and event link state (null when the dates module is unavailable).",
+        "summary": "One visible document without the full number, its category/group labels, colours and icons, expiry projection, alerts switch and event link state (null when the dates module is unavailable).",
         "x-027-scopes": [
           "papers:read"
         ]
@@ -31773,7 +32109,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Closed category catalogue (5 groups and 17 categories) with labels translated to the request locale.",
+        "summary": "Closed category catalogue (5 groups and 17 categories) with labels translated to the request locale and each group/category colour and icon.",
         "x-027-scopes": [
           "papers:read"
         ]

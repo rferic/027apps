@@ -2,11 +2,17 @@
 // packages/papers/scripts/generate-catalogue.mjs. Do not edit by hand.
 export const DOCUMENT_LOCALES = ["en","es","ca","it","fr","de","pt","gl","eu"] as const;
 export type DocumentLocale = (typeof DOCUMENT_LOCALES)[number];
+export const DOCUMENT_CATEGORY_COLORS = ["teal","emerald","indigo","violet","amber","rose","sky","slate","graphite","cyan"] as const;
+export type DocumentCategoryColor = (typeof DOCUMENT_CATEGORY_COLORS)[number];
+export const DOCUMENT_CATEGORY_ICONS = ["user","id-card","passport","car","heart-pulse","syringe","clipboard-check","shield","file-badge","file-pen","umbrella","home","key","scroll","zap","plane","stamp","stethoscope","file","folder"] as const;
+export type DocumentCategoryIcon = (typeof DOCUMENT_CATEGORY_ICONS)[number];
 export type DocumentLabels = Record<DocumentLocale, string>;
 export interface DocumentGroup {
   readonly key: string;
   readonly label: string;
   readonly sort_order: number;
+  readonly color: DocumentCategoryColor;
+  readonly icon: DocumentCategoryIcon;
   readonly labels: DocumentLabels;
 }
 export interface DocumentCategory {
@@ -15,6 +21,8 @@ export interface DocumentCategory {
   readonly label: string;
   readonly sort_order: number;
   readonly is_fallback: boolean;
+  readonly color: DocumentCategoryColor;
+  readonly icon: DocumentCategoryIcon;
   readonly labels: DocumentLabels;
 }
 export interface DocumentLabelSet {
@@ -27,6 +35,8 @@ export const DOCUMENT_GROUPS: readonly DocumentGroup[] = [
     "key": "personal",
     "label": "Personal",
     "sort_order": 1,
+    "color": "sky",
+    "icon": "user",
     "labels": {
       "en": "Personal",
       "es": "Personal",
@@ -43,6 +53,8 @@ export const DOCUMENT_GROUPS: readonly DocumentGroup[] = [
     "key": "vehicle",
     "label": "Vehicle",
     "sort_order": 2,
+    "color": "indigo",
+    "icon": "car",
     "labels": {
       "en": "Vehicle",
       "es": "Vehículo",
@@ -59,6 +71,8 @@ export const DOCUMENT_GROUPS: readonly DocumentGroup[] = [
     "key": "home",
     "label": "Home",
     "sort_order": 3,
+    "color": "amber",
+    "icon": "home",
     "labels": {
       "en": "Home",
       "es": "Vivienda",
@@ -75,6 +89,8 @@ export const DOCUMENT_GROUPS: readonly DocumentGroup[] = [
     "key": "health_travel",
     "label": "Health and travel",
     "sort_order": 4,
+    "color": "emerald",
+    "icon": "heart-pulse",
     "labels": {
       "en": "Health and travel",
       "es": "Salud y viaje",
@@ -91,6 +107,8 @@ export const DOCUMENT_GROUPS: readonly DocumentGroup[] = [
     "key": "other",
     "label": "Other",
     "sort_order": 5,
+    "color": "graphite",
+    "icon": "folder",
     "labels": {
       "en": "Other",
       "es": "Otros",
@@ -111,6 +129,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Identity card",
     "sort_order": 1,
     "is_fallback": false,
+    "color": "sky",
+    "icon": "id-card",
     "labels": {
       "en": "Identity card",
       "es": "DNI",
@@ -129,6 +149,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Passport",
     "sort_order": 2,
     "is_fallback": false,
+    "color": "indigo",
+    "icon": "passport",
     "labels": {
       "en": "Passport",
       "es": "Pasaporte",
@@ -147,6 +169,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Driving licence",
     "sort_order": 3,
     "is_fallback": false,
+    "color": "teal",
+    "icon": "car",
     "labels": {
       "en": "Driving licence",
       "es": "Carnet de conducir",
@@ -165,6 +189,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Health card",
     "sort_order": 4,
     "is_fallback": false,
+    "color": "emerald",
+    "icon": "heart-pulse",
     "labels": {
       "en": "Health card",
       "es": "Tarjeta sanitaria",
@@ -183,6 +209,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Vaccination certificate",
     "sort_order": 5,
     "is_fallback": false,
+    "color": "cyan",
+    "icon": "syringe",
     "labels": {
       "en": "Vaccination certificate",
       "es": "Certificado de vacunación",
@@ -201,6 +229,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Vehicle inspection",
     "sort_order": 6,
     "is_fallback": false,
+    "color": "amber",
+    "icon": "clipboard-check",
     "labels": {
       "en": "Vehicle inspection",
       "es": "ITV",
@@ -219,6 +249,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Vehicle insurance",
     "sort_order": 7,
     "is_fallback": false,
+    "color": "rose",
+    "icon": "shield",
     "labels": {
       "en": "Vehicle insurance",
       "es": "Seguro de vehículo",
@@ -237,6 +269,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Vehicle registration",
     "sort_order": 8,
     "is_fallback": false,
+    "color": "slate",
+    "icon": "file-badge",
     "labels": {
       "en": "Vehicle registration",
       "es": "Permiso de circulación",
@@ -255,6 +289,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Bill of sale",
     "sort_order": 9,
     "is_fallback": false,
+    "color": "violet",
+    "icon": "file-pen",
     "labels": {
       "en": "Bill of sale",
       "es": "Contrato de compraventa",
@@ -273,6 +309,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Home insurance",
     "sort_order": 10,
     "is_fallback": false,
+    "color": "amber",
+    "icon": "umbrella",
     "labels": {
       "en": "Home insurance",
       "es": "Seguro de hogar",
@@ -291,6 +329,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Lease agreement",
     "sort_order": 11,
     "is_fallback": false,
+    "color": "teal",
+    "icon": "key",
     "labels": {
       "en": "Lease agreement",
       "es": "Contrato de alquiler",
@@ -309,6 +349,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Title deed",
     "sort_order": 12,
     "is_fallback": false,
+    "color": "violet",
+    "icon": "scroll",
     "labels": {
       "en": "Title deed",
       "es": "Escritura",
@@ -327,6 +369,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Energy certificate",
     "sort_order": 13,
     "is_fallback": false,
+    "color": "emerald",
+    "icon": "zap",
     "labels": {
       "en": "Energy certificate",
       "es": "Certificado energético",
@@ -345,6 +389,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Travel insurance",
     "sort_order": 14,
     "is_fallback": false,
+    "color": "sky",
+    "icon": "plane",
     "labels": {
       "en": "Travel insurance",
       "es": "Seguro de viaje",
@@ -363,6 +409,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Visa",
     "sort_order": 15,
     "is_fallback": false,
+    "color": "indigo",
+    "icon": "stamp",
     "labels": {
       "en": "Visa",
       "es": "Visado",
@@ -381,6 +429,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Medical insurance",
     "sort_order": 16,
     "is_fallback": false,
+    "color": "rose",
+    "icon": "stethoscope",
     "labels": {
       "en": "Medical insurance",
       "es": "Seguro médico",
@@ -399,6 +449,8 @@ export const DOCUMENT_CATEGORIES: readonly DocumentCategory[] = [
     "label": "Other",
     "sort_order": 17,
     "is_fallback": true,
+    "color": "graphite",
+    "icon": "file",
     "labels": {
       "en": "Other",
       "es": "Otros",

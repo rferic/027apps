@@ -4,12 +4,43 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   DOCUMENT_CATEGORIES,
+  DOCUMENT_CATEGORY_COLORS,
+  DOCUMENT_CATEGORY_ICONS,
   DOCUMENT_GROUPS,
   DOCUMENT_LOCALES,
   DOCUMENT_STATES,
   DOCUMENT_EXPIRY_LABELS,
 } from "./catalogue.generated";
 import { localizedCatalogue, requireCategory } from "./catalogue";
+
+/** Expected style table: every group and category keeps a meaningful token/icon. */
+const EXPECTED_GROUP_STYLES: Record<string, { color: string; icon: string }> = {
+  personal: { color: "sky", icon: "user" },
+  vehicle: { color: "indigo", icon: "car" },
+  home: { color: "amber", icon: "home" },
+  health_travel: { color: "emerald", icon: "heart-pulse" },
+  other: { color: "graphite", icon: "folder" },
+};
+
+const EXPECTED_CATEGORY_STYLES: Record<string, { color: string; icon: string }> = {
+  "personal.dni": { color: "sky", icon: "id-card" },
+  "personal.passport": { color: "indigo", icon: "passport" },
+  "personal.driving_licence": { color: "teal", icon: "car" },
+  "personal.health_card": { color: "emerald", icon: "heart-pulse" },
+  "personal.vaccination_certificate": { color: "cyan", icon: "syringe" },
+  "vehicle.inspection": { color: "amber", icon: "clipboard-check" },
+  "vehicle.insurance": { color: "rose", icon: "shield" },
+  "vehicle.registration": { color: "slate", icon: "file-badge" },
+  "vehicle.bill_of_sale": { color: "violet", icon: "file-pen" },
+  "home.insurance": { color: "amber", icon: "umbrella" },
+  "home.lease": { color: "teal", icon: "key" },
+  "home.deed": { color: "violet", icon: "scroll" },
+  "home.energy_certificate": { color: "emerald", icon: "zap" },
+  "health_travel.travel_insurance": { color: "sky", icon: "plane" },
+  "health_travel.visa": { color: "indigo", icon: "stamp" },
+  "health_travel.medical_insurance": { color: "rose", icon: "stethoscope" },
+  "other.other": { color: "graphite", icon: "file" },
+};
 
 /**
  * The closed categories catalogue is content from the spec (§4.8, §13.1):
@@ -107,6 +138,65 @@ describe("papers category catalogue", () => {
     });
   });
 
+  it("gives every group and category a valid colour token and icon from the closed sets", () => {
+    expect([...DOCUMENT_CATEGORY_COLORS]).toEqual([
+      "teal",
+      "emerald",
+      "indigo",
+      "violet",
+      "amber",
+      "rose",
+      "sky",
+      "slate",
+      "graphite",
+      "cyan",
+    ]);
+    expect([...DOCUMENT_CATEGORY_ICONS]).toEqual([
+      "user",
+      "id-card",
+      "passport",
+      "car",
+      "heart-pulse",
+      "syringe",
+      "clipboard-check",
+      "shield",
+      "file-badge",
+      "file-pen",
+      "umbrella",
+      "home",
+      "key",
+      "scroll",
+      "zap",
+      "plane",
+      "stamp",
+      "stethoscope",
+      "file",
+      "folder",
+    ]);
+    const colors = new Set<string>(DOCUMENT_CATEGORY_COLORS);
+    const icons = new Set<string>(DOCUMENT_CATEGORY_ICONS);
+    for (const group of DOCUMENT_GROUPS) {
+      expect(colors.has(group.color), group.key).toBe(true);
+      expect(icons.has(group.icon), group.key).toBe(true);
+      expect({ color: group.color, icon: group.icon }, group.key).toEqual(
+        EXPECTED_GROUP_STYLES[group.key],
+      );
+    }
+    for (const category of DOCUMENT_CATEGORIES) {
+      expect(colors.has(category.color), category.key).toBe(true);
+      expect(icons.has(category.icon), category.key).toBe(true);
+      expect({ color: category.color, icon: category.icon }, category.key).toEqual(
+        EXPECTED_CATEGORY_STYLES[category.key],
+      );
+    }
+    expect(Object.keys(EXPECTED_GROUP_STYLES).sort()).toEqual(
+      DOCUMENT_GROUPS.map((group) => group.key).sort(),
+    );
+    expect(Object.keys(EXPECTED_CATEGORY_STYLES).sort()).toEqual(
+      DOCUMENT_CATEGORIES.map((category) => category.key).sort(),
+    );
+  });
+
   it("has every group, category, state and expiry label translated in all nine locale files", () => {
     expect([...DOCUMENT_LOCALES].sort()).toEqual([...LOCALES].sort());
     for (const locale of LOCALES) {
@@ -135,11 +225,19 @@ describe("papers category catalogue", () => {
     expect(spanish.locale).toBe("es");
     expect(spanish.groups).toHaveLength(5);
     expect(spanish.categories).toHaveLength(17);
-    expect(spanish.groups[0]).toEqual({ key: "personal", label: "Personal", sort_order: 1 });
+    expect(spanish.groups[0]).toEqual({
+      key: "personal",
+      label: "Personal",
+      sort_order: 1,
+      color: "sky",
+      icon: "user",
+    });
     expect(spanish.groups.find((group) => group.key === "vehicle")).toEqual({
       key: "vehicle",
       label: "Vehículo",
       sort_order: 2,
+      color: "indigo",
+      icon: "car",
     });
     expect(spanish.categories.find((category) => category.key === "personal.dni")).toEqual({
       key: "personal.dni",
@@ -147,6 +245,8 @@ describe("papers category catalogue", () => {
       label: "DNI",
       sort_order: 1,
       is_fallback: false,
+      color: "sky",
+      icon: "id-card",
     });
     expect(spanish.categories.find((category) => category.key === "other.other")?.label).toBe(
       "Otros",

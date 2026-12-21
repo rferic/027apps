@@ -22,9 +22,9 @@ own 60-per-hour bucket.
 
 | Method | Path | Scope | What it does |
 |---|---|---|---|
-| GET | `/papers` | `papers:read` | Filtered list (`holder_id`, `category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `group_key`, `group_label`, `days_left`, `expiry_status`, `alerts_enabled`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). Never returns the full number or file data. |
+| GET | `/papers` | `papers:read` | Filtered list (`holder_id`, `category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `category_color`, `category_icon`, `group_key`, `group_label`, `group_color`, `group_icon`, `days_left`, `expiry_status`, `alerts_enabled`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). Never returns the full number or file data. |
 | POST | `/papers` | `papers:read_write` | Creates a document with a mandatory `category_key`, optional dates, `number` and `alerts_enabled`; returns the document projection and `event_link` (`null` when the dates module is unavailable). Optional `Idempotency-Key`. |
-| GET | `/papers/{id}` | `papers:read` | Detail without the full number, with the expiry projection, `alerts_enabled` and the link state (or `null` without events). |
+| GET | `/papers/{id}` | `papers:read` | Detail without the full number, with the category/group labels, colours and icons, the expiry projection, `alerts_enabled` and the link state (or `null` without events). |
 | PATCH | `/papers/{id}` | `papers:read_write` | Edits fields, category, expiry and the alerts switch (on requires an expiry and an available port; off calls `remove` first; removing the expiry turns alerts off). Optional `Idempotency-Key`. |
 | DELETE | `/papers/{id}` | `papers:read_write` | Deletes the document after unlinking the event (or keeps a pending removal when the bridge is unavailable). Optional `Idempotency-Key`; answers 204. |
 | GET | `/papers/{id}/number` | `papers:read` | The only path to the full number: `Cache-Control: no-store`, never logged, 60 reveals per user per hour. |
@@ -32,7 +32,7 @@ own 60-per-hour bucket.
 | POST | `/papers/{id}/archive` | `papers:read_write` | `{ archived: true \| false }`; archiving never changes `state`. Optional `Idempotency-Key`. |
 | POST | `/papers/{id}/event` | `papers:read_write` | Turns alerts on: requires an expiry and `available()`, creates (or regenerates a dismissed) link and seals `alerts_enabled = true`. Optional `Idempotency-Key`. |
 | DELETE | `/papers/{id}/event` | `papers:read_write` | Turns alerts off: calls `remove` and, only when it answers, deletes the link and sets `alerts_enabled = false`; a failure answers `event_link_sync_failed`. Optional `Idempotency-Key`. |
-| GET | `/papers/categories` | `papers:read` | Closed catalogue (5 groups, 17 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). |
+| GET | `/papers/categories` | `papers:read` | Closed catalogue (5 groups, 17 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). Each group and category carries its semantic `color` (a `--module-*` token name) and `icon`; the style map is static package metadata and additive for older clients. |
 | GET | `/papers/holders` | `papers:read` | Holders with their visible document count and cursor pagination. |
 | POST | `/papers/holders` | `papers:read_write` | Creates a holder; an active name is unique (`conflict`). Optional `Idempotency-Key`. |
 | PATCH | `/papers/holders/{id}` | `papers:read_write` | Renames, links/unlinks `user_id` and/or archives; changing `user_id` while the holder owns a `private` document is refused with `private_requires_holder_user`. Optional `Idempotency-Key`. |
