@@ -40,6 +40,7 @@ import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.ui.UpdateState
 import androidx.compose.material3.Surface
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.i18n.Strings
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
@@ -205,18 +206,36 @@ private fun UpdateBanner(update: UpdateState, onInstall: () -> Unit) {
     }
 }
 
-/** The shape every widget resolves to: `{ value, label?, detail? }`. */
-private data class WidgetValue(val value: String, val label: String?, val detail: String?)
+/** The shape every widget resolves to: `{ value, label?, detail?, params }`. */
+internal data class WidgetValue(
+    val value: String,
+    val label: String?,
+    val detail: String?,
+    val params: Map<String, String> = emptyMap(),
+)
 
-private fun widgetValue(widget: WidgetDto): WidgetValue? {
+internal fun widgetValue(widget: WidgetDto): WidgetValue? {
     val data = widget.data as? JsonObject ?: return null
     val value: JsonPrimitive = data["value"]?.jsonPrimitive ?: return null
     if (value.isString && value.content.isBlank()) return null
+    val params = (data["params"] as? JsonObject)?.mapNotNull { (key, element) ->
+        val primitive = element as? JsonPrimitive ?: return@mapNotNull null
+        key to primitive.content
+    }?.toMap().orEmpty()
     return WidgetValue(
         value = value.content,
         label = (data["label"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() },
         detail = (data["detail"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() },
+        params = params,
     )
+}
+
+/** Replaces `{key}` placeholders with the scalar params a module widget sent. */
+internal fun substituteWidgetParams(template: String?, params: Map<String, String>): String? {
+    if (template == null) return null
+    var text: String = template
+    for ((key, value) in params) text = text.replace("{$key}", value)
+    return text
 }
 
 /** One dashboard card, rendered natively: the module never sends HTML. */
@@ -225,7 +244,7 @@ private fun WidgetCard(widget: WidgetDto, onOpen: () -> Unit) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val resolved = widgetValue(widget)
-    val copy = widgetCopy(widget, resolved)
+    val copy = widgetCopy(widget, resolved, strings)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -431,11 +450,9 @@ private fun moneyText(
     }.getOrDefault("${amountMinor / 100.0} $currency")
 
 /** The server sends widget text in English: our own modules get a local copy. */
-private data class WidgetCopy(val title: String, val label: String?, val detail: String?)
+internal data class WidgetCopy(val title: String, val label: String?, val detail: String?)
 
-@Composable
-private fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?): WidgetCopy {
-    val strings = LocalStrings.current
+internal fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?, strings: Strings): WidgetCopy {
     val key = widget.key
     return when {
         key.startsWith("owe-no") || key.contains("groups") -> WidgetCopy(
@@ -461,6 +478,17 @@ private fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?): WidgetCopy {
             title = strings.notesTitle,
             label = if (resolved?.value == "1") strings.noteOne else strings.noteMany,
             detail = null,
+        )
+        // Sprint 27: the app widget shows the days to the next event and its
+        // title. The server sends the English keys and `params.title`; the
+        // derived 09:00 anchor of an all-day event is already in `starts_at`.
+        key.startsWith("dates") -> WidgetCopy(
+            title = strings.datesWidgetTitle,
+            label = strings.datesWidgetDaysLabel,
+            detail = when {
+                resolved?.value == "0" -> strings.datesNoUpcoming
+                else -> substituteWidgetParams(resolved?.detail, resolved?.params.orEmpty())
+            },
         )
         else -> WidgetCopy(
             title = widget.title,

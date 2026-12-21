@@ -1,5 +1,6 @@
 package com.rferic.zero27apps
 
+import com.rferic.zero27apps.ui.i18n.AppStrings
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -18,6 +19,7 @@ object PushText {
     fun title(module: String?): String = when (module) {
         "owe-no" -> "OweNo"
         "todo" -> "NotNow"
+        "dates" -> "Dates"
         null, "" -> "027Apps"
         else -> module.replaceFirstChar { it.uppercase() }
     }
@@ -29,6 +31,9 @@ object PushText {
                 val copy = invitation(locale)
                 return if (data["state"] == "rejected") copy.rejected else copy.approved(seats(data))
             }
+            // Sprint 27 §7.6: the server sends the event title and the offset
+            // ({value, unit}); the phone composes "{title} — {when}" locally.
+            "push.dates_reminder" -> return datesReminder(data, locale, fallback)
         }
         // NotNow pushes name the task, the group and who acted, in the phone's
         // language: one sentence per event, never an id.
@@ -49,6 +54,31 @@ object PushText {
             parts += money(amount, currency, locale)
         }
         return parts.joinToString(" · ").take(200)
+    }
+
+    /**
+     * A date reminder: the event title is user data (never translated) and the
+     * offset is rendered as the localised "in {n} days/hours" phrase, with the
+     * singular form when n is 1. Missing parts drop out instead of leaving a
+     * dangling separator.
+     */
+    private fun datesReminder(data: Map<String, String>, locale: String, fallback: String): String {
+        val strings = AppStrings.forLanguage(locale)
+        val title = data["title"]?.takeIf { it.isNotBlank() }
+        val value = data["value"]?.toIntOrNull()?.takeIf { it > 0 }
+        val unit = data["unit"]
+        val whenText = when {
+            value == null -> null
+            unit == "days" && value == 1 -> strings.eventReminderInOneDay
+            unit == "days" -> strings.eventReminderInDays.replace("{n}", value.toString())
+            unit == "hours" && value == 1 -> strings.eventReminderInOneHour
+            unit == "hours" -> strings.eventReminderInHours.replace("{n}", value.toString())
+            else -> null
+        }
+        return listOfNotNull(title, whenText)
+            .joinToString(" — ")
+            .ifBlank { fallback }
+            .take(200)
     }
 
     /**

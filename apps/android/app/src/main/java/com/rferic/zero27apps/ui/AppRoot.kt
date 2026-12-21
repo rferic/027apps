@@ -1,5 +1,8 @@
 package com.rferic.zero27apps.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -81,6 +85,7 @@ import com.rferic.zero27apps.ui.screens.NotificationsScreen
 import com.rferic.zero27apps.ui.screens.LoginScreen
 import com.rferic.zero27apps.ui.screens.quotaFraction
 import com.rferic.zero27apps.ui.screens.OweNoScreen
+import com.rferic.zero27apps.ui.screens.DatesScreen
 import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
 import com.rferic.zero27apps.ui.screens.ConnectionsScreen
@@ -107,6 +112,7 @@ fun AppRoot(
     deepLink: String? = null,
     startAction: String? = null,
     startGroup: String? = null,
+    startEvent: String? = null,
     onStartConsumed: () -> Unit = {},
     viewModel: AppViewModel = viewModel(),
 ) {
@@ -379,6 +385,7 @@ fun AppRoot(
                             update,
                             startAction,
                             startGroup,
+                            startEvent,
                             onStartConsumed = onStartConsumed,
                             onMigrate = { showingMigrationQr = true },
                             onOpenInviteMembers = { showingInviteMembers = true },
@@ -620,6 +627,7 @@ private fun Shell(
     update: UpdateState,
     initialAction: String? = null,
     initialGroup: String? = null,
+    initialEvent: String? = null,
     onStartConsumed: () -> Unit = {},
     onMigrate: () -> Unit,
     onOpenInviteMembers: () -> Unit,
@@ -648,6 +656,7 @@ private fun Shell(
     var openModule by rememberSaveable { mutableStateOf(savedModule) }
     val strings = LocalStrings.current
     val basePalette = LocalPalette.current
+    val context = LocalContext.current
     // Inside a module the whole shell takes its colour: buttons, links and the wash.
     val openBranding = state.modules.firstOrNull { it.key == openModule }?.branding
     val palette = basePalette.copy(
@@ -673,9 +682,10 @@ private fun Shell(
     var showActions by remember { mutableStateOf(false) }
     var startAction by remember { mutableStateOf<String?>(null) }
     var targetGroup by remember { mutableStateOf<String?>(null) }
+    var targetEvent by remember { mutableStateOf<String?>(null) }
     // A one-shot action: consuming it lets an identical next action re-fire the
     // effect (the widget's "+" and group notifications repeat without a new UUID).
-    LaunchedEffect(initialAction, initialGroup) {
+    LaunchedEffect(initialAction, initialGroup, initialEvent) {
         when (StartAction.targetOf(initialAction)) {
             StartTarget.OWE_EXPENSE -> {
                 startAction = "expense"
@@ -695,6 +705,11 @@ private fun Shell(
             StartTarget.TODO_NEW_TASK -> {
                 startAction = "new_task"
                 openModule = "todo"
+                onStartConsumed()
+            }
+            StartTarget.DATE_EVENT -> {
+                targetEvent = initialEvent
+                openModule = "dates"
                 onStartConsumed()
             }
             StartTarget.INVITE, null -> Unit
@@ -797,6 +812,31 @@ private fun Shell(
                         onInitialGroupConsumed = { targetGroup = null },
                     )
                 }
+                openModule == "dates" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    DatesScreen(
+                        api = viewModel.api()!!,
+                        userId = state.user.id,
+                        timezone = state.user.timezone.ifBlank { "UTC" },
+                        locale = language,
+                        moduleName = state.modules
+                            .firstOrNull { it.key == "dates" }?.name ?: "Dates",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("dates"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        onBack = { openModule = null },
+                        initialEventId = targetEvent,
+                        onInitialEventConsumed = { targetEvent = null },
+                        onOpenOrigin = { moduleKey ->
+                            if (moduleKey == "owe-no" || moduleKey == "todo" || moduleKey == "dates") {
+                                openModule = moduleKey
+                            } else {
+                                val url = "${state.instance.trimEnd('/')}/panel/${Uri.encode(moduleKey)}"
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                                }
+                            }
+                        },
+                    )
+                }
                 tab == 1 -> ModulesScreen(
                     modules = state.modules,
                     onOpen = { key -> openModule = key },
@@ -854,6 +894,9 @@ private fun Shell(
                         } else if (key == "todo") {
                             startAction = null
                             openModule = "todo"
+                        } else if (key == "dates") {
+                            startAction = null
+                            openModule = "dates"
                         } else {
                             scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                         }

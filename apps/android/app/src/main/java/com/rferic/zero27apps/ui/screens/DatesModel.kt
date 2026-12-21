@@ -1,0 +1,523 @@
+package com.rferic.zero27apps.ui.screens
+
+import com.rferic.zero27apps.data.DateEventDto
+import com.rferic.zero27apps.data.DateReminderDto
+import com.rferic.zero27apps.data.DateSourceDto
+import com.rferic.zero27apps.ui.i18n.Strings
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.Year
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/**
+ * Pure rules of the Dates module in the app: the three time shapes and their
+ * validation (the same rules as the REST API and the panel), reminder limits,
+ * the JSON bodies the app sends, the month calendar projected in the event's
+ * own timezone, and the small labels every screen shares. Kept free of Compose
+ * so every rule is unit-tested without a device.
+ */
+
+internal const val DATES_MAX_REMINDERS = 5
+internal const val DATES_TITLE_MAX = 120
+internal const val DATES_NOTES_MAX = 2000
+internal const val DATES_REMINDER_MIN = 1
+internal const val DATES_REMINDER_MAX = 365
+
+internal enum class DateTimeShape { ALL_DAY, TIMED, RANGE }
+
+internal enum class DateDraftError {
+    TITLE_REQUIRED,
+    TITLE_TOO_LONG,
+    NOTES_TOO_LONG,
+    START_INVALID,
+    END_INVALID,
+    END_BEFORE_START,
+    KIND_REQUIRES_ALL_DAY,
+    REMINDER_TOO_MANY,
+    REMINDER_VALUE,
+    REMINDER_UNIT,
+    REMINDER_DUPLICATE,
+}
+
+/** One reminder row in the editor; a blank value is skipped on save. */
+internal data class DateReminderInput(
+    val value: String = "",
+    val unit: String = "days",
+)
+
+/** A participant selected by id or typed as a free-text name. */
+internal data class DateParticipantInput(
+    val userId: String? = null,
+    val displayName: String = "",
+)
+
+internal data class DateEventDraft(
+    val kind: String = "reminder",
+    val title: String = "",
+    val shape: DateTimeShape = DateTimeShape.ALL_DAY,
+    val startsOn: String = "",
+    val endsOn: String = "",
+    val startsDate: String = "",
+    val startsTime: String = "",
+    val endsDate: String = "",
+    val endsTime: String = "",
+    val notes: String = "",
+    val reminders: List<DateReminderInput> = emptyList(),
+    val participants: List<DateParticipantInput> = emptyList(),
+)
+
+private val CALENDAR_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+private val MONTH_KEY = Regex("^\\d{4}-\\d{2}$")
+private val CLOCK_TIME = Regex("^([01]\\d|2[0-3]):([0-5]\\d)$")
+
+private fun zoneOf(tz: String): ZoneId =
+    runCatching { ZoneId.of(tz) }.getOrElse { ZoneOffset.UTC }
+
+internal fun timeShapeOf(event: DateEventDto): DateTimeShape = when {
+    event.allDay -> DateTimeShape.ALL_DAY
+    event.endsAt != null -> DateTimeShape.RANGE
+    else -> DateTimeShape.TIMED
+}
+
+internal fun parseCalendarDate(value: String): LocalDate? {
+    val text = value.trim()
+    if (!CALENDAR_DATE.matches(text)) return null
+    return runCatching { LocalDate.parse(text, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
+}
+
+internal fun parseClockTime(value: String): LocalTime? {
+    val text = value.trim()
+    val match = CLOCK_TIME.matchEntire(text) ?: return null
+    return runCatching { LocalTime.of(match.groupValues[1].toInt(), match.groupValues[2].toInt()) }.getOrNull()
+}
+
+/** The UTC ISO instant of a local calendar date and HH:MM in [tz], or null. */
+internal fun instantFromLocal(date: String, time: String, tz: String): String? {
+    val day = parseCalendarDate(date) ?: return null
+    val clock = parseClockTime(time) ?: return null
+    return runCatching {
+        LocalDateTime.of(day, clock).atZone(zoneOf(tz)).toInstant().toString()
+    }.getOrNull()
+}
+
+/** The local date and HH:MM of a UTC instant in [tz], or null if unreadable. */
+internal fun localInstantParts(instant: String, tz: String): Pair<String, String>? = runCatching {
+    val local = Instant.parse(instant).atZone(zoneOf(tz))
+    val time = String.format(Locale.ROOT, "%02d:%02d", local.hour, local.minute)
+    local.toLocalDate().toString() to time
+}.getOrNull()
+
+private fun localDateOf(instant: String, tz: String): String? = runCatching {
+    Instant.parse(instant).atZone(zoneOf(tz)).toLocalDate().toString()
+}.getOrNull()
+
+internal fun formatCalendarDate(date: String, locale: String): String {
+    val parsed = parseCalendarDate(date) ?: return date
+    return runCatching {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(Locale.forLanguageTag(locale))
+            .format(parsed)
+    }.getOrDefault(date)
+}
+
+internal fun formatClockTime(instant: String, tz: String): String =
+    localInstantParts(instant, tz)?.second ?: instant
+
+internal fun formatInstantLabel(instant: String, tz: String, locale: String, withTime: Boolean = true): String {
+    val local = runCatching { Instant.parse(instant).atZone(zoneOf(tz)) }.getOrNull() ?: return instant
+    val date = runCatching {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(Locale.forLanguageTag(locale))
+            .format(local.toLocalDate())
+    }.getOrDefault(local.toLocalDate().toString())
+    if (!withTime) return date
+    return "$date ${String.format(Locale.ROOT, "%02d:%02d", local.hour, local.minute)}"
+}
+
+internal fun eventTimeSummary(event: DateEventDto, locale: String, strings: Strings): String {
+    if (event.allDay) {
+        val start = formatCalendarDate(event.startsOn ?: event.startsAt, locale)
+        val end = event.endsOn?.takeIf { it.isNotBlank() }
+        return if (end != null) {
+            strings.datesAllDayFromTo
+                .replace("{start}", start)
+                .replace("{end}", formatCalendarDate(end, locale))
+        } else {
+            strings.datesAllDayOn.replace("{date}", start)
+        }
+    }
+    val start = formatInstantLabel(event.startsAt, event.tz, locale)
+    val end = event.endsAt?.takeIf { it.isNotBlank() }
+    return if (end != null) {
+        strings.datesFromTo.replace("{start}", start).replace("{end}", formatInstantLabel(end, event.tz, locale))
+    } else {
+        strings.datesStartsAt.replace("{start}", start)
+    }
+}
+
+internal fun reminderLabel(reminder: DateReminderDto, strings: Strings): String = when (reminder.unit) {
+    "hours" -> if (reminder.value == 1) {
+        strings.datesOneHourBefore
+    } else {
+        strings.datesHoursBefore.replace("{value}", reminder.value.toString())
+    }
+    else -> if (reminder.value == 1) {
+        strings.datesOneDayBefore
+    } else {
+        strings.datesDaysBefore.replace("{value}", reminder.value.toString())
+    }
+}
+
+internal fun kindLabel(kind: String, strings: Strings): String = when (kind) {
+    "birthday" -> strings.datesKindBirthday
+    "anniversary" -> strings.datesKindAnniversary
+    "reminder" -> strings.datesKindReminder
+    "source" -> strings.datesKindSource
+    else -> kind
+}
+
+internal fun sourceModuleLabel(moduleKey: String): String =
+    moduleKey.split(Regex("[-_]"))
+        .filter { it.isNotEmpty() }
+        .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
+        .ifBlank { moduleKey }
+
+internal fun newDateDraft(timezone: String, today: LocalDate = LocalDate.now(zoneOf(timezone))): DateEventDraft =
+    DateEventDraft(
+        kind = "reminder",
+        shape = DateTimeShape.ALL_DAY,
+        startsOn = today.toString(),
+        reminders = emptyList(),
+    )
+
+internal fun draftFromEvent(event: DateEventDto): DateEventDraft {
+    val shape = timeShapeOf(event)
+    val start = if (!event.allDay) localInstantParts(event.startsAt, event.tz) else null
+    val end = if (!event.allDay && event.endsAt != null) localInstantParts(event.endsAt, event.tz) else null
+    return DateEventDraft(
+        kind = event.kind,
+        title = event.title,
+        shape = shape,
+        startsOn = event.startsOn.orEmpty(),
+        endsOn = event.endsOn.orEmpty(),
+        startsDate = start?.first.orEmpty(),
+        startsTime = start?.second.orEmpty(),
+        endsDate = end?.first.orEmpty(),
+        endsTime = end?.second.orEmpty(),
+        notes = event.notes.orEmpty(),
+        reminders = event.reminders.map { DateReminderInput(it.value.toString(), it.unit) },
+        participants = event.participants.map { DateParticipantInput(it.userId, it.displayName) },
+    )
+}
+
+/** The API's temporal and editorial rules, checked before the request leaves. */
+internal fun validateDateDraft(
+    draft: DateEventDraft,
+    timezone: String,
+    source: Boolean,
+    maxReminders: Int = DATES_MAX_REMINDERS,
+): DateDraftError? {
+    val title = draft.title.trim()
+    if (title.isEmpty()) return DateDraftError.TITLE_REQUIRED
+    if (title.length > DATES_TITLE_MAX) return DateDraftError.TITLE_TOO_LONG
+    if (draft.notes.trim().length > DATES_NOTES_MAX) return DateDraftError.NOTES_TOO_LONG
+
+    if (!source) {
+        val annual = draft.kind == "birthday" || draft.kind == "anniversary"
+        if (annual && draft.shape != DateTimeShape.ALL_DAY) return DateDraftError.KIND_REQUIRES_ALL_DAY
+        when (draft.shape) {
+            DateTimeShape.ALL_DAY -> {
+                val startsOn = parseCalendarDate(draft.startsOn) ?: return DateDraftError.START_INVALID
+                val endsText = draft.endsOn.trim()
+                if (endsText.isNotEmpty()) {
+                    val endsOn = parseCalendarDate(endsText) ?: return DateDraftError.END_INVALID
+                    if (endsOn < startsOn) return DateDraftError.END_BEFORE_START
+                }
+            }
+            DateTimeShape.TIMED -> {
+                instantFromLocal(draft.startsDate, draft.startsTime, timezone)
+                    ?: return DateDraftError.START_INVALID
+            }
+            DateTimeShape.RANGE -> {
+                val start = instantFromLocal(draft.startsDate, draft.startsTime, timezone)
+                    ?: return DateDraftError.START_INVALID
+                val end = instantFromLocal(draft.endsDate, draft.endsTime, timezone)
+                    ?: return DateDraftError.END_INVALID
+                if (!Instant.parse(end).isAfter(Instant.parse(start))) return DateDraftError.END_BEFORE_START
+            }
+        }
+    }
+
+    val seen = mutableSetOf<String>()
+    var count = 0
+    for (row in draft.reminders) {
+        val raw = row.value.trim()
+        if (raw.isEmpty()) continue
+        if (row.unit != "hours" && row.unit != "days") return DateDraftError.REMINDER_UNIT
+        val value = raw.toIntOrNull() ?: return DateDraftError.REMINDER_VALUE
+        if (value < DATES_REMINDER_MIN || value > DATES_REMINDER_MAX) return DateDraftError.REMINDER_VALUE
+        val key = "${row.unit}:$value"
+        if (!seen.add(key)) return DateDraftError.REMINDER_DUPLICATE
+        count += 1
+    }
+    if (count > maxReminders) return DateDraftError.REMINDER_TOO_MANY
+    return null
+}
+
+private fun remindersJson(rows: List<DateReminderInput>): JsonArray = buildJsonArray {
+    for (row in rows) {
+        val raw = row.value.trim()
+        if (raw.isEmpty()) continue
+        val value = raw.toIntOrNull() ?: continue
+        if (row.unit != "hours" && row.unit != "days") continue
+        add(
+            buildJsonObject {
+                put("value", value)
+                put("unit", row.unit)
+            },
+        )
+    }
+}
+
+private fun participantsJson(participants: List<DateParticipantInput>): JsonArray = buildJsonArray {
+    for (participant in participants) {
+        val userId = participant.userId?.takeIf { it.isNotBlank() }
+        val name = participant.displayName.trim()
+        if (userId != null) {
+            add(buildJsonObject { put("user_id", userId) })
+        } else if (name.isNotEmpty()) {
+            add(buildJsonObject { put("display_name", name) })
+        }
+    }
+}
+
+private fun kotlinx.serialization.json.JsonObjectBuilder.putNotes(notes: String) {
+    val text = notes.trim()
+    if (text.isEmpty()) put("notes", JsonNull) else put("notes", text)
+}
+
+/** `POST /api/v1/dates`: the chosen shape only, coherent with the API's checks. */
+internal fun dateCreatePayload(draft: DateEventDraft, timezone: String): JsonObject = buildJsonObject {
+    put("title", draft.title.trim())
+    put("kind", draft.kind)
+    when (draft.shape) {
+        DateTimeShape.ALL_DAY -> {
+            put("allDay", true)
+            put("startsOn", draft.startsOn.trim())
+            val ends = draft.endsOn.trim()
+            if (ends.isNotEmpty()) put("endsOn", ends)
+        }
+        DateTimeShape.TIMED -> {
+            put("allDay", false)
+            put("startsAt", instantFromLocal(draft.startsDate, draft.startsTime, timezone).orEmpty())
+        }
+        DateTimeShape.RANGE -> {
+            put("allDay", false)
+            put("startsAt", instantFromLocal(draft.startsDate, draft.startsTime, timezone).orEmpty())
+            put("endsAt", instantFromLocal(draft.endsDate, draft.endsTime, timezone).orEmpty())
+        }
+    }
+    val notes = draft.notes.trim()
+    if (notes.isNotEmpty()) put("notes", notes)
+    put("reminders", remindersJson(draft.reminders))
+    put("participants", participantsJson(draft.participants))
+}
+
+/**
+ * `PATCH /api/v1/dates/{id}`: replaces the complete time shape (explicit nulls
+ * for the fields of the other shapes, and `allDay` always present so switching
+ * to a timed shape never keeps the old all-day value). A `source` event never
+ * carries a date field: its date belongs to the origin module.
+ */
+internal fun dateUpdatePayload(
+    draft: DateEventDraft,
+    existing: DateEventDto,
+    timezone: String,
+    includeParticipants: Boolean = true,
+): JsonObject = buildJsonObject {
+    put("title", draft.title.trim())
+    putNotes(draft.notes)
+    put("reminders", remindersJson(draft.reminders))
+    if (includeParticipants) put("participants", participantsJson(draft.participants))
+    if (existing.kind != "source") {
+        when (draft.shape) {
+            DateTimeShape.ALL_DAY -> {
+                put("allDay", true)
+                put("startsOn", draft.startsOn.trim())
+                val ends = draft.endsOn.trim()
+                if (ends.isNotEmpty()) put("endsOn", ends) else put("endsOn", JsonNull)
+                put("startsAt", JsonNull)
+                put("endsAt", JsonNull)
+            }
+            DateTimeShape.TIMED -> {
+                put("allDay", false)
+                put("startsOn", JsonNull)
+                put("endsOn", JsonNull)
+                put("startsAt", instantFromLocal(draft.startsDate, draft.startsTime, timezone).orEmpty())
+                put("endsAt", JsonNull)
+            }
+            DateTimeShape.RANGE -> {
+                put("allDay", false)
+                put("startsOn", JsonNull)
+                put("endsOn", JsonNull)
+                put("startsAt", instantFromLocal(draft.startsDate, draft.startsTime, timezone).orEmpty())
+                put("endsAt", instantFromLocal(draft.endsDate, draft.endsTime, timezone).orEmpty())
+            }
+        }
+    }
+}
+
+internal fun dateDraftErrorText(error: DateDraftError, strings: Strings): String = when (error) {
+    DateDraftError.TITLE_REQUIRED -> strings.datesErrorTitle
+    DateDraftError.TITLE_TOO_LONG -> strings.datesErrorTitleLong
+    DateDraftError.NOTES_TOO_LONG -> strings.datesErrorNotesLong
+    DateDraftError.START_INVALID -> strings.datesErrorStart
+    DateDraftError.END_INVALID -> strings.datesErrorEnd
+    DateDraftError.END_BEFORE_START -> strings.datesErrorEndBeforeStart
+    DateDraftError.KIND_REQUIRES_ALL_DAY -> strings.datesErrorKindAllDay
+    DateDraftError.REMINDER_TOO_MANY -> strings.datesErrorReminderMax.replace("{max}", DATES_MAX_REMINDERS.toString())
+    DateDraftError.REMINDER_VALUE -> strings.datesErrorReminderValue
+    DateDraftError.REMINDER_UNIT -> strings.datesErrorReminderValue
+    DateDraftError.REMINDER_DUPLICATE -> strings.datesErrorReminderDuplicate
+}
+
+internal fun dateApiErrorText(code: String?, strings: Strings): String = when (code) {
+    "owner_cannot_leave" -> strings.datesOwnerCannotLeave
+    "source_managed" -> strings.datesSourceManaged
+    "validation_failed" -> strings.datesValidationFailed
+    "insufficient_scope" -> strings.datesForbidden
+    "not_found" -> strings.datesNotFound
+    else -> strings.datesErrorGeneric
+}
+
+/** The inclusive first and last calendar days of a `YYYY-MM` month. */
+internal fun monthRange(month: String): Pair<String, String>? {
+    if (!MONTH_KEY.matches(month)) return null
+    val year = month.substring(0, 4).toIntOrNull() ?: return null
+    val monthNumber = month.substring(5, 7).toIntOrNull() ?: return null
+    if (year < 1 || monthNumber !in 1..12) return null
+    return runCatching {
+        val last = YearMonth.of(year, monthNumber).lengthOfMonth()
+        "%04d-%02d-01".format(Locale.ROOT, year, monthNumber) to
+            "%04d-%02d-%02d".format(Locale.ROOT, year, monthNumber, last)
+    }.getOrNull()
+}
+
+internal fun monthKeyOf(date: LocalDate): String =
+    "%04d-%02d".format(Locale.ROOT, date.year, date.monthValue)
+
+/** Monday-first month grid: 7 columns per week, `null` in the padding cells. */
+internal fun monthGrid(month: String): List<String?> {
+    val (from, to) = monthRange(month) ?: return emptyList()
+    val year = month.substring(0, 4).toInt()
+    val monthNumber = month.substring(5, 7).toInt()
+    val first = LocalDate.of(year, monthNumber, 1)
+    val last = LocalDate.of(year, monthNumber, to.substring(8, 10).toInt())
+    val cells = mutableListOf<String?>()
+    repeat(first.dayOfWeek.value - 1) { cells += null }
+    var day = first
+    while (!day.isAfter(last)) {
+        cells += day.toString()
+        day = day.plusDays(1)
+    }
+    while (cells.size % 7 != 0) cells += null
+    return cells
+}
+
+private fun annualOccurrenceDate(startsOn: String, year: Int): String? {
+    val start = parseCalendarDate(startsOn) ?: return null
+    var month = start.monthValue
+    var day = start.dayOfMonth
+    if (month == 2 && day == 29 && !Year.isLeap(year.toLong())) day = 28
+    return runCatching { LocalDate.of(year, month, day).toString() }.getOrNull()
+}
+
+private fun intersection(from: String, to: String, boundsFrom: String, boundsTo: String): List<String> {
+    val start = if (from > boundsFrom) from else boundsFrom
+    val end = if (to < boundsTo) to else boundsTo
+    if (start > end) return emptyList()
+    val startDate = parseCalendarDate(start) ?: return emptyList()
+    val endDate = parseCalendarDate(end) ?: return emptyList()
+    val days = mutableListOf<String>()
+    var day = startDate
+    while (!day.isAfter(endDate)) {
+        days += day.toString()
+        day = day.plusDays(1)
+    }
+    return days
+}
+
+/** Every calendar day of [month] the event occupies, in order (same rules as the panel). */
+internal fun eventDaysInMonth(event: DateEventDto, month: String): List<String> {
+    val bounds = monthRange(month) ?: return emptyList()
+    if (event.allDay) {
+        val startsOn = event.startsOn?.takeIf { it.isNotBlank() } ?: return emptyList()
+        if (event.recurrence == "yearly") {
+            val year = month.substring(0, 4).toIntOrNull() ?: return emptyList()
+            val projected = annualOccurrenceDate(startsOn, year) ?: return emptyList()
+            return if (projected in bounds.first..bounds.second) listOf(projected) else emptyList()
+        }
+        val lastDay = event.endsOn?.takeIf { it.isNotBlank() } ?: startsOn
+        return intersection(startsOn, lastDay, bounds.first, bounds.second)
+    }
+    val startDay = localDateOf(event.startsAt, event.tz) ?: return emptyList()
+    val endDay = event.endsAt?.takeIf { it.isNotBlank() }?.let { localDateOf(it, event.tz) } ?: startDay
+    return intersection(startDay, endDay, bounds.first, bounds.second)
+}
+
+internal fun eventsByDay(events: List<DateEventDto>, month: String): Map<String, List<DateEventDto>> {
+    val result = linkedMapOf<String, MutableList<DateEventDto>>()
+    for (event in events) {
+        for (day in eventDaysInMonth(event, month)) {
+            result.getOrPut(day) { mutableListOf() }.add(event)
+        }
+    }
+    return result.mapValues { (_, list) -> list.toList() }
+}
+
+internal fun editorName(
+    event: DateEventDto,
+    userId: String?,
+    people: Map<String, String>,
+    strings: Strings,
+): String? {
+    val editor = event.lastEditedBy?.takeIf { it.isNotBlank() } ?: return null
+    if (userId != null && editor == userId) return strings.datesYou
+    return people[editor]
+        ?: event.participants.firstOrNull { it.userId == editor }?.displayName?.takeIf { it.isNotBlank() }
+}
+
+internal fun lastEditedText(
+    event: DateEventDto,
+    userId: String?,
+    people: Map<String, String>,
+    locale: String,
+    strings: Strings,
+): String? {
+    val editedAt = event.lastEditedAt?.takeIf { it.isNotBlank() } ?: return null
+    val date = formatInstantLabel(editedAt, event.tz, locale)
+    val name = editorName(event, userId, people, strings)
+    return if (name != null) {
+        strings.datesLastEditedBy.replace("{name}", name).replace("{date}", date)
+    } else {
+        strings.datesLastEditedOn.replace("{date}", date)
+    }
+}
+
+/** The label for the origin module of a `source` event: its readable name. */
+internal fun sourceReference(source: DateSourceDto): String =
+    "${source.moduleKey} / ${source.recordId} / ${source.field}"
