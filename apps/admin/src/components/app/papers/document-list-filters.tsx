@@ -8,10 +8,13 @@ export interface DocumentListFiltersValue {
   q?: string;
   category_key?: string;
   group_key?: string;
+  state?: "pending" | "in_progress" | "renewed";
+  expiry_status?: "none" | "expired" | "due_7" | "due_30" | "due_60" | "ok";
   sort?: "expiry" | "category";
+  include_archived?: boolean;
 }
 
-/** PWA list filters: category, group, order and full-text search. */
+/** PWA list filters: search, category, group, state, expiry band and order. */
 export function DocumentListFilters({
   action,
   labels,
@@ -33,7 +36,7 @@ export function DocumentListFilters({
           type="search"
           name="q"
           defaultValue={value.q ?? ""}
-          maxLength={80}
+          maxLength={100}
           className="app-input"
         />
       </label>
@@ -68,11 +71,41 @@ export function DocumentListFilters({
         </select>
       </label>
       <label className="app-field">
+        <span className="app-field-label">{labels.state}</span>
+        <select name="state" defaultValue={value.state ?? ""} className="app-input">
+          <option value="">{labels.allStates}</option>
+          <option value="pending">{labels.pending}</option>
+          <option value="in_progress">{labels.inProgress}</option>
+          <option value="renewed">{labels.renewed}</option>
+        </select>
+      </label>
+      <label className="app-field">
+        <span className="app-field-label">{labels.expiry}</span>
+        <select name="expiry_status" defaultValue={value.expiry_status ?? ""} className="app-input">
+          <option value="">{labels.allExpiryStatuses}</option>
+          <option value="none">{labels.noExpiryDate}</option>
+          <option value="expired">{labels.expired}</option>
+          <option value="due_7">{labels.due7}</option>
+          <option value="due_30">{labels.due30}</option>
+          <option value="due_60">{labels.due60}</option>
+          <option value="ok">{labels.upToDate}</option>
+        </select>
+      </label>
+      <label className="app-field">
         <span className="app-field-label">{labels.sortBy}</span>
         <select name="sort" defaultValue={value.sort ?? "expiry"} className="app-input">
           <option value="expiry">{labels.sortExpiry}</option>
           <option value="category">{labels.sortCategory}</option>
         </select>
+      </label>
+      <label className="app-check">
+        <input
+          type="checkbox"
+          name="include_archived"
+          value="1"
+          defaultChecked={value.include_archived === true}
+        />
+        <span>{labels.includeArchived}</span>
       </label>
       <button type="submit" className="app-btn app-btn--primary">
         {labels.filter}

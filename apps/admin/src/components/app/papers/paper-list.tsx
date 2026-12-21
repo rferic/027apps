@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { maskedDocumentNumber } from "@027apps/papers/numbers.js";
+import { EmptyState } from "@/components/app/states";
+import { DocumentExpiryBadge } from "./document-expiry-badge";
+import {
+  paperFailureText,
+  paperStateLabel,
+  type PaperLabels,
+} from "@/lib/app/papers-labels";
+import type { PaperListData, PaperListRow } from "@/lib/app/papers";
+import type { Translator } from "@/lib/app/types";
+
+function PaperRowView({
+  row,
+  locale,
+  labels,
+  available,
+  tr,
+}: {
+  row: PaperListRow;
+  locale: string;
+  labels: PaperLabels;
+  available: boolean;
+  tr: Translator;
+}) {
+  const showChip = available && row.alertsEnabled;
+  return (
+    <li data-document-row={row.id} className="app-doc-list-row">
+      <Link className="app-doc-row-link" href={`/app/papers/${row.id}`}>
+        <span className="app-doc-row-main">
+          <span className="app-doc-row-title">{row.categoryLabel}</span>
+          <span className="app-member-note">{row.groupLabel}</span>
+          {row.subject ? <span className="app-doc-row-subject">{row.subject}</span> : null}
+          {row.holderName ? <span className="app-member-note">{row.holderName}</span> : null}
+          <span className="app-doc-row-meta">
+            <span>{paperStateLabel(row.state, tr)}</span>
+            {row.numberLast4 ? (
+              <span>{maskedDocumentNumber(row.numberLast4)}</span>
+            ) : null}
+            {row.archived ? <span>{labels.archived}</span> : null}
+            {showChip ? (
+              <span data-event-chip="true" className="app-doc-chip">
+                {labels.alertsOn}
+              </span>
+            ) : null}
+          </span>
+        </span>
+        <DocumentExpiryBadge expiry={row.expiry} locale={locale} />
+      </Link>
+    </li>
+  );
+}
+
+/** The filtered list, its error banner and the empty state. */
+export function PaperListSection({
+  data,
+  locale,
+  labels,
+  tr,
+}: {
+  data: PaperListData;
+  locale: string;
+  labels: PaperLabels;
+  tr: Translator;
+}) {
+  if (data.filterError) {
+    return (
+      <p role="alert" className="app-form-error">
+        {paperFailureText(data.filterError, labels.errors)}
+      </p>
+    );
+  }
+  if (data.rows.length === 0) {
+    return <EmptyState message={labels.noMatches} />;
+  }
+  return (
+    <ul role="list" className="app-doc-list">
+      {data.rows.map((row) => (
+        <PaperRowView
+          key={row.id}
+          row={row}
+          locale={locale}
+          labels={labels}
+          available={data.available}
+          tr={tr}
+        />
+      ))}
+    </ul>
+  );
+}
