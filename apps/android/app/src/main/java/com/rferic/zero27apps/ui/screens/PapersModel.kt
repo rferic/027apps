@@ -1,0 +1,257 @@
+package com.rferic.zero27apps.ui.screens
+
+import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.DocumentCategoryDto
+import com.rferic.zero27apps.data.DocumentCreateBody
+import com.rferic.zero27apps.data.DocumentDto
+import com.rferic.zero27apps.data.DocumentGroupDto
+import com.rferic.zero27apps.data.DocumentUpdateBody
+import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
+import com.rferic.zero27apps.ui.i18n.Strings
+import java.time.LocalDate
+import java.util.Locale
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * Pure rules of the Android Papers screen: the server expiry projection
+ * (`days_left`, `expiry_status`, `band_days`), catalogue filters and order, the
+ * due-soon block, localized state/link/error copy, form validation and request
+ * bodies, and attachment labels/sizes. Kept apart from Compose so they can be
+ * tested without a device.
+ */
+internal fun paperExpiryProjection(document: DocumentDto): ExpiryProjection {
+    val days = document.daysLeft
+    val status = when (document.expiryStatus) {
+        "none" -> ExpiryStatus.NONE
+        "expired" -> ExpiryStatus.EXPIRED
+        "due_7" -> ExpiryStatus.DUE_7
+        "due_30" -> ExpiryStatus.DUE_30
+        "due_60" -> ExpiryStatus.DUE_60
+        "ok" -> ExpiryStatus.OK
+        else -> expiryStatus(days)
+    }
+    val band = document.bandDays?.takeIf { it == 7 || it == 30 || it == 60 }
+        ?: expiryBandDays(days)
+    return ExpiryProjection(
+        expiresOn = document.expiresOn,
+        daysLeft = days,
+        status = status,
+        bandDays = band,
+    )
+}
+
+internal fun toCategoryOptions(categories: List<DocumentCategoryDto>): List<DocumentCategoryOption> =
+    categories.map { category ->
+        DocumentCategoryOption(
+            key = category.key,
+            groupKey = category.groupKey,
+            label = category.label,
+            sortOrder = category.sortOrder,
+        )
+    }
+
+internal fun toGroupOptions(groups: List<DocumentGroupDto>): List<DocumentGroupOption> =
+    groups.map { group -> DocumentGroupOption(key = group.key, sortOrder = group.sortOrder) }
+
+/** Applies the list filters and order already tested in [listDocuments] to DTOs. */
+internal fun filterPapers(
+    documents: List<DocumentDto>,
+    query: DocumentListQuery,
+    categories: List<DocumentCategoryOption>,
+    groups: List<DocumentGroupOption>,
+    today: String,
+): List<DocumentDto> {
+    val rows = documents.map { document ->
+        DocumentExpiryRow(
+            id = document.id,
+            categoryKey = document.categoryKey,
+            subject = document.subject,
+            holderName = document.holderName,
+            expiresOn = document.expiresOn,
+            state = document.state,
+            archived = document.archived,
+        )
+    }
+    val byId = documents.associateBy { it.id }
+    return listDocuments(rows, query, today, categories, groups).mapNotNull { byId[it.document.id] }
+}
+
+/** Due-soon block (0..60 days) using the server `days_left`, soonest first. */
+internal fun dueSoonPapers(
+    documents: List<DocumentDto>,
+    windowDays: Int = DUE_SOON_WINDOW_DAYS,
+): List<DueSoonItem> {
+    val rows = documents.withIndex().mapNotNull { (index, document) ->
+        if (document.archived) return@mapNotNull null
+        val projection = paperExpiryProjection(document)
+        val days = projection.daysLeft ?: return@mapNotNull null
+        if (days < 0 || days > windowDays) return@mapNotNull null
+        IndexedValue(
+            index,
+            DueSoonItem(
+                id = document.id,
+                categoryLabel = document.categoryLabel,
+                subject = document.subject,
+                holderLabel = document.holderName,
+                projection = projection,
+            ),
+        )
+    }
+    return rows
+        .sortedWith(compareBy({ it.value.projection.daysLeft ?: 0 }, { it.index }))
+        .map { it.value }
+}
+
+internal fun paperStateLabel(state: String, strings: Strings): String = when (state) {
+    "in_progress" -> strings.paperInProgress
+    "renewed" -> strings.paperRenewed
+    else -> strings.paperPending
+}
+
+/**
+ * Event link status copy, or null when events are unavailable: callers render
+ * nothing for a null link (no switch, no chip, no mention of events).
+ */
+internal fun paperLinkStatusLabel(status: String?, strings: Strings): String? = when (status) {
+    null -> null
+    "linked" -> strings.paperLinkedToEvent
+    "unsynced" -> strings.paperNotSynced
+    "dismissed" -> strings.paperEventDismissed
+    "pending_removal" -> strings.paperRemovalPending
+    "offered" -> strings.paperAlertsOff
+    else -> strings.paperAlertsOff
+}
+
+/** Maps an API/domain failure to the localized copy of the screen. */
+internal fun paperErrorLabel(cause: Throwable, strings: Strings): String {
+    val api = cause as? ApiException ?: return strings.tryAgain
+    if (api.network) return strings.failureNetwork
+    return when (api.code) {
+        "validation_failed" -> strings.paperErrorValidation
+        "category_not_found" -> strings.paperErrorCategory
+        "alerts_require_expiry" -> strings.paperErrorAlertsExpiry
+        "event_link_unavailable",
+        "event_link_invalid_input",
+        "event_link_source_mismatch",
+        -> strings.paperErrorEventLink
+        "event_link_sync_failed" -> strings.paperErrorEventSync
+        "expiry_not_advanced" -> strings.paperErrorExpiryNotAdvanced
+        "invalid_renewal_transition" -> strings.paperErrorRenewal
+        "document_archived" -> strings.paperErrorArchived
+        "private_requires_holder_user" -> strings.paperErrorPrivateHolder
+        "holder_has_documents" -> strings.paperErrorHolderDocuments
+        "conflict" -> strings.paperErrorConflict
+        "not_found" -> strings.paperErrorNotFound
+        "forbidden", "insufficient_scope" -> strings.paperErrorForbidden
+        "unavailable" -> strings.paperErrorUnavailable
+        else -> strings.paperErrorGeneric
+    }
+}
+
+internal data class PaperFormState(
+    val holderId: String = "",
+    val categoryKey: String = "",
+    val subject: String = "",
+    val issuer: String = "",
+    val number: String = "",
+    val issuedOn: String = "",
+    val expiresOn: String = "",
+    val alertsEnabled: Boolean = false,
+)
+
+internal enum class PaperFormIssue { CATEGORY_REQUIRED, HOLDER_REQUIRED, INVALID_DATE }
+
+private val PAPER_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+
+internal fun isPaperDateOrBlank(raw: String): Boolean {
+    val value = raw.trim()
+    if (value.isEmpty()) return true
+    if (!PAPER_DATE.matches(value)) return false
+    return runCatching { LocalDate.parse(value) }.isSuccess
+}
+
+internal fun paperFormIssue(form: PaperFormState): PaperFormIssue? = when {
+    form.categoryKey.isBlank() -> PaperFormIssue.CATEGORY_REQUIRED
+    form.holderId.isBlank() -> PaperFormIssue.HOLDER_REQUIRED
+    !isPaperDateOrBlank(form.issuedOn) || !isPaperDateOrBlank(form.expiresOn) ->
+        PaperFormIssue.INVALID_DATE
+    else -> null
+}
+
+internal fun paperFormIssueLabel(issue: PaperFormIssue, strings: Strings): String = when (issue) {
+    PaperFormIssue.CATEGORY_REQUIRED -> strings.paperErrorCategoryRequired
+    PaperFormIssue.HOLDER_REQUIRED -> strings.paperErrorHolderRequired
+    PaperFormIssue.INVALID_DATE -> strings.paperErrorDate
+}
+
+/** Alerts only exist with an expiry date and the events module available. */
+internal fun canOfferAlertsOnForm(expiresOn: String?, eventsAvailable: Boolean): Boolean =
+    eventsAvailable && !expiresOn.isNullOrBlank()
+
+internal fun paperFormFromDocument(document: DocumentDto): PaperFormState = PaperFormState(
+    holderId = document.holderId,
+    categoryKey = document.categoryKey,
+    subject = document.subject.orEmpty(),
+    issuer = document.issuer.orEmpty(),
+    number = "",
+    issuedOn = document.issuedOn.orEmpty(),
+    expiresOn = document.expiresOn.orEmpty(),
+    alertsEnabled = document.alertsEnabled,
+)
+
+internal fun paperCreateBody(
+    form: PaperFormState,
+    eventsAvailable: Boolean,
+): DocumentCreateBody = DocumentCreateBody(
+    holderId = form.holderId.trim(),
+    categoryKey = form.categoryKey.trim(),
+    subject = form.subject.trim().ifEmpty { null },
+    issuer = form.issuer.trim().ifEmpty { null },
+    number = normalizeDocumentNumberInput(form.number),
+    issuedOn = form.issuedOn.trim().ifEmpty { null },
+    expiresOn = form.expiresOn.trim().ifEmpty { null },
+    alertsEnabled = if (form.alertsEnabled && canOfferAlertsOnForm(form.expiresOn, eventsAvailable)) {
+        true
+    } else {
+        null
+    },
+)
+
+private fun jsonTextOrNull(raw: String): JsonElement {
+    val value = raw.trim()
+    return if (value.isEmpty()) JsonNull else JsonPrimitive(value)
+}
+
+internal fun paperUpdateBody(
+    original: DocumentDto,
+    form: PaperFormState,
+    eventsAvailable: Boolean,
+): DocumentUpdateBody = DocumentUpdateBody(
+    categoryKey = form.categoryKey.trim().ifEmpty { null } ?: original.categoryKey,
+    subject = jsonTextOrNull(form.subject),
+    issuer = jsonTextOrNull(form.issuer),
+    number = normalizeDocumentNumberInput(form.number)?.let(::JsonPrimitive),
+    issuedOn = jsonTextOrNull(form.issuedOn),
+    expiresOn = jsonTextOrNull(form.expiresOn),
+    alertsEnabled = if (
+        canOfferAlertsOnForm(form.expiresOn, eventsAvailable) && !original.archived
+    ) {
+        form.alertsEnabled
+    } else {
+        null
+    },
+)
+
+internal fun formatPaperSize(bytes: Long): String {
+    val value = bytes.coerceAtLeast(0)
+    return when {
+        value < 1024 -> "$value B"
+        value < 1024L * 1024L -> "${value / 1024} KB"
+        else -> String.format(Locale.US, "%.1f MB", value / (1024.0 * 1024.0))
+    }
+}
+
+internal fun paperAttachmentKindLabel(mime: String, strings: Strings): String =
+    if (mime == PaperAttachmentMimes.PDF) "PDF" else strings.paperAttachmentPhoto

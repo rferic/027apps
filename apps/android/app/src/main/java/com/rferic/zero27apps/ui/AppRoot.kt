@@ -81,6 +81,7 @@ import com.rferic.zero27apps.ui.screens.NotificationsScreen
 import com.rferic.zero27apps.ui.screens.LoginScreen
 import com.rferic.zero27apps.ui.screens.quotaFraction
 import com.rferic.zero27apps.ui.screens.OweNoScreen
+import com.rferic.zero27apps.ui.screens.PapersScreen
 import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
 import com.rferic.zero27apps.ui.screens.ConnectionsScreen
@@ -797,6 +798,21 @@ private fun Shell(
                         onInitialGroupConsumed = { targetGroup = null },
                     )
                 }
+                openModule == "papers" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    PapersScreen(
+                        api = viewModel.api()!!,
+                        locale = language,
+                        eventsAvailable = state.modules.any { it.key == "dates" },
+                        moduleName = state.modules
+                            .firstOrNull { it.key == "papers" }?.name ?: "Papers",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("papers"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        onBack = { openModule = null },
+                        onImportFiles = {
+                            scope.launch { snackbar.showSnackbar(strings.paperImportSoon) }
+                        },
+                    )
+                }
                 tab == 1 -> ModulesScreen(
                     modules = state.modules,
                     onOpen = { key -> openModule = key },
@@ -854,6 +870,9 @@ private fun Shell(
                         } else if (key == "todo") {
                             startAction = null
                             openModule = "todo"
+                        } else if (key == "papers") {
+                            startAction = null
+                            openModule = "papers"
                         } else {
                             scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                         }

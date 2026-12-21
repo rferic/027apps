@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.10",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Papers: list, create and renew your documents, and keep their photos and PDFs encrypted only on this phone.",
+                ),
+                "es" to listOf(
+                    "Papeles: consulta, crea y renueva tus documentos, y guarda sus fotos y PDF cifrados solo en este teléfono.",
+                ),
+                "ca" to listOf(
+                    "Papers: consulta, crea i renova els teus documents, i desa'n les fotos i PDF xifrats només en aquest telèfon.",
+                ),
+                "gl" to listOf(
+                    "Papeis: consulta, crea e renova os teus documentos, e garda as súas fotos e PDF cifrados só neste teléfono.",
+                ),
+                "eu" to listOf(
+                    "Paperak: ikusi, sortu eta berritu zure dokumentuak, eta gorde haien argazkiak eta PDFak telefono honetan soilik zifratuta.",
+                ),
+                "pt" to listOf(
+                    "Papéis: consulta, cria e renova os teus documentos, e guarda as suas fotos e PDF cifrados apenas neste telemóvel.",
+                ),
+                "fr" to listOf(
+                    "Papiers : consultez, créez et renouvelez vos documents, et enregistrez leurs photos et PDF chiffrés uniquement sur ce téléphone.",
+                ),
+                "it" to listOf(
+                    "Carte: consulta, crea e rinnova i tuoi documenti, e salva le loro foto e PDF cifrati solo su questo telefono.",
+                ),
+                "de" to listOf(
+                    "Papiere: Dokumente ansehen, erstellen und verlängern sowie ihre Fotos und PDFs verschlüsselt nur auf diesem Telefon speichern.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.9",
             date = "2026-12-21",
             notes = mapOf(

@@ -1,0 +1,339 @@
+package com.rferic.zero27apps.ui.screens
+
+import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.DocumentCategoryDto
+import com.rferic.zero27apps.data.DocumentCreateBody
+import com.rferic.zero27apps.data.DocumentDto
+import com.rferic.zero27apps.data.DocumentGroupDto
+import com.rferic.zero27apps.data.DocumentUpdateBody
+import com.rferic.zero27apps.ui.i18n.AppStrings
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Pure rules of the Android Papers screen: server expiry projection, catalogue
+ * filters and order, due-soon block; state/link/error copy in nine locales;
+ * mandatory-category form validation and request bodies; and attachment
+ * labels/sizes. No Compose or network here.
+ */
+class PapersModelTest {
+    private val es = AppStrings.es
+    private val en = AppStrings.en
+
+    private fun doc(
+        id: String,
+        category: String = "personal.dni",
+        group: String = "personal",
+        subject: String? = null,
+        holder: String? = "Ana",
+        expiresOn: String? = null,
+        daysLeft: Int? = null,
+        expiryStatus: String = "none",
+        bandDays: Int? = null,
+        state: String = "pending",
+        alerts: Boolean = false,
+        archivedAt: String? = null,
+    ) = DocumentDto(
+        id = id,
+        holderId = "h1",
+        holderName = holder,
+        categoryKey = category,
+        categoryLabel = category,
+        groupKey = group,
+        groupLabel = group,
+        subject = subject,
+        expiresOn = expiresOn,
+        daysLeft = daysLeft,
+        expiryStatus = expiryStatus,
+        bandDays = bandDays,
+        state = state,
+        alertsEnabled = alerts,
+        archivedAt = archivedAt,
+    )
+
+    @Test
+    fun `expiry projection takes the server days_left, status and band`() {
+        val due = paperExpiryProjection(
+            doc("d1", expiresOn = "2026-12-25", daysLeft = 5, expiryStatus = "due_7", bandDays = 7),
+        )
+        assertEquals("2026-12-25", due.expiresOn)
+        assertEquals(5, due.daysLeft)
+        assertEquals(ExpiryStatus.DUE_7, due.status)
+        assertEquals(7, due.bandDays)
+        assertEquals("Caduca en 5 días", expiryLabel(due, es))
+        assertEquals("≤ 7 días", bandLabel(due, es))
+
+        val expired = paperExpiryProjection(
+            doc("d2", expiresOn = "2026-12-01", daysLeft = -20, expiryStatus = "expired"),
+        )
+        assertEquals(ExpiryStatus.EXPIRED, expired.status)
+        assertNull(expired.bandDays)
+        val none = paperExpiryProjection(doc("d3"))
+        assertEquals(ExpiryStatus.NONE, none.status)
+        assertNull(none.daysLeft)
+        val ok = paperExpiryProjection(
+            doc("d4", expiresOn = "2027-06-01", daysLeft = 162, expiryStatus = "ok"),
+        )
+        assertEquals(ExpiryStatus.OK, ok.status)
+        assertNull(ok.bandDays)
+    }
+
+    @Test
+    fun `list filters by group and category and sorts by expiry or category`() {
+        val categories = listOf(
+            DocumentCategoryDto("personal.dni", "personal", 1, "DNI"),
+            DocumentCategoryDto("vehicle.inspection", "vehicle", 6, "ITV"),
+            DocumentCategoryDto("vehicle.insurance", "vehicle", 7, "Seguro de vehículo"),
+            DocumentCategoryDto("other.other", "other", 17, "Otros"),
+        )
+        val groups = listOf(
+            DocumentGroupDto("personal", "Personal", 1),
+            DocumentGroupDto("vehicle", "Vehículo", 2),
+            DocumentGroupDto("other", "Otros", 4),
+        )
+        val documents = listOf(
+            doc("no-expiry", "other.other", "other"),
+            doc("dni-ok", "personal.dni", "personal", expiresOn = "2027-06-01"),
+            doc("car-insurance", "vehicle.insurance", "vehicle", expiresOn = "2027-01-15"),
+            doc("car-itv", "vehicle.inspection", "vehicle", expiresOn = "2026-12-05"),
+            doc("archived", "personal.dni", "personal", expiresOn = "2026-12-25", archivedAt = "x"),
+        )
+        val categoryOptions = toCategoryOptions(categories)
+        val groupOptions = toGroupOptions(groups)
+
+        val byExpiry = filterPapers(documents, DocumentListQuery(), categoryOptions, groupOptions, "2026-12-20")
+        assertEquals(
+            listOf("car-itv", "car-insurance", "dni-ok", "no-expiry"),
+            byExpiry.map { it.id },
+        )
+        val byCategory = filterPapers(
+            documents,
+            DocumentListQuery(sort = DocumentSort.CATEGORY),
+            categoryOptions,
+            groupOptions,
+            "2026-12-20",
+        )
+        assertEquals(
+            listOf("dni-ok", "car-itv", "car-insurance", "no-expiry"),
+            byCategory.map { it.id },
+        )
+        val vehicle = filterPapers(
+            documents,
+            DocumentListQuery(groupKey = "vehicle"),
+            categoryOptions,
+            groupOptions,
+            "2026-12-20",
+        )
+        assertEquals(listOf("car-itv", "car-insurance"), vehicle.map { it.id })
+        val insurance = filterPapers(
+            documents,
+            DocumentListQuery(categoryKey = "vehicle.insurance"),
+            categoryOptions,
+            groupOptions,
+            "2026-12-20",
+        )
+        assertEquals(listOf("car-insurance"), insurance.map { it.id })
+    }
+
+    @Test
+    fun `due soon uses server days left, keeps 0 to 60 days and orders soonest first`() {
+        val documents = listOf(
+            doc("ok", expiresOn = "2027-06-01", daysLeft = 162, expiryStatus = "ok"),
+            doc("overdue", expiresOn = "2026-12-01", daysLeft = -19, expiryStatus = "expired"),
+            doc("today", category = "personal.dni", expiresOn = "2026-12-20", daysLeft = 0, expiryStatus = "due_7", bandDays = 7),
+            doc("window", category = "vehicle.insurance", expiresOn = "2027-02-18", daysLeft = 60, expiryStatus = "due_60", bandDays = 60),
+            doc("past", expiresOn = "2027-02-19", daysLeft = 61, expiryStatus = "ok"),
+            doc("none"),
+            doc("archived", expiresOn = "2026-12-25", daysLeft = 5, expiryStatus = "due_7", bandDays = 7, archivedAt = "x"),
+        )
+        val items = dueSoonPapers(documents)
+        assertEquals(listOf("today", "window"), items.map { it.id })
+        assertEquals(ExpiryStatus.DUE_7, items.first().projection.status)
+        assertEquals("Ana", items.first().holderLabel)
+    }
+
+    @Test
+    fun `state, link and error labels are localized and never leak event copy without a link`() {
+        assertEquals("Pendiente", paperStateLabel("pending", es))
+        assertEquals("En trámite", paperStateLabel("in_progress", es))
+        assertEquals("Renovado", paperStateLabel("renewed", es))
+        assertEquals("In progress", paperStateLabel("in_progress", en))
+        assertNull(paperLinkStatusLabel(null, es))
+        assertEquals("Vinculado a un evento", paperLinkStatusLabel("linked", es))
+        assertEquals("Sin sincronizar", paperLinkStatusLabel("unsynced", es))
+        assertEquals("Evento descartado", paperLinkStatusLabel("dismissed", es))
+        assertEquals("Baja pendiente", paperLinkStatusLabel("pending_removal", es))
+        assertEquals("Alertas desactivadas", paperLinkStatusLabel("offered", es))
+
+        for (locale in listOf(en, es, AppStrings.ca, AppStrings.gl, AppStrings.eu, AppStrings.pt, AppStrings.fr, AppStrings.it, AppStrings.de)) {
+            assertEquals(locale.paperErrorValidation, paperErrorLabel(ApiException("validation_failed", 400), locale))
+            assertEquals(locale.paperErrorCategory, paperErrorLabel(ApiException("category_not_found", 400), locale))
+            assertEquals(locale.paperErrorAlertsExpiry, paperErrorLabel(ApiException("alerts_require_expiry", 400), locale))
+            assertEquals(locale.paperErrorEventLink, paperErrorLabel(ApiException("event_link_unavailable", 503), locale))
+            assertEquals(locale.paperErrorEventSync, paperErrorLabel(ApiException("event_link_sync_failed", 409), locale))
+            assertEquals(locale.paperErrorExpiryNotAdvanced, paperErrorLabel(ApiException("expiry_not_advanced", 400), locale))
+            assertEquals(locale.paperErrorRenewal, paperErrorLabel(ApiException("invalid_renewal_transition", 409), locale))
+            assertEquals(locale.paperErrorArchived, paperErrorLabel(ApiException("document_archived", 409), locale))
+            assertEquals(locale.paperErrorNotFound, paperErrorLabel(ApiException("not_found", 404), locale))
+            assertEquals(locale.paperErrorGeneric, paperErrorLabel(ApiException("something_else", 500), locale))
+            assertEquals(locale.failureNetwork, paperErrorLabel(ApiException.networkFailure(java.io.IOException("offline")), locale))
+        }
+    }
+
+    @Test
+    fun `form requires a holder, a category and valid ISO dates`() {
+        val valid = PaperFormState(
+            holderId = "h1",
+            categoryKey = "personal.dni",
+            expiresOn = "2027-01-15",
+        )
+        assertNull(paperFormIssue(valid))
+        assertEquals(PaperFormIssue.CATEGORY_REQUIRED, paperFormIssue(valid.copy(categoryKey = "")))
+        assertEquals(PaperFormIssue.HOLDER_REQUIRED, paperFormIssue(valid.copy(holderId = "")))
+        assertEquals(PaperFormIssue.CATEGORY_REQUIRED, paperFormIssue(valid.copy(holderId = "", categoryKey = "")))
+        assertEquals(PaperFormIssue.INVALID_DATE, paperFormIssue(valid.copy(expiresOn = "15/01/2027")))
+        assertEquals(PaperFormIssue.INVALID_DATE, paperFormIssue(valid.copy(issuedOn = "2026-02-30")))
+        assertNull(paperFormIssue(valid.copy(expiresOn = "")))
+    }
+
+    @Test
+    fun `alerts on the form need an expiry and available events`() {
+        assertTrue(canOfferAlertsOnForm("2027-01-15", eventsAvailable = true))
+        assertFalse(canOfferAlertsOnForm("", eventsAvailable = true))
+        assertFalse(canOfferAlertsOnForm("   ", eventsAvailable = true))
+        assertFalse(canOfferAlertsOnForm("2027-01-15", eventsAvailable = false))
+    }
+
+    @Test
+    fun `create body normalizes the number and only sends alerts when offered`() {
+        val form = PaperFormState(
+            holderId = "h1",
+            categoryKey = "personal.dni",
+            subject = "  Ana  ",
+            issuer = " ",
+            number = "  ab 1234 ",
+            issuedOn = "2025-01-02",
+            expiresOn = "2027-01-15",
+            alertsEnabled = true,
+        )
+        val body = paperCreateBody(form, eventsAvailable = true)
+        assertEquals("h1", body.holderId)
+        assertEquals("personal.dni", body.categoryKey)
+        assertEquals("Ana", body.subject)
+        assertNull(body.issuer)
+        assertEquals("AB 1234", body.number)
+        assertEquals("2025-01-02", body.issuedOn)
+        assertEquals("2027-01-15", body.expiresOn)
+        assertEquals(true, body.alertsEnabled)
+
+        val noEvents = paperCreateBody(form, eventsAvailable = false)
+        assertNull(noEvents.alertsEnabled)
+        val noExpiry = paperCreateBody(form.copy(expiresOn = ""), eventsAvailable = true)
+        assertNull(noExpiry.expiresOn)
+        assertNull(noExpiry.alertsEnabled)
+        assertEquals(DocumentCreateBody(holderId = "h1", categoryKey = "personal.dni"), paperCreateBody(
+            PaperFormState(holderId = "h1", categoryKey = "personal.dni"),
+            eventsAvailable = false,
+        ))
+    }
+
+    @Test
+    fun `edit body clears blank fields with explicit null and keeps the number when blank`() {
+        val original = doc(
+            "d1",
+            subject = "Old",
+            expiresOn = "2027-01-15",
+            alerts = true,
+        )
+        val updated = paperUpdateBody(
+            original = original,
+            form = PaperFormState(
+                holderId = original.holderId,
+                categoryKey = "vehicle.inspection",
+                subject = "",
+                issuer = "Mapfre",
+                number = "",
+                issuedOn = "",
+                expiresOn = "",
+                alertsEnabled = false,
+            ),
+            eventsAvailable = true,
+        )
+        assertEquals("vehicle.inspection", updated.categoryKey)
+        assertEquals(JsonNull, updated.subject)
+        assertEquals(JsonPrimitive("Mapfre"), updated.issuer)
+        assertNull(updated.number)
+        assertEquals(JsonNull, updated.issuedOn)
+        assertEquals(JsonNull, updated.expiresOn)
+        assertNull("clearing the expiry omits alerts", updated.alertsEnabled)
+
+        val keepAlerts = paperUpdateBody(
+            original = original,
+            form = PaperFormState(
+                holderId = original.holderId,
+                categoryKey = original.categoryKey,
+                expiresOn = "2027-01-15",
+                alertsEnabled = true,
+            ),
+            eventsAvailable = true,
+        )
+        assertEquals(JsonPrimitive("2027-01-15"), keepAlerts.expiresOn)
+        assertEquals(true, keepAlerts.alertsEnabled)
+
+        val noEvents = paperUpdateBody(
+            original = original,
+            form = PaperFormState(
+                holderId = original.holderId,
+                categoryKey = original.categoryKey,
+                expiresOn = "2027-01-15",
+                alertsEnabled = true,
+            ),
+            eventsAvailable = false,
+        )
+        assertNull(noEvents.alertsEnabled)
+        assertEquals(JsonPrimitive("2027-01-15"), noEvents.expiresOn)
+    }
+
+    @Test
+    fun `papers adds no notification type label`() {
+        val strings = AppStrings.es
+        assertEquals("papers.expiring", notificationTypeLabel("papers.expiring", strings))
+        assertEquals("papers.renewal", notificationTypeLabel("papers.renewal", strings))
+        assertFalse(notificationTypeLabel("notificationTodoTask", strings).isBlank())
+    }
+
+    @Test
+    fun `edit form starts from the stored document`() {
+        val original = doc(
+            "d1",
+            subject = "Pasaporte",
+            expiresOn = "2030-05-01",
+            alerts = true,
+        ).copy(issuer = "Gobierno", issuedOn = "2020-05-01")
+        val form = paperFormFromDocument(original)
+        assertEquals(original.holderId, form.holderId)
+        assertEquals("personal.dni", form.categoryKey)
+        assertEquals("Pasaporte", form.subject)
+        assertEquals("Gobierno", form.issuer)
+        assertEquals("", form.number)
+        assertEquals("2020-05-01", form.issuedOn)
+        assertEquals("2030-05-01", form.expiresOn)
+        assertTrue(form.alertsEnabled)
+    }
+
+    @Test
+    fun `attachment size and kind labels are human readable`() {
+        assertEquals("512 B", formatPaperSize(512))
+        assertEquals("20 KB", formatPaperSize(20 * 1024L))
+        assertEquals("2.0 MB", formatPaperSize(2L * 1024L * 1024L))
+        assertEquals("PDF", paperAttachmentKindLabel("application/pdf", es))
+        assertEquals("Foto", paperAttachmentKindLabel("image/jpeg", es))
+        assertEquals("Photo", paperAttachmentKindLabel("image/png", en))
+    }
+}

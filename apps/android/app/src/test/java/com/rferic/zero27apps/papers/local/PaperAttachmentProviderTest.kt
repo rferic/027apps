@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -49,11 +50,39 @@ class PaperAttachmentProviderTest {
         assertEquals("application/pdf", provider.getType(uri))
 
         val descriptor = provider.openFile(uri, "r")
-        val downloaded = ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+        val downloaded = readComplete(descriptor, pdf.size)
         assertArrayEquals(pdf, downloaded)
         assertEquals(0, PaperPdfSessions.activeCount())
         assertNull(provider.getType(uri))
         assertThrows(FileNotFoundException::class.java) { provider.openFile(uri, "r") }
+    }
+
+    @Test
+    fun `small PDFs are fully readable as soon as the provider returns the descriptor`() {
+        val pdf = "%PDF-1.7\nsecret-bytes".encodeToByteArray()
+        repeat(50) { index ->
+            val token = PaperPdfSessions.register("att-$index", pdf)
+            val uri = PaperAttachmentOpener.pdfUri(context, token)
+            val descriptor = provider.openFile(uri, "r")
+            val downloaded = ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+            assertArrayEquals("iteration $index", pdf, downloaded)
+            assertEquals(0, PaperPdfSessions.activeCount())
+        }
+    }
+
+    @Test
+    fun `large PDFs are streamed completely without truncation`() {
+        val pdf = "%PDF-1.7\n".encodeToByteArray() +
+            ByteArray(200_000) { index -> (index % 251).toByte() }
+        val token = PaperPdfSessions.register("att-large", pdf)
+        val uri = PaperAttachmentOpener.pdfUri(context, token)
+
+        val descriptor = provider.openFile(uri, "r")
+        val downloaded = readComplete(descriptor, pdf.size)
+
+        assertArrayEquals(pdf, downloaded)
+        assertEquals(0, PaperPdfSessions.activeCount())
+        assertNull(provider.getType(uri))
     }
 
     @Test
@@ -92,7 +121,7 @@ class PaperAttachmentProviderTest {
         val token = PaperPdfSessions.register("att-1", pdf)
         val uri = PaperAttachmentOpener.pdfUri(context, token)
         val descriptor = provider.openFile(uri, "r")
-        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+        readComplete(descriptor, pdf.size)
         val roots = listOf(context.filesDir, context.cacheDir, context.noBackupFilesDir)
         for (root in roots) {
             if (!root.exists()) continue
@@ -102,6 +131,35 @@ class PaperAttachmentProviderTest {
                     file.readBytes().toString(Charsets.ISO_8859_1).contains("secret-bytes"),
                 )
             }
+        }
+    }
+
+    /**
+     * Reads until [expectedSize] bytes are consumed. In Robolectric
+     * `ParcelFileDescriptor.createPipe()` is backed by a regular file rather
+     * than a real pipe, so the read side can hit a transient EOF while the
+     * background writer is still appending. A real Android pipe blocks instead.
+     */
+    private fun readComplete(descriptor: ParcelFileDescriptor, expectedSize: Int): ByteArray {
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+            val buffer = ByteArray(expectedSize)
+            var offset = 0
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (offset < expectedSize) {
+                val read = input.read(buffer, offset, expectedSize - offset)
+                if (read > 0) {
+                    offset += read
+                } else {
+                    if (System.nanoTime() >= deadline) {
+                        throw AssertionError(
+                            "PDF stream delivered $offset of $expectedSize bytes",
+                        )
+                    }
+                    Thread.sleep(2)
+                }
+            }
+            assertEquals(expectedSize, offset)
+            return buffer
         }
     }
 }
