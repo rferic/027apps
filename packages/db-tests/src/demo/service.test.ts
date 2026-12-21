@@ -1,4 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ClientBase } from "pg";
 import { createTestUser, query, withClient } from "../pg.js";
@@ -6,6 +9,7 @@ import { installTodo } from "../modules/todo-fixture.js";
 import {
   activateModule,
   installModule,
+  uninstallModule,
   type ModulesDeps,
 } from "@027apps/core/modules/service.js";
 import { sha256 } from "@027apps/core/modules/manifest.js";
@@ -54,6 +58,47 @@ function modulesDeps(c: ClientBase): ModulesDeps {
         ? '<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor"></svg>'
         : "# Module",
   };
+}
+
+function packageModulesDeps(c: ClientBase, root: string): ModulesDeps {
+  const db = { query: (sql: string, params: unknown[] = []) => query(c, sql, params) };
+  return {
+    db,
+    withTransaction: async <T,>(fn: (tx: typeof db) => Promise<T>): Promise<T> => {
+      await c.query("savepoint module_op");
+      try {
+        const result = await fn(db);
+        await c.query("release savepoint module_op");
+        return result;
+      } catch (error) {
+        await c.query("rollback to savepoint module_op");
+        throw error;
+      }
+    },
+    moduleRoot: () => root,
+    readFile: (path) => readFile(path, "utf8"),
+  };
+}
+
+const DATES_ROOT = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "../../../dates",
+);
+
+async function installDates(c: ClientBase): Promise<void> {
+  const manifest = JSON.parse(
+    await readFile(resolve(DATES_ROOT, "manifest.json"), "utf8"),
+  ) as Record<string, unknown>;
+  const deps = packageModulesDeps(c, DATES_ROOT);
+  const admin = await session(c, "admin");
+  const superAdmin = await session(c, "super_admin");
+  const { rows: installed } = await query(
+    c,
+    "select 1 from public.module_registry where key = 'dates'",
+  );
+  if (installed[0]) await uninstallModule(deps, superAdmin, "dates", manifest, true);
+  await installModule(deps, admin, manifest);
+  await activateModule(deps, admin, "dates");
 }
 
 function demoDeps(
@@ -247,6 +292,49 @@ describe("demo data", () => {
       expect(cleared.seeded).toBe(false);
       const { rows: left } = await query(c, counts);
       expect(left[0]).toMatchObject({ groups: 0, tasks: 0 });
+    });
+  });
+
+  it("seeds and clears the shipped Dates module through its demo hooks", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      // The real package: manifest 1.3.0, digests, migrations and `seed_demo`.
+      await installDates(c);
+      const deps = demoDeps(c);
+      const counts = `select
+          (select count(*)::int from module_dates.dates_events e
+            where e.title like 'Demo · %') as events,
+          (select count(*)::int from module_dates.dates_event_reminders r
+             join module_dates.dates_events e on e.id = r.event_id
+            where e.title like 'Demo · %') as reminders,
+          (select count(*)::int from module_dates.dates_event_participants p
+             join module_dates.dates_events e on e.id = p.event_id
+            where e.title like 'Demo · %') as participants`;
+
+      const seeded = await seedDemo(deps);
+      expect(seeded.seeded).toBe(true);
+      expect(seeded.modules.find((entry) => entry.module_key === "dates")?.result).toEqual({
+        events: 4,
+        reminders: 4,
+        participants: 5,
+      });
+      const { rows: after } = await query(c, counts);
+      expect(after[0]).toMatchObject({ events: 4, reminders: 4, participants: 5 });
+
+      // A second seed leaves the demo calendar alone and reports zero created.
+      const again = await seedDemo(deps);
+      expect(again.modules.find((entry) => entry.module_key === "dates")?.result).toEqual({
+        events: 0,
+        reminders: 0,
+        participants: 0,
+      });
+      const { rows: still } = await query(c, counts);
+      expect(still[0]).toMatchObject({ events: 4, reminders: 4, participants: 5 });
+
+      const cleared = await clearDemo(deps);
+      expect(cleared.seeded).toBe(false);
+      const { rows: left } = await query(c, counts);
+      expect(left[0]).toMatchObject({ events: 0, reminders: 0, participants: 0 });
     });
   });
 

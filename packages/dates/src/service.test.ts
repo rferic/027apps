@@ -360,6 +360,7 @@ class FakeEventsDb {
       if (event) {
         event.dismissed_at = String(params[1]);
         event.dismissed_by = String(params[2]);
+        if (s.includes("reminder_spec = '[]'::jsonb")) event.reminder_spec = [];
         event.last_edited_by = String(params[2]);
         event.last_edited_at = String(params[1]);
         event.updated_at = String(params[1]);
@@ -841,6 +842,7 @@ describe("delete, leave and detail", () => {
       all_day: true,
       starts_on_text: "2027-01-10",
       starts_at: "2027-01-10T09:00:00.000Z",
+      reminder_spec: [{ value: 1, unit: "days" }],
       source_module_key: "fixture",
       source_record_id: "doc-1",
       source_field: "expires_on",
@@ -861,6 +863,7 @@ describe("delete, leave and detail", () => {
     const stored = db.events.get(source.id)!;
     expect(stored.dismissed_at).toBe(NOW);
     expect(stored.dismissed_by).toBe(OTHER);
+    expect(stored.reminder_spec).toEqual([]);
     expect(db.events.has(source.id)).toBe(true);
     expect(db.reminders[0]).toMatchObject({ state: "cancelled", reason_code: "dismissed" });
   });

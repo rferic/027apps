@@ -91,6 +91,11 @@ interface EventOptions {
   reminderSpec?: unknown;
   createdBy?: string | null;
   archivedAt?: string | null;
+  dismissedAt?: string | null;
+  dismissedBy?: string | null;
+  sourceModuleKey?: string | null;
+  sourceRecordId?: string | null;
+  sourceField?: string | null;
 }
 
 async function insertEvent(c: ClientBase, overrides: EventOptions = {}): Promise<string> {
@@ -107,14 +112,20 @@ async function insertEvent(c: ClientBase, overrides: EventOptions = {}): Promise
     reminderSpec: [],
     createdBy: null,
     archivedAt: null,
+    dismissedAt: null,
+    dismissedBy: null,
+    sourceModuleKey: null,
+    sourceRecordId: null,
+    sourceField: null,
     ...overrides,
   };
   const { rows } = await query(
     c,
     `insert into module_dates.dates_events
        (title, kind, recurrence, all_day, starts_on, ends_on, starts_at, ends_at,
-        tz, reminder_spec, created_by, archived_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12)
+        tz, reminder_spec, created_by, archived_at, dismissed_at, dismissed_by,
+        source_module_key, source_record_id, source_field)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17)
      returning id`,
     [
       row.title,
@@ -129,6 +140,11 @@ async function insertEvent(c: ClientBase, overrides: EventOptions = {}): Promise
       JSON.stringify(row.reminderSpec),
       row.createdBy,
       row.archivedAt,
+      row.dismissedAt,
+      row.dismissedBy,
+      row.sourceModuleKey,
+      row.sourceRecordId,
+      row.sourceField,
     ],
   );
   return String(rows[0]!.id);
@@ -322,6 +338,24 @@ describe("dates remind job", () => {
         remindAt: due,
       });
 
+      // A dismissed source projection is hidden from its audience and must not
+      // claim or announce a reminder either.
+      const dismissedEvent = await insertEvent(c, {
+        kind: "source",
+        recurrence: "none",
+        createdBy: ana.userId!,
+        startsAt,
+        dismissedAt: new Date(now.getTime() - 1_000).toISOString(),
+        dismissedBy: ana.userId!,
+        sourceModuleKey: "papers",
+        sourceRecordId: "doc-dismissed",
+        sourceField: "expires_on",
+      });
+      const dismissedReminder = await insertReminder(c, dismissedEvent, {
+        occurrenceAt: startsAt,
+        remindAt: due,
+      });
+
       const futureEvent = await insertEvent(c, { createdBy: ana.userId!, startsAt });
       const futureReminder = await insertReminder(c, futureEvent, {
         occurrenceAt: startsAt,
@@ -336,7 +370,7 @@ describe("dates remind job", () => {
         `select id, state, reason_code
            from module_dates.dates_event_reminders
           where id = any($1::uuid[])`,
-        [[lateReminder, emptyReminder, archivedReminder, futureReminder]],
+        [[lateReminder, emptyReminder, archivedReminder, dismissedReminder, futureReminder]],
       );
       const byId = new Map(rows.map((row) => [String(row.id), row]));
       expect(byId.get(lateReminder)).toMatchObject({ state: "skipped", reason_code: "late" });
@@ -345,6 +379,10 @@ describe("dates remind job", () => {
         reason_code: "no_recipients",
       });
       expect(byId.get(archivedReminder)).toMatchObject({
+        state: "skipped",
+        reason_code: "no_recipients",
+      });
+      expect(byId.get(dismissedReminder)).toMatchObject({
         state: "skipped",
         reason_code: "no_recipients",
       });
@@ -675,6 +713,18 @@ describe("dates reconcile job", () => {
         createdBy: ana.userId!,
         archivedAt: new Date(now.getTime() - 1_000).toISOString(),
       });
+      const dismissedId = await insertEvent(c, {
+        kind: "source",
+        recurrence: "none",
+        startsAt,
+        reminderSpec: [{ value: 1, unit: "days" }],
+        createdBy: ana.userId!,
+        dismissedAt: new Date(now.getTime() - 1_000).toISOString(),
+        dismissedBy: ana.userId!,
+        sourceModuleKey: "papers",
+        sourceRecordId: "doc-dismissed",
+        sourceField: "expires_on",
+      });
       const pastId = await insertEvent(c, {
         startsAt: new Date(now.getTime() - 86_400_000).toISOString(),
         reminderSpec: [{ value: 1, unit: "days" }],
@@ -712,7 +762,7 @@ describe("dates reconcile job", () => {
       // Sent rows are not replicated for the same offset and occurrence.
       expect(rows.filter((row) => row.value === 1 && row.unit === "days")).toHaveLength(2);
 
-      for (const untouched of [archivedId, pastId]) {
+      for (const untouched of [archivedId, dismissedId, pastId]) {
         const { rows: untouchedRows } = await query(
           c,
           "select 1 from module_dates.dates_event_reminders where event_id = $1",

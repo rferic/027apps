@@ -2,7 +2,7 @@
 id: sprint-27-eventos
 titulo: Un módulo de eventos familiares: cumpleaños, aniversarios y recordatorios
 area: core + web + app
-estado: planificado 2026-12-14 · spec escrita, pendiente de aprobación del propietario
+estado: en cierre 2026-12-21 · T01–T13 mergeadas en sprint/27-eventos-impl · T14 (landing, docs, demo y auditoría) en su PR de cierre
 spec: docs/tasks/sprint-27-eventos/spec.md
 plan: docs/tasks/sprint-27-eventos/spec.md
 ---
@@ -184,3 +184,29 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 1. Aprobación de la [spec](spec.md) por el propietario.
 2. **Branding** (tarea 14): nombre público, color e icono (y alias opcional). La `key` ya es
    `events` y la API canónica `/api/v1/events`.
+
+## Cierre (2026-12-21)
+
+- **Branding decidido y aplicado (T14).** Clave técnica `dates`, nombre público Dates (es Fechas)
+  en los nueve idiomas, color `fuchsia` e icono P de calendario; API `/api/v1/dates`, panel y PWA
+  `/app/dates`, Android y MCP `/mcp/dates`, notificación `dates.reminder`, widgets
+  `dates.upcoming` (panel) y `dates.next` (app). La spec histórica habla de `events`; el código
+  vigente usa `dates`.
+- **Landing y docs.** `docs/ai/landing.md`, `/` y `/self-host` presentan Dates con lo entregado
+  (calendario con las tres formas de tiempo, cumpleaños/aniversarios anuales, recordatorios push,
+  panel/PWA/Android/widgets y herramientas MCP) sin prometer el puente con Documentos ni capturas;
+  la ficha usa el icono P en `fuchsia` y texto, y las capturas reales quedan en el backlog.
+  `packages/dates/README.md`, `docs/api.md`, `docs/events.md`, `docs/mcp.md` y `docs/settings.md`
+  reflejan el manifest 1.3.0 y las superficies reales.
+- **Demo.** Migración 1.3.0 (`sql/004-demo.sql`) con `seed_demo(ids)` y `clear_demo()`,
+  registrados en el manifest `demo`: calendario compartido con Ana/Luis/Marta, cuatro eventos
+  neutros en inglés (cumpleaños y aniversario anuales, cita con hora y viaje en rango), cuatro
+  recordatorios y participantes con y sin `user_id`; idempotente y borra solo sus títulos fijos
+  `Demo · …`. Prueba en `packages/db-tests/src/demo/service.test.ts`.
+- **Auditoría.** Informe en [`security-audit.md`](security-audit.md): sin hallazgos críticos,
+  altos ni medios abiertos; se cerró el recordatorio que podía revivir o notificarse tras
+  descartar una proyección `source` (el servicio limpia `reminder_spec` al descartar y los jobs
+  `remind`/`reconcile` de 1.3.0 ignoran archivados y descartados), con pruebas nuevas.
+- **Verificación local.** `scripts/verify-local.sh` no puede ejecutarse en este worktree porque
+  falta `apps/admin/.env.local` (y no hay servidor local arrancado); se documenta el bloqueo y se
+  ejecutan las comprobaciones equivalentes que sí corren (ver auditoría).

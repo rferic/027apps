@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "fuchsia"
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "contract": 1,
   "is_public": false,
   "app": {
@@ -33,8 +33,19 @@
       "down": "./sql/003-widgets.down.sql",
       "digest": "sha256:6b3dd8f04ec2e1f31ff5e5852fe12f12f21bc970c7555dc830df781f6969ca93",
       "down_digest": "sha256:3b41bfe1beeebf4b24665c42a0a871c0f551fccb57fa4e9dd3d5fa6fa63b73ce"
+    },
+    {
+      "version": "1.3.0",
+      "up": "./sql/004-demo.sql",
+      "down": "./sql/004-demo.down.sql",
+      "digest": "sha256:1e60b7cd9b98a4d523ac0adc28760835e9c1b49d429204b61f4bf054d8ad3f2e",
+      "down_digest": "sha256:0333f011cea00bcdd51162de3eea3a01dfa72a63ab2098ed6662cd26190bcd7c"
     }
   ],
+  "demo": {
+    "seed_fn": "seed_demo",
+    "clear_fn": "clear_demo"
+  },
   "settings": [
     {
       "category": "dates",

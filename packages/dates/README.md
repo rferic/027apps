@@ -21,9 +21,12 @@ dismissal (`dismissed_at`/`dismissed_by`), the unique terna index that
 dismissal does not free, the bridge trace `dates_event_link_ops` that survives event
 deletion, and replaces the audience view so dismissed projections are hidden.
 The 1.2.0 migration adds the per-user dashboard widget resolvers
-(`widget_upcoming` and `widget_next`). Activating makes the module visible to
-the users it is granted to. Uninstalling reverses the migrations and drops the
-schema.
+(`widget_upcoming` and `widget_next`). The 1.3.0 migration adds the Core demo
+hooks (`seed_demo` and `clear_demo`, registered in the manifest `demo`) and
+replaces `job_remind`/`job_reconcile` so archived events and dismissed source
+projections are never materialised or notified. Activating makes the module
+visible to the users it is granted to. Uninstalling reverses the migrations and
+drops the schema.
 
 ## Capabilities
 
@@ -59,7 +62,13 @@ schema.
   `remind` claims due reminders in the same transaction as the returned
   notices (one per recipient, `notify: ["push"]`, batches capped at 400 notices
   counting recipients); `reconcile` advances yearly occurrences, repairs
-  `reminder_spec` and prunes retention; see `docs/events.md`.
+  `reminder_spec` and prunes retention; archived and dismissed events are never
+  materialised or notified; see `docs/events.md`.
+- Demo hooks (1.3.0): `seed_demo(ids)` and `clear_demo()` in the manifest
+  `demo` create and remove a shared, neutral English demo calendar (four events
+  across the three time shapes, four reminders and linked/free-text
+  participants) through Core's demo dataset only; the seed is idempotent and
+  the clear removes only its fixed `Demo · …` titles.
 - API `/api/v1/dates` with scopes `dates:read` and `dates:read_write`
   (range, upcoming, detail, participant candidates, create/update/delete and
   leave with audience filtering, source date protection and idempotent

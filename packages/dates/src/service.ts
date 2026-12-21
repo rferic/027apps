@@ -765,6 +765,7 @@ export async function deleteEvent(
       await db.query(
         `update module_dates.dates_events
             set dismissed_at = $2, dismissed_by = $3,
+                reminder_spec = '[]'::jsonb,
                 last_edited_by = $3, last_edited_at = $2, updated_at = $2
           where id = $1`,
         [eventId, nowIso, userId],
