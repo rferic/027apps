@@ -67,10 +67,13 @@ describe("PWA PaperForm", () => {
 
     expect(html).toContain('data-document-form="create"');
     expect(html).toMatch(/<select[^>]*name="holder_id"[^>]*required/);
-    expect(html).toMatch(/<select[^>]*name="category_key"[^>]*required/);
-    expect(html).toContain('<optgroup label="Personal">');
-    expect(html).toContain('<optgroup label="Vehicle">');
-    expect(html).not.toContain("Retired</option>");
+    expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")[^>]*required/);
+    expect(html).toContain('data-category-icon="id-card"');
+    expect(html).toContain('data-category-icon="shield"');
+    expect(html).toContain('data-category-icon="user"');
+    expect(html).toContain("Personal");
+    expect(html).toContain("Vehicle");
+    expect(html).not.toContain("Retired");
     expect(html).not.toContain('type="file"');
     expect(html).toContain("Files are stored only on the Android app");
   });
@@ -117,7 +120,8 @@ describe("PWA PaperForm", () => {
     expect(html).toContain("Leave empty to keep the current number.");
     expect(html).toContain('name="remove_number"');
     expect(html).toContain("Remove number");
-    expect(html).toMatch(/<option value="personal.dni" selected="">Identity card<\/option>/);
+    expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")(?=[^>]*value="personal\.dni")[^>]*checked/);
+    expect(html).toContain('data-category-icon="id-card"');
     expect(html).not.toMatch(/name="number"[^>]*value="[^"]+"/);
     expect(html).not.toContain('type="file"');
   });

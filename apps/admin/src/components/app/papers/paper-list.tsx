@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { maskedDocumentNumber } from "@027apps/papers/numbers.js";
+import { CategoryChip } from "@027apps/papers/admin/components/category-style";
 import { EmptyState } from "@/components/app/states";
 import { DocumentExpiryBadge } from "./document-expiry-badge";
 import {
@@ -28,8 +29,21 @@ function PaperRowView({
     <li data-document-row={row.id} className="app-doc-list-row">
       <Link className="app-doc-row-link" href={`/app/papers/${row.id}`}>
         <span className="app-doc-row-main">
-          <span className="app-doc-row-title">{row.categoryLabel}</span>
-          <span className="app-member-note">{row.groupLabel}</span>
+          <span className="app-doc-row-title">
+            <CategoryChip
+              label={row.categoryLabel}
+              color={row.categoryColor}
+              icon={row.categoryIcon}
+            />
+          </span>
+          <span className="app-member-note">
+            <CategoryChip
+              kind="group"
+              label={row.groupLabel}
+              color={row.groupColor}
+              icon={row.groupIcon}
+            />
+          </span>
           {row.subject ? <span className="app-doc-row-subject">{row.subject}</span> : null}
           {row.holderName ? <span className="app-member-note">{row.holderName}</span> : null}
           <span className="app-doc-row-meta">

@@ -1,9 +1,16 @@
 import { expiryText, type ExpiryProjection } from "@027apps/papers/expiry.js";
+import type {
+  DocumentCategoryColor,
+  DocumentCategoryIcon,
+} from "@027apps/papers/catalogue.js";
+import { CategoryChip } from "@027apps/papers/admin/components/category-style";
 import { DocumentExpiryBadge } from "./document-expiry-badge";
 
 export interface DueSoonItem {
   id: string;
   categoryLabel: string;
+  categoryColor?: DocumentCategoryColor;
+  categoryIcon?: DocumentCategoryIcon;
   subject?: string | null;
   holderLabel?: string | null;
   expiry: ExpiryProjection;
@@ -36,7 +43,13 @@ export function DueSoonBlock({
             className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 last:border-0 last:pb-0"
           >
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold">{item.categoryLabel}</span>
+              <span className="truncate text-sm font-semibold">
+                <CategoryChip
+                  label={item.categoryLabel}
+                  color={item.categoryColor}
+                  icon={item.categoryIcon}
+                />
+              </span>
               {item.subject ? (
                 <span className="truncate text-xs text-muted-foreground">{item.subject}</span>
               ) : null}

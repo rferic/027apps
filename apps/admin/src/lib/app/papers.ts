@@ -1,5 +1,9 @@
 import type { Caller } from "@027apps/core/api/types.js";
-import { localizedCatalogue } from "@027apps/papers/catalogue.js";
+import {
+  localizedCatalogue,
+  type DocumentCategoryColor,
+  type DocumentCategoryIcon,
+} from "@027apps/papers/catalogue.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 import { dueSoon, type ExpiryProjection } from "@027apps/papers/expiry.js";
 import { listHolders, type DocumentHolderListItem } from "@027apps/papers/holders.js";
@@ -121,7 +125,11 @@ export interface PaperListRow {
   id: string;
   categoryKey: string;
   categoryLabel: string;
+  categoryColor: DocumentCategoryColor;
+  categoryIcon: DocumentCategoryIcon;
   groupLabel: string;
+  groupColor: DocumentCategoryColor;
+  groupIcon: DocumentCategoryIcon;
   subject: string | null;
   holderName: string | null;
   state: DocumentView["state"];
@@ -134,6 +142,8 @@ export interface PaperListRow {
 export interface PaperDueSoonItem {
   id: string;
   categoryLabel: string;
+  categoryColor: DocumentCategoryColor;
+  categoryIcon: DocumentCategoryIcon;
   subject: string | null;
   holderLabel: string | null;
   expiry: ExpiryProjection;
@@ -148,10 +158,13 @@ export interface PaperListData {
   filterError: string | null;
 }
 
-function categoryLabelOf(locale: string, key: string): string {
-  return (
-    localizedCatalogue(locale).categories.find((category) => category.key === key)?.label ?? key
-  );
+function categoryOf(locale: string, key: string) {
+  const found = localizedCatalogue(locale).categories.find((category) => category.key === key);
+  return found ?? {
+    label: key,
+    color: "slate" as const,
+    icon: "file" as const,
+  };
 }
 
 function dueSoonItems(
@@ -159,13 +172,18 @@ function dueSoonItems(
   locale: string,
   today: string,
 ): PaperDueSoonItem[] {
-  return dueSoon(summaries, today).map(({ document, expiry }) => ({
-    id: document.id,
-    categoryLabel: categoryLabelOf(locale, document.category_key),
-    subject: document.subject,
-    holderLabel: document.holder_name,
-    expiry,
-  }));
+  return dueSoon(summaries, today).map(({ document, expiry }) => {
+    const category = categoryOf(locale, document.category_key);
+    return {
+      id: document.id,
+      categoryLabel: category.label,
+      categoryColor: category.color,
+      categoryIcon: category.icon,
+      subject: document.subject,
+      holderLabel: document.holder_name,
+      expiry,
+    };
+  });
 }
 
 function filterErrorOf(query: PaperListQuery, locale: string): string | null {
@@ -226,7 +244,11 @@ export async function loadPaperList(
       id: item.document.id,
       categoryKey: item.category.key,
       categoryLabel: item.category.label,
+      categoryColor: item.category.color,
+      categoryIcon: item.category.icon,
       groupLabel: item.group.label,
+      groupColor: item.group.color,
+      groupIcon: item.group.icon,
       subject: item.document.subject,
       holderName: item.document.holder_name,
       state: item.document.state,

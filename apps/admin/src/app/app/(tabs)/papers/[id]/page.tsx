@@ -80,7 +80,11 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
 
       <DocumentDetailFacts
         categoryLabel={view.category_label}
+        categoryColor={view.category_color}
+        categoryIcon={view.category_icon}
         groupLabel={view.group_label}
+        groupColor={view.group_color}
+        groupIcon={view.group_icon}
         subject={view.subject}
         holderLabel={view.holder_name ? `${labels.holder}: ${view.holder_name}` : null}
         expiry={expiry}

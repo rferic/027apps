@@ -6,17 +6,26 @@ import {
   isDueSoon,
   type ExpiryProjection,
 } from "@027apps/papers/expiry.js";
+import type {
+  DocumentCategoryColor,
+  DocumentCategoryIcon,
+} from "@027apps/papers/catalogue.js";
+import { CategoryChip } from "@027apps/papers/admin/components/category-style";
 import { DocumentExpiryBadge } from "./document-expiry-badge";
 
 /**
- * Panel document detail facts: category with its group, optional subject and
- * holder, expiry label and the due-soon line. The alerts slot is only painted
- * when the document has an expiry, is not archived and the event port is
- * available; otherwise nothing about it appears and no copy names it.
+ * Panel document detail facts: category with its group and style, optional
+ * subject and holder, expiry label and the due-soon line. The alerts slot is
+ * only painted when the document has an expiry, is not archived and the event
+ * port is available; otherwise nothing about it appears and no copy names it.
  */
 export function DocumentDetailFacts({
   categoryLabel,
+  categoryColor,
+  categoryIcon,
   groupLabel,
+  groupColor,
+  groupIcon,
   subject,
   holderLabel,
   expiry,
@@ -26,7 +35,11 @@ export function DocumentDetailFacts({
   alertsSwitch,
 }: {
   categoryLabel: string;
+  categoryColor?: DocumentCategoryColor;
+  categoryIcon?: DocumentCategoryIcon;
   groupLabel: string;
+  groupColor?: DocumentCategoryColor;
+  groupIcon?: DocumentCategoryIcon;
   subject?: string | null;
   holderLabel?: string | null;
   expiry: ExpiryProjection;
@@ -45,9 +58,18 @@ export function DocumentDetailFacts({
       data-document-detail="true"
       className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
     >
-      <div className="flex flex-col gap-0.5">
-        <span className="text-sm font-semibold">{categoryLabel}</span>
-        <span className="text-xs text-muted-foreground">{groupLabel}</span>
+      <div className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">
+          <CategoryChip label={categoryLabel} color={categoryColor} icon={categoryIcon} />
+        </span>
+        <span className="text-xs text-muted-foreground">
+          <CategoryChip
+            kind="group"
+            label={groupLabel}
+            color={groupColor}
+            icon={groupIcon}
+          />
+        </span>
       </div>
       {subject ? <p className="text-sm">{subject}</p> : null}
       {holderLabel ? <p className="text-sm text-muted-foreground">{holderLabel}</p> : null}

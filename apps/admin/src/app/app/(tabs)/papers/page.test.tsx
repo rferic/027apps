@@ -42,7 +42,11 @@ function row(overrides: Record<string, unknown> = {}) {
     id: DOCUMENT,
     categoryKey: "vehicle.insurance",
     categoryLabel: "Vehicle insurance",
+    categoryColor: "rose",
+    categoryIcon: "shield",
     groupLabel: "Vehicle",
+    groupColor: "indigo",
+    groupIcon: "car",
     subject: "Family car",
     holderName: "Ana",
     state: "pending" as const,
@@ -62,6 +66,8 @@ function data(overrides: Record<string, unknown> = {}) {
       {
         id: DOCUMENT,
         categoryLabel: "Vehicle insurance",
+        categoryColor: "rose",
+        categoryIcon: "shield",
         subject: "Family car",
         holderLabel: "Ana",
         expiry: projectExpiry("2026-12-25", TODAY),
@@ -111,6 +117,12 @@ describe("/app/papers", () => {
     expect(html).toContain('data-due-soon="true"');
     expect(html).toContain("Expiring soon");
     expect(html).toContain("Vehicle insurance");
+    expect(html).toContain('data-category-color="rose"');
+    expect(html).toContain('data-category-icon="shield"');
+    expect(html).toContain('data-category-color="indigo"');
+    expect(html).toContain('data-category-icon="car"');
+    expect(html).toContain('data-filter-chip="group"');
+    expect(html).toContain('data-filter-chip="category"');
     expect(html).toContain("Family car");
     expect(html).toContain("Ana");
     expect(html).toContain("Pending");

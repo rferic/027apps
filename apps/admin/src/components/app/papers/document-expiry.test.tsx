@@ -39,6 +39,8 @@ describe("PWA due-soon block", () => {
           {
             id: "one",
             categoryLabel: "Passport",
+            categoryColor: "indigo" as const,
+            categoryIcon: "passport" as const,
             subject: "Ana's passport",
             expiry: expiryOf("2026-12-20"),
           },
@@ -48,6 +50,8 @@ describe("PWA due-soon block", () => {
     expect(html).toContain("app-doc-due-soon");
     expect(html).toContain("Expiring soon");
     expect(html).toContain("Passport");
+    expect(html).toContain('data-category-color="indigo"');
+    expect(html).toContain('data-category-icon="passport"');
     expect(html).toContain("Ana&#x27;s passport");
     expect(html).toContain("Expires today");
     expect(html).not.toMatch(FORBIDDEN);
@@ -73,6 +77,9 @@ describe("PWA list filters", () => {
     expect(html).toContain("Expiry date");
     expect(html).toContain("Category order");
     expect(html).toContain("Vehicle insurance");
+    expect(html).toContain('data-filter-chip="group"');
+    expect(html).toContain('data-filter-chip="category"');
+    expect(html).toContain('data-category-icon="shield"');
     expect(html).not.toMatch(FORBIDDEN);
   });
 });
@@ -80,7 +87,11 @@ describe("PWA list filters", () => {
 describe("PWA document detail facts", () => {
   const base = {
     categoryLabel: "Pasaporte",
+    categoryColor: "indigo" as const,
+    categoryIcon: "passport" as const,
     groupLabel: "Personal",
+    groupColor: "sky" as const,
+    groupIcon: "user" as const,
     subject: "Pasaporte de Ana",
     locale: "es",
   };
@@ -121,5 +132,9 @@ describe("PWA document detail facts", () => {
     expect(shown).toContain('data-alerts-switch="true"');
     expect(shown).toContain("Cambiar");
     expect(shown).toContain('data-due-soon="true"');
+    expect(shown).toContain('data-category-color="indigo"');
+    expect(shown).toContain('data-category-icon="passport"');
+    expect(shown).toContain('data-category-color="sky"');
+    expect(shown).toContain('data-category-icon="user"');
   });
 });

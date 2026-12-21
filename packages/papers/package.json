@@ -23,7 +23,8 @@
     "./domain/*.js": "./src/*.ts",
     "./admin/overview/page": "./admin/overview/page.tsx",
     "./admin/papers/page": "./admin/papers/page.tsx",
-    "./admin/holders/page": "./admin/holders/page.tsx"
+    "./admin/holders/page": "./admin/holders/page.tsx",
+    "./admin/components/category-style": "./admin/components/category-style.tsx"
   },
   "dependencies": {
     "@027apps/core": "workspace:*",
