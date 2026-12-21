@@ -75,6 +75,84 @@
     "papers:read",
     "papers:read_write"
   ],
+  "mcp": {
+    "description": "Family papers, their holders and when each one expires.",
+    "questions": [
+      "Which papers expire in the next three months?",
+      "When does my passport expire?",
+      "What is still pending renewal?",
+      "Add my new passport, it expires in 2036."
+    ]
+  },
+  "mcp_tools": [
+    {
+      "name": "papers_list",
+      "kind": "read",
+      "description": "List visible papers with their category, holder, expiry, days left and alerts switch, filtered by category or group.",
+      "scopes": [
+        "papers:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "Which papers expire in the next three months?",
+        "Show the vehicle papers"
+      ]
+    },
+    {
+      "name": "papers_get",
+      "kind": "read",
+      "description": "Get one visible paper with its category, subject, state, alerts switch and event link state; never the full number.",
+      "scopes": [
+        "papers:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "When does my passport expire?",
+        "What is still pending renewal?"
+      ]
+    },
+    {
+      "name": "papers_create",
+      "kind": "write",
+      "description": "Create a paper with a mandatory category from the catalogue, optional dates, number and alerts switch.",
+      "scopes": [
+        "papers:read_write"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "Add my new passport, it expires in 2036."
+      ]
+    },
+    {
+      "name": "papers_update",
+      "kind": "write",
+      "description": "Edit a paper's category, dates, state, visibility, number or alerts switch with the same rules as the API.",
+      "scopes": [
+        "papers:read_write"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "Change the expiry date of my vehicle insurance."
+      ]
+    },
+    {
+      "name": "papers_delete",
+      "kind": "write",
+      "description": "Delete a paper and unlink its event when the dates module is available.",
+      "scopes": [
+        "papers:read_write"
+      ],
+      "audience": "user",
+      "exposure": "optional",
+      "examples": [
+        "Delete my old vehicle insurance paper."
+      ]
+    }
+  ],
   "jobs": [
     {
       "key": "retention",
@@ -136,6 +214,7 @@
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",
+    "mcp": "docs/mcp.md",
     "settings": "docs/settings.md"
   }
 }

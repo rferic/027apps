@@ -101,6 +101,12 @@ leaving anything behind, and calls no other module.
   in progress and expired; the app summary returns the next visible renewal
   with its days left and category label. Both return English keys translated
   by the module locales and never mention files or promise reminders.
+- MCP tools (`papers_list`, `papers_get`, `papers_create`, `papers_update`
+  and the optional `papers_delete`): read tools use `papers:read`, write tools
+  use `papers:read_write`, all go through the same use cases as the API (zod
+  validation, category catalogue check, actor trace, idempotency, alerts
+  switch and the optional dates bridge), and none accepts or returns files or
+  reveals the full number. See [`docs/mcp.md`](docs/mcp.md).
 - Settings: `papers.default_visibility`.
 - Locales: English, Spanish, Catalan, Italian, French, German, Portuguese,
   Galician and Basque labels for categories, states, expiry copy, panel pages

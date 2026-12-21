@@ -18,6 +18,7 @@ const MODULES = [
   { key: "todo", prefix: "notnow_" },
   { key: "owe-no", prefix: "oweno_" },
   { key: "finanzas", prefix: "finances_" },
+  { key: "papers", prefix: "papers_" },
 ] as const;
 
 /**
@@ -57,6 +58,7 @@ const CURATED: Record<string, readonly string[]> = {
     "oweno_add_member",
   ],
   finanzas: ["finances_list_accounts", "finances_list_movements", "finances_report"],
+  papers: ["papers_list", "papers_get", "papers_create", "papers_update"],
 };
 
 function load(key: string): { manifest: ModuleManifest; doc: string } {
@@ -128,6 +130,31 @@ describe("curated MCP catalogue", () => {
     expect(CURATED.todo).toHaveLength(14);
     expect(CURATED["owe-no"]).toHaveLength(11);
     expect(CURATED.finanzas).toHaveLength(3);
+    expect(CURATED.papers).toHaveLength(4);
+  });
+
+  it("keeps Papers at two reads and three writes, with delete optional and scopes matching kind", () => {
+    const { manifest } = load("papers");
+    expect(manifest.mcp_tools.map((tool) => tool.name).sort()).toEqual([
+      "papers_create",
+      "papers_delete",
+      "papers_get",
+      "papers_list",
+      "papers_update",
+    ]);
+    for (const tool of manifest.mcp_tools) {
+      expect(tool.name.startsWith("papers_"), tool.name).toBe(true);
+      expect(tool.audience, tool.name).toBe("user");
+      expect(tool.kind, tool.name).toBe(
+        tool.name === "papers_list" || tool.name === "papers_get" ? "read" : "write",
+      );
+      expect(tool.scopes, tool.name).toEqual([
+        tool.kind === "read" ? "papers:read" : "papers:read_write",
+      ]);
+      expect(tool.exposure, tool.name).toBe(
+        tool.name === "papers_delete" ? "optional" : "default",
+      );
+    }
   });
 
   it("keeps Finances read-only with finanzas:read on every declared tool", () => {

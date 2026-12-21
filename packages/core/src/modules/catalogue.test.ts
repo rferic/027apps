@@ -26,7 +26,12 @@ describe("MCP catalogue snapshot (docs/mcp/catalogue.snapshot.json)", () => {
   it("lists every tool of the modules that declare MCP, in a stable order", () => {
     const snapshot = catalogueSnapshot(readPackagedManifests());
     expect(snapshot.version).toBe(1);
-    expect(snapshot.modules.map((module) => module.key)).toEqual(["finanzas", "owe-no", "todo"]);
+    expect(snapshot.modules.map((module) => module.key)).toEqual([
+      "finanzas",
+      "owe-no",
+      "papers",
+      "todo",
+    ]);
     for (const module of snapshot.modules) {
       const names = module.tools.map((tool) => tool.name);
       expect(names, module.key).toEqual([...names].sort());

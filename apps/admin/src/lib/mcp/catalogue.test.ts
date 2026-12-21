@@ -67,9 +67,11 @@ function declaredManifest(name: string) {
 const notnowManifest = declaredManifest("todo");
 const oweNoManifest = declaredManifest("owe-no");
 const finanzasManifest = declaredManifest("finanzas");
+const papersManifest = declaredManifest("papers");
 const notnowTools = notnowManifest.mcp_tools;
 const oweNoTools = oweNoManifest.mcp_tools;
 const finanzasTools = finanzasManifest.mcp_tools;
+const papersTools = papersManifest.mcp_tools;
 
 /** The manifest fields `list_modules` publishes, with the branding fallback. */
 const meta: Record<string, { name: string; description: string; questions: string[] }> = {
@@ -88,24 +90,31 @@ const meta: Record<string, { name: string; description: string; questions: strin
     description: finanzasManifest.mcp?.description ?? finanzasManifest.branding.description,
     questions: finanzasManifest.mcp?.questions ?? [],
   },
+  papers: {
+    name: papersManifest.name,
+    description: papersManifest.mcp?.description ?? papersManifest.branding.description,
+    questions: papersManifest.mcp?.questions ?? [],
+  },
 };
 
 const scopesByKey: Record<string, string[]> = {
   todo: ["groups:read", "groups:write", "tasks:read", "tasks:write", "power:read"],
   "owe-no": ["expenses:read", "expenses:read_write", "balances:read"],
   finanzas: ["finanzas:read", "finanzas:read_write"],
+  papers: ["papers:read", "papers:read_write"],
 };
 
 const toolsByKey: Record<string, DeclaredTool[]> = {
   todo: notnowTools,
   "owe-no": oweNoTools,
   finanzas: finanzasTools,
+  papers: papersTools,
 };
 
 const delegated: Extract<Caller, { kind: "delegated" }> = {
   kind: "delegated",
   keyId: "key-1",
-  scopes: ["todo:read_write", "owe-no:read_write", "finanzas:read"],
+  scopes: ["todo:read_write", "owe-no:read_write", "finanzas:read", "papers:read_write"],
   roleCap: "user",
   userId: "11111111-1111-4111-8111-111111111111",
 };
@@ -203,10 +212,11 @@ async function callPlatform(name: string, args: unknown) {
 }
 
 describe("the catalogue the instance serves", () => {
-  it("declares exactly the tools the modules ship: 29 NotNow, 28 OweNo and 3 Finances", () => {
+  it("declares exactly the tools the modules ship: 29 NotNow, 28 OweNo, 3 Finances and 5 Papers", () => {
     expect(notnowTools).toHaveLength(29);
     expect(oweNoTools).toHaveLength(28);
     expect(finanzasTools).toHaveLength(3);
+    expect(papersTools).toHaveLength(5);
     for (const definition of MCP_MODULES) {
       const tools = toolsByKey[definition.key]!;
       expect(Object.keys(definition.registry).sort()).toEqual(tools.map((tool) => tool.name).sort());
@@ -239,6 +249,22 @@ describe("the catalogue the instance serves", () => {
     expect(names).toHaveLength(4);
   });
 
+  it("serves the curated Papers catalogue plus its discovery tool", async () => {
+    exposure = "read_write";
+    const names = await listTools("papers");
+    expect(names).toEqual([...curated(papersTools), "papers_list_tools"].sort());
+    expect(names).toEqual(
+      [
+        "papers_list",
+        "papers_get",
+        "papers_create",
+        "papers_update",
+        "papers_list_tools",
+      ].sort(),
+    );
+    expect(names).not.toContain("papers_delete");
+  });
+
   it("answers the four platform tools on /mcp, whatever the catalogue", async () => {
     exposure = "read_write";
     const names = await listTools();
@@ -251,6 +277,7 @@ describe("the catalogue the instance serves", () => {
       ["notnow", notnowTools],
       ["oweno", oweNoTools],
       ["finances", finanzasTools],
+      ["papers", papersTools],
     ] as const) {
       const result = await callPlatform("module_tools", { module: slug });
       expect(result.isError).toBeUndefined();
@@ -283,6 +310,12 @@ describe("the instance ceiling hides the write tools", () => {
       [...oweNoTools.filter((tool) => tool.kind === "read" && tool.exposure === "default").map((tool) => tool.name), "oweno_list_tools"].sort(),
     );
     expect(oweNo).toHaveLength(7);
+
+    const papers = await listTools("papers");
+    expect(papers).toEqual(
+      [...papersTools.filter((tool) => tool.kind === "read" && tool.exposure === "default").map((tool) => tool.name), "papers_list_tools"].sort(),
+    );
+    expect(papers).toEqual(["papers_get", "papers_list", "papers_list_tools"]);
   });
 
   it("refuses a write call under read exactly like an unknown tool", async () => {
@@ -407,6 +440,7 @@ describe("kind and scope stay coherent", () => {
     ...notnowTools.map((tool) => ({ module: "todo", tool })),
     ...oweNoTools.map((tool) => ({ module: "owe-no", tool })),
     ...finanzasTools.map((tool) => ({ module: "finanzas", tool })),
+    ...papersTools.map((tool) => ({ module: "papers", tool })),
   ];
 
   it("keeps every read on read scopes, except the documented OweNo import listings", () => {

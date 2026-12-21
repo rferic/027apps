@@ -46,7 +46,12 @@ function fixtureManifest(key: string) {
 }
 
 /** The instance's per-language renames, as `module_registry` stores them. */
-const RENAMES: Record<string, string> = { todo: "Tareas", "owe-no": "Gastos", finanzas: "Finanzas" };
+const RENAMES: Record<string, string> = {
+  todo: "Tareas",
+  "owe-no": "Gastos",
+  finanzas: "Finanzas",
+  papers: "Papeles",
+};
 
 beforeEach(() => {
   mocks.loadPanelIdentity.mockReset();
