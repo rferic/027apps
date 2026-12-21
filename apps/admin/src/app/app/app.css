@@ -3720,3 +3720,192 @@ button.app-action-row {
   border-radius: 14px;
   background: var(--surface);
 }
+
+.app-doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-doc-list-row {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-doc-row-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.app-doc-row-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-doc-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-doc-row-title {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.app-doc-row-subject {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-doc-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.app-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.app-doc-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-doc-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.app-doc-fact {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-doc-fact:first-child {
+  border-top: 0;
+}
+
+.app-doc-fact dt {
+  flex: none;
+  width: 104px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-doc-fact dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-doc-section-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.app-doc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-doc-actions form {
+  display: flex;
+}
+
+.app-doc-actions form.app-doc-renew {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-doc-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.app-doc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-doc-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-doc-history-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-doc-history-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}

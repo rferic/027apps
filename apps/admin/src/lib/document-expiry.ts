@@ -14,6 +14,20 @@ export interface DocumentListLabels {
   sortExpiry: string;
   sortCategory: string;
   filter: string;
+  state: string;
+  allStates: string;
+  pending: string;
+  inProgress: string;
+  renewed: string;
+  expiry: string;
+  allExpiryStatuses: string;
+  noExpiryDate: string;
+  expired: string;
+  due7: string;
+  due30: string;
+  due60: string;
+  upToDate: string;
+  includeArchived: string;
 }
 
 export interface DocumentFilterOption {
@@ -37,6 +51,20 @@ export function panelDocumentListLabels(messages: TranslationMap): DocumentListL
     sortExpiry: t("Expiry date", messages),
     sortCategory: t("Category order", messages),
     filter: t("Filter", messages),
+    state: t("State", messages),
+    allStates: t("All states", messages),
+    pending: t("Pending", messages),
+    inProgress: t("In progress", messages),
+    renewed: t("Renewed", messages),
+    expiry: t("Expiry", messages),
+    allExpiryStatuses: t("All expiry states", messages),
+    noExpiryDate: t("No expiry date", messages),
+    expired: t("Expired", messages),
+    due7: t("≤ {days} days", messages, { days: 7 }),
+    due30: t("≤ {days} days", messages, { days: 30 }),
+    due60: t("≤ {days} days", messages, { days: 60 }),
+    upToDate: t("Up to date", messages),
+    includeArchived: t("Include archived", messages),
   };
 }
 
@@ -52,6 +80,20 @@ export function appDocumentListLabels(tr: Translator): DocumentListLabels {
     sortExpiry: tr("Expiry date"),
     sortCategory: tr("Category order"),
     filter: tr("Filter"),
+    state: tr("State"),
+    allStates: tr("All states"),
+    pending: tr("Pending"),
+    inProgress: tr("In progress"),
+    renewed: tr("Renewed"),
+    expiry: tr("Expiry"),
+    allExpiryStatuses: tr("All expiry states"),
+    noExpiryDate: tr("No expiry date"),
+    expired: tr("Expired"),
+    due7: tr("≤ {days} days", { days: 7 }),
+    due30: tr("≤ {days} days", { days: 30 }),
+    due60: tr("≤ {days} days", { days: 60 }),
+    upToDate: tr("Up to date"),
+    includeArchived: tr("Include archived"),
   };
 }
 
