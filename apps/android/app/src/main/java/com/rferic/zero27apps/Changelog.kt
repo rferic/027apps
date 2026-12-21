@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.12",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Papers: keep local encrypted attachments under the app's private folder.",
+                ),
+                "es" to listOf(
+                    "Papeles: guarda los adjuntos locales cifrados en la carpeta privada de la app.",
+                ),
+                "ca" to listOf(
+                    "Papers: desa els adjunts locals xifrats a la carpeta privada de l'app.",
+                ),
+                "gl" to listOf(
+                    "Papeis: garda os anexos locais cifrados na carpeta privada da app.",
+                ),
+                "eu" to listOf(
+                    "Paperak: gorde tokiko eranskin zifratuak aplikazioaren karpeta pribatuan.",
+                ),
+                "pt" to listOf(
+                    "Papéis: guarda os anexos locais cifrados na pasta privada da app.",
+                ),
+                "fr" to listOf(
+                    "Papiers : conservez les pièces jointes locales chiffrées dans le dossier privé de l'application.",
+                ),
+                "it" to listOf(
+                    "Carte: salva gli allegati locali cifrati nella cartella privata dell'app.",
+                ),
+                "de" to listOf(
+                    "Papiere: Verschlüsselte lokale Anhänge im privaten App-Ordner speichern.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.11",
             date = "2026-12-21",
             notes = mapOf(

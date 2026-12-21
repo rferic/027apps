@@ -20,12 +20,13 @@ renewal state and visibility, the separate document number table and RLS), the
 1.1.0 DDL (`paper_renewals`, the append-only cycle history with its RLS,
 and the daily `job_retention` function) and the 1.2.0 DDL
 (`paper_event_links` and `papers.alerts_enabled` with the
-`alerts_enabled => expires_on is not null` check), and the 1.3.0 DDL
-(`widget_metric` and `widget_summary`), and seeds its settings and nine
-locales; activation makes it visible to the users it is granted to.
-Uninstalling reverses the migrations in reverse order (1.3.0 → 1.2.0 → 1.1.0
-→ 1.0.0), drops the six tables, their views and widget functions without
-leaving anything behind, and calls no other module.
+`alerts_enabled => expires_on is not null` check), the 1.3.0 DDL
+(`widget_metric` and `widget_summary`) and the 1.4.0 DDL (the Core demo hooks
+`seed_demo`/`clear_demo` and the visibility-filtered `widget_metric`), and
+seeds its settings and nine locales; activation makes it visible to the users
+it is granted to. Uninstalling reverses the migrations in reverse order
+(1.4.0 → 1.3.0 → 1.2.0 → 1.1.0 → 1.0.0), drops the six tables, their views and
+widget functions without leaving anything behind, and calls no other module.
 
 ## Capabilities
 
@@ -33,7 +34,10 @@ leaving anything behind, and calls no other module.
   schema, with `other.other` as the fallback that always exists.
 - Holders with an optional linked user, documents with a mandatory category, an
   optional subject and issuer, dates, renewal state and `household`/`private`
-  visibility.
+  visibility. A `private` document is visible only to the user linked to its
+  holder, and changing a holder's linked user (to another user or to null) while
+  it owns a private document is refused with `private_requires_holder_user`, so
+  ownership cannot be transferred by relinking.
 - Renewal state machine (`pending` / `in_progress` / `renewed`): explicit
   `start`, `cancel` and `finish` transitions only, no automatic transition;
   archiving never changes the state. `paper_renewals` keeps every cycle and
@@ -97,10 +101,19 @@ leaving anything behind, and calls no other module.
   panel manages metadata, never files. The generic module settings page shows
   `default_visibility` and names no bridge when there is none.
 - Dashboard widgets (1.3.0, `widget_metric` for the panel and `widget_summary`
-  for the app): the panel metric counts active documents in the 60-day window,
-  in progress and expired; the app summary returns the next visible renewal
-  with its days left and category label. Both return English keys translated
-  by the module locales and never mention files or promise reminders.
+  for the app): both count or select only documents visible to the caller
+  (`household` or the caller's own `private` documents), matching the service
+  and the B5 panel rule. The panel metric reports the visible documents in the
+  60-day window, in progress and expired (visibility-filtered since 1.4.0); the
+  app summary returns the next visible renewal with its days left and category
+  label. Both return English keys translated by the module locales and never
+  mention files or promise reminders.
+- Demo hooks (1.4.0): `seed_demo(ids)` and `clear_demo()` in the manifest
+  `demo` create and remove three neutral fictional documents (identity card,
+  vehicle inspection and travel insurance) with three demo holders and one
+  closed renewal cycle; no files, numbers or personal data are seeded, the seed
+  is idempotent and the clear removes only its fixed `Demo · …` rows and demo
+  holders.
 - MCP tools (`papers_list`, `papers_get`, `papers_create`, `papers_update`
   and the optional `papers_delete`): read tools use `papers:read`, write tools
   use `papers:read_write`, all go through the same use cases as the API (zod

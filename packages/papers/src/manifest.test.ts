@@ -28,6 +28,7 @@ type Manifest = {
   events?: unknown;
   channels?: unknown;
   requires?: unknown;
+  demo?: { seed_fn: string; clear_fn: string };
   jobs?: { key: string; schedule: string; fn: string; timeout_seconds: number }[];
   admin_pages: { route: string; label: string; icon: string; group: string; role: string }[];
   admin_screens: { key: string; title: string; api_route?: string }[];
@@ -59,7 +60,7 @@ describe("papers manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("papers");
     expect(parsed.name).toBe("Papers");
-    expect(parsed.version).toBe("1.3.0");
+    expect(parsed.version).toBe("1.4.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("cyan");
@@ -85,12 +86,13 @@ describe("papers manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links and 1.3.0 widgets migrations with matching digests and safe SQL", async () => {
+  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets and 1.4.0 demo migrations with matching digests and safe SQL", async () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
       "1.2.0",
       "1.3.0",
+      "1.4.0",
     ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
@@ -104,6 +106,9 @@ describe("papers manifest", () => {
     const widgets = manifest.migrations[3]!;
     expect(widgets.up).toBe("./sql/004-widgets.sql");
     expect(widgets.down).toBe("./sql/004-widgets.down.sql");
+    const demo = manifest.migrations[4]!;
+    expect(demo.up).toBe("./sql/005-demo.sql");
+    expect(demo.down).toBe("./sql/005-demo.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -116,6 +121,29 @@ describe("papers manifest", () => {
         expect(audited).not.toMatch(/\bpublic\s*\./i);
       }
     }
+  });
+
+  it("declares the demo hooks and ships the 1.4.0 seed/clear functions and visibility-filtered widget metric", async () => {
+    expect(manifest.demo).toEqual({ seed_fn: "seed_demo", clear_fn: "clear_demo" });
+    const up = await readFile(resolve(ROOT, "sql/005-demo.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/005-demo.down.sql"), "utf8");
+    expect(up).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(up).toContain("create or replace function clear_demo() returns jsonb");
+    expect(up).toContain("create or replace function widget_metric(uid uuid) returns jsonb");
+    expect(up).toContain("Demo · Identity card");
+    expect(up).toContain("Demo · Vehicle inspection");
+    expect(up).toContain("Demo · Travel insurance");
+    expect(up).toContain("d.visibility = 'household'");
+    expect(up).toContain("h.user_id = uid");
+    expect(up).not.toContain("paper_numbers");
+    expect(up).not.toContain("paper_files");
+    expect(up).not.toContain("attachment");
+    expect(up).not.toMatch(/\bpublic\s*\./i);
+    expect(down).toContain("drop function if exists clear_demo();");
+    expect(down).toContain("drop function if exists seed_demo(jsonb);");
+    expect(down).toContain("create or replace function widget_metric(uid uuid) returns jsonb");
+    expect(down).not.toContain("h.user_id = uid");
+    expect(down).not.toMatch(/drop table/i);
   });
 
   it("defines the panel metric and app summary widgets in 1.3.0 without mentioning files or events", async () => {

@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "cyan"
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -37,8 +37,19 @@
       "down": "./sql/004-widgets.down.sql",
       "digest": "sha256:92bc8d6f5204f5128fb392eabe4071df9d3c9597dfd8e8abe2d898dd8d4e7a87",
       "down_digest": "sha256:c9167657210aece5af13c82cc37057eefca2a9f5e5bb8184756b2ead86c05aad"
+    },
+    {
+      "version": "1.4.0",
+      "up": "./sql/005-demo.sql",
+      "down": "./sql/005-demo.down.sql",
+      "digest": "sha256:7dff921e1779ce185068bd3ef36305653097c16cdc938333298944aa7ff79806",
+      "down_digest": "sha256:1d0525ec07524d54602f17ea3ae49c7f6b57b06e0e512c4e0e5b92ac273582e9"
     }
   ],
+  "demo": {
+    "seed_fn": "seed_demo",
+    "clear_fn": "clear_demo"
+  },
   "settings": [
     {
       "category": "papers",

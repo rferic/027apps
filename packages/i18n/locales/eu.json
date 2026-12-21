@@ -1883,5 +1883,17 @@
   "Visibility": "Ikusgarritasuna",
   "You cannot do that.": "Ezin duzu hori egin.",
   "Default visibility": "Ikusgarritasun lehenetsia",
-  "household or private.": "household edo private."
+  "household or private.": "household edo private.",
+  "01–06 / WHAT'S INSIDE": "01–06 / ZER DAGO BARRUAN",
+  "01–12 / INCLUDED": "01–12 / SARTUTA",
+  "Closed catalogue of 5 groups and 17 categories, holders and visibility": "5 talde eta 17 kategoriako katalogo itxia, titularrak eta ikusgarritasuna",
+  "Every paper, and when it expires.": "Dokumentu bakoitza, eta noiz iraungitzen den.",
+  "Family papers with closed categories, holders, expiry dates, opt-in alerts and files encrypted only on Android.": "Familia-paperak kategoria itxiekin, titularrekin, iraungipen-datak, aukerako alertak eta Android-en soilik zifratutako fitxategiekin.",
+  "Family papers, their holders and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.": "Familia-paperak, haien titularrak eta bakoitza noiz iraungitzen den: panelean, PWA-n, Android aplikazioan, panelaren widgetetan eta MCP tresnetan.",
+  "Family papers, their holders and when each one expires.": "Familia-paperak, haien titularrak eta bakoitza noiz iraungitzen den.",
+  "Opt-in alerts through Dates; reminders belong to the linked event": "Aukerako alertak Datak bidez; gogorarazpenak lotutako gertaerarenak dira",
+  "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history": "Aukerako iraungipena 60/30/7 eguneko tarteekin, «iraungitzeko dauden» zerrenda eta berritze-historia",
+  "OweNo, NotNow, Papers, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Paperak, kategoriak, API… Moduluak aktibatu eta desaktibatu egiten dira gainerakoa ukitu gabe. Appak aktibo dagoena baino ez du erakusten.",
+  "Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata": "Argazkiak eta PDFak Android aplikazioan soilik zifratuta; paneleak eta PWAk metadatuak gordetzen dituzte",
+  "Three modules today: OweNo, NotNow and Papers. Categories, members and module management are core.": "Gaur egun hiru modulu daude: OweNo, NotNow eta Paperak. Kategoriak, kideak eta moduluen kudeaketa dira nukleoa."
 }

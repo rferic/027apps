@@ -12,7 +12,7 @@ import {
 } from "@027apps/core/modules/service.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
-/** Documents 1.3.0: panel metric and app summary dashboard widgets. */
+/** Documents 1.3.0 widgets, with the 1.4.0 visibility-filtered panel metric. */
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../papers");
 const email = (name: string) => `documents-widgets-${name}-${Date.now()}-${Math.random()}@test.local`;
 
@@ -81,7 +81,7 @@ async function widget(c: ClientBase, fn: "widget_metric" | "widget_summary", uid
 describe("documents dashboard widgets (1.3.0)", () => {
   it("declares the panel and app widgets in the manifest with their 1.3.0 functions", async () => {
     const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
-    expect(manifest.version).toBe("1.3.0");
+    expect(manifest.version).toBe("1.4.0");
     expect(manifest.dashboard_widgets.map((entry: { key: string }) => entry.key)).toEqual([
       "papers.summary",
       "papers.metric",
@@ -91,14 +91,20 @@ describe("documents dashboard widgets (1.3.0)", () => {
     expect(down).toContain("drop function if exists widget_metric(uuid);");
   });
 
-  it("counts documents in the 60-day window, in progress and expired for the panel metric", async () => {
+  it("counts visible documents only in the 60-day window, in progress and expired for the panel metric", async () => {
     await inRollback(async (c) => {
       await install(c);
+      const ana = await session(c, "user", "ana");
+      const luis = await session(c, "user", "luis");
       const { rows: holders } = await query(
         c,
-        "insert into module_papers.paper_holders (display_name) values ('Ana') returning id",
+        `insert into module_papers.paper_holders (display_name, user_id)
+         values ('Ana', $1), ('Luis', $2)
+         returning id, display_name`,
+        [ana.userId, luis.userId],
       );
-      const holderId = String(holders[0]!.id);
+      const anaHolder = String(holders.find((h) => h.display_name === "Ana")!.id);
+      const luisHolder = String(holders.find((h) => h.display_name === "Luis")!.id);
       await query(
         c,
         `insert into module_papers.papers
@@ -109,7 +115,7 @@ describe("documents dashboard widgets (1.3.0)", () => {
            ($1, 'personal.driving_licence', current_date + 61, 'pending', 'household'),
            ($1, 'vehicle.insurance', current_date - 1, 'pending', 'household'),
            ($1, 'home.lease', null, 'pending', 'household')`,
-        [holderId],
+        [anaHolder],
       );
       // Archived documents never count.
       await query(
@@ -117,14 +123,33 @@ describe("documents dashboard widgets (1.3.0)", () => {
         `insert into module_papers.papers
            (holder_id, category_key, expires_on, state, visibility, archived_at)
          values ($1, 'home.insurance', current_date + 5, 'pending', 'household', now())`,
-        [holderId],
+        [anaHolder],
+      );
+      // Luis's private documents must not leak into Ana's (or the panel's) metric.
+      await query(
+        c,
+        `insert into module_papers.papers
+           (holder_id, category_key, expires_on, state, visibility)
+         values
+           ($1, 'personal.passport', current_date + 10, 'in_progress', 'private'),
+           ($1, 'vehicle.insurance', current_date - 3, 'pending', 'private'),
+           ($1, 'home.lease', current_date + 80, 'pending', 'private')`,
+        [luisHolder],
       );
 
-      const data = await widget(c, "widget_metric", null);
-      expect(data.value).toBe(2);
-      expect(data.label).toBe("Renewals in window");
-      expect(data.detail).toBe("In progress {in_progress} · Expired {expired}");
-      expect(data.params).toEqual({ in_progress: 1, expired: 1 });
+      const anaData = await widget(c, "widget_metric", ana.userId);
+      expect(anaData.value).toBe(2);
+      expect(anaData.label).toBe("Renewals in window");
+      expect(anaData.detail).toBe("In progress {in_progress} · Expired {expired}");
+      expect(anaData.params).toEqual({ in_progress: 1, expired: 1 });
+
+      // The same visibility rule holds with no user context (service caller).
+      expect(await widget(c, "widget_metric", null)).toEqual(anaData);
+
+      // Luis sees the household documents plus his own three private ones.
+      const luisData = await widget(c, "widget_metric", luis.userId);
+      expect(luisData.value).toBe(3);
+      expect(luisData.params).toEqual({ in_progress: 2, expired: 2 });
     });
   });
 
