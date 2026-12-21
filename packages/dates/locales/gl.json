@@ -17,6 +17,7 @@
   "Create event": "Crear evento",
   "Dates": "Datas",
   "Days": "Días",
+  "Days to next event": "Días ata o próximo evento",
   "Default reminder unit": "Unidade do recordatorio por defecto",
   "Default reminder value": "Valor do recordatorio por defecto",
   "Delete event": "Eliminar evento",
@@ -41,6 +42,7 @@
   "Maximum reminders per event": "Máximo de recordatorios por evento",
   "New event": "Novo evento",
   "Next month": "Mes seguinte",
+  "Next: {title}": "Próximo: {title}",
   "No events this month.": "Non hai eventos este mes.",
   "No participants.": "Sen participantes.",
   "No people with access.": "Non hai persoas con acceso.",
@@ -72,10 +74,12 @@
   "Type": "Tipo",
   "Unit": "Unidade",
   "Upcoming": "Próximos",
+  "Upcoming events": "Próximos eventos",
   "You do not have permission to edit this event.": "Non tes permiso para editar este evento.",
   "You left the event.": "Saíches do evento.",
   "Your events and the ones shared with you.": "Os teus eventos e os compartidos contigo.",
   "hours or days": "horas ou días",
+  "{title}": "{title}",
   "{value} days before": "{value} días antes",
   "{value} hours before": "{value} horas antes"
 }

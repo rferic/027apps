@@ -10,8 +10,8 @@ import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/man
  * The Dates package contract: valid manifest, exact digests, safe SQL, the
  * 1.0.0 foundation (three time shapes, participants, reminders, audience view
  * and policies), the 1.1.0 source projection (source columns, dismissal,
- * terna uniqueness and link trace), documented capabilities and the nine
- * locales.
+ * terna uniqueness and link trace), the 1.2.0 dashboard widgets, documented
+ * capabilities and the nine locales.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
@@ -70,7 +70,7 @@ describe("dates manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("dates");
     expect(parsed.name).toBe("Dates");
-    expect(parsed.version).toBe("1.1.0");
+    expect(parsed.version).toBe("1.2.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("fuchsia");
@@ -97,7 +97,26 @@ describe("dates manifest", () => {
     expect(parsed.admin_screens).toEqual([
       { key: "calendar", title: "Calendar", api_route: "/api/v1/dates" },
     ]);
-    expect(parsed.dashboard_widgets).toEqual([]);
+    expect(parsed.dashboard_widgets).toEqual([
+      {
+        key: "dates.upcoming",
+        type: "summary",
+        surface: "panel",
+        title: "Upcoming events",
+        icon: "calendar",
+        order: 20,
+        data_fn: "widget_upcoming",
+      },
+      {
+        key: "dates.next",
+        type: "summary",
+        surface: "app",
+        title: "Days to next event",
+        icon: "calendar",
+        order: 20,
+        data_fn: "widget_next",
+      },
+    ]);
     expect(parsed.app_actions).toEqual([]);
   });
 
@@ -109,9 +128,13 @@ describe("dates manifest", () => {
     }
   });
 
-  it("declares the 1.0.0 and 1.1.0 migrations with matching digests", () => {
-    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0", "1.1.0"]);
-    const [foundation, source] = manifest.migrations;
+  it("declares the 1.0.0, 1.1.0 and 1.2.0 migrations with matching digests", () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual([
+      "1.0.0",
+      "1.1.0",
+      "1.2.0",
+    ]);
+    const [foundation, source, widgets] = manifest.migrations;
     expect(foundation).toBeDefined();
     expect(foundation?.up).toBe("./sql/001-init.sql");
     expect(foundation?.down).toBe("./sql/001-init.down.sql");
@@ -122,6 +145,11 @@ describe("dates manifest", () => {
     expect(source?.down).toBe("./sql/002-source.down.sql");
     expect(sha(source!.up), "1.1.0 up").toBe(source?.digest);
     expect(sha(source!.down), "1.1.0 down").toBe(source?.down_digest);
+    expect(widgets).toBeDefined();
+    expect(widgets?.up).toBe("./sql/003-widgets.sql");
+    expect(widgets?.down).toBe("./sql/003-widgets.down.sql");
+    expect(sha(widgets!.up), "1.2.0 up").toBe(widgets?.digest);
+    expect(sha(widgets!.down), "1.2.0 down").toBe(widgets?.down_digest);
   });
 
   it("keeps every migration file inside what the installer allows", async () => {
@@ -276,6 +304,28 @@ describe("dates manifest", () => {
     expect(deleteAt).toBeLessThan(down.indexOf("drop column if exists source_module_key"));
   });
 
+  it("ships the per-user dashboard widgets in 1.2.0 and drops them on down", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/003-widgets.sql"), "utf8"));
+    expect(up).toContain("create function widget_upcoming(user_id uuid) returns jsonb");
+    expect(up).toContain("create function widget_next(user_id uuid) returns jsonb");
+    // Both read the caller's audience and exclude archived and dismissed events.
+    expect(up.match(/e\.archived_at is null/g)).toHaveLength(2);
+    expect(up.match(/e\.dismissed_at is null/g)).toHaveLength(2);
+    expect(up.match(/e\.created_by = \$1/g)).toHaveLength(2);
+    expect(up.match(/p\.event_id = e\.id and p\.user_id = \$1/g)).toHaveLength(2);
+    expect(up).toContain("interval '7 days'");
+    expect(up).toContain("'label', 'Upcoming events'");
+    expect(up).toContain("'Next: {title}'");
+    expect(up).toContain("'label', 'Days to next event'");
+    expect(up).toContain("'detail', '{title}'");
+    expect(up).toContain("jsonb_build_object('title', title)");
+    expect(up).not.toMatch(/\bpublic\s*\./i);
+    const down = flat(await readFile(resolve(ROOT, "sql/003-widgets.down.sql"), "utf8"));
+    expect(down).toContain("drop function if exists widget_upcoming(uuid)");
+    expect(down).toContain("drop function if exists widget_next(uuid)");
+    expect(down).not.toMatch(/drop table/i);
+  });
+
   it("reverses the view before the tables it reads in the down migration", async () => {
     const down = await readFile(resolve(ROOT, "sql/001-init.down.sql"), "utf8");
     const viewAt = down.indexOf("drop view if exists dates_my_events");
@@ -392,6 +442,10 @@ describe("dates manifest", () => {
       "Maximum reminders per event",
       "Calendar",
       "Upcoming",
+      "Upcoming events",
+      "Days to next event",
+      "Next: {title}",
+      "{title}",
     ]) {
       expect(english[required], required).toBe(required);
     }
@@ -404,12 +458,18 @@ describe("dates manifest", () => {
         expect(typeof value, `${locale}: ${key}`).toBe("string");
         expect(value.trim().length, `${locale}: ${key}`).toBeGreaterThan(0);
       }
+      // Widget placeholders survive every translation.
+      expect(copy["Next: {title}"], `${locale}: Next: {title}`).toContain("{title}");
+      expect(copy["{title}"], `${locale}: {title}`).toContain("{title}");
     }
     const spanish = JSON.parse(readFileSync(resolve(ROOT, "locales/es.json"), "utf8")) as Record<
       string,
       string
     >;
     expect(spanish.Dates).toBe("Fechas");
+    expect(spanish["Upcoming events"]).toBe("Próximos eventos");
+    expect(spanish["Days to next event"]).toBe("Días hasta el próximo evento");
+    expect(spanish["Next: {title}"]).toBe("Próximo: {title}");
   });
 
   it("ships the nine public names under the manifest's factory name", () => {

@@ -88,3 +88,22 @@ Runs once a day using each event's own `tz` for calendar dates:
   events are left untouched.
 - Prunes retention: terminal reminder history (`sent`, `cancelled`, `skipped`)
   after 365 days, and archived events with their reminders after 30 days.
+
+
+## Dashboard widgets
+
+Migration 1.2.0 adds two resolvers in `module_dates`, each `(user_id uuid)
+returns jsonb`. Both filter by the same audience as the API (creator or
+participant with a `user_id`), exclude archived and dismissed events, and use
+`starts_at` (the derived 09:00 `tz` anchor for all-day events). The functions
+return numbers and English keys; the panel and the app translate them with the
+module's nine locales and substitute `params`. SQL never pluralizes or composes
+sentences.
+
+| Widget | Surface | `data_fn` | Returns |
+|---|---|---|---|
+| `dates.upcoming` | panel | `widget_upcoming` | `value` = the caller's events starting in the next 7 days; `label` = `Upcoming events`; `detail` = `Next: {title}`; `params` = `{ title }` (omitted when empty) |
+| `dates.next` | app | `widget_next` | `value` = days until the caller's next event; `label` = `Days to next event`; `detail` = `{title}`; `params` = `{ title }` (omitted when empty) |
+
+The 7-day window does not promise the exact set of the panel's calendar month.
+A resolver that fails is omitted by the Core and the dashboard keeps rendering.

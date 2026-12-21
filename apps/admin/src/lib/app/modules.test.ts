@@ -264,6 +264,38 @@ describe("loadAppHome", () => {
     expect(home.widgets[0]?.data).toEqual({ value: "6", label: null, detail: null });
   });
 
+  it("keeps the widget's params so the app can interpolate them", async () => {
+    modulesHandlerMock.mockResolvedValue(json({ modules: [moduleRow()], total: 1 }));
+    dashboardHandlerMock.mockResolvedValue(
+      json({
+        widgets: [
+          {
+            key: "dates.next",
+            type: "summary",
+            title: "Days to next event",
+            icon: "calendar",
+            module_key: "dates",
+            data: {
+              value: 3,
+              label: "Days to next event",
+              detail: "{title}",
+              params: { title: "Dentist", count: 2, ignored: ["not", "scalar"], empty: null },
+            },
+          },
+        ],
+      }),
+    );
+
+    const home = await loadAppHome();
+
+    expect(home.widgets[0]?.data).toEqual({
+      value: "3",
+      label: "Days to next event",
+      detail: "{title}",
+      params: { title: "Dentist", count: 2 },
+    });
+  });
+
   it("fails when the dashboard body is not a widget envelope", async () => {
     modulesHandlerMock.mockResolvedValue(json({ modules: [moduleRow()], total: 1 }));
     dashboardHandlerMock.mockResolvedValue(json({ widgets: "nope" }));
