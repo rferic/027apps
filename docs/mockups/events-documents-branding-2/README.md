@@ -1,12 +1,12 @@
 # Fechas y Papeles — propuestas de marca (ronda 2)
 
-Módulos nuevos del repo: `events` (hoy `name: Events`, color provisional `rose`, versión `1.1.0`) y
-`documents` (hoy `name: Documents`, color provisional `amber`, versión `1.1.0`). Las **claves
-técnicas no cambian**: siguen siendo `events` y `documents`; el nombre canónico vive en el manifest
+Módulos nuevos del repo: `dates` (hoy `name: Events`, color provisional `rose`, versión `1.1.0`) y
+`papers` (hoy `name: Documents`, color provisional `amber`, versión `1.1.0`). Las **claves
+técnicas son `dates` y `papers`**; el nombre canónico vive en el manifest
 (`name`) y el de interfaz en español se siembra en `public_names` desde `locales/es.json`, sin tocar
 la `key` ni la API (`docs/ai/module-system.md`).
 
-El propietario **decidió los nombres**: `events` = **`Dates`** / «Fechas» y `documents` =
+El propietario **decidió los nombres**: `dates` = **`Dates`** / «Fechas» y `papers` =
 **`Papers`** / «Papeles». El **logo y el color siguen abiertos**. Tras su seguimiento se añadieron
 **logos nuevos más elaborados** y **seis opciones de color válidas por módulo**, auditadas con ΔE00,
 diferencia de tono y contraste frente a los módulos vivos (OweNo emerald, NotNow indigo, Finanzas
@@ -49,8 +49,8 @@ implementará. Fuente: [`mobile/logos-colores.html`](mobile/logos-colores.html) 
 
 | Imagen | Módulo | Qué enseña | Dimensiones | Peso |
 |---|---|---|---|---|
-| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`events`) · `Dates` / «Fechas» | Calendarios L–O (recomendado M · calendario con reloj) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 251 314 B |
-| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`documents`) · `Papers` / «Papeles» | Logos H–K (recomendado H · portapapeles con hoja) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 250 367 B |
+| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`dates`) · `Dates` / «Fechas» | Calendarios L–O (recomendado M · calendario con reloj) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 251 436 B |
+| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`papers`) · `Papers` / «Papeles» | Logos H–K (recomendado H · portapapeles con hoja) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 250 367 B |
 
 Cada hoja muestra sus cuatro logos en grande (64 px) y a 20 px sobre tile oscuro y fila clara, y
 para cada uno de los seis colores su par claro/oscuro, icono a 20 px en ambas superficies,
@@ -70,7 +70,7 @@ logo de calendario o algo así»), **Fechas estrena familia calendario L–O** (
 hoja); **Papeles conserva H–K**. Archivos SVG en este directorio. A 20 px, 1 unidad del `viewBox`
 mide 0,833 px.
 
-### Fechas (`events`) · familia calendario L–O
+### Fechas (`dates`) · familia calendario L–O
 
 Calendario base de 17,6–18,0 × 16,2 u (14,7–15,0 × 13,5 px) con anillas, ranura de cabecera y
 recorte interior; los H–K anteriores (entrada, campana, marcapáginas, regalo) quedan como
@@ -84,7 +84,7 @@ referencia en el directorio y en `mobile/options.html`, fuera de la hoja.
 | O | Calendario con estrella — [`events-o-star.svg`](events-o-star.svg) | Fecha destacada: día señalado con estrella. | Calendario de 14,7 × 13,5 px (15,7 px con dos anillas de 1,7 px); ranura de 11,3 × 1,0 px; dos casillas de 1,75 px; estrella recortada de 5,75 px de ancho. La estrella y el calendario se leen; las dos casillas quedan como marcas de días. |
 
 
-### Papeles (`documents`)
+### Papeles (`papers`)
 
 | Logo | Nombre | Concepto | Geometría y lectura honesta a 20 px |
 |---|---|---|---|
@@ -177,7 +177,7 @@ otro módulo en ambos temas; ΔE00 ≥ 12 frente a cada semántico (`accent`, `b
 Ninguno choca con «Inicio», «Módulos», «Ajustes», «Notas», «Finanzas», «OweNo» ni «NotNow». El
 nombre canónico en inglés es el del manifest y el de interfaz se siembra por idioma.
 
-### Fechas (`events`)
+### Fechas (`dates`)
 
 **Elegido por el propietario: `Dates` / «Fechas».**
 
@@ -193,7 +193,7 @@ gl Datas · eu Datak · de Termine/Daten. Se descartan de partida `Reminders`/«
 (promete notificaciones que la PWA no da), `Countdown`/«Cuenta atrás», `Milestones`/«Hitos» y
 `Celebration`/«Celebración» (estrechan o prometen de más).
 
-### Papeles (`documents`)
+### Papeles (`papers`)
 
 **Elegido por el propietario: `Papers` / «Papeles».**
 
@@ -359,7 +359,7 @@ color de módulo; la auditoría compara los seis anteriores.
   como criterio único porque dos tonos pueden tener luminancia parecida y separarse bien por tono y
   ΔE (fuchsia vs NotNow: 1,01:1 en claro y aun así ΔE00 16,9 / Δh 22,4°).
 
-### Candidatos para Fechas (`events`)
+### Candidatos para Fechas (`dates`)
 
 | Candidato | Claro / oscuro | Icono 20 px · tile / fila | Nombre tarjeta / fila | ΔE00 mín. módulos (claro / oscuro) | ΔE00 mín. semánticos (claro / oscuro) | Δh mín. (claro / oscuro) | Veredicto |
 |---|---|---|---|---|---|---|---|
@@ -375,7 +375,7 @@ color de módulo; la auditoría compara los seis anteriores.
 | teal | `#09795F` / `#1CC29F` | 6,85:1 / 4,62:1 | 8,46:1 / 4,62:1 | 2,4 / 6,8 (OweNo) | 0,0 / 0,0 (`accent`) | 5,2° / 10,3° (OweNo) | **Descartar:** idéntico a `--accent` y pegado a OweNo |
 | slate | `#5B6472` / `#8A8F98` | 4,97:1 / 5,14:1 | 5,90:1 / 5,14:1 | 12,6 / 8,0 (Finanzas) | 0,0 / 0,0 (`muted-fg`) | 1,5° / 3,7° (Finanzas) | **Descartar:** idéntico a `--muted-foreground` y pegado a Finanzas |
 
-### Candidatos para Papeles (`documents`)
+### Candidatos para Papeles (`papers`)
 
 | Candidato | Claro / oscuro | Icono 20 px · tile / fila | Nombre tarjeta / fila | ΔE00 mín. módulos (claro / oscuro) | ΔE00 mín. semánticos (claro / oscuro) | Δh mín. (claro / oscuro) | Veredicto |
 |---|---|---|---|---|---|---|---|
@@ -496,7 +496,7 @@ recomendada actualizada (fuchsia + cyan) y cada imagen lleva el veredicto de la 
 
 ## Recomendación
 
-- **Fechas (`events`)**
+- **Fechas (`dates`)**
   - **Nombre:** decidido `Dates` / «Fechas».
   - **Logo:** **M · Calendario con reloj** ([`events-m-clock.svg`](events-m-clock.svg)): calendario
     de espiral con reloj superpuesto, legible a 20 px (15,0 × 13,5 px, reloj de 6,0 px y hueco de
@@ -506,7 +506,7 @@ recomendada actualizada (fuchsia + cyan) y cada imagen lleva el veredicto de la 
   - **Color:** **fuchsia** (`#A21CAF` / `#E879F9`): icono 6,36:1 / 5,44:1; texto en fila 5,44:1;
     ΔE00 mín. 16,9 / 21,0 y Δh 22,4° / 29,5° frente a NotNow indigo; semánticos ≥ 23,3. Alternativas
     válidas: **cyan**, **ochre**, **olive**, **copper** y **magenta** (tabla de seis opciones).
-- **Papeles (`documents`)**
+- **Papeles (`papers`)**
   - **Nombre:** decidido `Papers` / «Papeles».
   - **Logo:** **H · Portapapeles con hoja** ([`documents-h-clipboard.svg`](documents-h-clipboard.svg)):
     tablero con pinza y tres líneas, legible a 20 px (12,7 × 14,5 px). Alternativas: **I · pasaporte
