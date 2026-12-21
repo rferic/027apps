@@ -132,10 +132,10 @@ describe("documents package", () => {
       expect(tables.map((row) => row.table_name)).toEqual([
         "paper_categories",
         "paper_event_links",
+        "paper_holders",
         "paper_numbers",
         "paper_renewals",
         "papers",
-        "paper_holders",
       ]);
 
       const { rows: rls } = await query(
