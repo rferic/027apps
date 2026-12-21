@@ -1869,5 +1869,20 @@
   "Upcoming": "Próximos",
   "You do not have permission to edit this event.": "Non tes permiso para editar este evento.",
   "You left the event.": "Saíches do evento.",
-  "Your events and the ones shared with you.": "Os teus eventos e os compartidos contigo."
+  "Your events and the ones shared with you.": "Os teus eventos e os compartidos contigo.",
+  "Dates": "Datas",
+  "Add reminder": "Engadir recordatorio",
+  "At most {max} reminders.": "Como máximo {max} recordatorios.",
+  "At most {max} reminders are allowed.": "Como máximo permítense {max} recordatorios.",
+  "Delete this event for everyone?": "Eliminar este evento para todos?",
+  "Leave this event?": "Saír deste evento?",
+  "Enter a title (up to 120 characters).": "Escribe un título (ata 120 caracteres).",
+  "The title is too long.": "O título é demasiado longo.",
+  "The notes are too long.": "As notas son demasiado longas.",
+  "Enter a valid start date and time.": "Indica unha data e hora de inicio válidas.",
+  "Enter a valid end date and time.": "Indica unha data e hora de fin válidas.",
+  "The end must be after the start.": "O fin debe ser posterior ao inicio.",
+  "Birthdays and anniversaries must be all-day events.": "Os aniversarios e conmemoracións deben ser eventos de todo o día.",
+  "Reminder values must be between 1 and 365.": "Os valores dos recordatorios deben estar entre 1 e 365.",
+  "Reminders cannot repeat the same offset.": "Os recordatorios non poden repetir o mesmo desprazamento."
 }

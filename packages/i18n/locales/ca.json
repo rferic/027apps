@@ -1869,5 +1869,20 @@
   "Upcoming": "Propers",
   "You do not have permission to edit this event.": "No tens permís per editar aquest esdeveniment.",
   "You left the event.": "Has sortit de l'esdeveniment.",
-  "Your events and the ones shared with you.": "Els teus esdeveniments i els compartits amb tu."
+  "Your events and the ones shared with you.": "Els teus esdeveniments i els compartits amb tu.",
+  "Dates": "Dates",
+  "Add reminder": "Afegir recordatori",
+  "At most {max} reminders.": "Com a màxim {max} recordatoris.",
+  "At most {max} reminders are allowed.": "Com a màxim es permeten {max} recordatoris.",
+  "Delete this event for everyone?": "Vols eliminar aquest esdeveniment per a tothom?",
+  "Leave this event?": "Vols sortir d'aquest esdeveniment?",
+  "Enter a title (up to 120 characters).": "Escriu un títol (fins a 120 caràcters).",
+  "The title is too long.": "El títol és massa llarg.",
+  "The notes are too long.": "Les notes són massa llargues.",
+  "Enter a valid start date and time.": "Indica una data i hora d'inici vàlides.",
+  "Enter a valid end date and time.": "Indica una data i hora de fi vàlides.",
+  "The end must be after the start.": "La fi ha de ser posterior a l'inici.",
+  "Birthdays and anniversaries must be all-day events.": "Els aniversaris i efemèrides han de ser esdeveniments de tot el dia.",
+  "Reminder values must be between 1 and 365.": "Els valors dels recordatoris han d'estar entre 1 i 365.",
+  "Reminders cannot repeat the same offset.": "Els recordatoris no poden repetir el mateix desplaçament."
 }

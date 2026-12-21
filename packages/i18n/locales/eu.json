@@ -1869,5 +1869,20 @@
   "Upcoming": "Datozenak",
   "You do not have permission to edit this event.": "Ez duzu gertaera hau editatzeko baimenik.",
   "You left the event.": "Gertaeratik irten zara.",
-  "Your events and the ones shared with you.": "Zure gertaerak eta zurekin partekatuak."
+  "Your events and the ones shared with you.": "Zure gertaerak eta zurekin partekatuak.",
+  "Dates": "Datak",
+  "Add reminder": "Gehitu oroigarria",
+  "At most {max} reminders.": "Gehienez {max} oroigarri.",
+  "At most {max} reminders are allowed.": "Gehienez {max} oroigarri onartzen dira.",
+  "Delete this event for everyone?": "Esdevenimentu hau guztientzat ezabatu?",
+  "Leave this event?": "Esdevenimentu honetatik irten?",
+  "Enter a title (up to 120 characters).": "Idatzi izenburu bat (gehienez 120 karaktere).",
+  "The title is too long.": "Izenburua luzeegia da.",
+  "The notes are too long.": "Oharrak luzeegiak dira.",
+  "Enter a valid start date and time.": "Hasiera-data eta ordu baliodunak eman.",
+  "Enter a valid end date and time.": "Amaiera-data eta ordu baliodunak eman.",
+  "The end must be after the start.": "Amaierak hasieraren ondoren izan behar du.",
+  "Birthdays and anniversaries must be all-day events.": "Urtebetetzeak eta urteurrenak egun osoko esdevenimentuak izan behar dira.",
+  "Reminder values must be between 1 and 365.": "Oroigarrien balioak 1 eta 365 artean egon behar dira.",
+  "Reminders cannot repeat the same offset.": "Oroigarriek ezin dute desfase bera errepikatu."
 }

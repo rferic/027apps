@@ -1869,5 +1869,20 @@
   "Upcoming": "À venir",
   "You do not have permission to edit this event.": "Vous n'avez pas la permission de modifier cet événement.",
   "You left the event.": "Vous avez quitté l'événement.",
-  "Your events and the ones shared with you.": "Vos événements et ceux partagés avec vous."
+  "Your events and the ones shared with you.": "Vos événements et ceux partagés avec vous.",
+  "Dates": "Dates",
+  "Add reminder": "Ajouter un rappel",
+  "At most {max} reminders.": "Au maximum {max} rappels.",
+  "At most {max} reminders are allowed.": "Au maximum {max} rappels sont autorisés.",
+  "Delete this event for everyone?": "Supprimer cet événement pour tout le monde ?",
+  "Leave this event?": "Quitter cet événement ?",
+  "Enter a title (up to 120 characters).": "Saisissez un titre (120 caractères maximum).",
+  "The title is too long.": "Le titre est trop long.",
+  "The notes are too long.": "Les notes sont trop longues.",
+  "Enter a valid start date and time.": "Indiquez une date et une heure de début valides.",
+  "Enter a valid end date and time.": "Indiquez une date et une heure de fin valides.",
+  "The end must be after the start.": "La fin doit être postérieure au début.",
+  "Birthdays and anniversaries must be all-day events.": "Les anniversaires doivent être des événements toute la journée.",
+  "Reminder values must be between 1 and 365.": "Les valeurs des rappels doivent être comprises entre 1 et 365.",
+  "Reminders cannot repeat the same offset.": "Les rappels ne peuvent pas répéter le même décalage."
 }

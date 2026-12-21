@@ -1869,5 +1869,20 @@
   "Upcoming": "Anstehend",
   "You do not have permission to edit this event.": "Du hast keine Berechtigung, dieses Ereignis zu bearbeiten.",
   "You left the event.": "Du hast das Ereignis verlassen.",
-  "Your events and the ones shared with you.": "Deine Ereignisse und die mit dir geteilten."
+  "Your events and the ones shared with you.": "Deine Ereignisse und die mit dir geteilten.",
+  "Dates": "Termine",
+  "Add reminder": "Erinnerung hinzufügen",
+  "At most {max} reminders.": "Höchstens {max} Erinnerungen.",
+  "At most {max} reminders are allowed.": "Es sind höchstens {max} Erinnerungen erlaubt.",
+  "Delete this event for everyone?": "Dieses Ereignis für alle löschen?",
+  "Leave this event?": "Dieses Ereignis verlassen?",
+  "Enter a title (up to 120 characters).": "Gib einen Titel ein (bis zu 120 Zeichen).",
+  "The title is too long.": "Der Titel ist zu lang.",
+  "The notes are too long.": "Die Notizen sind zu lang.",
+  "Enter a valid start date and time.": "Gib ein gültiges Startdatum und eine gültige Startzeit ein.",
+  "Enter a valid end date and time.": "Gib ein gültiges Enddatum und eine gültige Endzeit ein.",
+  "The end must be after the start.": "Das Ende muss nach dem Anfang liegen.",
+  "Birthdays and anniversaries must be all-day events.": "Geburtstage und Jahrestage müssen ganztägige Ereignisse sein.",
+  "Reminder values must be between 1 and 365.": "Erinnerungswerte müssen zwischen 1 und 365 liegen.",
+  "Reminders cannot repeat the same offset.": "Erinnerungen dürfen denselben Versatz nicht wiederholen."
 }
