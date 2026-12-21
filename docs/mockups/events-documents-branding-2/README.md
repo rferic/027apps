@@ -50,7 +50,7 @@ implementará. Fuente: [`mobile/logos-colores.html`](mobile/logos-colores.html) 
 | Imagen | Módulo | Qué enseña | Dimensiones | Peso |
 |---|---|---|---|---|
 | [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`dates`) · `Dates` / «Fechas» | Calendarios L–O (recomendado M · calendario con reloj) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 251 436 B |
-| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`papers`) · `Papers` / «Papeles» | Logos H–K (recomendado H · portapapeles con hoja) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 250 367 B |
+| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`papers`) · `Papers` / «Papeles» | Logos H–K (recomendado H · portapapeles con hoja) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 250 237 B |
 
 Cada hoja muestra sus cuatro logos en grande (64 px) y a 20 px sobre tile oscuro y fila clara, y
 para cada uno de los seis colores su par claro/oscuro, icono a 20 px en ambas superficies,
