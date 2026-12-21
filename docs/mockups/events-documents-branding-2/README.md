@@ -41,7 +41,7 @@ código ni traducciones.
 
 ## Prototipos HTML funcionales (móvil)
 
-Sustituyen la entrega estática de mockups de módulos por **prototipos HTML funcionales e interactivos**, autocontenidos (CSS, JS y SVG en línea; sin CDNs ni fuentes externas), con `viewport` móvil y sin scroll horizontal a 390 px. Publicados con GitHub Pages desde la rama `docs/events-documents-branding-2`, carpeta `/docs`:
+Sustituyen la entrega estática de mockups de módulos por **prototipos HTML funcionales e interactivos**, autocontenidos (CSS, JS y SVG en línea; sin CDNs ni fuentes externas), con `viewport` móvil y sin scroll horizontal a 390 px. Publicados con GitHub Pages desde la rama `docs/events-documents-branding-2`, carpeta `/docs` (con `docs/.nojekyll` para servir HTML estático sin Jekyll). URLs verificadas con `curl` (HTTP 200, `text/html; charset=utf-8`, HTML de la app sin login):
 
 - **Portada:** https://rferic.github.io/027apps/mockups/events-documents-branding-2/prototipo/index.html
 - **Fechas:** https://rferic.github.io/027apps/mockups/events-documents-branding-2/prototipo/fechas.html
