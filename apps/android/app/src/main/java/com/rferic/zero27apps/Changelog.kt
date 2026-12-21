@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.16",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Papers: browse by category folders and remember your last view.",
+                ),
+                "es" to listOf(
+                    "Papeles: explora por categorías como carpetas y recuerda tu última vista.",
+                ),
+                "ca" to listOf(
+                    "Papers: navega per categories com a carpetes i recorda la teva última vista.",
+                ),
+                "gl" to listOf(
+                    "Papeis: explora por categorías como cartafoles e lembra a túa última vista.",
+                ),
+                "eu" to listOf(
+                    "Paperak: arakatu kategoriaka karpeta gisa eta gogoratu azken ikuspegia.",
+                ),
+                "pt" to listOf(
+                    "Papéis: explora por categorias como pastas e lembra a tua última vista.",
+                ),
+                "fr" to listOf(
+                    "Papiers : parcourez les catégories comme des dossiers et retrouvez votre dernière vue.",
+                ),
+                "it" to listOf(
+                    "Carte: esplora per categorie come cartelle e ricorda l'ultima vista.",
+                ),
+                "de" to listOf(
+                    "Papiere: nach Kategorien als Ordner stöbern und die letzte Ansicht merken.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.15",
             date = "2026-12-21",
             notes = mapOf(

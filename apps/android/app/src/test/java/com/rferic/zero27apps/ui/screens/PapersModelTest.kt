@@ -462,4 +462,170 @@ class PapersModelTest {
         assertEquals("Foto", paperAttachmentKindLabel("image/jpeg", es))
         assertEquals("Photo", paperAttachmentKindLabel("image/png", en))
     }
+
+    @Test
+    fun `category folders keep catalogue order and count visible documents`() {
+        val categories = listOf(
+            DocumentCategoryOption("personal.dni", "personal", "DNI", 1, "sky", "id-card"),
+            DocumentCategoryOption("vehicle.inspection", "vehicle", "ITV", 2, "amber", "clipboard-check"),
+            DocumentCategoryOption("vehicle.insurance", "vehicle", "Seguro de vehículo", 3, "rose", "shield"),
+            DocumentCategoryOption("other.other", "other", "Otros", 4, "graphite", "file"),
+        )
+        val groups = listOf(
+            DocumentGroupOption("personal", 1, "sky", "user", "Personal"),
+            DocumentGroupOption("vehicle", 2, "indigo", "car", "Vehículo"),
+            DocumentGroupOption("other", 3, "graphite", "folder", "Otros"),
+        )
+        val documents = listOf(
+            doc("a", "personal.dni", "personal"),
+            doc("b", "vehicle.insurance", "vehicle"),
+            doc("c", "vehicle.insurance", "vehicle", archivedAt = "2026-12-01"),
+            doc("d", "other.other", "other"),
+        )
+
+        val folders = paperFolders(documents, categories, groups, DocumentListQuery(), "2026-12-20")
+        assertEquals(listOf("personal", "vehicle", "other"), folders.map { it.key })
+        val vehicle = folders.first { it.key == "vehicle" }
+        assertEquals("Vehículo", vehicle.label)
+        assertEquals("indigo", vehicle.color)
+        assertEquals("car", vehicle.icon)
+        assertEquals(1, vehicle.count)
+        assertEquals(listOf("vehicle.inspection", "vehicle.insurance"), vehicle.categories.map { it.key })
+        val insurance = vehicle.categories.first { it.key == "vehicle.insurance" }
+        assertEquals("Seguro de vehículo", insurance.label)
+        assertEquals("rose", insurance.color)
+        assertEquals("shield", insurance.icon)
+        assertEquals(1, insurance.count)
+        assertEquals(0, vehicle.categories.first { it.key == "vehicle.inspection" }.count)
+
+        val withArchived = paperFolders(
+            documents,
+            categories,
+            groups,
+            DocumentListQuery(includeArchived = true),
+            "2026-12-20",
+        )
+        assertEquals(2, withArchived.first { it.key == "vehicle" }.count)
+
+        val searched = paperFolders(
+            documents,
+            categories,
+            groups,
+            DocumentListQuery(q = "seguro"),
+            "2026-12-20",
+        )
+        assertEquals(0, searched.first { it.key == "personal" }.count)
+        assertEquals(1, searched.first { it.key == "vehicle" }.count)
+        assertEquals(0, searched.first { it.key == "other" }.count)
+    }
+
+    @Test
+    fun `paper view preference round-trips and invalid values fall back to All`() {
+        val all = PaperViewPreference()
+        assertEquals("all", encodePaperViewPreference(all))
+        assertEquals(all, parsePaperViewPreference("all"))
+        assertEquals(all, parsePaperViewPreference(null))
+        assertEquals(all, parsePaperViewPreference(""))
+        assertEquals(all, parsePaperViewPreference("garbage"))
+        assertEquals(all, parsePaperViewPreference("folders||personal.dni"))
+        assertEquals(all, parsePaperViewPreference("folders|has space|"))
+        assertEquals(all, parsePaperViewPreference("tree"))
+
+        val root = PaperViewPreference(PaperViewMode.FOLDERS)
+        assertEquals("folders||", encodePaperViewPreference(root))
+        assertEquals(root, parsePaperViewPreference(encodePaperViewPreference(root)))
+
+        val category = PaperViewPreference(
+            PaperViewMode.FOLDERS,
+            "vehicle",
+            "vehicle.insurance",
+        )
+        assertEquals("folders|vehicle|vehicle.insurance", encodePaperViewPreference(category))
+        assertEquals(category, parsePaperViewPreference(encodePaperViewPreference(category)))
+    }
+
+    @Test
+    fun `paper view preference is saved and restored through the app preference store`() {
+        val values = mutableMapOf<String, String>()
+        val store = object : com.rferic.zero27apps.StringStore {
+            override fun get(key: String): String? = values[key]
+            override fun put(key: String, value: String) {
+                values[key] = value
+            }
+            override fun remove(key: String) {
+                values.remove(key)
+            }
+        }
+        val prefs = PaperViewPreferenceStore(store)
+        assertEquals(PaperViewPreference(), prefs.load())
+
+        val chosen = PaperViewPreference(PaperViewMode.FOLDERS, "vehicle", "vehicle.insurance")
+        prefs.save(chosen)
+        assertEquals("papers.view", PaperViewPreferenceStore.KEY)
+        assertEquals("folders|vehicle|vehicle.insurance", values["papers.view"])
+        assertEquals(chosen, prefs.load())
+
+        prefs.save(PaperViewPreference(PaperViewMode.FOLDERS))
+        assertEquals(PaperViewPreference(PaperViewMode.FOLDERS), prefs.load())
+
+        prefs.save(PaperViewPreference(PaperViewMode.ALL))
+        assertEquals(PaperViewPreference(), prefs.load())
+
+        values["papers.view"] = "not a valid preference"
+        assertEquals(PaperViewPreference(), prefs.load())
+    }
+
+    @Test
+    fun `paper view preference is sanitized against the loaded catalogue`() {
+        val categories = listOf(
+            DocumentCategoryOption("personal.dni", "personal", "DNI", 1, "sky", "id-card"),
+            DocumentCategoryOption("vehicle.insurance", "vehicle", "Seguro", 2, "rose", "shield"),
+        )
+        val groups = listOf(
+            DocumentGroupOption("personal", 1, "sky", "user", "Personal"),
+            DocumentGroupOption("vehicle", 2, "indigo", "car", "Vehículo"),
+        )
+        val valid = PaperViewPreference(PaperViewMode.FOLDERS, "vehicle", "vehicle.insurance")
+        assertEquals(valid, sanitizePaperViewPreference(valid, categories, groups))
+        assertEquals(
+            PaperViewPreference(PaperViewMode.FOLDERS, "vehicle"),
+            sanitizePaperViewPreference(
+                PaperViewPreference(PaperViewMode.FOLDERS, "vehicle"),
+                categories,
+                groups,
+            ),
+        )
+        assertEquals(
+            PaperViewPreference(PaperViewMode.FOLDERS),
+            sanitizePaperViewPreference(
+                PaperViewPreference(PaperViewMode.FOLDERS),
+                categories,
+                groups,
+            ),
+        )
+        assertEquals(
+            PaperViewPreference(),
+            sanitizePaperViewPreference(
+                PaperViewPreference(PaperViewMode.FOLDERS, "gone"),
+                categories,
+                groups,
+            ),
+        )
+        assertEquals(
+            PaperViewPreference(),
+            sanitizePaperViewPreference(
+                PaperViewPreference(PaperViewMode.FOLDERS, "personal", "vehicle.insurance"),
+                categories,
+                groups,
+            ),
+        )
+        assertEquals(
+            PaperViewPreference(),
+            sanitizePaperViewPreference(
+                PaperViewPreference(PaperViewMode.ALL, "vehicle"),
+                categories,
+                groups,
+            ),
+        )
+    }
 }

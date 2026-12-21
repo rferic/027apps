@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import com.rferic.zero27apps.StringStore
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.DocumentCategoryDto
 import com.rferic.zero27apps.data.DocumentCreateBody
@@ -61,6 +62,7 @@ internal fun toGroupOptions(groups: List<DocumentGroupDto>): List<DocumentGroupO
             sortOrder = group.sortOrder,
             color = group.color,
             icon = group.icon,
+            label = group.label,
         )
     }
 
@@ -117,6 +119,132 @@ internal fun filterPapers(
     }
     val byId = documents.associateBy { it.id }
     return listDocuments(rows, query, today, categories, groups).mapNotNull { byId[it.document.id] }
+}
+
+enum class PaperViewMode { ALL, FOLDERS }
+
+/**
+ * Per-device Papers view preference: `All` by default, the folder root, or the
+ * last opened group/category. Stored in the app's preferences; malformed or
+ * catalogue-missing values fall back to `All`.
+ */
+data class PaperViewPreference(
+    val view: PaperViewMode = PaperViewMode.ALL,
+    val groupKey: String? = null,
+    val categoryKey: String? = null,
+)
+
+private val PAPER_PREFERENCE_KEY = Regex("^[a-z0-9_.-]{1,64}$")
+
+internal fun encodePaperViewPreference(preference: PaperViewPreference): String = when (preference.view) {
+    PaperViewMode.ALL -> "all"
+    PaperViewMode.FOLDERS -> listOf(
+        "folders",
+        preference.groupKey.orEmpty(),
+        preference.categoryKey.orEmpty(),
+    ).joinToString("|")
+}
+
+internal fun parsePaperViewPreference(raw: String?): PaperViewPreference {
+    if (raw.isNullOrBlank() || raw == "all") return PaperViewPreference()
+    val parts = raw.split("|")
+    if (parts.size != 3 || parts[0] != "folders") return PaperViewPreference()
+    val group = parts[1].takeIf { it.isNotEmpty() }
+    val category = parts[2].takeIf { it.isNotEmpty() }
+    if (group != null && !PAPER_PREFERENCE_KEY.matches(group)) return PaperViewPreference()
+    if (category != null && (group == null || !PAPER_PREFERENCE_KEY.matches(category))) {
+        return PaperViewPreference()
+    }
+    return PaperViewPreference(PaperViewMode.FOLDERS, group, category)
+}
+
+internal class PaperViewPreferenceStore(private val store: StringStore) {
+    fun load(): PaperViewPreference = parsePaperViewPreference(store.get(KEY))
+
+    fun save(preference: PaperViewPreference) {
+        store.put(KEY, encodePaperViewPreference(preference))
+    }
+
+    companion object {
+        const val KEY = "papers.view"
+    }
+}
+
+internal fun sanitizePaperViewPreference(
+    preference: PaperViewPreference,
+    categories: List<DocumentCategoryOption>,
+    groups: List<DocumentGroupOption>,
+): PaperViewPreference {
+    if (preference.view != PaperViewMode.FOLDERS) return PaperViewPreference()
+    val groupKeys = groups.map { it.key }.toSet()
+    val categoryByKey = categories.associateBy { it.key }
+    val groupKey = preference.groupKey
+    val categoryKey = preference.categoryKey
+    if (groupKey != null && groupKey !in groupKeys) return PaperViewPreference()
+    if (categoryKey != null) {
+        if (groupKey == null) return PaperViewPreference()
+        val category = categoryByKey[categoryKey] ?: return PaperViewPreference()
+        if (category.groupKey != groupKey) return PaperViewPreference()
+    }
+    return PaperViewPreference(PaperViewMode.FOLDERS, groupKey, categoryKey)
+}
+
+internal data class PaperFolderCategory(
+    val key: String,
+    val groupKey: String,
+    val label: String,
+    val color: String,
+    val icon: String,
+    val count: Int,
+)
+
+internal data class PaperFolderGroup(
+    val key: String,
+    val label: String,
+    val color: String,
+    val icon: String,
+    val count: Int,
+    val categories: List<PaperFolderCategory>,
+)
+
+/**
+ * Catalogue folders with visible document counts. Counts use the same filters
+ * as the list minus the folder path (search, state, expiry band, archived), so
+ * the folder view always agrees with the rows it opens.
+ */
+internal fun paperFolders(
+    documents: List<DocumentDto>,
+    categories: List<DocumentCategoryOption>,
+    groups: List<DocumentGroupOption>,
+    query: DocumentListQuery = DocumentListQuery(),
+    today: String = LocalDate.now().toString(),
+): List<PaperFolderGroup> {
+    val baseQuery = query.copy(categoryKey = null, groupKey = null, groupCategories = null)
+    val visible = filterPapers(documents, baseQuery, categories, groups, today)
+    val counts = visible.groupingBy { it.categoryKey }.eachCount()
+    return groups.sortedBy { it.sortOrder }.map { group ->
+        val own = categories
+            .filter { it.groupKey == group.key }
+            .sortedBy { it.sortOrder }
+            .map { category ->
+                PaperFolderCategory(
+                    key = category.key,
+                    groupKey = category.groupKey,
+                    label = category.label,
+                    color = category.color,
+                    icon = category.icon,
+                    count = counts[category.key] ?: 0,
+                )
+            }
+        PaperFolderGroup(
+            key = group.key,
+            label = group.label,
+            color = group.color,
+            icon = group.icon,
+            count = own.sumOf { it.count },
+            categories = own,
+        )
+    }
 }
 
 /** Due-soon block (0..60 days) using the server `days_left`, soonest first. */

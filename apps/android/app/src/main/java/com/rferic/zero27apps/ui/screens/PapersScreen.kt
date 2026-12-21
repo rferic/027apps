@@ -12,13 +12,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -44,9 +48,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,6 +125,8 @@ fun PapersScreen(
     moduleIconHeaders: Map<String, String> = emptyMap(),
     onBack: () -> Unit,
     attachmentStore: PaperAttachmentStore? = null,
+    initialViewPreference: PaperViewPreference = PaperViewPreference(),
+    onViewPreferenceChange: (PaperViewPreference) -> Unit = {},
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
@@ -145,6 +154,10 @@ fun PapersScreen(
     var groupFilter by remember { mutableStateOf<String?>(null) }
     var categoryFilter by remember { mutableStateOf<String?>(null) }
     var sort by remember { mutableStateOf(DocumentSort.EXPIRY) }
+    var viewMode by remember { mutableStateOf(initialViewPreference.view) }
+    var folderGroupKey by remember { mutableStateOf(initialViewPreference.groupKey) }
+    var folderCategoryKey by remember { mutableStateOf(initialViewPreference.categoryKey) }
+    var preferenceChecked by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<DocumentResponse?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
     var detailError by remember { mutableStateOf<String?>(null) }
@@ -170,6 +183,22 @@ fun PapersScreen(
     var importBusy by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
     var importLines by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    fun selectPreference(
+        view: PaperViewMode,
+        groupKey: String? = null,
+        categoryKey: String? = null,
+    ) {
+        val next = PaperViewPreference(
+            view = view,
+            groupKey = if (view == PaperViewMode.FOLDERS) groupKey else null,
+            categoryKey = if (view == PaperViewMode.FOLDERS) categoryKey else null,
+        )
+        viewMode = next.view
+        folderGroupKey = next.groupKey
+        folderCategoryKey = next.categoryKey
+        onViewPreferenceChange(next)
+    }
 
     val importPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -487,7 +516,36 @@ fun PapersScreen(
 
     LaunchedEffect(api, locale) { loadEverything(pruneOrphans = true) }
 
+    LaunchedEffect(categories, groups) {
+        if (preferenceChecked || categories.isEmpty() || groups.isEmpty()) return@LaunchedEffect
+        preferenceChecked = true
+        val current = PaperViewPreference(viewMode, folderGroupKey, folderCategoryKey)
+        val sanitized = sanitizePaperViewPreference(
+            current,
+            toCategoryOptions(categories),
+            toGroupOptions(groups),
+        )
+        if (sanitized != current) {
+            viewMode = sanitized.view
+            folderGroupKey = sanitized.groupKey
+            folderCategoryKey = sanitized.categoryKey
+            onViewPreferenceChange(sanitized)
+        }
+    }
+
     BackHandler(enabled = cameraSlots != null) { cameraSlots = null }
+    BackHandler(
+        enabled = cameraSlots == null &&
+            pane == PaperPane.LIST &&
+            viewMode == PaperViewMode.FOLDERS &&
+            (folderGroupKey != null || folderCategoryKey != null),
+    ) {
+        if (folderCategoryKey != null) {
+            selectPreference(PaperViewMode.FOLDERS, folderGroupKey, null)
+        } else {
+            selectPreference(PaperViewMode.FOLDERS)
+        }
+    }
     BackHandler(enabled = cameraSlots == null && pane != PaperPane.LIST) {
         when (pane) {
             PaperPane.DETAIL -> {
@@ -532,6 +590,37 @@ fun PapersScreen(
             }
             val dueSoon = remember(documents, categoryOptions) {
                 dueSoonPapers(documents, categories = categoryOptions)
+            }
+            val folders = remember(documents, categoryOptions, groupOptions, sort, today) {
+                paperFolders(
+                    documents,
+                    categoryOptions,
+                    groupOptions,
+                    DocumentListQuery(sort = sort),
+                    today,
+                )
+            }
+            val folderGroup = folders.firstOrNull { it.key == folderGroupKey }
+            val folderCategory = folderGroup?.categories?.firstOrNull { it.key == folderCategoryKey }
+            val folderRows = remember(
+                documents,
+                folderCategoryKey,
+                sort,
+                categoryOptions,
+                groupOptions,
+                today,
+            ) {
+                if (folderCategoryKey == null) {
+                    emptyList()
+                } else {
+                    filterPapers(
+                        documents,
+                        DocumentListQuery(categoryKey = folderCategoryKey, sort = sort),
+                        categoryOptions,
+                        groupOptions,
+                        today,
+                    )
+                }
             }
             Column(
                 modifier = Modifier
@@ -620,161 +709,265 @@ fun PapersScreen(
                         }
                     }
                 }
-                DocumentDueSoonBlock(
-                    items = dueSoon,
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(palette.surface, RoundedCornerShape(16.dp))
-                        .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-                        .padding(14.dp),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        strings.documentSortBy,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.mutedForeground,
+                        .selectableGroup()
+                        .background(palette.surface, RoundedCornerShape(14.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    PaperViewTab(
+                        label = strings.paperViewAll,
+                        selected = viewMode == PaperViewMode.ALL,
+                        onClick = { selectPreference(PaperViewMode.ALL) },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TodoPill(
-                            label = strings.documentSortExpiry,
-                            selected = sort == DocumentSort.EXPIRY,
-                            onClick = { sort = DocumentSort.EXPIRY },
-                        )
-                        TodoPill(
-                            label = strings.documentSortCategory,
-                            selected = sort == DocumentSort.CATEGORY,
-                            onClick = { sort = DocumentSort.CATEGORY },
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box {
-                            OutlinedButton(
-                                onClick = { groupMenu = true },
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                val selectedGroup = groups.firstOrNull { it.key == groupFilter }
-                                if (selectedGroup == null) {
-                                    Text(strings.documentAllGroups)
-                                } else {
-                                    PaperCategoryChip(
-                                        label = selectedGroup.label,
-                                        color = selectedGroup.color,
-                                        icon = selectedGroup.icon,
-                                        group = true,
-                                    )
-                                }
-                            }
-                            DropdownMenu(
-                                expanded = groupMenu,
-                                onDismissRequest = { groupMenu = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text(strings.documentAllGroups) },
+                    PaperViewTab(
+                        label = strings.paperViewByCategory,
+                        selected = viewMode == PaperViewMode.FOLDERS,
+                        onClick = { selectPreference(PaperViewMode.FOLDERS) },
+                    )
+                }
+                if (viewMode == PaperViewMode.FOLDERS) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (folderGroup == null) {
+                            Text(
+                                strings.paperViewByCategory,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.foreground,
+                            )
+                        } else {
+                            PaperBreadcrumbButton(
+                                label = strings.paperViewByCategory,
+                                onClick = { selectPreference(PaperViewMode.FOLDERS) },
+                            )
+                            if (folderCategory != null) {
+                                PaperBreadcrumbButton(
+                                    label = folderGroup.label,
                                     onClick = {
-                                        groupFilter = null
-                                        categoryFilter = null
-                                        groupMenu = false
+                                        selectPreference(PaperViewMode.FOLDERS, folderGroup.key)
                                     },
                                 )
-                                groups.sortedBy { it.sortOrder }.forEach { group ->
+                                Text(
+                                    folderCategory.label,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.foreground,
+                                )
+                            } else {
+                                Text(
+                                    folderGroup.label,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.foreground,
+                                )
+                            }
+                        }
+                    }
+                    if (loading && documents.isEmpty()) {
+                        LoadingState(loading = true, empty = "")
+                    } else if (folderGroup == null) {
+                        if (folders.isEmpty()) {
+                            Text(
+                                strings.paperFolderEmpty,
+                                fontSize = 13.sp,
+                                color = palette.mutedForeground,
+                            )
+                        } else {
+                            folders.forEach { group ->
+                                PaperFolderCard(
+                                    label = group.label,
+                                    color = group.color,
+                                    icon = group.icon,
+                                    count = group.count,
+                                    group = true,
+                                    onClick = {
+                                        selectPreference(PaperViewMode.FOLDERS, group.key)
+                                    },
+                                )
+                            }
+                        }
+                    } else if (folderCategory == null) {
+                        folderGroup.categories.forEach { category ->
+                            PaperFolderCard(
+                                label = category.label,
+                                color = category.color,
+                                icon = category.icon,
+                                count = category.count,
+                                group = false,
+                                onClick = {
+                                    selectPreference(
+                                        PaperViewMode.FOLDERS,
+                                        folderGroup.key,
+                                        category.key,
+                                    )
+                                },
+                            )
+                        }
+                    } else if (folderRows.isEmpty()) {
+                        Text(
+                            strings.paperFolderEmpty,
+                            fontSize = 13.sp,
+                            color = palette.mutedForeground,
+                        )
+                    } else {
+                        folderRows.forEach { document ->
+                            PaperDocumentRow(
+                                document = document,
+                                categoryOptions = categoryOptions,
+                                groupOptions = groupOptions,
+                                eventsAvailable = eventsAvailable,
+                                onClick = { openDetail(document.id) },
+                            )
+                        }
+                    }
+                } else {
+                    DocumentDueSoonBlock(
+                        items = dueSoon,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface, RoundedCornerShape(16.dp))
+                            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                            .padding(14.dp),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            strings.documentSortBy,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.mutedForeground,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TodoPill(
+                                label = strings.documentSortExpiry,
+                                selected = sort == DocumentSort.EXPIRY,
+                                onClick = { sort = DocumentSort.EXPIRY },
+                            )
+                            TodoPill(
+                                label = strings.documentSortCategory,
+                                selected = sort == DocumentSort.CATEGORY,
+                                onClick = { sort = DocumentSort.CATEGORY },
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box {
+                                OutlinedButton(
+                                    onClick = { groupMenu = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    val selectedGroup = groups.firstOrNull { it.key == groupFilter }
+                                    if (selectedGroup == null) {
+                                        Text(strings.documentAllGroups)
+                                    } else {
+                                        PaperCategoryChip(
+                                            label = selectedGroup.label,
+                                            color = selectedGroup.color,
+                                            icon = selectedGroup.icon,
+                                            group = true,
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = groupMenu,
+                                    onDismissRequest = { groupMenu = false },
+                                ) {
                                     DropdownMenuItem(
-                                        text = {
-                                            PaperCategoryChip(
-                                                label = group.label,
-                                                color = group.color,
-                                                icon = group.icon,
-                                                group = true,
-                                            )
-                                        },
+                                        text = { Text(strings.documentAllGroups) },
                                         onClick = {
-                                            groupFilter = group.key
+                                            groupFilter = null
                                             categoryFilter = null
                                             groupMenu = false
                                         },
                                     )
-                                }
-                            }
-                        }
-                        Box {
-                            OutlinedButton(
-                                onClick = { categoryMenu = true },
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                val selectedCategory =
-                                    categories.firstOrNull { it.key == categoryFilter }
-                                if (selectedCategory == null) {
-                                    Text(strings.documentAllCategories)
-                                } else {
-                                    PaperCategoryChip(
-                                        label = selectedCategory.label,
-                                        color = selectedCategory.color,
-                                        icon = selectedCategory.icon,
-                                    )
-                                }
-                            }
-                            DropdownMenu(
-                                expanded = categoryMenu,
-                                onDismissRequest = { categoryMenu = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text(strings.documentAllCategories) },
-                                    onClick = {
-                                        categoryFilter = null
-                                        categoryMenu = false
-                                    },
-                                )
-                                categories
-                                    .filter { groupFilter == null || it.groupKey == groupFilter }
-                                    .sortedBy { it.sortOrder }
-                                    .forEach { category ->
+                                    groups.sortedBy { it.sortOrder }.forEach { group ->
                                         DropdownMenuItem(
                                             text = {
                                                 PaperCategoryChip(
-                                                    label = category.label,
-                                                    color = category.color,
-                                                    icon = category.icon,
+                                                    label = group.label,
+                                                    color = group.color,
+                                                    icon = group.icon,
+                                                    group = true,
                                                 )
                                             },
                                             onClick = {
-                                                categoryFilter = category.key
-                                                categoryMenu = false
+                                                groupFilter = group.key
+                                                categoryFilter = null
+                                                groupMenu = false
                                             },
                                         )
                                     }
+                                }
+                            }
+                            Box {
+                                OutlinedButton(
+                                    onClick = { categoryMenu = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    val selectedCategory =
+                                        categories.firstOrNull { it.key == categoryFilter }
+                                    if (selectedCategory == null) {
+                                        Text(strings.documentAllCategories)
+                                    } else {
+                                        PaperCategoryChip(
+                                            label = selectedCategory.label,
+                                            color = selectedCategory.color,
+                                            icon = selectedCategory.icon,
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = categoryMenu,
+                                    onDismissRequest = { categoryMenu = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(strings.documentAllCategories) },
+                                        onClick = {
+                                            categoryFilter = null
+                                            categoryMenu = false
+                                        },
+                                    )
+                                    categories
+                                        .filter { groupFilter == null || it.groupKey == groupFilter }
+                                        .sortedBy { it.sortOrder }
+                                        .forEach { category ->
+                                            DropdownMenuItem(
+                                                text = {
+                                                    PaperCategoryChip(
+                                                        label = category.label,
+                                                        color = category.color,
+                                                        icon = category.icon,
+                                                    )
+                                                },
+                                                onClick = {
+                                                    categoryFilter = category.key
+                                                    categoryMenu = false
+                                                },
+                                            )
+                                        }
+                                }
                             }
                         }
                     }
-                }
-                if (loading && documents.isEmpty()) {
-                    LoadingState(loading = true, empty = "")
-                } else if (filtered.isEmpty()) {
-                    Text(
-                        strings.paperListEmpty,
-                        fontSize = 13.sp,
-                        color = palette.mutedForeground,
-                    )
-                } else {
-                    filtered.forEach { document ->
-                        val categoryStyle = paperCategoryStyle(
-                            document.categoryKey,
-                            document.categoryColor,
-                            document.categoryIcon,
-                            categoryOptions,
+                    if (loading && documents.isEmpty()) {
+                        LoadingState(loading = true, empty = "")
+                    } else if (filtered.isEmpty()) {
+                        Text(
+                            strings.paperListEmpty,
+                            fontSize = 13.sp,
+                            color = palette.mutedForeground,
                         )
-                        val groupStyle = paperGroupStyle(
-                            document.groupKey,
-                            document.groupColor,
-                            document.groupIcon,
-                            groupOptions,
-                        )
-                        PaperListRowCard(
-                            document = document,
-                            categoryStyle = categoryStyle,
-                            groupStyle = groupStyle,
-                            eventsAvailable = eventsAvailable,
-                            onClick = { openDetail(document.id) },
-                        )
+                    } else {
+                        filtered.forEach { document ->
+                            PaperDocumentRow(
+                                document = document,
+                                categoryOptions = categoryOptions,
+                                groupOptions = groupOptions,
+                                eventsAvailable = eventsAvailable,
+                                onClick = { openDetail(document.id) },
+                            )
+                        }
                     }
                 }
             }
@@ -1385,6 +1578,139 @@ private fun PaperFactRow(label: String, value: String) {
         Text(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
         Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = palette.foreground)
     }
+}
+
+@Composable
+private fun RowScope.PaperViewTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .background(
+                if (selected) palette.accent.copy(alpha = 0.12f) else Color.Transparent,
+                shape,
+            )
+            .border(1.dp, if (selected) palette.accent else Color.Transparent, shape)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) palette.accent else palette.mutedForeground,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun PaperBreadcrumbButton(label: String, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 44.dp),
+    ) {
+        Icon(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = null,
+            tint = palette.accent,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            label,
+            color = palette.accent,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun PaperFolderCard(
+    label: String,
+    color: String,
+    icon: String,
+    count: Int,
+    group: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .background(palette.surface, shape)
+            .border(1.dp, palette.border, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.weight(1f)) {
+            PaperCategoryChip(
+                label = label,
+                color = color,
+                icon = icon,
+                group = group,
+            )
+        }
+        Text(
+            text = strings.paperDocumentsCount.replace("{count}", count.toString()),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.mutedForeground,
+            maxLines = 1,
+        )
+        Text(
+            text = "›",
+            fontSize = 18.sp,
+            color = palette.mutedForeground,
+        )
+    }
+}
+
+@Composable
+private fun PaperDocumentRow(
+    document: DocumentDto,
+    categoryOptions: List<DocumentCategoryOption>,
+    groupOptions: List<DocumentGroupOption>,
+    eventsAvailable: Boolean,
+    onClick: () -> Unit,
+) {
+    val categoryStyle = paperCategoryStyle(
+        document.categoryKey,
+        document.categoryColor,
+        document.categoryIcon,
+        categoryOptions,
+    )
+    val groupStyle = paperGroupStyle(
+        document.groupKey,
+        document.groupColor,
+        document.groupIcon,
+        groupOptions,
+    )
+    PaperListRowCard(
+        document = document,
+        categoryStyle = categoryStyle,
+        groupStyle = groupStyle,
+        eventsAvailable = eventsAvailable,
+        onClick = onClick,
+    )
 }
 
 @Composable
