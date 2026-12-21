@@ -8,14 +8,15 @@ la `key` ni la API (`docs/ai/module-system.md`).
 
 El propietario **decidió los nombres**: `dates` = **`Dates`** / «Fechas» y `papers` =
 **`Papers`** / «Papeles». El **logo y el color siguen abiertos**. Tras su seguimiento se añadieron
-**logos nuevos más elaborados** y **seis opciones de color válidas por módulo**, auditadas con ΔE00,
-diferencia de tono y contraste frente a los módulos vivos (OweNo emerald, NotNow indigo, Finanzas
-graphite), los tokens semánticos, la marca y entre los dos módulos nuevos. Como el propietario
-esperaba un calendario para Dates, **Fechas estrena la familia calendario L–O** (sustituye a H–K en
-su hoja) y **Papeles conserva H–K**. Recomendación actualizada: en Fechas, **M · calendario con
-reloj**; en Papeles, **H · portapapeles con hoja**; colores recomendados **Fechas fuchsia**
-(`#A21CAF` / `#E879F9`) y **Papeles cyan** (`#0E7490` / `#22D3EE`), con `ochre`, `olive`, `copper` y
-`magenta` como opciones nuevas y `violet`, `sky` y `amber` solo como referencia histórica marcada.
+**logos nuevos** y **seis opciones de color válidas por módulo**, auditadas con ΔE00, diferencia de
+tono y contraste frente a los módulos vivos (OweNo emerald, NotNow indigo, Finanzas graphite), los
+tokens semánticos, la marca y entre los dos módulos nuevos. El propietario primero esperaba un
+calendario para Dates y después pidió logos **más parecidos de estilo a OweNo o Finanzas**: por eso
+la hoja actual usa **logos sólidos y geométricos P–S** en ambos módulos (sustituyen a L–O en Fechas
+y a H–K en Papeles). Recomendación actualizada: en Fechas, **P · calendario macizo con ventana**; en
+Papeles, **P · carpeta maciza**; colores recomendados **Fechas fuchsia** (`#A21CAF` / `#E879F9`) y
+**Papeles cyan** (`#0E7490` / `#22D3EE`), con `ochre`, `olive`, `copper` y `magenta` como opciones
+nuevas y `violet`, `sky` y `amber` solo como referencia histórica marcada.
 
 Sobre la ronda 1 ([`../events-documents-branding/`](../events-documents-branding/), PR #520):
 
@@ -26,9 +27,10 @@ Sobre la ronda 1 ([`../events-documents-branding/`](../events-documents-branding
   [`mockups-mobile.png`](mockups-mobile.png).
 - **Más iconos.** Cuatro propuestas nuevas por módulo (D–G), distintas de las de la ronda 1 y de
   NotNow, OweNo, Finanzas y las pestañas.
-- **Logos de calendario y más colores.** En Fechas, juego de calendario L–O (a petición del
-  propietario, sustituye a H–K en la hoja limpia); en Papeles se mantienen H–K. Seis colores válidos
-  por módulo (fuchsia, cyan, ochre, olive, copper, magenta), todos compatibles por parejas.
+- **Logos sólidos P–S y más colores.** Rediseño geométrico de una tinta, sólido y de pocas
+  primitivas como OweNo/Finanzas, para ambos módulos (sustituye a L–O en Fechas y a H–K en
+  Papeles). Seis colores válidos por módulo (fuchsia, cyan, ochre, olive, copper, magenta), todos
+  compatibles por parejas.
 - **Más alternativas de color y auditoría.** `fuchsia` y `cyan` se suman a `violet`, `sky` y
   `amber`; cada candidato tiene ΔE00 CIEDE2000, Δh, contraste de icono/texto y veredicto contra
   todos los módulos y semánticos (sección «Colores y auditoría de colisiones»).
@@ -49,8 +51,8 @@ implementará. Fuente: [`mobile/logos-colores.html`](mobile/logos-colores.html) 
 
 | Imagen | Módulo | Qué enseña | Dimensiones | Peso |
 |---|---|---|---|---|
-| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`dates`) · `Dates` / «Fechas» | Calendarios L–O (recomendado M · calendario con reloj) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 251 436 B |
-| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`papers`) · `Papers` / «Papeles» | Logos H–K (recomendado H · portapapeles con hoja) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 250 237 B |
+| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`dates`) · `Dates` / «Fechas» | Logos sólidos P–S (recomendado P · calendario macizo con ventana) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 245 667 B |
+| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`papers`) · `Papers` / «Papeles» | Logos sólidos P–S (recomendado P · carpeta maciza) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 245 704 B |
 
 Cada hoja muestra sus cuatro logos en grande (64 px) y a 20 px sobre tile oscuro y fila clara, y
 para cada uno de los seis colores su par claro/oscuro, icono a 20 px en ambas superficies,
@@ -59,39 +61,33 @@ familia usa la pareja recomendada **fuchsia + cyan** y comprueba que los cinco m
 (ΔE00 mínimo 16,9 / 21,0). Los mockups de módulo existentes (`mockups.html`/`mockups.png`), las
 imágenes de módulo de `mobile/` y `mobile/papeles-logo-color.png` no se han tocado en este paso.
 
-## Logos de calendario para Fechas (L–O) y logos de Papeles (H–K)
+## Logos sólidos P–S (estilo OweNo / Finanzas)
 
 Logos de una tinta (`viewBox="0 0 24 24"`, `fill`/`stroke="currentColor"`), aptos como máscara CSS de
-`ModuleIcon`. Evitan las formas de NotNow (nota con esquina y check), OweNo (dos círculos), Finanzas
-(monograma F), las pestañas (casa, cuadrícula, engranaje) y las propuestas anteriores (A–G:
-calendario/vela; hoja/sello/carné/carpeta; reloj de arena/banderín/despertador/copa; carpeta con
-hoja/hoja con reloj/caja/sello de goma). Tras el aviso del propietario («Respecto a Dates esperaba un
-logo de calendario o algo así»), **Fechas estrena familia calendario L–O** (sustituye a H–K en su
-hoja); **Papeles conserva H–K**. Archivos SVG en este directorio. A 20 px, 1 unidad del `viewBox`
-mide 0,833 px.
+`ModuleIcon`, con el lenguaje de los iconos vivos: formas **sólidas, geométricas y gruesas**, de 2–4
+primitivas, remates redondeados y recortes/opacidades, sin trazos finos ni detalles menudos. Evitan
+NotNow (nota con esquina y check), OweNo (dos círculos), Finanzas (monograma F), las pestañas y las
+propuestas anteriores (D–O). **Sustituyen en las hojas limpias a L–O en Fechas y a H–K en Papeles**;
+los SVG anteriores quedan en el directorio como referencia. A 20 px, 1 unidad del `viewBox` mide
+0,833 px.
 
-### Fechas (`dates`) · familia calendario L–O
-
-Calendario base de 17,6–18,0 × 16,2 u (14,7–15,0 × 13,5 px) con anillas, ranura de cabecera y
-recorte interior; los H–K anteriores (entrada, campana, marcapáginas, regalo) quedan como
-referencia en el directorio y en `mobile/options.html`, fuera de la hoja.
+### Fechas (`dates`) · logos sólidos P–S
 
 | Logo | Nombre | Concepto | Geometría y lectura honesta a 20 px |
 |---|---|---|---|
-| L | Calendario con corazón — [`events-l-heart.svg`](events-l-heart.svg) | Fecha del corazón: cumpleaños, aniversario o día querido marcado en el calendario. | Calendario de 14,7 × 13,5 px (15,7 px con las dos anillas de 1,7 px); ranura de cabecera de 11,3 × 1,0 px; cuatro casillas de 1,75 px; corazón recortado de 4,75 × 4,9 px. El calendario, las anillas y el corazón se leen; las casillas quedan como textura de días y el corazón destaca sin confundirse con una mancha. |
-| **M** | Calendario con reloj — [`events-m-clock.svg`](events-m-clock.svg) | Fecha y hora: calendario de espiral con reloj superpuesto para próximos y recordatorios. | **Recomendado.** Calendario de 15,0 × 13,5 px con tres anillas abiertas de 3,0 px de diámetro y 1,25 px de trazo; ranura de 10,0 × 1,0 px; tres casillas de 1,83 px; reloj de 6,0 px con esfera calada de 3,9 px, agujas de 1,08 px y hueco de separación de 1,04 px. Las anillas, el reloj y el hueco se leen; las agujas se ven dentro de la esfera y el conjunto no se emborrona. |
-| N | Calendario con campana — [`events-n-bell.svg`](events-n-bell.svg) | Recordatorio: fecha con campana y badajo. | Calendario de 14,7 × 13,5 px (15,6 px con dos anillas abiertas de 3,25 px y trazo de 1,33 px); ranura de 11,3 × 1,0 px; dos casillas de 1,58 px; campana recortada de 6,8 × 6,0 px con badajo de 1,9 px separado 0,83 px. La campana y el badajo se leen; las dos casillas son detalle fino; las anillas abiertas aportan el espiral. |
-| O | Calendario con estrella — [`events-o-star.svg`](events-o-star.svg) | Fecha destacada: día señalado con estrella. | Calendario de 14,7 × 13,5 px (15,7 px con dos anillas de 1,7 px); ranura de 11,3 × 1,0 px; dos casillas de 1,75 px; estrella recortada de 5,75 px de ancho. La estrella y el calendario se leen; las dos casillas quedan como marcas de días. |
+| **P** | Calendario macizo con ventana — [`events-p-calendar.svg`](events-p-calendar.svg) | Calendario en bloque sólido con día recortado. | **Recomendado.** Bloque de 14,7 × 13,5 px (15,7 px con las dos anillas de 2,5 × 4,7 px); ventana recortada de 6,3 × 6,0 px; esquinas del bloque de 2,8 px. Bloque, anillas y ventana se leen sin ambigüedad; es el calendario más directo del juego. |
+| Q | Reloj macizo — [`events-q-clock.svg`](events-q-clock.svg) | Tiempo y cuenta atrás: reloj de aro grueso con agujas sólidas. | Aro de 15,7 px de diámetro exterior y 2,3 px de grosor; esfera calada de 11,0 px; agujas de 2,3 px de trazo con remates redondeados dentro del hueco. El reloj se lee de inmediato; el aro grueso resiste a 20 px y las agujas no se cierran. |
+| R | Calendario apaisado macizo — [`events-r-calendar-wide.svg`](events-r-calendar-wide.svg) | Bloque ancho de calendario con ventana horizontal de día. | Bloque de 16,0 × 11,8 px (13,8 px con las pestañas de 2,5 × 4,5 px); ventana de 8,3 × 3,7 px; esquinas de 3,0 px. Pestañas y ventana lo leen como calendario; es el más ancho y menos convencional del juego. |
+| S | Monograma D — [`events-s-monogram-d.svg`](events-s-monogram-d.svg) | Inicial D geométrica maciza, hermana del monograma F de Finanzas. | 13,0 × 13,7 px; barra de 2,8 px; techo, base y bolsa de 3,7 px; contra recortada de 6,5 × 6,3 px. La D se lee nítida a 20 px; no es un símbolo de calendario, pero encaja como monograma geométrico de Dates. |
 
-
-### Papeles (`papers`)
+### Papeles (`papers`) · logos sólidos P–S
 
 | Logo | Nombre | Concepto | Geometría y lectura honesta a 20 px |
 |---|---|---|---|
-| **H** | Portapapeles con hoja — [`documents-h-clipboard.svg`](documents-h-clipboard.svg) | Documentos ordenados y a mano: tablero, pinza y hoja con líneas. | **Recomendado.** Tablero de 12,7 × 14,5 px con marco de 1,8–2,7 px; ventana de 8,7 × 10,0 px; pinza de 6,0 × 3,7 px con ojo de 1,5 px; tres líneas de 1,0 px separadas 1,3 px. Tablero, pinza y líneas se leen; el ojo de la pinza es pequeño pero aporta el remache. |
-| I | Pasaporte con globo — [`documents-i-passport.svg`](documents-i-passport.svg) | Documento oficial de identidad y viaje: libreta con globo. | Libreta de 11,7 × 16,7 px; globo calado de 7,2 px de diámetro con barras de 1,0 px; lomo de 0,83 px y línea inferior de 5,0 × 1,0 px. El globo y la forma de libreta mandan; el lomo de 0,83 px puede perderse en pantallas de baja densidad, pero no hace falta para leer pasaporte. |
-| J | Pluma estilográfica — [`documents-j-pen.svg`](documents-j-pen.svg) | Firma, trámite o escritura: pluma y rasgo de firma. | Cuerpo diagonal de 4,0–4,3 px de ancho; plumín de 3,0 px; línea de firma de 1,2 px de grosor y 9,2 px de largo; el corte del plumín mide ≈0,6 px y el respiradero 1,1 px. La pluma y el rasgo se leen; el corte del plumín se integra en la punta a 20 px, pero la silueta diagonal y la firma bastan. |
-| K | Maletín de documentos — [`documents-k-briefcase.svg`](documents-k-briefcase.svg) | Los papeles guardados y llevados: maletín con cierre. | Cuerpo de 15,3 × 11,0 px; asa de 1,6 px de trazo y hueco de ≈4,6 px; cierre central calado de 2,2 × 3,5 px con pestillo de 1,1 × 1,5 px; dos remaches de 1,2 px. Maletín, asa y cierre se leen claramente; los remaches son detalle de segundo nivel. |
+| **P** | Carpeta maciza — [`documents-p-folder.svg`](documents-p-folder.svg) | Carpeta sólida con lengüeta y ranura de etiqueta. | **Recomendado.** Cuerpo de 15,7 × 10,3 px; lengüeta de 7,3 × 5,2 px; ranura recortada de 7,7 × 2,5 px; esquinas de 2,7 px. Carpeta, lengüeta y ranura se leen juntas; es el icono más directo de papeles. |
+| Q | Hoja maciza — [`documents-q-sheet.svg`](documents-q-sheet.svg) | Documento en página sólida con tres líneas gruesas recortadas. | Hoja de 11,3 × 15,3 px; líneas de 6,0 × 2,0 px (dos) y 4,0 × 2,0 px (una), separadas 1,3 px. Página y tres líneas se leen; los huecos de 1,3 px aguantan a 20 px y no se parece a la nota con check de NotNow. |
+| R | Pila de hojas maciza — [`documents-r-stack.svg`](documents-r-stack.svg) | Dos hojas superpuestas: la trasera al 45 % y la frontal con ranura. | Hoja trasera de 11,2 × 13,2 px (opacidad .45) y frontal de 10,3 × 12,7 px desplazada 2,5 px en x y 1,7 px en y; ranura de 5,7 × 2,2 px. El desplazamiento y el gris de la trasera se leen como pila; la ranura frontal queda nítida. |
+| S | Lingote de archivo — [`documents-s-ingot.svg`](documents-s-ingot.svg) | Bloque trapezoidal macizo con ranura, como un lingote de papeles guardados. | 14,5 × 11,2 px; biseles de 2,7 px; ranura de 6,7 × 2,2 px. Bloque y ranura se leen; es el más abstracto y puede evocar un peso o lingote, pero encaja en el lenguaje geométrico de Finanzas. |
 
 ## Seis opciones de color por módulo
 
@@ -214,7 +210,7 @@ los archivos viven solo en la app Android).
 
 ## Iconos D–G (ronda anterior, referencia)
 
-Los logos nuevos (calendario L–O en Fechas; H–K en Papeles) están arriba; esta sección conserva la lectura de D–G como referencia. Los ocho SVG de esta ronda están en este directorio. Evitan las formas de las pestañas de la app (casa,
+Los logos vigentes P–S están arriba; esta sección conserva la lectura de D–G como referencia. Los ocho SVG de esta ronda están en este directorio. Evitan las formas de las pestañas de la app (casa,
 cuadrícula 2×2, engranaje) y las de NotNow (nota maciza con esquina doblada y check recortado),
 OweNo (dos círculos superpuestos) y Finanzas (monograma F de dos barras y punto), además de las
 cuatro de la ronda 1 (calendario 0/A/B y vela C; hoja 0, sello A, carné B y carpeta C).
@@ -498,20 +494,19 @@ recomendada actualizada (fuchsia + cyan) y cada imagen lleva el veredicto de la 
 
 - **Fechas (`dates`)**
   - **Nombre:** decidido `Dates` / «Fechas».
-  - **Logo:** **M · Calendario con reloj** ([`events-m-clock.svg`](events-m-clock.svg)): calendario
-    de espiral con reloj superpuesto, legible a 20 px (15,0 × 13,5 px, reloj de 6,0 px y hueco de
-    1,04 px). Alternativas de familia calendario: **L · calendario con corazón** para cumpleaños y
-    aniversarios, **N · calendario con campana** para recordatorios y **O · calendario con estrella**
-    para día destacado. H–K y D–G quedan como referencia anterior.
+  - **Logo:** **P · Calendario macizo con ventana** ([`events-p-calendar.svg`](events-p-calendar.svg)):
+    bloque sólido de 14,7 × 13,5 px con dos anillas integradas y ventana de 6,3 × 6,0 px, legible a
+    20 px. Alternativas sólidas: **Q · reloj macizo**, **R · calendario apaisado macizo** y
+    **S · monograma D**. L–O, H–K y D–G quedan como referencia anterior.
   - **Color:** **fuchsia** (`#A21CAF` / `#E879F9`): icono 6,36:1 / 5,44:1; texto en fila 5,44:1;
     ΔE00 mín. 16,9 / 21,0 y Δh 22,4° / 29,5° frente a NotNow indigo; semánticos ≥ 23,3. Alternativas
     válidas: **cyan**, **ochre**, **olive**, **copper** y **magenta** (tabla de seis opciones).
 - **Papeles (`papers`)**
   - **Nombre:** decidido `Papers` / «Papeles».
-  - **Logo:** **H · Portapapeles con hoja** ([`documents-h-clipboard.svg`](documents-h-clipboard.svg)):
-    tablero con pinza y tres líneas, legible a 20 px (12,7 × 14,5 px). Alternativas: **I · pasaporte
-    con globo**, **J · pluma estilográfica** para firma/trámite y **K · maletín de documentos**.
-    D–G quedan como referencia anterior.
+  - **Logo:** **P · Carpeta maciza** ([`documents-p-folder.svg`](documents-p-folder.svg)): carpeta
+    sólida de 15,7 × 10,3 px con lengüeta y ranura, legible a 20 px. Alternativas sólidas:
+    **Q · hoja maciza**, **R · pila de hojas maciza** y **S · lingote de archivo**. H–K y D–G quedan
+    como referencia anterior.
   - **Color:** **cyan** (`#0E7490` / `#22D3EE`): icono 8,31:1 / 4,61:1; texto en fila 4,61:1; ΔE00
     mín. 20,8 / 21,4 y Δh 36,0° / 48,7° frente a Finanzas graphite; semánticos ≥ 15,6. Alternativas
     válidas: **fuchsia**, **ochre**, **olive**, **copper** y **magenta**.
