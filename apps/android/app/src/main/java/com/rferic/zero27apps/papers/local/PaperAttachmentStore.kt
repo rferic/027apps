@@ -7,11 +7,11 @@ import kotlinx.serialization.json.Json
 
 /**
  * Encrypted local attachment store. Everything lives under
- * `filesDir/papers/` (never external storage or cache):
+ * `filesDir/027apps/papers/` (never external storage or cache):
  *
- *   papers/.store.key                  wrapped 256-bit store data key
- *   papers/index.enc                   AES-256-GCM encrypted JSON index
- *   papers/<documentId>/<id>.bin       AES-256-GCM encrypted attachment bytes
+ *   027apps/papers/.store.key                  wrapped 256-bit store data key
+ *   027apps/papers/index.enc                   AES-256-GCM encrypted JSON index
+ *   027apps/papers/<documentId>/<id>.bin       AES-256-GCM encrypted attachment bytes
  *
  * Each operation that reads or changes the index (and every add/open/delete)
  * authenticates the user once through [PaperAuthenticator]; the unlocked data

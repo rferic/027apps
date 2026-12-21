@@ -126,6 +126,6 @@ class PaperImagesTest {
             runBlocking { PaperAttachmentPhotos.load(store, pdf.attachmentId) }
         }
         assertEquals(PaperAttachmentError.UNSUPPORTED_TYPE, wrong.error)
-        assertTrue(File(filesDir, "papers").exists())
+        assertTrue(File(filesDir, "027apps/papers").exists())
     }
 }

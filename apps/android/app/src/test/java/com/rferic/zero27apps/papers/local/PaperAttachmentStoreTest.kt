@@ -83,7 +83,20 @@ class PaperAttachmentStoreTest {
             fileDeleter = deleteFile,
         )
 
-    private fun papersDir(): File = File(filesDir, "papers")
+    private fun papersDir(): File = File(filesDir, "027apps/papers")
+
+    @Test
+    fun `stores key, index and attachments under filesDir 027apps papers`() {
+        val root = PaperAttachmentPaths.root(filesDir)
+        assertEquals(File(filesDir, "027apps/papers"), root)
+        assertEquals(File(root, ".store.key"), PaperAttachmentPaths.keyWrapper(root))
+        assertEquals(File(root, "index.enc"), PaperAttachmentPaths.index(root))
+        assertEquals(
+            File(root, "doc-1/att-1.bin"),
+            PaperAttachmentPaths.attachmentFile(root, "doc-1", "att-1"),
+        )
+        assertFalse(File(filesDir, "papers").exists())
+    }
 
     private fun assertThrowsError(
         expected: PaperAttachmentError,
