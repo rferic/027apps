@@ -46,12 +46,12 @@ main{flex:1;min-width:0}
 .search-wrap:focus-within{outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:1px;border-color:var(--accent)}
 .chips-row{display:flex;flex-wrap:wrap;gap:6px}
 .cat-chip{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted-fg);font-size:12px;font-weight:700}
-.cat-chip[aria-pressed="true"]{background:var(--muted);border-color:transparent;color:var(--fg)}
+.cat-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--tone) 15%,transparent);border-color:color-mix(in srgb,var(--tone) 38%,transparent);color:var(--fg)}
 .summary-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
 .hint{margin:0;font-size:12px;color:var(--muted-fg);font-weight:700}
 .chip-btn{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:12px;font-weight:700}
 .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.summary-tile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:78px;padding:9px 10px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--fg);text-align:left;min-width:0}
+.summary-tile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:78px;padding:9px 10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--tone) 22%,var(--border));background:var(--surface);color:var(--fg);text-align:left;min-width:0}
 .summary-tile[aria-pressed="true"]{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,var(--surface))}
 .summary-tile .count{font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
 .summary-tile .label{font-size:11px;line-height:1.2;font-weight:700}
@@ -82,6 +82,7 @@ main{flex:1;min-width:0}
 .chev{color:var(--muted-fg);flex:none;display:inline-flex;padding-top:3px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .detail-title{margin:0;font-size:23px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+.detail-title:focus,.topbar h1:focus{outline:none}
 .back-row{display:flex;align-items:center;gap:6px;margin:-4px 0 0}
 .back-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px 0 0;border:0;background:transparent;color:var(--muted-fg);font-size:13px;font-weight:700}
 .back-link:hover{color:var(--fg)}
@@ -118,6 +119,14 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
 .field input[aria-invalid="true"],.field select[aria-invalid="true"]{border-color:var(--destructive)}
 .help{margin:0;font-size:11px;line-height:1.35;color:var(--muted-fg)}
 .error{margin:0;font-size:12px;line-height:1.35;color:var(--destructive);font-weight:600}
+.files-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.file-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.file-row{display:flex;align-items:center;gap:9px;min-height:48px;padding:7px 8px 7px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);min-width:0}
+.file-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone)}
+.file-name{flex:1;min-width:0;font-size:13px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.file-remove{flex:none;min-height:40px;padding:0 11px;border-radius:10px;border:1px solid color-mix(in srgb,var(--destructive) 36%,transparent);background:transparent;color:var(--destructive);font-size:12px;font-weight:700}
+.file-remove:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.files-empty{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted-fg)}
 .form-summary{border:1px solid color-mix(in srgb,var(--destructive) 40%,transparent);background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive);border-radius:12px;padding:9px 11px;font-size:12.5px;font-weight:600}
 .form-actions{display:flex;flex-direction:column;gap:8px;padding-top:2px}
 .bottom-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--border);padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:2px}
@@ -143,6 +152,7 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5M12 14.5v2.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h6.6l3.9 3.9V20.5H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.6 3.5v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
@@ -221,17 +231,17 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
     const now = new Date().toISOString();
     return [
       { id:'doc-dni', title:'DNI', category:'Personal', holder:'Ana', subject:'Ana', number:'1234 5678', expiryDate:iso(addDays(TODAY,-12)), alerts:false, inProgress:true,
-        history:[ { date:fmtLong(addDays(TODAY,-2)), text:'Trámite de renovación iniciado' }, { date:fmtLong(addDays(TODAY,-12)), text:'Caducó el documento' }, { date:fmtLong(addDays(TODAY,-3700)), text:'Alta del documento' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-2)), text:'Trámite de renovación iniciado' }, { date:fmtLong(addDays(TODAY,-12)), text:'Caducó el documento' }, { date:fmtLong(addDays(TODAY,-3700)), text:'Alta del documento' } ], files:[ { id:'file-dni-1', name:'DNI-ana.pdf', size:'310 KB' } ], updatedAt:now },
       { id:'doc-itv', title:'ITV', category:'Vehículo', holder:'Coche de Ana', subject:'Coche de Ana', number:'4821 0934', expiryDate:iso(addDays(TODAY,5)), alerts:true, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-360)), text:'Última renovación' }, { date:fmtLong(addDays(TODAY,-730)), text:'Alta del documento' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-360)), text:'Última renovación' }, { date:fmtLong(addDays(TODAY,-730)), text:'Alta del documento' } ], files:[ { id:'file-itv-1', name:'ITV-2026.pdf', size:'420 KB' }, { id:'file-itv-2', name:'Seguro 2026.pdf', size:'1,2 MB' } ], updatedAt:now },
       { id:'doc-seguro', title:'Seguro de hogar', category:'Vivienda', holder:'Familia', subject:'Vivienda', number:'0934 7710', expiryDate:iso(addDays(TODAY,24)), alerts:false, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-340)), text:'Póliza anual contratada' }, { date:fmtLong(addDays(TODAY,-1065)), text:'Alta del documento' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-340)), text:'Póliza anual contratada' }, { date:fmtLong(addDays(TODAY,-1065)), text:'Alta del documento' } ], files:[ { id:'file-seg-1', name:'Poliza-hogar-2026.pdf', size:'640 KB' } ], updatedAt:now },
       { id:'doc-pasaporte', title:'Pasaporte', category:'Salud y viaje', holder:'Luis', subject:'Luis', number:'1187 2205', expiryDate:iso(addDays(TODAY,48)), alerts:false, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-3200)), text:'Expedición del pasaporte' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-3200)), text:'Expedición del pasaporte' } ], files:[ { id:'file-pas-1', name:'Pasaporte-Luis.pdf', size:'890 KB' } ], updatedAt:now },
       { id:'doc-escritura', title:'Escritura', category:'Vivienda', holder:'Familia', subject:'Vivienda de la playa', number:'7710 4821', expiryDate:iso(addDays(TODAY,350)), alerts:false, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-1600)), text:'Firma ante notario' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-1600)), text:'Firma ante notario' } ], files:[ { id:'file-esc-1', name:'Escritura-playa.pdf', size:'1,4 MB' } ], updatedAt:now },
       { id:'doc-vacuna', title:'Certificado de vacunación', category:'Salud y viaje', holder:'Marta', subject:'Marta', number:'2205 1187', expiryDate:null, alerts:false, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-700)), text:'Emisión del certificado' } ], updatedAt:now }
+        history:[ { date:fmtLong(addDays(TODAY,-700)), text:'Emisión del certificado' } ], files:[], updatedAt:now }
     ];
   }
 
@@ -440,9 +450,17 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
         <ul class="history">${historyHtml}</ul>
       </div>
 
-      <div class="notice">
-        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><use href="#i-lock"/></svg>
-        <div><b>Archivos locales</b><small>Los archivos solo se guardan en la app Android; en el panel no hay entrada de archivos.</small></div>
+      <div class="card" id="localFilesSection">
+        <div class="files-head">
+          <div class="fact-label">Archivos locales (solo en el móvil Android)</div>
+          <span class="chip tone"><i class="dot tone"></i>Solo en este móvil</span>
+        </div>
+        ${(doc.files && doc.files.length) ? `<ul class="file-list">${doc.files.map(f => `<li class="file-row"><span class="file-ic" aria-hidden="true"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><use href="#i-file"/></svg></span><span class="file-name">${escapeHtml(f.name)} · ${escapeHtml(f.size)}</span><button type="button" class="file-remove" data-remove-file="${f.id}" aria-label="Quitar ${escapeAttr(f.name)}">Quitar</button></li>`).join('')}</ul>` : '<p class="files-empty">Sin archivos locales todavía. Puedes añadir uno de ejemplo con el botón.</p>'}
+        <button type="button" class="btn btn-ghost btn-block" id="addFileBtn"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><use href="#i-plus"/></svg>Añadir archivo</button>
+        <div class="notice">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><use href="#i-lock"/></svg>
+          <div><b>Archivos locales</b><small>Se guardan cifrados solo en este dispositivo y no se suben al servidor. En el panel no hay entrada de archivos ni en la PWA; esta tarjeta simula la app Android.</small></div>
+        </div>
       </div>`;
     $('#detailBack').addEventListener('click', goHome);
     const toggleNumber = $('#toggleNumber');
@@ -471,6 +489,32 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
       renderDetail();
       showToast(doc.inProgress ? 'Trámite iniciado' : 'Trámite cancelado');
     });
+    $('#addFileBtn').addEventListener('click', () => {
+      if(!Array.isArray(doc.files)) doc.files = [];
+      const base = norm(doc.title).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'documento';
+      let n = doc.files.length + 1;
+      let name = base + '-' + new Date().getFullYear() + '-' + n + '.pdf';
+      while(doc.files.some(f => f.name === name)){ n++; name = base + '-' + new Date().getFullYear() + '-' + n + '.pdf'; }
+      const sizes = ['420 KB','860 KB','1,2 MB','640 KB','310 KB'];
+      const size = sizes[(n - 1) % sizes.length];
+      doc.files.push({ id:'file-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,5), name, size });
+      doc.updatedAt = new Date().toISOString();
+      doc.history.unshift({ date:historyDateNow(), text:'Archivo local añadido: ' + name });
+      renderDetail();
+      const btn = $('#addFileBtn'); if(btn) btn.focus({ preventScroll:true });
+      showToast('Archivo añadido a la lista local');
+    });
+    $$('[data-remove-file]').forEach(btn => btn.addEventListener('click', () => {
+      const fid = btn.getAttribute('data-remove-file');
+      const f = (doc.files || []).find(x => x.id === fid);
+      if(!f) return;
+      doc.files = doc.files.filter(x => x.id !== fid);
+      doc.updatedAt = new Date().toISOString();
+      doc.history.unshift({ date:historyDateNow(), text:'Archivo local quitado: ' + f.name });
+      renderDetail();
+      const add = $('#addFileBtn'); if(add) add.focus({ preventScroll:true });
+      showToast('Archivo quitado');
+    }));
   }
 
   /* ---------- Form ---------- */
@@ -580,6 +624,7 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
       alerts,
       inProgress: false,
       history: [{ date:historyDateNow(), text:'Documento añadido' }],
+      files: [],
       updatedAt: new Date().toISOString()
     };
     state.docs.unshift(newDoc);

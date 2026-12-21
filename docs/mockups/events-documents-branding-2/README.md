@@ -51,7 +51,9 @@ Fuentes: [`prototipo/index.html`](prototipo/index.html), [`prototipo/fechas.html
 
 **Fechas (`dates` · `Dates` / «Fechas» · fucsia · icono P)** — app oscura con datos de demo en memoria:
 
-- Pestañas **Calendario / Próximos** que cambian sin recargar; el calendario del mes navega con meses (anterior, siguiente, Hoy), marca el día de hoy, pinta rangos de todo el día en banda (incluidos los que cruzan de semana) y eventos con hora en su celda; Próximos lista los 30 días siguientes.
+- **Próximos es la pantalla principal** y la pestaña activa al cargar (primera pestaña); **Calendario** queda como segunda pestaña. Ambas cambian sin recargar.
+- **Widget de portada `next`**: tarjeta destacada y claramente etiquetada «Widget de portada · next» con «Faltan N días · <título del siguiente evento>», calculada con los datos de demo y actualizada al crear, editar o borrar eventos; tocarla abre la ficha de ese evento. Es una maqueta funcional (el widget real es T10).
+- **Próximos** lista los 30 días siguientes, ordenados por inicio, con participantes, recordatorios y origen Papeles. **Calendario** navega por meses (anterior, siguiente, Hoy), marca el día de hoy, pinta rangos de todo el día en banda (también al cruzar de semana) y eventos con hora en su celda.
 - Tocar un evento abre su **ficha**: título, tipo, forma de tiempo, participantes (solo personas con acceso), recordatorios, notas y última edición; acciones **Editar**, **Salir** (deshabilitado si eres el creador) y **Borrar** con confirmación. Si el evento es de origen `source`, la fecha queda bloqueada y aparece el enlace a Papeles.
 - **+ Nuevo** y **Editar** abren un formulario real con las tres formas de tiempo (todo el día con fin opcional, hora concreta, rango con hora), participantes, recordatorios y notas; la validación es visible (título, fecha, fin anterior al inicio, horas) y al guardar actualiza la lista y la ficha sin recargar.
 
@@ -59,8 +61,11 @@ Fuentes: [`prototipo/index.html`](prototipo/index.html), [`prototipo/fechas.html
 
 - **Búsqueda** instantánea por título, titular, sujeto, categoría o número y **chips de categoría** que filtran; lista con bandas de caducidad (`≤ 7 días`, `≤ 30 días`, `≤ 60 días`, `Al día`, `Sin caducidad`), etiquetas de caducado/caduca y chip de alertas.
 - **Resumen** interactivo «Por vencer» / «En trámite» / «Caducado» con contadores recalculados al renovar, cambiar trámite o crear documentos; tocarlo filtra la lista.
-- Tocar un documento abre su **ficha**: categoría, sujeto, titular, número enmascarado con **Mostrar/Ocultar**, caducidad y banda, **interruptor de alertas**, **Renovar +1 año** (avanza la fecha), **Iniciar/Cancelar trámite**, historial y aviso de archivos solo en la app Android.
+- Tocar un documento abre su **ficha**: categoría, sujeto, titular, número enmascarado con **Mostrar/Ocultar**, caducidad y banda, **interruptor de alertas**, **Renovar +1 año** (avanza la fecha), **Iniciar/Cancelar trámite** e historial.
+- **Archivos locales (solo en el móvil Android)**: sección funcional en la ficha con archivos de ejemplo («ITV-2026.pdf · 420 KB», «Seguro 2026.pdf · 1,2 MB»), botón **Añadir archivo** que añade uno nuevo a la lista y **Quitar** por archivo; nota clara de que se guardan cifrados solo en el dispositivo y no se suben al servidor, y de que en el panel no hay entrada de archivos ni en la PWA.
 - **Nuevo documento** abre un formulario real (categoría obligatoria, título, sujeto, titular, número, caducidad, alertas) con validación visible que añade el documento a la lista y recalcula filtros y estados. `papeles.html?doc=doc-itv` abre directamente la ficha de ITV (enlace desde el evento de Fechas).
+
+**Color en los prototipos:** se mantiene `--tone` del módulo (fucsia en Fechas, cyan en Papeles) para tile/cabecera, bandas del calendario, chips, resúmenes, avisos, archivos locales y tintes; los botones primarios, el foco y la pestaña activa usan el acento global verde (`--accent`), igual que en el resto de módulos.
 
 ## Mockups de módulos con el branding final
 

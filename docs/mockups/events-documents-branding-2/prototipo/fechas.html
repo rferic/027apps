@@ -30,7 +30,7 @@ svg{display:block}
 .topbar h1{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--fg);padding:0}
 .icon-btn:hover{background:var(--muted)}
-.icon-btn:focus-visible,.btn:focus-visible,.seg button:focus-visible,.chip-btn:focus-visible,.ev-card:focus-visible,.cal-band:focus-visible,.cal-ev:focus-visible,.tab:focus-visible,.back-link:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn:focus-visible,.btn:focus-visible,.seg button:focus-visible,.chip-btn:focus-visible,.ev-card:focus-visible,.cal-band:focus-visible,.cal-ev:focus-visible,.tab:focus-visible,.back-link:focus-visible,.next-widget:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 main{flex:1;min-width:0}
 .view{padding:14px 14px 26px;display:flex;flex-direction:column;gap:14px;min-width:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid transparent;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap}
@@ -40,6 +40,14 @@ main{flex:1;min-width:0}
 .btn-danger{background:color-mix(in srgb,var(--destructive) 12%,transparent);border-color:color-mix(in srgb,var(--destructive) 42%,transparent);color:var(--destructive)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn-block{width:100%}
+.next-widget{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;padding:13px 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--tone) 36%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 13%,var(--surface)) 0%,var(--surface) 100%);color:var(--fg);text-align:left;font:inherit;min-width:0}
+button.next-widget{cursor:pointer}
+button.next-widget:active{filter:brightness(1.12)}
+.next-widget .nw-label{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tone)}
+.next-widget .nw-line{font-size:19px;line-height:1.2;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.next-widget .nw-meta{font-size:12px;line-height:1.35;color:var(--muted-fg)}
+.next-widget.empty-widget{border-style:dashed;border-color:var(--border);background:var(--surface)}
+.next-widget.empty-widget .nw-line{font-size:15px;font-weight:600;color:var(--muted-fg)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:13px;background:var(--muted);min-width:0}
 .seg button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted-fg);font-size:13px;font-weight:700;padding:0 8px}
 .seg button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.35)}
@@ -80,6 +88,7 @@ main{flex:1;min-width:0}
 .chip.tone{background:color-mix(in srgb,var(--tone) 14%,transparent);border-color:color-mix(in srgb,var(--tone) 36%,transparent);color:var(--fg)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .detail-title{margin:0;font-size:23px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+.detail-title:focus,.topbar h1:focus{outline:none}
 .back-row{display:flex;align-items:center;gap:6px;margin:-4px 0 0}
 .back-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px 0 0;border:0;background:transparent;color:var(--muted-fg);font-size:13px;font-weight:700}
 .back-link:hover{color:var(--fg)}
@@ -159,12 +168,18 @@ legend{padding:0;margin-bottom:6px}
 
   <main>
     <section id="view-home" class="view" aria-label="Fechas">
+      <div id="nextWidget"></div>
       <div class="seg" role="tablist" aria-label="Vista de Fechas">
-        <button type="button" role="tab" id="tabCal" aria-selected="true" aria-controls="calendarPane">Calendario</button>
-        <button type="button" role="tab" id="tabUp" aria-selected="false" aria-controls="upcomingPane">Próximos</button>
+        <button type="button" role="tab" id="tabUp" aria-selected="true" aria-controls="upcomingPane">Próximos</button>
+        <button type="button" role="tab" id="tabCal" aria-selected="false" aria-controls="calendarPane">Calendario</button>
       </div>
 
-      <div id="calendarPane" role="tabpanel" aria-labelledby="tabCal">
+      <div id="upcomingPane" role="tabpanel" aria-labelledby="tabUp">
+        <p class="hint" id="upcomingHint">Próximos 30 días</p>
+        <div id="upcomingList" class="stack" style="margin-top:8px"></div>
+      </div>
+
+      <div id="calendarPane" role="tabpanel" aria-labelledby="tabCal" hidden>
         <div class="cal-header">
           <button class="icon-btn" id="prevMonth" type="button" aria-label="Mes anterior"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-back"/></svg></button>
           <h2 id="monthLabel" aria-live="polite"></h2>
@@ -177,10 +192,6 @@ legend{padding:0;margin-bottom:6px}
         <div class="legend" style="margin-top:8px"><span><i class="dot tone"></i>Cumpleaños</span><span><i class="dot"></i>Aniversario</span><span><i class="dot ring"></i>Recordatorio</span><span><i class="dot dashed"></i>Origen: Papeles</span></div>
       </div>
 
-      <div id="upcomingPane" role="tabpanel" aria-labelledby="tabUp" hidden>
-        <p class="hint" id="upcomingHint">Próximos 30 días</p>
-        <div id="upcomingList" class="stack" style="margin-top:8px"></div>
-      </div>
     </section>
 
     <section id="view-detail" class="view" aria-label="Detalle del evento" hidden></section>
@@ -255,7 +266,7 @@ legend{padding:0;margin-bottom:6px}
 
   const state = {
     view:'home',
-    tab:'calendar',
+    tab:'upcoming',
     viewMonth:new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
     events: initialEvents(),
     selectedId:null,
@@ -328,6 +339,27 @@ legend{padding:0;margin-bottom:6px}
 
   function sortEvents(list){
     return list.slice().sort((a,b) => startsAt(a) - startsAt(b) || (a.title || '').localeCompare(b.title || ''));
+  }
+
+  /* ---------- Widget de portada next ---------- */
+  function nextUpcomingEvent(){
+    const list = state.events.filter(ev => (parseISO(ev.date) || TODAY) >= TODAY).sort((a,b) => startsAt(a) - startsAt(b) || a.title.localeCompare(b.title));
+    return list[0] || null;
+  }
+  function renderNextWidget(){
+    const mount = $('#nextWidget');
+    if(!mount) return;
+    const ev = nextUpcomingEvent();
+    if(!ev){
+      mount.innerHTML = '<div class="next-widget empty-widget" aria-label="Widget de portada next"><span class="nw-label"><i class="dot tone"></i>Widget de portada · next</span><span class="nw-line">Sin próximos eventos</span></div>';
+      return;
+    }
+    const d = parseISO(ev.date) || TODAY;
+    const days = Math.max(0, dayDiff(d, TODAY));
+    const line = 'Faltan ' + days + ' días · ' + ev.title;
+    mount.innerHTML = `<button type="button" class="next-widget" id="nextWidgetBtn" data-id="${ev.id}" aria-label="Widget de portada next: ${escapeAttr(line)}"><span class="nw-label"><i class="dot tone"></i>Widget de portada · next</span><span class="nw-line">${escapeHtml(line)}</span><span class="nw-meta">${escapeHtml(fmtLong(d))} · ${escapeHtml(ev.type)} · ${escapeHtml(whenShort(ev))}</span></button>`;
+    const btn = $('#nextWidgetBtn');
+    if(btn) btn.addEventListener('click', () => openDetail(ev.id));
   }
 
   /* ---------- Calendar ---------- */
@@ -453,6 +485,7 @@ legend{padding:0;margin-bottom:6px}
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
   function renderHome(){
+    renderNextWidget();
     renderCalendar();
     renderUpcoming();
     setTab(state.tab, false);
@@ -716,8 +749,8 @@ legend{padding:0;margin-bottom:6px}
       const d = parseISO(date) || TODAY;
       state.viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
       renderHome();
-      state.tab = 'calendar';
-      setTab('calendar', false);
+      state.tab = 'upcoming';
+      setTab('upcoming', false);
       goHome();
       showToast('Evento creado');
     }
