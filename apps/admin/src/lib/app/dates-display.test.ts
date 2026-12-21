@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EventView } from "@027apps/dates/service.js";
+import { categoryStyleFor } from "@027apps/dates/catalogue.js";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import {
   currentMonth,
@@ -26,6 +27,7 @@ function event(overrides: Partial<EventView> = {}): EventView {
     id: "10000000-0000-4000-8000-000000000001",
     title: "Cumple",
     kind: "reminder",
+    category: categoryStyleFor("reminder"),
     recurrence: "none",
     allDay: true,
     startsOn: "2026-04-12",
@@ -130,10 +132,12 @@ describe("event cards", () => {
 
 describe("labels and reminders", () => {
   it("names the four kinds and the origin module", () => {
-    expect(kindLabel("birthday", en)).toBe("Birthday");
-    expect(kindLabel("anniversary", en)).toBe("Anniversary");
-    expect(kindLabel("reminder", en)).toBe("Reminder");
-    expect(kindLabel("source", en)).toBe("Linked event");
+    expect(kindLabel("birthday", "en")).toBe("Birthday");
+    expect(kindLabel("anniversary", "en")).toBe("Anniversary");
+    expect(kindLabel("reminder", "en")).toBe("Reminder");
+    expect(kindLabel("source", "en")).toBe("Linked event");
+    expect(kindLabel("trip", "es")).toBe("Viaje");
+    expect(kindLabel("bill", "es")).toBe("Recibo/Pago");
     expect(sourceModuleLabel("documents")).toBe("Documents");
     expect(sourceModuleLabel("owe-no")).toBe("Owe No");
   });

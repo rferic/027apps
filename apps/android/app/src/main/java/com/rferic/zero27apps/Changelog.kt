@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.9",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Dates: event categories with colours and icons grouped by family, school, health, leisure and travel, home and life, and others.",
+                ),
+                "es" to listOf(
+                    "Fechas: categorías de eventos con colores e iconos agrupadas en familia, colegio, salud, ocio y viajes, casa y vida, y otros.",
+                ),
+                "ca" to listOf(
+                    "Dates: categories d'esdeveniments amb colors i icones agrupades en família, escola, salut, lleure i viatges, casa i vida, i altres.",
+                ),
+                "gl" to listOf(
+                    "Datas: categorías de eventos con cores e iconas agrupadas en familia, escola, saúde, ocio e viaxes, casa e vida, e outros.",
+                ),
+                "eu" to listOf(
+                    "Datak: gertaeren kategoriak kolore eta ikonoekin, familia, eskola, osasuna, aisia eta bidaiak, etxea eta bizitza, eta besteak taldeetan.",
+                ),
+                "pt" to listOf(
+                    "Datas: categorias de eventos com cores e ícones agrupadas em família, escola, saúde, lazer e viagens, casa e vida, e outros.",
+                ),
+                "fr" to listOf(
+                    "Dates : catégories d'événements avec couleurs et icônes, regroupées en famille, école, santé, loisirs et voyages, maison et vie, et autres.",
+                ),
+                "it" to listOf(
+                    "Date: categorie di eventi con colori e icone raggruppate in famiglia, scuola, salute, tempo libero e viaggi, casa e vita, e altro.",
+                ),
+                "de" to listOf(
+                    "Termine: Ereigniskategorien mit Farben und Symbolen, gruppiert in Familie, Schule, Gesundheit, Freizeit und Reisen, Haus und Leben sowie Sonstiges.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.8",
             date = "2026-12-21",
             notes = mapOf(

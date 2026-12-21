@@ -332,6 +332,15 @@ class ApiClient(
         read<DateEventResponse>(request(HttpMethod.Get, "/api/v1/dates/$id")).event
             ?: throw ApiException("not_found", 404, "missing event", null)
 
+    /** Closed category catalogue with labels translated to [locale]. */
+    suspend fun dateCategories(locale: String): DateCatalogueResponse =
+        read(
+            request(
+                HttpMethod.Get,
+                "/api/v1/dates/categories?locale=${locale.encodeURLParameter()}",
+            ),
+        )
+
     /** People with access to the module, for the participant selector. */
     suspend fun dateParticipantCandidates(query: String = ""): List<DateParticipantCandidateDto> {
         val suffix = if (query.isBlank()) "" else "?q=${query.encodeURLParameter()}"

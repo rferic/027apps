@@ -4,6 +4,7 @@ import { EventsDomainError } from "@027apps/dates/domain/errors.js";
 import { GET as listRoute, POST as createRoute } from "./route";
 import { GET as upcomingRoute } from "./upcoming/route";
 import { GET as candidatesRoute } from "./participant-candidates/route";
+import { GET as categoriesRoute } from "./categories/route";
 import {
   DELETE as deleteRoute,
   GET as detailRoute,
@@ -242,6 +243,76 @@ describe("GET /api/v1/dates/upcoming and /participant-candidates", () => {
   });
 });
 
+describe("GET /api/v1/dates/categories", () => {
+  it("serves the closed 6-group, 18-category catalogue translated to the request locale", async () => {
+    infra.scopes = ["dates:read_write"];
+    let response = await categoriesRoute(request("/api/v1/dates/categories"));
+    expect(response.status).toBe(403);
+    infra.scopes = ["dates:read"];
+
+    response = await categoriesRoute(
+      request("/api/v1/dates/categories?locale=es", {
+        headers: { "accept-language": "fr" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      locale: string;
+      groups: { key: string; label: string; color: string; icon: string }[];
+      categories: {
+        key: string;
+        group_key: string;
+        label: string;
+        sort_order: number;
+        color: string;
+        icon: string;
+      }[];
+      source: { key: string; label: string; color: string; icon: string };
+    };
+    expect(body.locale).toBe("es");
+    expect(body.groups).toHaveLength(6);
+    expect(body.categories).toHaveLength(18);
+    expect(body.groups[0]).toMatchObject({
+      key: "family",
+      label: "Familia",
+      color: "rose",
+      icon: "users",
+    });
+    expect(body.categories.find((row) => row.key === "birthday")).toMatchObject({
+      label: "Cumpleaños",
+      group_key: "family",
+      color: "rose",
+      icon: "cake",
+    });
+    expect(body.categories.find((row) => row.key === "bill")).toMatchObject({
+      label: "Recibo/Pago",
+      group_key: "home_life",
+      color: "amber",
+      icon: "receipt",
+    });
+    expect(body.source).toEqual({
+      key: "source",
+      label: "Evento enlazado",
+      color: "slate",
+      icon: "link",
+    });
+
+    const french = (await (
+      await categoriesRoute(
+        request("/api/v1/dates/categories", {
+          headers: { "accept-language": "fr-CA,fr;q=0.9" },
+        }),
+      )
+    ).json()) as { locale: string; categories: { key: string; label: string }[] };
+    expect(french.locale).toBe("fr");
+    expect(french.categories.find((row) => row.key === "trip")?.label).toBe("Voyage");
+
+    expect(
+      (await categoriesRoute(request("/api/v1/dates/categories?file=x"))).status,
+    ).toBe(400);
+  });
+});
+
 describe("GET /api/v1/dates/{id}", () => {
   it("answers 404 for a malformed id before calling the service", async () => {
     const response = await detailRoute(request("/api/v1/dates/not-a-uuid"), params("not-a-uuid"));
@@ -290,6 +361,18 @@ describe("POST /api/v1/dates", () => {
     );
     expect(response.status).toBe(400);
     expect(service.createEvent).not.toHaveBeenCalled();
+  });
+
+  it("creates an event with any catalogue category", async () => {
+    const body = {
+      title: "Recibo de la luz",
+      kind: "bill",
+      allDay: true,
+      startsOn: "2027-04-12",
+    };
+    const response = await createRoute(jsonRequest("/api/v1/dates", "POST", body));
+    expect(response.status).toBe(201);
+    expect(service.createEvent).toHaveBeenCalledWith(expect.anything(), USER, body);
   });
 
   it("creates once with 201 and maps the domain time validation to 400", async () => {
@@ -366,6 +449,27 @@ describe("PATCH /api/v1/dates/{id}", () => {
     });
   });
 
+  it("forwards a local category change and rejects it on a source event", async () => {
+    const response = await patchRoute(
+      jsonRequest(`/api/v1/dates/${EVENT}`, "PATCH", { kind: "trip" }),
+      params(),
+    );
+    expect(response.status).toBe(200);
+    expect(service.updateEvent).toHaveBeenCalledWith(expect.anything(), USER, EVENT, {
+      kind: "trip",
+    });
+
+    service.updateEvent.mockRejectedValueOnce(
+      new EventsDomainError("source_managed", "managed by origin", { fields: ["kind"] }),
+    );
+    const refused = await patchRoute(
+      jsonRequest(`/api/v1/dates/${EVENT}`, "PATCH", { kind: "trip" }),
+      params(),
+    );
+    expect(refused.status).toBe(409);
+    await expect(refused.json()).resolves.toMatchObject({ error: { code: "source_managed" } });
+  });
+
   it("rejects every date field of a source event with 409 source_managed", async () => {
     for (const patch of [
       { allDay: true },
@@ -373,6 +477,7 @@ describe("PATCH /api/v1/dates/{id}", () => {
       { endsOn: "2027-01-12" },
       { startsAt: "2027-01-11T09:00:00Z" },
       { endsAt: "2027-01-11T10:00:00Z" },
+      { kind: "trip" },
     ]) {
       service.updateEvent.mockRejectedValueOnce(
         new EventsDomainError("source_managed", "managed by origin", { fields: Object.keys(patch) }),

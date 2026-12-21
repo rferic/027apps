@@ -1,6 +1,11 @@
 package com.rferic.zero27apps.ui.screens
 
+import com.rferic.zero27apps.data.DateCatalogueResponse
+import com.rferic.zero27apps.data.DateCatalogueSourceDto
+import com.rferic.zero27apps.data.DateCategoryDto
+import com.rferic.zero27apps.data.DateCategoryViewDto
 import com.rferic.zero27apps.data.DateEventDto
+import com.rferic.zero27apps.data.DateGroupDto
 import com.rferic.zero27apps.data.DateParticipantDto
 import com.rferic.zero27apps.data.DateReminderDto
 import com.rferic.zero27apps.data.DateSourceDto
@@ -330,7 +335,7 @@ class DatesModelTest {
         )
         assertNull(validateDateDraft(draft, madrid, source = true))
         val body = dateUpdatePayload(draft, source, madrid, includeParticipants = true)
-        for (field in listOf("allDay", "startsOn", "endsOn", "startsAt", "endsAt")) {
+        for (field in listOf("allDay", "startsOn", "endsOn", "startsAt", "endsAt", "kind")) {
             assertFalse("source update must not send $field", body.containsKey(field))
         }
         assertEquals("Passport renewed", body.text("title"))
@@ -475,6 +480,99 @@ class DatesModelTest {
         assertEquals("Linked event", kindLabel("source", en))
         assertEquals("Owe No", sourceModuleLabel("owe-no"))
         assertEquals("Documents", sourceModuleLabel("documents"))
+    }
+
+    @Test
+    fun `catalogue options carry grouped labels, colours and icons with source apart`() {
+        val options = toDateCatalogueOptions(
+            DateCatalogueResponse(
+                locale = "es",
+                groups = listOf(
+                    DateGroupDto("family", "Familia", 1, "rose", "users"),
+                    DateGroupDto("home_life", "Casa y vida", 5, "amber", "home"),
+                ),
+                categories = listOf(
+                    DateCategoryDto("bill", "home_life", "Recibo/Pago", 13, "amber", "receipt"),
+                    DateCategoryDto("birthday", "family", "Cumpleaños", 1, "rose", "cake"),
+                ),
+                source = DateCatalogueSourceDto("source", "Evento enlazado", "slate", "link"),
+            ),
+        )
+        assertTrue(options.loaded)
+        assertEquals(listOf("family", "home_life"), options.groups.map { it.key })
+        assertEquals(listOf("birthday", "bill"), options.categories.map { it.key })
+        assertEquals("Recibo/Pago", dateCategoryLabel("bill", es, options))
+        assertEquals("Evento enlazado", dateCategoryLabel("source", es, options))
+        assertEquals("Familia", options.groups.first().label)
+    }
+
+    @Test
+    fun `category style prefers the API projection and falls back to the catalogue`() {
+        val options = toDateCatalogueOptions(
+            DateCatalogueResponse(
+                categories = listOf(
+                    DateCategoryDto("trip", "leisure_travel", "Viaje", 10, "sky", "plane"),
+                ),
+                source = DateCatalogueSourceDto("source", "Linked event", "slate", "link"),
+            ),
+        )
+        assertEquals(
+            DateStyle("amber", "receipt"),
+            dateCategoryStyle(
+                "trip",
+                DateCategoryViewDto("trip", "leisure_travel", "amber", "receipt", "amber", "home"),
+                options,
+            ),
+        )
+        assertEquals(
+            DateStyle("sky", "plane"),
+            dateCategoryStyle("trip", null, options),
+        )
+        assertEquals(DateStyle("slate", "link"), dateCategoryStyle("source", null, options))
+        assertEquals(DateStyle("", ""), dateCategoryStyle("unknown", null, options))
+
+        val timed = DateEventDraft(
+            title = "Viaje",
+            kind = "trip",
+            shape = DateTimeShape.TIMED,
+            startsDate = "2026-12-25",
+            startsTime = "09:00",
+        )
+        assertNull(validateDateDraft(timed, madrid, source = false))
+        assertEquals(
+            DateDraftError.KIND_REQUIRES_ALL_DAY,
+            validateDateDraft(timed.copy(kind = "birthday"), madrid, source = false),
+        )
+    }
+
+    @Test
+    fun `present kinds follow the catalogue order with source last`() {
+        val options = toDateCatalogueOptions(
+            DateCatalogueResponse(
+                categories = listOf(
+                    DateCategoryDto("birthday", "family", "Birthday", 1, "rose", "cake"),
+                    DateCategoryDto("trip", "leisure_travel", "Trip", 10, "sky", "plane"),
+                ),
+            ),
+        )
+        val events = listOf(
+            event(id = "a", kind = "source"),
+            event(id = "b", kind = "trip"),
+            event(id = "c", kind = "birthday"),
+        )
+        assertEquals(listOf("birthday", "trip", "source"), presentDateKinds(events, options))
+    }
+
+    @Test
+    fun `an update carries the category for local events and never for a source`() {
+        val local = event(allDay = true, startsOn = "2026-12-25", startsAt = "2026-12-25T08:00:00Z")
+        val localDraft = draftFromEvent(local).copy(kind = "home")
+        val localBody = dateUpdatePayload(localDraft, local, madrid)
+        assertEquals("home", localBody.text("kind"))
+
+        val source = event(kind = "source", allDay = true, startsOn = "2026-12-25", startsAt = "2026-12-25T08:00:00Z")
+        val sourceBody = dateUpdatePayload(draftFromEvent(source), source, madrid)
+        assertNull(sourceBody["kind"])
     }
 
     private fun JsonObject.text(key: String): String? =

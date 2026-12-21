@@ -8,8 +8,10 @@ import {
   DatesSourceCard,
 } from "@/components/app/dates/detail-sections";
 import { DatesHeader } from "@/components/app/dates/header";
+import { CategoryChip } from "@027apps/dates/admin/components/category-style";
 import { loadDatesEventDetail } from "@/lib/app/dates";
 import {
+  eventCategoryStyle,
   eventTimeSummary,
   kindLabel,
   sourceInfoFor,
@@ -55,6 +57,7 @@ export default async function DateDetailPage({ params }: DateDetailPageProps) {
   );
   const source = sourceInfoFor(event, locale, tr);
   const summary = eventTimeSummary(event, locale, tr);
+  const style = eventCategoryStyle(event);
 
   return (
     <div className="app-page app-dates">
@@ -68,7 +71,11 @@ export default async function DateDetailPage({ params }: DateDetailPageProps) {
 
       <section className="app-dates-detail">
         <p className="app-dates-detail-meta">
-          <span className="app-dates-badge">{kindLabel(event.kind, tr)}</span>
+          <CategoryChip
+            label={kindLabel(event.kind, locale)}
+            color={style.color}
+            icon={style.icon}
+          />
           <span>{summary}</span>
         </p>
 

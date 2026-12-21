@@ -195,7 +195,7 @@ export async function updateEventAction(
   const eventId = text(formData, "event");
   if (!eventId || !UUID.test(eventId)) return { status: "error", failure: "failed" };
   const includeParticipants = text(formData, "participants_form") === "1";
-  const values = formValues(formData, { includeKind: false, includeParticipants });
+  const values = formValues(formData, { includeKind: true, includeParticipants });
   const { events, db } = await datesEventsContext();
 
   try {

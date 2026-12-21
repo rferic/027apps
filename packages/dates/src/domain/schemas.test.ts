@@ -33,7 +33,26 @@ describe("events API schemas", () => {
 
   it("rejects source as a create kind, unknown fields and malformed dates", () => {
     expect(
+      createEventSchema.parse({
+        title: "Recibo",
+        kind: "bill",
+        allDay: true,
+        startsOn: "2026-04-12",
+      }).kind,
+    ).toBe("bill");
+    expect(
+      createEventSchema.parse({
+        title: "Cole",
+        kind: "extracurricular",
+        startsAt: "2026-04-12T09:00:00Z",
+      }).kind,
+    ).toBe("extracurricular");
+    expect(
       createEventSchema.safeParse({ title: "Doc", kind: "source", allDay: true, startsOn: "2026-04-12" })
+        .success,
+    ).toBe(false);
+    expect(
+      createEventSchema.safeParse({ title: "X", kind: "coffee", startsAt: "2026-04-12T09:00:00Z" })
         .success,
     ).toBe(false);
     expect(
@@ -69,8 +88,10 @@ describe("events API schemas", () => {
     ).toBe(false);
   });
 
-  it("keeps which date fields a PATCH carries and refuses an empty patch", () => {
+  it("keeps which date fields and category a PATCH carries and refuses an empty patch", () => {
     expect(updateEventSchema.parse({ startsOn: null }).startsOn).toBeNull();
+    expect(updateEventSchema.parse({ kind: "child" }).kind).toBe("child");
+    expect(updateEventSchema.safeParse({ kind: "source" }).success).toBe(false);
     expect(updateEventSchema.safeParse({}).success).toBe(false);
     expect(updateEventSchema.safeParse({ allDay: true, startsOn: "2026-04-12" }).success).toBe(true);
   });
@@ -80,6 +101,11 @@ describe("events API schemas", () => {
       from: "2026-04-01",
       to: "2026-04-30",
       kind: "birthday",
+    });
+    expect(listEventsQuerySchema.parse({ from: "2026-04-01", to: "2026-04-30", kind: "trip" })).toEqual({
+      from: "2026-04-01",
+      to: "2026-04-30",
+      kind: "trip",
     });
     expect(listEventsQuerySchema.safeParse({ from: "2026-04-01" }).success).toBe(false);
     expect(listEventsQuerySchema.safeParse({ from: "2026-04-30", to: "2026-04-01" }).success).toBe(false);

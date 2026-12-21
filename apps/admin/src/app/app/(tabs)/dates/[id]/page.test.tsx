@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventView } from "@027apps/dates/service.js";
+import { categoryStyleFor } from "@027apps/dates/catalogue.js";
 
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
@@ -46,6 +47,7 @@ function event(overrides: Partial<EventView> = {}): EventView {
     id: EVENT_ID,
     title: "Cumple de Luis",
     kind: "birthday",
+    category: categoryStyleFor("birthday"),
     recurrence: "yearly",
     allDay: true,
     startsOn: "2026-04-12",

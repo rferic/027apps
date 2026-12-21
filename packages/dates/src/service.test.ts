@@ -342,15 +342,17 @@ class FakeEventsDb {
       if (event) {
         event.title = String(params[1]);
         event.notes = (params[2] as string | null) ?? null;
-        event.all_day = params[3] === true;
-        event.starts_on_text = (params[4] as string | null) ?? null;
-        event.ends_on_text = (params[5] as string | null) ?? null;
-        event.starts_at = String(params[6]);
-        event.ends_at = (params[7] as string | null) ?? null;
-        event.reminder_spec = JSON.parse(String(params[8])) as unknown;
-        event.last_edited_by = String(params[9]);
-        event.last_edited_at = String(params[10]);
-        event.updated_at = String(params[10]);
+        event.kind = String(params[3]);
+        event.recurrence = String(params[4]);
+        event.all_day = params[5] === true;
+        event.starts_on_text = (params[6] as string | null) ?? null;
+        event.ends_on_text = (params[7] as string | null) ?? null;
+        event.starts_at = String(params[8]);
+        event.ends_at = (params[9] as string | null) ?? null;
+        event.reminder_spec = JSON.parse(String(params[10])) as unknown;
+        event.last_edited_by = String(params[11]);
+        event.last_edited_at = String(params[12]);
+        event.updated_at = String(params[12]);
       }
       return { rows: [] };
     }
@@ -582,6 +584,71 @@ describe("createEvent", () => {
     expect(birthday.startsAt).toBe("2026-12-25T09:00:00.000Z");
   });
 
+  it("creates a new catalogue category with its style and changes category coherently", async () => {
+    const db = new FakeEventsDb();
+    const deps = depsWith(db);
+    const bill = await createEvent(deps, OWNER, {
+      title: "Luz",
+      kind: "bill",
+      allDay: true,
+      startsOn: "2027-01-05",
+    });
+    expect(bill).toMatchObject({
+      kind: "bill",
+      recurrence: "none",
+      category: {
+        key: "bill",
+        group_key: "home_life",
+        color: "amber",
+        icon: "receipt",
+        group_color: "amber",
+        group_icon: "home",
+      },
+    });
+
+    const moved = await updateEvent(deps, OWNER, bill.id, { kind: "trip" });
+    expect(moved).toMatchObject({
+      kind: "trip",
+      recurrence: "none",
+      startsOn: "2027-01-05",
+      category: { key: "trip", color: "sky", icon: "plane" },
+    });
+
+    const birthday = await updateEvent(deps, OWNER, bill.id, {
+      kind: "birthday",
+      allDay: true,
+      startsOn: "1985-04-12",
+    });
+    expect(birthday).toMatchObject({
+      kind: "birthday",
+      recurrence: "yearly",
+      allDay: true,
+      startsOn: "1985-04-12",
+      startsAt: "2027-04-12T09:00:00.000Z",
+      category: { key: "birthday", group_key: "family", color: "rose", icon: "cake" },
+    });
+
+    // Turning a yearly birthday into a normal category keeps its next
+    // occurrence instead of jumping back to the birth year.
+    const reminder = await updateEvent(deps, OWNER, birthday.id, { kind: "reminder" });
+    expect(reminder).toMatchObject({
+      kind: "reminder",
+      recurrence: "none",
+      startsOn: "1985-04-12",
+      startsAt: "2027-04-12T09:00:00.000Z",
+    });
+
+    // A non-annual timed event cannot become a yearly birthday directly.
+    const timed = await createEvent(deps, OWNER, {
+      title: "Cena",
+      kind: "reminder",
+      startsAt: "2027-01-05T17:00:00Z",
+    });
+    await expect(
+      rejected(() => updateEvent(deps, OWNER, timed.id, { kind: "birthday" })),
+    ).resolves.toMatchObject({ code: "validation_failed" });
+  });
+
   it("validates reminders (max setting and past offsets) and materializes scheduled rows", async () => {
     const db = new FakeEventsDb({
       settings: { "dates.max_reminders": 2, "localization.timezone": "UTC" },
@@ -706,6 +773,7 @@ describe("read and write audience", () => {
       { startsAt: "2027-01-11T09:00:00Z" },
       { endsAt: "2027-01-11T10:00:00Z" },
       { startsOn: null },
+      { kind: "trip" },
     ]) {
       const error = await rejected(() => updateEvent(deps, OWNER, source.id, patch as never));
       expect(error.code).toBe("source_managed");

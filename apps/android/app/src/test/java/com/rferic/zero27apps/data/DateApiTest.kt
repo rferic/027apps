@@ -81,6 +81,60 @@ class DateApiTest {
     }
 
     @Test
+    fun `parses the event category projection and the closed catalogue endpoint`() = runTest {
+        var path = ""
+        val engine = MockEngine { request ->
+            path = request.url.encodedPath + "?" + request.url.encodedQuery
+            respond(
+                """
+                {"event":{"id":"ev-1","title":"Luz","kind":"bill",
+                  "category":{"key":"bill","group_key":"home_life","color":"amber","icon":"receipt",
+                              "group_color":"amber","group_icon":"home"},
+                  "allDay":true,"startsOn":"2026-12-25","startsAt":"2026-12-25T08:00:00Z",
+                  "tz":"Europe/Madrid","reminders":[],"participants":[]}}
+                """.trimIndent(),
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val event = client(engine).dateDetail("ev-1")
+        assertEquals("/api/v1/dates/ev-1?", path)
+        assertEquals("amber", event.category?.color)
+        assertEquals("receipt", event.category?.icon)
+        assertEquals("home_life", event.category?.groupKey)
+        assertEquals("amber", event.category?.groupColor)
+        assertEquals("home", event.category?.groupIcon)
+
+        var cataloguePath = ""
+        val catalogueApi = ApiClient(
+            "https://example.test",
+            MockEngine { request ->
+                cataloguePath = request.url.encodedPath + "?" + request.url.encodedQuery
+                respond(
+                    """
+                    {"locale":"es",
+                     "groups":[{"key":"family","label":"Familia","sort_order":1,"color":"rose","icon":"users"}],
+                     "categories":[{"key":"birthday","group_key":"family","label":"Cumpleaños","sort_order":1,
+                                    "color":"rose","icon":"cake"}],
+                     "source":{"key":"source","label":"Evento enlazado","color":"slate","icon":"link"}}
+                    """.trimIndent(),
+                    HttpStatusCode.OK,
+                    headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            },
+            { "token" },
+            { RefreshResult.Rejected },
+        )
+        val catalogue = catalogueApi.dateCategories("es")
+        assertEquals("/api/v1/dates/categories?locale=es", cataloguePath)
+        assertEquals("es", catalogue.locale)
+        assertEquals("Cumpleaños", catalogue.categories.single().label)
+        assertEquals("rose", catalogue.categories.single().color)
+        assertEquals("cake", catalogue.categories.single().icon)
+        assertEquals("Evento enlazado", catalogue.source?.label)
+    }
+
+    @Test
     fun `parses upcoming and range lists, including an all-day event without a time`() = runTest {
         val body = """
             {"events":[

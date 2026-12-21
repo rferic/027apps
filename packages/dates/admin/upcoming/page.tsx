@@ -1,6 +1,7 @@
 import { upcomingEvents } from "@027apps/dates/service.js";
 import type { EventView } from "@027apps/dates/service.js";
 import { localDate } from "@027apps/dates/domain/time.js";
+import { isEventKind } from "@027apps/dates/catalogue.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import {
   ErrorBanner,
@@ -12,8 +13,7 @@ import {
   type EventsPanelActions,
   type Translate,
 } from "../shared";
-
-const KINDS = ["birthday", "anniversary", "reminder", "source"] as const;
+import { localizedCatalogue } from "../../src/catalogue";
 
 function param(
   searchParams: Record<string, string | string[] | undefined>,
@@ -73,7 +73,7 @@ function UpcomingList({
               {dateLabel(eventDate(event), context.locale)} · {startLabel(event, context.locale, tr)}
             </span>
             <span className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-              <KindBadge kind={event.kind} tr={tr} />
+              <KindBadge kind={event.kind} locale={context.locale} />
               <span>{eventTimeSummary(event, context.locale, tr)}</span>
             </span>
           </div>
@@ -112,7 +112,8 @@ export default async function EventsUpcomingPage({ context, actions }: EventsUpc
   const error = param(searchParams, "error");
   const ok = param(searchParams, "ok");
   const rawKind = param(searchParams, "kind");
-  const kind = rawKind && (KINDS as readonly string[]).includes(rawKind) ? rawKind : undefined;
+  const kind = rawKind && isEventKind(rawKind) ? rawKind : undefined;
+  const catalogue = localizedCatalogue(context.locale);
   let events: EventView[] = [];
   let loadFailed = false;
   try {
@@ -142,10 +143,18 @@ export default async function EventsUpcomingPage({ context, actions }: EventsUpc
                 className="min-h-11 rounded-control border border-border bg-background px-2 text-sm text-foreground"
               >
                 <option value="">{tr("All")}</option>
-                <option value="birthday">{tr("Birthday")}</option>
-                <option value="anniversary">{tr("Anniversary")}</option>
-                <option value="reminder">{tr("Reminder")}</option>
-                <option value="source">{tr("Linked event")}</option>
+                {catalogue.groups.map((group) => (
+                  <optgroup key={group.key} label={group.label}>
+                    {catalogue.categories
+                      .filter((category) => category.group_key === group.key)
+                      .map((category) => (
+                        <option key={category.key} value={category.key}>
+                          {category.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+                <option value="source">{catalogue.source.label}</option>
               </select>
             </label>
             <button

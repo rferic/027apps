@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EventsDomainError } from "@027apps/dates/domain/errors.js";
 import type { EventView } from "@027apps/dates/service.js";
+import { categoryStyleFor } from "@027apps/dates/catalogue.js";
 import type { PanelUser } from "@/lib/panel-guard";
 
 const mocks = vi.hoisted(() => ({
@@ -58,6 +59,7 @@ function event(overrides: Partial<EventView> = {}): EventView {
     id: EVENT_ID,
     title: "Cumple",
     kind: "reminder",
+    category: categoryStyleFor("reminder"),
     recurrence: "none",
     allDay: true,
     startsOn: "2026-04-12",

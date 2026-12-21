@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventView } from "@027apps/dates/service.js";
+import { categoryStyleFor } from "@027apps/dates/catalogue.js";
 
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
@@ -41,6 +42,7 @@ function event(overrides: Partial<EventView> = {}): EventView {
     id: EVENT_ID,
     title: "Family trip",
     kind: "reminder",
+    category: categoryStyleFor("reminder"),
     recurrence: "none",
     allDay: true,
     startsOn: "2026-04-29",
@@ -123,7 +125,10 @@ describe("/app/dates/[id]/edit", () => {
     expect(html).toContain('name="participant_user"');
     expect(html).toMatch(/name="participant_user" checked="" value="u-2"/);
     expect(html).toContain("Save event");
-    expect(html).not.toContain('name="kind"');
+    expect(html).toContain('name="kind"');
+    expect(html).toMatch(/name="kind" checked="" value="reminder"/);
+    expect(html).toContain('value="trip"');
+    expect(html).toContain('value="paperwork"');
     expect(mocks.loadDatesEditContext).toHaveBeenCalledWith(USER, EVENT_ID);
   });
 

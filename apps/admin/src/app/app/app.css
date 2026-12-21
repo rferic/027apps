@@ -3858,18 +3858,42 @@ button.app-action-row {
 }
 
 .app-dates-day-event {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   overflow: hidden;
   padding: 1px 3px;
+  border-left: 2px solid var(--dates-tone, var(--accent));
   border-radius: 4px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  color: var(--accent);
+  background: color-mix(in srgb, var(--dates-tone, var(--accent)) 10%, var(--surface));
+  color: var(--foreground);
   font-size: 9px;
   line-height: 11px;
   font-weight: 600;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.app-dates-day-event .dates-calendar-event-glyph {
+  flex: none;
+  color: var(--dates-tone, var(--accent));
+}
+
+.app-dates-day-event .dates-calendar-event-label {
+  flex: none;
+  color: var(--foreground);
+}
+
+.app-dates-day-event .dates-calendar-event-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-dates-legend {
+  gap: 6px;
+  margin-top: 4px;
 }
 
 .app-dates-day-event:focus-visible {

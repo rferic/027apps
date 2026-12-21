@@ -11,15 +11,20 @@
  * Calendar dates are `YYYY-MM-DD`; instants are canonical ISO 8601 UTC (`Z`).
  */
 
+import {
+  isAnnualKind,
+  isEventKind,
+  type EventKind,
+} from "../catalogue";
 import { validationError } from "./errors";
+
+export type { EventKind } from "../catalogue";
+export type EventRecurrence = "none" | "yearly";
 
 /** Hour of the derived anchor of an all-day event, in its event timezone. */
 export const ALL_DAY_ANCHOR_HOUR = 9;
 
 export type Instant = string | Date;
-
-export type EventKind = "birthday" | "anniversary" | "reminder" | "source";
-export type EventRecurrence = "none" | "yearly";
 
 export interface AllDayTime {
   allDay: true;
@@ -55,7 +60,6 @@ export interface ResolveEventTimeInput extends EventTimeInput {
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?Z$/;
-const EVENT_KINDS: readonly EventKind[] = ["birthday", "anniversary", "reminder", "source"];
 const EVENT_RECURRENCES: readonly EventRecurrence[] = ["none", "yearly"];
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -354,8 +358,8 @@ function validateKindAndRecurrence(
   recurrence: EventRecurrence | undefined,
   allDay: boolean,
 ): void {
-  if (kind !== undefined && !EVENT_KINDS.includes(kind)) {
-    throw validationError("kind is not a known event kind", { field: "kind" });
+  if (kind !== undefined && !isEventKind(kind)) {
+    throw validationError("kind is not a known event category", { field: "kind" });
   }
   if (recurrence !== undefined && !EVENT_RECURRENCES.includes(recurrence)) {
     throw validationError("recurrence must be none or yearly", { field: "recurrence" });
@@ -365,7 +369,7 @@ function validateKindAndRecurrence(
     throw validationError("a yearly event must be all-day", { field: "recurrence" });
   }
   if (kind === undefined) return;
-  const annualKind = kind === "birthday" || kind === "anniversary";
+  const annualKind = isAnnualKind(kind);
   if (annualKind && effective !== "yearly") {
     throw validationError(`${kind} events must repeat yearly`, { field: "recurrence" });
   }

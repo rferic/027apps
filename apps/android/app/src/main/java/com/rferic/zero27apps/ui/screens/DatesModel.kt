@@ -1,6 +1,10 @@
 package com.rferic.zero27apps.ui.screens
 
+import com.rferic.zero27apps.data.DateCatalogueResponse
+import com.rferic.zero27apps.data.DateCategoryDto
+import com.rferic.zero27apps.data.DateCategoryViewDto
 import com.rferic.zero27apps.data.DateEventDto
+import com.rferic.zero27apps.data.DateGroupDto
 import com.rferic.zero27apps.data.DateReminderDto
 import com.rferic.zero27apps.data.DateSourceDto
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -182,12 +186,123 @@ internal fun reminderLabel(reminder: DateReminderDto, strings: Strings): String 
     }
 }
 
+internal fun isDateAnnualKind(kind: String): Boolean =
+    kind == "birthday" || kind == "anniversary"
+
 internal fun kindLabel(kind: String, strings: Strings): String = when (kind) {
     "birthday" -> strings.datesKindBirthday
     "anniversary" -> strings.datesKindAnniversary
     "reminder" -> strings.datesKindReminder
     "source" -> strings.datesKindSource
     else -> kind
+}
+
+internal data class DateStyle(val color: String = "", val icon: String = "")
+
+internal data class DateCategoryOption(
+    val key: String,
+    val groupKey: String,
+    val label: String,
+    val sortOrder: Int,
+    val color: String,
+    val icon: String,
+)
+
+internal data class DateGroupOption(
+    val key: String,
+    val label: String,
+    val sortOrder: Int,
+    val color: String,
+    val icon: String,
+)
+
+internal data class DateSourceOption(
+    val key: String = "source",
+    val label: String = "Linked event",
+    val color: String = "slate",
+    val icon: String = "link",
+)
+
+internal data class DateCatalogueOptions(
+    val groups: List<DateGroupOption> = emptyList(),
+    val categories: List<DateCategoryOption> = emptyList(),
+    val source: DateSourceOption = DateSourceOption(),
+) {
+    val loaded: Boolean get() = categories.isNotEmpty()
+}
+
+internal fun toDateCategoryOptions(categories: List<DateCategoryDto>): List<DateCategoryOption> =
+    categories.map { category ->
+        DateCategoryOption(
+            key = category.key,
+            groupKey = category.groupKey,
+            label = category.label,
+            sortOrder = category.sortOrder,
+            color = category.color,
+            icon = category.icon,
+        )
+    }
+
+internal fun toDateGroupOptions(groups: List<DateGroupDto>): List<DateGroupOption> =
+    groups.map { group ->
+        DateGroupOption(
+            key = group.key,
+            label = group.label,
+            sortOrder = group.sortOrder,
+            color = group.color,
+            icon = group.icon,
+        )
+    }
+
+internal fun toDateCatalogueOptions(response: DateCatalogueResponse): DateCatalogueOptions =
+    DateCatalogueOptions(
+        groups = toDateGroupOptions(response.groups).sortedBy { it.sortOrder },
+        categories = toDateCategoryOptions(response.categories).sortedBy { it.sortOrder },
+        source = response.source?.let { DateSourceOption(it.key, it.label, it.color, it.icon) }
+            ?: DateSourceOption(),
+    )
+
+/** Style from the event projection, falling back to the loaded catalogue. */
+internal fun dateCategoryStyle(
+    kind: String,
+    projection: DateCategoryViewDto?,
+    options: DateCatalogueOptions,
+): DateStyle {
+    if (projection != null && projection.color.isNotBlank() && projection.icon.isNotBlank()) {
+        return DateStyle(projection.color, projection.icon)
+    }
+    if (kind == "source") return DateStyle(options.source.color, options.source.icon)
+    val category = options.categories.firstOrNull { it.key == kind } ?: return DateStyle()
+    return DateStyle(category.color, category.icon)
+}
+
+/** Translated label from the loaded catalogue, falling back to legacy strings. */
+internal fun dateCategoryLabel(
+    kind: String,
+    strings: Strings,
+    options: DateCatalogueOptions,
+): String {
+    if (kind == "source") {
+        return if (options.loaded) options.source.label else strings.datesKindSource
+    }
+    val category = options.categories.firstOrNull { it.key == kind }
+    if (category != null) return category.label
+    return kindLabel(kind, strings)
+}
+
+/** Categories present in the month, in catalogue order (source last). */
+internal fun presentDateKinds(
+    events: List<DateEventDto>,
+    options: DateCatalogueOptions,
+): List<String> {
+    val present = events.map { it.kind }.toSet()
+    val ordered = options.categories.map { it.key }.filter { it in present }.toMutableList()
+    if ("source" in present) ordered += "source"
+    if (ordered.isEmpty()) {
+        val seen = linkedSetOf<String>()
+        for (event in events) if (seen.add(event.kind)) ordered += event.kind
+    }
+    return ordered
 }
 
 internal fun sourceModuleLabel(moduleKey: String): String =
@@ -237,7 +352,7 @@ internal fun validateDateDraft(
     if (draft.notes.trim().length > DATES_NOTES_MAX) return DateDraftError.NOTES_TOO_LONG
 
     if (!source) {
-        val annual = draft.kind == "birthday" || draft.kind == "anniversary"
+        val annual = isDateAnnualKind(draft.kind)
         if (annual && draft.shape != DateTimeShape.ALL_DAY) return DateDraftError.KIND_REQUIRES_ALL_DAY
         when (draft.shape) {
             DateTimeShape.ALL_DAY -> {
@@ -350,6 +465,7 @@ internal fun dateUpdatePayload(
     includeParticipants: Boolean = true,
 ): JsonObject = buildJsonObject {
     put("title", draft.title.trim())
+    if (existing.kind != "source") put("kind", draft.kind)
     putNotes(draft.notes)
     put("reminders", remindersJson(draft.reminders))
     if (includeParticipants) put("participants", participantsJson(draft.participants))

@@ -168,6 +168,8 @@ describe("Dates MCP registry", () => {
 
     const create = datesToolRegistry.dates_create!.schema;
     expect(create.safeParse({ title: "Trip", kind: "reminder", allDay: true, startsOn: "2027-04-12" }).success).toBe(true);
+    expect(create.safeParse({ title: "Bill", kind: "bill", allDay: true, startsOn: "2027-04-12" }).success).toBe(true);
+    expect(create.safeParse({ title: "Trip", kind: "coffee", allDay: true, startsOn: "2027-04-12" }).success).toBe(false);
     expect(create.safeParse({ title: "Trip", kind: "reminder", startsAt: "2027-04-12T09:00:00Z", endsAt: "2027-04-12T10:00:00Z" }).success).toBe(true);
     expect(create.safeParse({ title: "Trip", kind: "reminder", startsOn: "2027-02-30" }).success).toBe(false);
     expect(create.safeParse({ title: "Trip", kind: "source", startsOn: "2027-04-12" }).success).toBe(false);
@@ -175,6 +177,8 @@ describe("Dates MCP registry", () => {
 
     const update = datesToolRegistry.dates_update!.schema;
     expect(update.safeParse({ event_id: EVENT, title: "Nueva" }).success).toBe(true);
+    expect(update.safeParse({ event_id: EVENT, kind: "trip" }).success).toBe(true);
+    expect(update.safeParse({ event_id: EVENT, kind: "source" }).success).toBe(false);
     expect(update.safeParse({ event_id: EVENT, allDay: false, startsAt: "2027-04-12T09:00:00Z" }).success).toBe(true);
     expect(update.safeParse({ event_id: EVENT }).success, "nothing to update").toBe(false);
     expect(update.safeParse({ title: "Nueva" }).success, "event_id required").toBe(false);

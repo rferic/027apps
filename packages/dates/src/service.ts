@@ -14,6 +14,14 @@ import type {
   EventReminderUnit,
 } from "@027apps/core/api/event-links.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
+import {
+  categoryStyleFor,
+  isAnnualKind,
+  isEventKind,
+  isLocalEventKind,
+  type EventCategoryKey,
+  type EventCategoryView,
+} from "./catalogue";
 import { EventsDomainError, validationError } from "./domain/errors";
 import { nextAnnualOccurrence } from "./domain/occurrence";
 import { overlapsRange } from "./domain/range";
@@ -45,8 +53,6 @@ const TITLE_MAX = 120;
 const NOTES_MAX = 2000;
 const CANDIDATE_LIMIT = 100;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const EVENT_KINDS: readonly EventKind[] = ["birthday", "anniversary", "reminder", "source"];
-const CREATE_KINDS = ["birthday", "anniversary", "reminder"] as const;
 const TIME_FIELDS = ["allDay", "startsOn", "endsOn", "startsAt", "endsAt"] as const;
 
 export interface EventsDb extends QueryClient {}
@@ -75,6 +81,7 @@ export interface EventView {
   id: string;
   title: string;
   kind: EventKind;
+  category: EventCategoryView;
   recurrence: EventRecurrence;
   allDay: boolean;
   startsOn: string | null;
@@ -100,7 +107,7 @@ export interface EventParticipantInput {
 
 export interface CreateEventData {
   title: string;
-  kind: "birthday" | "anniversary" | "reminder";
+  kind: EventCategoryKey;
   allDay?: boolean;
   startsOn?: string | null;
   endsOn?: string | null;
@@ -113,6 +120,7 @@ export interface CreateEventData {
 
 export interface UpdateEventData {
   title?: string;
+  kind?: EventCategoryKey;
   allDay?: boolean;
   startsOn?: string | null;
   endsOn?: string | null;
@@ -271,6 +279,7 @@ function toEventView(row: EventRow, participants: EventParticipantView[]): Event
     id: row.id,
     title: row.title,
     kind: row.kind,
+    category: categoryStyleFor(row.kind),
     recurrence: row.recurrence,
     allDay: row.allDay,
     startsOn: row.startsOn,
@@ -556,14 +565,13 @@ export async function createEvent(
   input: CreateEventData,
 ): Promise<EventView> {
   if (!isUuid(userId)) throw new EventsDomainError("forbidden", "caller is not a user");
-  if (!CREATE_KINDS.includes(input.kind)) {
-    throw validationError("kind must be birthday, anniversary or reminder", { field: "kind" });
+  if (!isLocalEventKind(input.kind)) {
+    throw validationError("kind must be a known event category", { field: "kind" });
   }
   const title = validateTitle(input.title);
   const notes = validateNotes(input.notes);
   const kind = input.kind as EventKind;
-  const recurrence: EventRecurrence =
-    kind === "birthday" || kind === "anniversary" ? "yearly" : "none";
+  const recurrence: EventRecurrence = isAnnualKind(kind) ? "yearly" : "none";
   const now = nowOf(deps);
   const nowIso = now.toISOString();
 
@@ -657,10 +665,24 @@ export async function updateEvent(
     const event = await loadEventRowForAudience(db, eventId, userId);
     if (!event) throw new EventsDomainError("not_found", "event not found");
 
+    if (event.kind === "source" && patch.kind !== undefined) {
+      throw new EventsDomainError(
+        "source_managed",
+        "the category of a source event is managed by its origin module",
+        { fields: ["kind"] },
+      );
+    }
+    if (patch.kind !== undefined && !isLocalEventKind(patch.kind)) {
+      throw validationError("kind must be a known event category", { field: "kind" });
+    }
     assertSourceDateUnchanged(event, patch as unknown as Record<string, unknown>);
 
     const title = patch.title === undefined ? event.title : validateTitle(patch.title);
     const notes = patch.notes === undefined ? event.notes : validateNotes(patch.notes);
+    const kind: EventKind = patch.kind === undefined ? event.kind : patch.kind;
+    const kindChanged = kind !== event.kind;
+    const recurrence: EventRecurrence =
+      kind === "source" ? event.recurrence : isAnnualKind(kind) ? "yearly" : "none";
     const maxReminders = await readMaxReminders(db);
     const remindersChanged = patch.reminders !== undefined;
     const reminders = remindersChanged
@@ -685,14 +707,35 @@ export async function updateEvent(
         startsAt: patch.startsAt === undefined ? null : patch.startsAt,
         endsAt: patch.endsAt === undefined ? null : patch.endsAt,
         tz: event.tz,
-        kind: event.kind,
-        recurrence: event.recurrence,
+        kind,
+        recurrence,
       });
       allDay = time.allDay;
       startsOn = time.startsOn;
       endsOn = time.endsOn;
-      startsAt = occurrenceStart(time, event.recurrence, event.tz, now);
+      startsAt = occurrenceStart(time, recurrence, event.tz, now);
       endsAt = time.endsAt;
+    } else if (kindChanged) {
+      const time = resolveEventTime({
+        allDay: event.allDay,
+        startsOn: event.startsOn,
+        endsOn: event.endsOn,
+        startsAt: event.allDay ? null : event.startsAt,
+        endsAt: event.allDay ? null : event.endsAt,
+        tz: event.tz,
+        kind,
+        recurrence,
+      });
+      // A yearly date stores its birth/anniversary year in `starts_on` and the
+      // upcoming occurrence in `starts_at`. Changing to a non-annual category
+      // keeps that upcoming occurrence instead of moving the event back to it.
+      if (isAnnualKind(kind)) {
+        allDay = time.allDay;
+        startsOn = time.startsOn;
+        endsOn = time.endsOn;
+        startsAt = occurrenceStart(time, recurrence, event.tz, now);
+        endsAt = time.endsAt;
+      }
     }
 
     if (patch.participants !== undefined) {
@@ -704,7 +747,7 @@ export async function updateEvent(
       await insertParticipants(db, eventId, resolved);
     }
 
-    if (timeTouched || remindersChanged) {
+    if (timeTouched || remindersChanged || kindChanged) {
       const existing = await readReminderRows(db, eventId);
       const plan = armReminders({
         existing,
@@ -721,20 +764,24 @@ export async function updateEvent(
       `update module_dates.dates_events
           set title = $2,
               notes = $3,
-              all_day = $4,
-              starts_on = $5,
-              ends_on = $6,
-              starts_at = $7,
-              ends_at = $8,
-              reminder_spec = $9::jsonb,
-              last_edited_by = $10,
-              last_edited_at = $11,
-              updated_at = $11
+              kind = $4,
+              recurrence = $5,
+              all_day = $6,
+              starts_on = $7,
+              ends_on = $8,
+              starts_at = $9,
+              ends_at = $10,
+              reminder_spec = $11::jsonb,
+              last_edited_by = $12,
+              last_edited_at = $13,
+              updated_at = $13
         where id = $1`,
       [
         eventId,
         title,
         notes,
+        kind,
+        recurrence,
         allDay,
         startsOn,
         endsOn,
@@ -859,8 +906,8 @@ export async function listEvents(
       field: "from",
     });
   }
-  if (query.kind !== undefined && !EVENT_KINDS.includes(query.kind)) {
-    throw validationError("kind is not a known event kind", { field: "kind" });
+  if (query.kind !== undefined && !isEventKind(query.kind)) {
+    throw validationError("kind is not a known event category", { field: "kind" });
   }
   const { rows } = await deps.db.query(
     `select ${EVENT_COLUMNS}

@@ -298,7 +298,7 @@ describe("demo data", () => {
   it("seeds and clears the shipped Dates module through its demo hooks", async () => {
     await inRollback(async (c) => {
       await enableDemo(c);
-      // The real package: manifest 1.3.0, digests, migrations and `seed_demo`.
+      // The real package: manifest 1.4.0, digests, migrations and `seed_demo`.
       await installDates(c);
       const deps = demoDeps(c);
       const counts = `select

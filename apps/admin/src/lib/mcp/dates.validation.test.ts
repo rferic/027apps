@@ -147,6 +147,7 @@ describe("Dates MCP tools validate like the API with the real use cases", () => 
       { endsOn: "2027-01-12" },
       { startsAt: "2027-01-11T09:00:00Z" },
       { endsAt: "2027-01-12T10:00:00Z" },
+      { kind: "trip" },
     ];
     for (const patch of patches) {
       await expect(
