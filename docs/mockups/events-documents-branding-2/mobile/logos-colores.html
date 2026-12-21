@@ -8,290 +8,361 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 html { overflow-x: hidden; }
-body { font-family: ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; background: #eef0f2; color: #17191c; -webkit-font-smoothing: antialiased; line-height: 1.35; overflow-x: hidden; }
+body { font-family: ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; background: #eef0f2; color: #17191c; -webkit-font-smoothing: antialiased; line-height: 1.33; overflow-x: hidden; }
 [hidden] { display: none !important; }
-.panel { width: 760px; padding: 24px 24px 28px; display: flex; flex-direction: column; gap: 15px; background: #eef0f2; }
-.hero { background: #fff; border: 1px solid #e3e5e8; border-radius: 18px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
-.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #5b6472; }
-.hero h1 { margin: 4px 0 5px; font-size: 28px; line-height: 1.06; letter-spacing: -.02em; }
-.hero p { margin: 0; font-size: 13px; color: #5b6472; max-width: 520px; }
+.panel { width: 760px; padding: 22px 24px 26px; display: flex; flex-direction: column; gap: 14px; background: #eef0f2; }
+.hero { background: #fff; border: 1px solid #e3e5e8; border-radius: 18px; padding: 15px 17px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #5b6472; }
+.hero h1 { margin: 4px 0 4px; font-size: 27px; line-height: 1.05; letter-spacing: -.02em; }
+.hero p { margin: 0; font-size: 12.5px; color: #5b6472; max-width: 520px; }
 .hero p b { color: #17191c; }
-.pending { flex: none; border: 1px solid #e3e5e8; background: #f6f7f8; border-radius: 12px; padding: 9px 12px; text-align: right; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #9a5b00; line-height: 1.3; }
-.pending b { display: block; color: #17191c; font-size: 12px; letter-spacing: 0; text-transform: none; }
-.cap { margin: 0; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #5b6472; }
+.pending { flex: none; border: 1px solid #e3e5e8; background: #f6f7f8; border-radius: 12px; padding: 8px 11px; text-align: right; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #9a5b00; line-height: 1.3; }
+.pending b { display: block; color: #17191c; font-size: 11.5px; letter-spacing: 0; text-transform: none; }
+.cap { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #5b6472; }
 .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; }
 .block { display: flex; flex-direction: column; gap: 8px; }
-.icon-row { background: #fff; border: 1px solid #e3e5e8; border-radius: 16px; padding: 11px 14px; display: grid; grid-template-columns: 168px 92px minmax(0,1fr); gap: 12px; align-items: center; }
-.ident { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.icon-row { background: #fff; border: 1px solid #e3e5e8; border-radius: 15px; padding: 9px 13px; display: grid; grid-template-columns: 170px 86px minmax(0,1fr); gap: 11px; align-items: center; }
+.ident { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ident-top { display: flex; align-items: center; gap: 8px; }
-.badge { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 9px; background: #f6f7f8; border: 1px solid #e3e5e8; font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
-.ident h3 { margin: 0; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; }
-.role { font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #5b6472; }
+.badge { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: #f6f7f8; border: 1px solid #e3e5e8; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.ident h3 { margin: 0; font-size: 13.5px; line-height: 1.14; letter-spacing: -.01em; }
+.role { font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #5b6472; }
 .role.rec { color: #15803d; }
 .role.alt { color: #17191c; }
-.big { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; background: #f6f7f8; border: 1px solid #e3e5e8; border-radius: 12px; color: #17191c; }
-.big em, .sbox em { font-style: normal; font-size: 10px; color: #5b6472; }
-.samples { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
-.sbox { display: flex; align-items: center; gap: 9px; min-height: 64px; padding: 9px 11px; border-radius: 12px; min-width: 0; }
+.big { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: #f6f7f8; border: 1px solid #e3e5e8; border-radius: 11px; color: #17191c; }
+.big em, .sbox em { font-style: normal; font-size: 9.5px; color: #5b6472; }
+.samples { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.sbox { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 8px 10px; border-radius: 11px; min-width: 0; }
 .sbox.dark { background: #0e0f11; color: #f7f8f8; border: 1px solid rgba(255,255,255,.09); }
 .sbox.light { background: #eceef0; color: #5b6472; }
-.sbox b { display: block; font-size: 13px; line-height: 1.15; font-weight: 600; }
+.sbox b { display: block; font-size: 12.5px; line-height: 1.12; font-weight: 600; }
 .sbox.light b { color: #17191c; }
 .sbox em { display: block; margin-top: 1px; }
-.tile { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 11px; }
-.color-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
-.color-card { background: #fff; border: 1px solid #e3e5e8; border-radius: 16px; padding: 13px 14px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
-.color-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.color-head h3 { margin: 0; font-size: 20px; line-height: 1.1; letter-spacing: -.02em; }
-.hex { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #5b6472; }
-.sw { display: inline-block; width: 20px; height: 20px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); flex: none; }
-.strip { display: flex; align-items: center; gap: 9px; min-height: 56px; padding: 8px 10px; border-radius: 12px; }
+.tile { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; }
+.color-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.color-card { background: #fff; border: 1px solid #e3e5e8; border-radius: 15px; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.color-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.color-head h3 { margin: 0; font-size: 18px; line-height: 1.08; letter-spacing: -.02em; }
+.hex { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #5b6472; min-width: 0; flex-wrap: wrap; }
+.sw { display: inline-block; width: 17px; height: 17px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); flex: none; }
+.strip { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 7px 9px; border-radius: 11px; }
 .strip.dark { background: #0e0f11; color: #f7f8f8; border: 1px solid rgba(255,255,255,.09); }
 .strip.light { background: #eceef0; color: #5b6472; }
-.strip b { display: block; font-size: 13px; line-height: 1.15; font-weight: 600; }
+.strip b { display: block; font-size: 12px; line-height: 1.12; font-weight: 600; }
 .strip.light b { color: #17191c; }
-.strip em { display: block; font-style: normal; font-size: 10.5px; color: #8a8f98; margin-top: 1px; }
+.strip em { display: block; font-style: normal; font-size: 9.5px; color: #8a8f98; margin-top: 1px; }
 .strip.light em { color: #5b6472; }
-.metrics { margin: 0; font-size: 12px; line-height: 1.4; color: #5b6472; }
+.metrics { margin: 0; font-size: 10.8px; line-height: 1.34; color: #5b6472; }
 .metrics b { color: #17191c; }
-.no-share { margin: 0; font-size: 11px; line-height: 1.35; color: #5b6472; border-top: 1px solid #e3e5e8; padding-top: 7px; }
-.note { background: #fff; border: 1px solid #e3e5e8; border-radius: 14px; padding: 11px 14px; font-size: 12.5px; line-height: 1.4; color: #5b6472; }
+.no-share { margin: 0; font-size: 10.2px; line-height: 1.3; color: #5b6472; border-top: 1px solid #e3e5e8; padding-top: 5px; }
+.note { background: #fff; border: 1px solid #e3e5e8; border-radius: 13px; padding: 10px 13px; font-size: 12px; line-height: 1.38; color: #5b6472; }
 .note b { color: #17191c; }
-.family-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; }
-.fcard { background: #0e0f11; border: 1px solid rgba(255,255,255,.09); border-radius: 14px; padding: 11px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; color: #f7f8f8; min-width: 0; }
-.fcard .tile { width: 42px; height: 42px; border-radius: 11px; }
-.fcard b { font-size: 13px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; }
-.fcard em { font-style: normal; font-size: 9.5px; line-height: 1.25; color: #8a8f98; }
-.foot { margin: 0; font-size: 11px; color: #5b6472; }
+.family-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 9px; }
+.fcard { background: #0e0f11; border: 1px solid rgba(255,255,255,.09); border-radius: 13px; padding: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; color: #f7f8f8; min-width: 0; }
+.fcard .tile { width: 40px; height: 40px; border-radius: 10px; }
+.fcard b { font-size: 12.5px; line-height: 1.12; font-weight: 600; letter-spacing: -.01em; }
+.fcard em { font-style: normal; font-size: 9px; line-height: 1.2; color: #8a8f98; }
+.foot { margin: 0; font-size: 10.5px; color: #5b6472; }
 </style>
 </head>
 <body>
 <section class="panel" id="fechas">
 <header class="hero">
-  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Fechas · logos y color</h1><p><code>events</code> · <b>Dates</b> / «Fechas». Iconos D–G y dos colores válidos. Elige antes de los mockups de módulo.</p></div>
-  <div class="pending">Aprobación pendiente<b>icono + color</b></div>
+  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Fechas · logos y color</h1><p><code>events</code> · <b>Dates</b> / «Fechas». Logos H–K y seis colores válidos. Elige antes de los mockups de módulo.</p></div>
+  <div class="pending">Aprobación pendiente<b>logo + color</b></div>
 </header>
-
 <section class="block">
-  <h2 class="cap">Iconos D–G · grande y a 20 px</h2>
+  <h2 class="cap">Logos H–K · grande y a 20 px</h2>
   <div class="icon-row">
-  <div class="ident">
-    <div class="ident-top"><span class="badge">D</span><h3>Reloj de arena</h3></div>
-    <span class="role rec">recomendado</span>
-  </div>
-  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg><em>64 px</em></div>
+  <div class="ident"><div class="ident-top"><span class="badge">H</span><h3>Entrada de evento</h3></div><span class="role rec">recomendado</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg><em>64 px</em></div>
   <div class="samples">
-    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span><b>Fechas</b><em>20 px · tile oscuro</em></span></div>
-    <div class="sbox light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span><b>Fechas</b><em>20 px · fila clara</em></span></div>
+    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>20 px · tile oscuro</em></span></div>
+    <div class="sbox light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>20 px · fila clara</em></span></div>
   </div>
 </div><div class="icon-row">
-  <div class="ident">
-    <div class="ident-top"><span class="badge">E</span><h3>Banderín en mástil</h3></div>
-    <span class="role">opción</span>
-  </div>
-  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path d="M5.4 2.6a1.4 1.4 0 0 1 1.4 1.4v16.6a1.4 1.4 0 0 1-2.8 0V4a1.4 1.4 0 0 1 1.4-1.4Z"/>
-  <path d="M8.4 4.4h10.9a1.2 1.2 0 0 1 .9 2l-2.8 3.2 2.8 3.2a1.2 1.2 0 0 1-.9 2H8.4V4.4Z"/></svg><em>64 px</em></div>
+  <div class="ident"><div class="ident-top"><span class="badge">I</span><h3>Campana de aviso</h3></div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path d="M12 5C8.5 5 6.3 7.4 6.3 10.8V12.4C6.3 13.8 5.6 15 4.3 15.9C3.6 16.45 4 17.4 4.85 17.4H19.15C20 17.4 20.4 16.45 19.7 15.9C18.4 15 17.7 13.8 17.7 12.4V10.8C17.7 7.4 15.5 5 12 5Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.25 3.40a1.75 1.75 0 1 0 3.50 0a1.75 1.75 0 1 0 -3.50 0Z M11.20 3.40a0.80 0.80 0 1 0 1.60 0a0.80 0.80 0 1 0 -1.60 0Z"/>
+  <circle cx="12" cy="19.65" r="1.35"/>
+  <path d="M3.3 7.1C2.2 8.5 1.7 10.1 1.7 11.8M20.7 7.1C21.8 8.5 22.3 10.1 22.3 11.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><em>64 px</em></div>
   <div class="samples">
-    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.4 2.6a1.4 1.4 0 0 1 1.4 1.4v16.6a1.4 1.4 0 0 1-2.8 0V4a1.4 1.4 0 0 1 1.4-1.4Z"/>
-  <path d="M8.4 4.4h10.9a1.2 1.2 0 0 1 .9 2l-2.8 3.2 2.8 3.2a1.2 1.2 0 0 1-.9 2H8.4V4.4Z"/></svg></span><span><b>Fechas</b><em>20 px · tile oscuro</em></span></div>
-    <div class="sbox light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.4 2.6a1.4 1.4 0 0 1 1.4 1.4v16.6a1.4 1.4 0 0 1-2.8 0V4a1.4 1.4 0 0 1 1.4-1.4Z"/>
-  <path d="M8.4 4.4h10.9a1.2 1.2 0 0 1 .9 2l-2.8 3.2 2.8 3.2a1.2 1.2 0 0 1-.9 2H8.4V4.4Z"/></svg></span><span><b>Fechas</b><em>20 px · fila clara</em></span></div>
+    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 5C8.5 5 6.3 7.4 6.3 10.8V12.4C6.3 13.8 5.6 15 4.3 15.9C3.6 16.45 4 17.4 4.85 17.4H19.15C20 17.4 20.4 16.45 19.7 15.9C18.4 15 17.7 13.8 17.7 12.4V10.8C17.7 7.4 15.5 5 12 5Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.25 3.40a1.75 1.75 0 1 0 3.50 0a1.75 1.75 0 1 0 -3.50 0Z M11.20 3.40a0.80 0.80 0 1 0 1.60 0a0.80 0.80 0 1 0 -1.60 0Z"/>
+  <circle cx="12" cy="19.65" r="1.35"/>
+  <path d="M3.3 7.1C2.2 8.5 1.7 10.1 1.7 11.8M20.7 7.1C21.8 8.5 22.3 10.1 22.3 11.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span><b>Fechas</b><em>20 px · tile oscuro</em></span></div>
+    <div class="sbox light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 5C8.5 5 6.3 7.4 6.3 10.8V12.4C6.3 13.8 5.6 15 4.3 15.9C3.6 16.45 4 17.4 4.85 17.4H19.15C20 17.4 20.4 16.45 19.7 15.9C18.4 15 17.7 13.8 17.7 12.4V10.8C17.7 7.4 15.5 5 12 5Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.25 3.40a1.75 1.75 0 1 0 3.50 0a1.75 1.75 0 1 0 -3.50 0Z M11.20 3.40a0.80 0.80 0 1 0 1.60 0a0.80 0.80 0 1 0 -1.60 0Z"/>
+  <circle cx="12" cy="19.65" r="1.35"/>
+  <path d="M3.3 7.1C2.2 8.5 1.7 10.1 1.7 11.8M20.7 7.1C21.8 8.5 22.3 10.1 22.3 11.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span><b>Fechas</b><em>20 px · fila clara</em></span></div>
   </div>
 </div><div class="icon-row">
-  <div class="ident">
-    <div class="ident-top"><span class="badge">F</span><h3>Despertador</h3></div>
-    <span class="role">opción</span>
-  </div>
-  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path d="M4.2 7.1C3.5 4.8 5.1 2.8 7.1 2.8c1.4 0 2.6.8 3.2 2L4.2 7.1Z"/>
-  <path d="M19.8 7.1c.7-2.3-.9-4.3-2.9-4.3-1.4 0-2.6.8-3.2 2l6.1 2.3Z"/>
-  <path d="M7.7 18.9l-2.1 2.3 1.6 1.5 2.4-2.7Z"/>
-  <path d="M16.3 18.9l2.1 2.3-1.6 1.5-2.4-2.7Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5.1a7.9 7.9 0 1 1 0 15.8 7.9 7.9 0 0 1 0-15.8Zm0 2.5a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8Z"/>
-  <path d="M12 8.4v4.6l3.1 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><em>64 px</em></div>
+  <div class="ident"><div class="ident-top"><span class="badge">J</span><h3>Marcapáginas con estrella</h3></div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 2.5H16A2.3 2.3 0 0 1 18.3 4.8V21.6L12 17.5L5.7 21.6V4.8A2.3 2.3 0 0 1 8 2.5Z M9.45 5.60H14.55A0.75 0.75 0 0 1 15.30 6.35V6.35A0.75 0.75 0 0 1 14.55 7.10H9.45A0.75 0.75 0 0 1 8.70 6.35V6.35A0.75 0.75 0 0 1 9.45 5.60Z M12.00 8.50L12.81 10.58L15.04 10.71L13.31 12.13L13.88 14.29L12.00 13.08L10.12 14.29L10.69 12.13L8.96 10.71L11.19 10.58Z"/></svg><em>64 px</em></div>
   <div class="samples">
-    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4.2 7.1C3.5 4.8 5.1 2.8 7.1 2.8c1.4 0 2.6.8 3.2 2L4.2 7.1Z"/>
-  <path d="M19.8 7.1c.7-2.3-.9-4.3-2.9-4.3-1.4 0-2.6.8-3.2 2l6.1 2.3Z"/>
-  <path d="M7.7 18.9l-2.1 2.3 1.6 1.5 2.4-2.7Z"/>
-  <path d="M16.3 18.9l2.1 2.3-1.6 1.5-2.4-2.7Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5.1a7.9 7.9 0 1 1 0 15.8 7.9 7.9 0 0 1 0-15.8Zm0 2.5a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8Z"/>
-  <path d="M12 8.4v4.6l3.1 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Fechas</b><em>20 px · tile oscuro</em></span></div>
-    <div class="sbox light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4.2 7.1C3.5 4.8 5.1 2.8 7.1 2.8c1.4 0 2.6.8 3.2 2L4.2 7.1Z"/>
-  <path d="M19.8 7.1c.7-2.3-.9-4.3-2.9-4.3-1.4 0-2.6.8-3.2 2l6.1 2.3Z"/>
-  <path d="M7.7 18.9l-2.1 2.3 1.6 1.5 2.4-2.7Z"/>
-  <path d="M16.3 18.9l2.1 2.3-1.6 1.5-2.4-2.7Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5.1a7.9 7.9 0 1 1 0 15.8 7.9 7.9 0 0 1 0-15.8Zm0 2.5a5.4 5.4 0 1 0 0 10.8 5.4 5.4 0 0 0 0-10.8Z"/>
-  <path d="M12 8.4v4.6l3.1 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Fechas</b><em>20 px · fila clara</em></span></div>
+    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 2.5H16A2.3 2.3 0 0 1 18.3 4.8V21.6L12 17.5L5.7 21.6V4.8A2.3 2.3 0 0 1 8 2.5Z M9.45 5.60H14.55A0.75 0.75 0 0 1 15.30 6.35V6.35A0.75 0.75 0 0 1 14.55 7.10H9.45A0.75 0.75 0 0 1 8.70 6.35V6.35A0.75 0.75 0 0 1 9.45 5.60Z M12.00 8.50L12.81 10.58L15.04 10.71L13.31 12.13L13.88 14.29L12.00 13.08L10.12 14.29L10.69 12.13L8.96 10.71L11.19 10.58Z"/></svg></span><span><b>Fechas</b><em>20 px · tile oscuro</em></span></div>
+    <div class="sbox light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 2.5H16A2.3 2.3 0 0 1 18.3 4.8V21.6L12 17.5L5.7 21.6V4.8A2.3 2.3 0 0 1 8 2.5Z M9.45 5.60H14.55A0.75 0.75 0 0 1 15.30 6.35V6.35A0.75 0.75 0 0 1 14.55 7.10H9.45A0.75 0.75 0 0 1 8.70 6.35V6.35A0.75 0.75 0 0 1 9.45 5.60Z M12.00 8.50L12.81 10.58L15.04 10.71L13.31 12.13L13.88 14.29L12.00 13.08L10.12 14.29L10.69 12.13L8.96 10.71L11.19 10.58Z"/></svg></span><span><b>Fechas</b><em>20 px · fila clara</em></span></div>
   </div>
 </div><div class="icon-row">
-  <div class="ident">
-    <div class="ident-top"><span class="badge">G</span><h3>Copa de brindis</h3></div>
-    <span class="role">opción</span>
-  </div>
-  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path d="M5.6 3.2h12.8v1.4c0 4.2-2.3 7.4-5.3 8.4v3.3h3.3a1.3 1.3 0 0 1 0 2.6H7.6a1.3 1.3 0 0 1 0-2.6h3.3V13C7.9 12 5.6 8.8 5.6 4.6V3.2Z"/></svg><em>64 px</em></div>
+  <div class="ident"><div class="ident-top"><span class="badge">K</span><h3>Regalo con lazo</h3></div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path d="M4.40 5.60H8.00A1.60 1.60 0 0 1 9.60 7.20V8.00A1.60 1.60 0 0 1 8.00 9.60H4.40A1.60 1.60 0 0 1 2.80 8.00V7.20A1.60 1.60 0 0 1 4.40 5.60Z M11.50 5.60H12.50A0.70 0.70 0 0 1 13.20 6.30V8.90A0.70 0.70 0 0 1 12.50 9.60H11.50A0.70 0.70 0 0 1 10.80 8.90V6.30A0.70 0.70 0 0 1 11.50 5.60Z M16.00 5.60H19.60A1.60 1.60 0 0 1 21.20 7.20V8.00A1.60 1.60 0 0 1 19.60 9.60H16.00A1.60 1.60 0 0 1 14.40 8.00V7.20A1.60 1.60 0 0 1 16.00 5.60Z M6.20 10.80H7.60A2.00 2.00 0 0 1 9.60 12.80V19.40A2.00 2.00 0 0 1 7.60 21.40H6.20A2.00 2.00 0 0 1 4.20 19.40V12.80A2.00 2.00 0 0 1 6.20 10.80Z M11.50 10.80H12.50A0.70 0.70 0 0 1 13.20 11.50V20.70A0.70 0.70 0 0 1 12.50 21.40H11.50A0.70 0.70 0 0 1 10.80 20.70V11.50A0.70 0.70 0 0 1 11.50 10.80Z M16.40 10.80H17.80A2.00 2.00 0 0 1 19.80 12.80V19.40A2.00 2.00 0 0 1 17.80 21.40H16.40A2.00 2.00 0 0 1 14.40 19.40V12.80A2.00 2.00 0 0 1 16.40 10.80Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 3.8C10.6 1.9 7.8 1.0 5.6 2.0C3.8 2.8 3.9 5.4 5.8 6.2C7.7 7.0 10.2 6.0 11.5 3.8Z M9.7 4.1C8.9 2.9 7.2 2.6 6.1 3.2C5.0 3.8 5.2 5.0 6.2 5.4C7.3 5.8 8.9 5.2 9.7 4.1Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5 3.8C13.4 1.9 16.2 1.0 18.4 2.0C20.2 2.8 20.1 5.4 18.2 6.2C16.3 7.0 13.8 6.0 12.5 3.8Z M14.3 4.1C15.1 2.9 16.8 2.6 17.9 3.2C19.0 3.8 18.8 5.0 17.8 5.4C16.7 5.8 15.1 5.2 14.3 4.1Z"/>
+  <circle cx="12" cy="4.0" r="1.45"/></svg><em>64 px</em></div>
   <div class="samples">
-    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 3.2h12.8v1.4c0 4.2-2.3 7.4-5.3 8.4v3.3h3.3a1.3 1.3 0 0 1 0 2.6H7.6a1.3 1.3 0 0 1 0-2.6h3.3V13C7.9 12 5.6 8.8 5.6 4.6V3.2Z"/></svg></span><span><b>Fechas</b><em>20 px · tile oscuro</em></span></div>
-    <div class="sbox light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 3.2h12.8v1.4c0 4.2-2.3 7.4-5.3 8.4v3.3h3.3a1.3 1.3 0 0 1 0 2.6H7.6a1.3 1.3 0 0 1 0-2.6h3.3V13C7.9 12 5.6 8.8 5.6 4.6V3.2Z"/></svg></span><span><b>Fechas</b><em>20 px · fila clara</em></span></div>
+    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4.40 5.60H8.00A1.60 1.60 0 0 1 9.60 7.20V8.00A1.60 1.60 0 0 1 8.00 9.60H4.40A1.60 1.60 0 0 1 2.80 8.00V7.20A1.60 1.60 0 0 1 4.40 5.60Z M11.50 5.60H12.50A0.70 0.70 0 0 1 13.20 6.30V8.90A0.70 0.70 0 0 1 12.50 9.60H11.50A0.70 0.70 0 0 1 10.80 8.90V6.30A0.70 0.70 0 0 1 11.50 5.60Z M16.00 5.60H19.60A1.60 1.60 0 0 1 21.20 7.20V8.00A1.60 1.60 0 0 1 19.60 9.60H16.00A1.60 1.60 0 0 1 14.40 8.00V7.20A1.60 1.60 0 0 1 16.00 5.60Z M6.20 10.80H7.60A2.00 2.00 0 0 1 9.60 12.80V19.40A2.00 2.00 0 0 1 7.60 21.40H6.20A2.00 2.00 0 0 1 4.20 19.40V12.80A2.00 2.00 0 0 1 6.20 10.80Z M11.50 10.80H12.50A0.70 0.70 0 0 1 13.20 11.50V20.70A0.70 0.70 0 0 1 12.50 21.40H11.50A0.70 0.70 0 0 1 10.80 20.70V11.50A0.70 0.70 0 0 1 11.50 10.80Z M16.40 10.80H17.80A2.00 2.00 0 0 1 19.80 12.80V19.40A2.00 2.00 0 0 1 17.80 21.40H16.40A2.00 2.00 0 0 1 14.40 19.40V12.80A2.00 2.00 0 0 1 16.40 10.80Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 3.8C10.6 1.9 7.8 1.0 5.6 2.0C3.8 2.8 3.9 5.4 5.8 6.2C7.7 7.0 10.2 6.0 11.5 3.8Z M9.7 4.1C8.9 2.9 7.2 2.6 6.1 3.2C5.0 3.8 5.2 5.0 6.2 5.4C7.3 5.8 8.9 5.2 9.7 4.1Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5 3.8C13.4 1.9 16.2 1.0 18.4 2.0C20.2 2.8 20.1 5.4 18.2 6.2C16.3 7.0 13.8 6.0 12.5 3.8Z M14.3 4.1C15.1 2.9 16.8 2.6 17.9 3.2C19.0 3.8 18.8 5.0 17.8 5.4C16.7 5.8 15.1 5.2 14.3 4.1Z"/>
+  <circle cx="12" cy="4.0" r="1.45"/></svg></span><span><b>Fechas</b><em>20 px · tile oscuro</em></span></div>
+    <div class="sbox light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4.40 5.60H8.00A1.60 1.60 0 0 1 9.60 7.20V8.00A1.60 1.60 0 0 1 8.00 9.60H4.40A1.60 1.60 0 0 1 2.80 8.00V7.20A1.60 1.60 0 0 1 4.40 5.60Z M11.50 5.60H12.50A0.70 0.70 0 0 1 13.20 6.30V8.90A0.70 0.70 0 0 1 12.50 9.60H11.50A0.70 0.70 0 0 1 10.80 8.90V6.30A0.70 0.70 0 0 1 11.50 5.60Z M16.00 5.60H19.60A1.60 1.60 0 0 1 21.20 7.20V8.00A1.60 1.60 0 0 1 19.60 9.60H16.00A1.60 1.60 0 0 1 14.40 8.00V7.20A1.60 1.60 0 0 1 16.00 5.60Z M6.20 10.80H7.60A2.00 2.00 0 0 1 9.60 12.80V19.40A2.00 2.00 0 0 1 7.60 21.40H6.20A2.00 2.00 0 0 1 4.20 19.40V12.80A2.00 2.00 0 0 1 6.20 10.80Z M11.50 10.80H12.50A0.70 0.70 0 0 1 13.20 11.50V20.70A0.70 0.70 0 0 1 12.50 21.40H11.50A0.70 0.70 0 0 1 10.80 20.70V11.50A0.70 0.70 0 0 1 11.50 10.80Z M16.40 10.80H17.80A2.00 2.00 0 0 1 19.80 12.80V19.40A2.00 2.00 0 0 1 17.80 21.40H16.40A2.00 2.00 0 0 1 14.40 19.40V12.80A2.00 2.00 0 0 1 16.40 10.80Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M11.5 3.8C10.6 1.9 7.8 1.0 5.6 2.0C3.8 2.8 3.9 5.4 5.8 6.2C7.7 7.0 10.2 6.0 11.5 3.8Z M9.7 4.1C8.9 2.9 7.2 2.6 6.1 3.2C5.0 3.8 5.2 5.0 6.2 5.4C7.3 5.8 8.9 5.2 9.7 4.1Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5 3.8C13.4 1.9 16.2 1.0 18.4 2.0C20.2 2.8 20.1 5.4 18.2 6.2C16.3 7.0 13.8 6.0 12.5 3.8Z M14.3 4.1C15.1 2.9 16.8 2.6 17.9 3.2C19.0 3.8 18.8 5.0 17.8 5.4C16.7 5.8 15.1 5.2 14.3 4.1Z"/>
+  <circle cx="12" cy="4.0" r="1.45"/></svg></span><span><b>Fechas</b><em>20 px · fila clara</em></span></div>
   </div>
 </div>
 </section>
-
 <section class="block">
-  <h2 class="cap">Color · dos opciones válidas</h2>
+  <h2 class="cap">Color · seis opciones válidas</h2>
   <div class="color-grid"><div class="color-card">
   <div class="color-head"><h3>fuchsia</h3><span class="role rec">recomendado</span></div>
   <div class="hex"><span class="sw" style="background:#A21CAF"></span><span class="sw" style="background:#E879F9"></span><span class="mono">claro #A21CAF · oscuro #E879F9</span></div>
-  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · tile oscuro</em></span></div>
-  <div class="strip light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · fila clara</em></span></div>
-  <p class="metrics"><b>Icono:</b> tile 6,36:1 · fila 5,44:1<br><b>Texto en fila:</b> 5,44:1<br><b>ΔE00 mín. entre módulos:</b> 16,9 / 21,0 (NotNow)</p>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 6,36:1 · fila 5,44:1<br><b>Texto en fila:</b> 5,44:1<br><b>ΔE00 módulos:</b> 16,9 / 21,0 (NotNow) · <b>Δh:</b> 22,4° / 29,5°<br><b>ΔE00 semánticos:</b> 23,3 / 23,5 (muted-fg)</p>
   <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
 </div><div class="color-card">
-  <div class="color-head"><h3>cyan</h3><span class="role alt">alternativa válida</span></div>
+  <div class="color-head"><h3>cyan</h3><span class="role alt">opción válida</span></div>
   <div class="hex"><span class="sw" style="background:#0E7490"></span><span class="sw" style="background:#22D3EE"></span><span class="mono">claro #0E7490 · oscuro #22D3EE</span></div>
-  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · tile oscuro</em></span></div>
-  <div class="strip light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · fila clara</em></span></div>
-  <p class="metrics"><b>Icono:</b> tile 8,31:1 · fila 4,61:1<br><b>Texto en fila:</b> 4,61:1<br><b>ΔE00 mín. entre módulos:</b> 20,8 / 21,4 (Finanzas)</p>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 8,31:1 · fila 4,61:1<br><b>Texto en fila:</b> 4,61:1<br><b>ΔE00 módulos:</b> 20,8 / 21,4 (Finanzas) · <b>Δh:</b> 36,0° / 48,7°<br><b>ΔE00 semánticos:</b> 15,6 / 21,7 (muted-fg / accent)</p>
+  <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
+</div><div class="color-card">
+  <div class="color-head"><h3>ochre</h3><span class="role alt">opción válida</span></div>
+  <div class="hex"><span class="sw" style="background:#806A0F"></span><span class="sw" style="background:#D4B23A"></span><span class="mono">claro #806A0F · oscuro #D4B23A</span></div>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#D4B23A 14%,transparent);color:#D4B23A"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#806A0F"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 7,37:1 · fila 4,53:1<br><b>Texto en fila:</b> 4,53:1<br><b>ΔE00 módulos:</b> 29,2 / 33,7 (OweNo) · <b>Δh:</b> 74,2° / 72,0°<br><b>ΔE00 semánticos:</b> 26,8 / 29,1 (success / warning)</p>
+  <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
+</div><div class="color-card">
+  <div class="color-head"><h3>olive</h3><span class="role alt">opción válida</span></div>
+  <div class="hex"><span class="sw" style="background:#5C6B1E"></span><span class="sw" style="background:#B6C94A"></span><span class="mono">claro #5C6B1E · oscuro #B6C94A</span></div>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#B6C94A 14%,transparent);color:#B6C94A"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#5C6B1E"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 8,09:1 · fila 5,05:1<br><b>Texto en fila:</b> 5,05:1<br><b>ΔE00 módulos:</b> 19,2 / 23,1 (OweNo) · <b>Δh:</b> 50,9° / 50,3°<br><b>ΔE00 semánticos:</b> 15,3 / 19,0 (success)</p>
+  <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
+</div><div class="color-card">
+  <div class="color-head"><h3>copper</h3><span class="role alt">opción válida</span></div>
+  <div class="hex"><span class="sw" style="background:#6F4A28"></span><span class="sw" style="background:#D8B28E"></span><span class="mono">claro #6F4A28 · oscuro #D8B28E</span></div>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#D8B28E 14%,transparent);color:#D8B28E"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#6F4A28"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 7,63:1 · fila 6,72:1<br><b>Texto en fila:</b> 6,72:1<br><b>ΔE00 módulos:</b> 28,6 / 27,0 (Finanzas) · <b>Δh:</b> 98,8° / 92,3° (OweNo)<br><b>ΔE00 semánticos:</b> 18,7 / 16,7 (warning)</p>
+  <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
+</div><div class="color-card">
+  <div class="color-head"><h3>magenta</h3><span class="role alt">opción válida</span></div>
+  <div class="hex"><span class="sw" style="background:#8B045E"></span><span class="sw" style="background:#EC13A4"></span><span class="mono">claro #8B045E · oscuro #EC13A4</span></div>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#EC13A4 14%,transparent);color:#EC13A4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#8B045E"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><span><b>Fechas</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 4,28:1 · fila 7,93:1<br><b>Texto en fila:</b> 7,93:1<br><b>ΔE00 módulos:</b> 26,9 / 31,7 (NotNow) · <b>Δh:</b> 43,7° / 52,3° (NotNow)<br><b>ΔE00 semánticos:</b> 19,4 / 19,6 (destructive)</p>
   <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
 </div></div>
-  <p class="note"><b>No compartir color.</b> Pareja recomendada: <b>Fechas fuchsia + Papeles cyan</b> (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°). Si Papeles toma fuchsia, Fechas toma cyan.</p>
+  <p class="note"><b>No compartir color.</b> Las seis pasan el filtro y son compatibles entre sí (ΔE00 ≥ 12 y Δh ≥ 20° en ambos temas frente a módulos, semánticos y el otro módulo nuevo). Pareja recomendada: <b>Fechas fuchsia + Papeles cyan</b> (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°).</p>
 </section>
-
 <section class="block">
   <h2 class="cap">Familia · los cinco módulos con la pareja propuesta</h2>
-  <div class="family-grid"><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#34D399 14%,transparent);color:#34D399"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
-  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
-  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><b>OweNo</b><em class="mono">#047857 / #34D399</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#818CF8 14%,transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
-    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
-      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
-  </g></svg></span><b>NotNow</b><em class="mono">#4F46E5 / #818CF8</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#94A3B8 14%,transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
-  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><b>Finanzas</b><em class="mono">#334155 / #94A3B8</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><b>Fechas</b><em class="mono">#A21CAF / #E879F9</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><b>Papeles</b><em class="mono">#0E7490 / #22D3EE</em></div></div>
-  <p class="foot">OweNo emerald · NotNow indigo · Finanzas graphite · Fechas fuchsia · Papeles cyan. ΔE00 mínimo entre los cinco: 16,9 / 21,0 (claro / oscuro); ningún color coincide.</p>
+  <div class="family-grid"><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#34D399 14%,transparent);color:#34D399"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" /><circle cx="14.9" cy="12" r="7.1" opacity=".45" /><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><b>OweNo</b><em class="mono">#047857 / #34D399</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#818CF8 14%,transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" /></g></svg></span><b>NotNow</b><em class="mono">#4F46E5 / #818CF8</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#94A3B8 14%,transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" /><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" /><circle cx="13.9" cy="13" r="2.4" /></svg></span><b>Finanzas</b><em class="mono">#334155 / #94A3B8</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><b>Fechas</b><em class="mono">#A21CAF / #E879F9</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><b>Papeles</b><em class="mono">#0E7490 / #22D3EE</em></div></div>
+  <p class="foot">OweNo emerald · NotNow indigo · Finanzas graphite · Fechas fuchsia · Papeles cyan. ΔE00 mínimo entre los cinco: 16,9 / 21,0 (claro / oscuro); ningún color coincide. <code>ochre</code>, <code>olive</code>, <code>copper</code> y <code>magenta</code> son tokens nuevos propuestos; <code>fuchsia</code> y <code>cyan</code> ya existen como slots <code>--module-*</code>.</p>
 </section>
 </section>
 <section class="panel" id="papeles">
 <header class="hero">
-  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Papeles · logos y color</h1><p><code>documents</code> · <b>Papers</b> / «Papeles». Iconos D–G y dos colores válidos. Elige antes de los mockups de módulo.</p></div>
-  <div class="pending">Aprobación pendiente<b>icono + color</b></div>
+  <div><div class="eyebrow">027apps · propuestas de marca · ronda 2</div><h1>Papeles · logos y color</h1><p><code>documents</code> · <b>Papers</b> / «Papeles». Logos H–K y seis colores válidos. Elige antes de los mockups de módulo.</p></div>
+  <div class="pending">Aprobación pendiente<b>logo + color</b></div>
 </header>
-
 <section class="block">
-  <h2 class="cap">Iconos D–G · grande y a 20 px</h2>
+  <h2 class="cap">Logos H–K · grande y a 20 px</h2>
   <div class="icon-row">
-  <div class="ident">
-    <div class="ident-top"><span class="badge">D</span><h3>Carpeta con hoja</h3></div>
-    <span class="role">opción</span>
-  </div>
-  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path d="M8.2 3.4h7.6a1.6 1.6 0 0 1 1.6 1.6v8.2H8.2V3.4Z"/>
-  <path d="M5.4 6.2h1.2v7.6h11.8a1.4 1.4 0 0 1 1.4 1.4v3.2a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2V8.4a2.2 2.2 0 0 1 1.8-2.2Z"/></svg><em>64 px</em></div>
+  <div class="ident"><div class="ident-top"><span class="badge">H</span><h3>Portapapeles con hoja</h3></div><span class="role rec">recomendado</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg><em>64 px</em></div>
   <div class="samples">
-    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8.2 3.4h7.6a1.6 1.6 0 0 1 1.6 1.6v8.2H8.2V3.4Z"/>
-  <path d="M5.4 6.2h1.2v7.6h11.8a1.4 1.4 0 0 1 1.4 1.4v3.2a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2V8.4a2.2 2.2 0 0 1 1.8-2.2Z"/></svg></span><span><b>Papeles</b><em>20 px · tile oscuro</em></span></div>
-    <div class="sbox light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8.2 3.4h7.6a1.6 1.6 0 0 1 1.6 1.6v8.2H8.2V3.4Z"/>
-  <path d="M5.4 6.2h1.2v7.6h11.8a1.4 1.4 0 0 1 1.4 1.4v3.2a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2V8.4a2.2 2.2 0 0 1 1.8-2.2Z"/></svg></span><span><b>Papeles</b><em>20 px · fila clara</em></span></div>
+    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>20 px · tile oscuro</em></span></div>
+    <div class="sbox light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>20 px · fila clara</em></span></div>
   </div>
 </div><div class="icon-row">
-  <div class="ident">
-    <div class="ident-top"><span class="badge">E</span><h3>Documento con reloj</h3></div>
-    <span class="role rec">recomendado</span>
-  </div>
-  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg><em>64 px</em></div>
+  <div class="ident"><div class="ident-top"><span class="badge">I</span><h3>Pasaporte con globo</h3></div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.60 2.00H16.40A2.60 2.60 0 0 1 19.00 4.60V19.40A2.60 2.60 0 0 1 16.40 22.00H7.60A2.60 2.60 0 0 1 5.00 19.40V4.60A2.60 2.60 0 0 1 7.60 2.00Z M9.30 10.70a4.30 4.30 0 1 0 8.60 0a4.30 4.30 0 1 0 -8.60 0Z M7.70 4.20H7.70A0.50 0.50 0 0 1 8.20 4.70V19.30A0.50 0.50 0 0 1 7.70 19.80H7.70A0.50 0.50 0 0 1 7.20 19.30V4.70A0.50 0.50 0 0 1 7.70 4.20Z M11.40 17.20H16.20A0.60 0.60 0 0 1 16.80 17.80V17.80A0.60 0.60 0 0 1 16.20 18.40H11.40A0.60 0.60 0 0 1 10.80 17.80V17.80A0.60 0.60 0 0 1 11.40 17.20Z"/>
+  <rect x="8.8" y="10.1" width="9.6" height="1.2" rx=".6"/>
+  <rect x="13.0" y="5.9" width="1.2" height="9.6" rx="6"/></svg><em>64 px</em></div>
   <div class="samples">
-    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span><b>Papeles</b><em>20 px · tile oscuro</em></span></div>
-    <div class="sbox light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span><b>Papeles</b><em>20 px · fila clara</em></span></div>
+    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.60 2.00H16.40A2.60 2.60 0 0 1 19.00 4.60V19.40A2.60 2.60 0 0 1 16.40 22.00H7.60A2.60 2.60 0 0 1 5.00 19.40V4.60A2.60 2.60 0 0 1 7.60 2.00Z M9.30 10.70a4.30 4.30 0 1 0 8.60 0a4.30 4.30 0 1 0 -8.60 0Z M7.70 4.20H7.70A0.50 0.50 0 0 1 8.20 4.70V19.30A0.50 0.50 0 0 1 7.70 19.80H7.70A0.50 0.50 0 0 1 7.20 19.30V4.70A0.50 0.50 0 0 1 7.70 4.20Z M11.40 17.20H16.20A0.60 0.60 0 0 1 16.80 17.80V17.80A0.60 0.60 0 0 1 16.20 18.40H11.40A0.60 0.60 0 0 1 10.80 17.80V17.80A0.60 0.60 0 0 1 11.40 17.20Z"/>
+  <rect x="8.8" y="10.1" width="9.6" height="1.2" rx=".6"/>
+  <rect x="13.0" y="5.9" width="1.2" height="9.6" rx="6"/></svg></span><span><b>Papeles</b><em>20 px · tile oscuro</em></span></div>
+    <div class="sbox light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.60 2.00H16.40A2.60 2.60 0 0 1 19.00 4.60V19.40A2.60 2.60 0 0 1 16.40 22.00H7.60A2.60 2.60 0 0 1 5.00 19.40V4.60A2.60 2.60 0 0 1 7.60 2.00Z M9.30 10.70a4.30 4.30 0 1 0 8.60 0a4.30 4.30 0 1 0 -8.60 0Z M7.70 4.20H7.70A0.50 0.50 0 0 1 8.20 4.70V19.30A0.50 0.50 0 0 1 7.70 19.80H7.70A0.50 0.50 0 0 1 7.20 19.30V4.70A0.50 0.50 0 0 1 7.70 4.20Z M11.40 17.20H16.20A0.60 0.60 0 0 1 16.80 17.80V17.80A0.60 0.60 0 0 1 16.20 18.40H11.40A0.60 0.60 0 0 1 10.80 17.80V17.80A0.60 0.60 0 0 1 11.40 17.20Z"/>
+  <rect x="8.8" y="10.1" width="9.6" height="1.2" rx=".6"/>
+  <rect x="13.0" y="5.9" width="1.2" height="9.6" rx="6"/></svg></span><span><b>Papeles</b><em>20 px · fila clara</em></span></div>
   </div>
 </div><div class="icon-row">
-  <div class="ident">
-    <div class="ident-top"><span class="badge">F</span><h3>Caja de archivo</h3></div>
-    <span class="role">opción</span>
-  </div>
-  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><rect x="2.8" y="4.4" width="18.4" height="4" rx="1.5"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M4.4 9.6h15.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6v-8.2a1.6 1.6 0 0 1 1.6-1.6Zm3.2 3.1a1 1 0 0 0 0 2h8.8a1 1 0 0 0 0-2H7.6Z"/></svg><em>64 px</em></div>
+  <div class="ident"><div class="ident-top"><span class="badge">J</span><h3>Pluma estilográfica</h3></div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><g transform="rotate(45 12 12)">
+    <path d="M11.80 1.60H12.20A2.20 2.20 0 0 1 14.40 3.80V5.20A2.20 2.20 0 0 1 12.20 7.40H11.80A2.20 2.20 0 0 1 9.60 5.20V3.80A2.20 2.20 0 0 1 11.80 1.60Z"/>
+    <path d="M10.80 8.20H13.20A1.40 1.40 0 0 1 14.60 9.60V12.80A1.40 1.40 0 0 1 13.20 14.20H10.80A1.40 1.40 0 0 1 9.40 12.80V9.60A1.40 1.40 0 0 1 10.80 8.20Z"/>
+    <path d="M10.0 15.0H14.0L13.5 17.1H10.5Z"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.1 17.8H13.9L12 21.4Z M11.35 18.5L12 20.35L12.65 18.5Z M11.35 18.60a0.65 0.65 0 1 0 1.30 0a0.65 0.65 0 1 0 -1.30 0Z"/>
+    <rect x="14.1" y="2.6" width="1.3" height="4.0" rx=".65"/>
+  </g>
+  <path d="M6.4 21.1C8.8 20.3 11.0 20.2 12.5 21.1C13.9 21.9 15.5 21.8 17.3 20.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><em>64 px</em></div>
   <div class="samples">
-    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="2.8" y="4.4" width="18.4" height="4" rx="1.5"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M4.4 9.6h15.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6v-8.2a1.6 1.6 0 0 1 1.6-1.6Zm3.2 3.1a1 1 0 0 0 0 2h8.8a1 1 0 0 0 0-2H7.6Z"/></svg></span><span><b>Papeles</b><em>20 px · tile oscuro</em></span></div>
-    <div class="sbox light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="2.8" y="4.4" width="18.4" height="4" rx="1.5"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M4.4 9.6h15.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6v-8.2a1.6 1.6 0 0 1 1.6-1.6Zm3.2 3.1a1 1 0 0 0 0 2h8.8a1 1 0 0 0 0-2H7.6Z"/></svg></span><span><b>Papeles</b><em>20 px · fila clara</em></span></div>
+    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><g transform="rotate(45 12 12)">
+    <path d="M11.80 1.60H12.20A2.20 2.20 0 0 1 14.40 3.80V5.20A2.20 2.20 0 0 1 12.20 7.40H11.80A2.20 2.20 0 0 1 9.60 5.20V3.80A2.20 2.20 0 0 1 11.80 1.60Z"/>
+    <path d="M10.80 8.20H13.20A1.40 1.40 0 0 1 14.60 9.60V12.80A1.40 1.40 0 0 1 13.20 14.20H10.80A1.40 1.40 0 0 1 9.40 12.80V9.60A1.40 1.40 0 0 1 10.80 8.20Z"/>
+    <path d="M10.0 15.0H14.0L13.5 17.1H10.5Z"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.1 17.8H13.9L12 21.4Z M11.35 18.5L12 20.35L12.65 18.5Z M11.35 18.60a0.65 0.65 0 1 0 1.30 0a0.65 0.65 0 1 0 -1.30 0Z"/>
+    <rect x="14.1" y="2.6" width="1.3" height="4.0" rx=".65"/>
+  </g>
+  <path d="M6.4 21.1C8.8 20.3 11.0 20.2 12.5 21.1C13.9 21.9 15.5 21.8 17.3 20.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span><b>Papeles</b><em>20 px · tile oscuro</em></span></div>
+    <div class="sbox light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><g transform="rotate(45 12 12)">
+    <path d="M11.80 1.60H12.20A2.20 2.20 0 0 1 14.40 3.80V5.20A2.20 2.20 0 0 1 12.20 7.40H11.80A2.20 2.20 0 0 1 9.60 5.20V3.80A2.20 2.20 0 0 1 11.80 1.60Z"/>
+    <path d="M10.80 8.20H13.20A1.40 1.40 0 0 1 14.60 9.60V12.80A1.40 1.40 0 0 1 13.20 14.20H10.80A1.40 1.40 0 0 1 9.40 12.80V9.60A1.40 1.40 0 0 1 10.80 8.20Z"/>
+    <path d="M10.0 15.0H14.0L13.5 17.1H10.5Z"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.1 17.8H13.9L12 21.4Z M11.35 18.5L12 20.35L12.65 18.5Z M11.35 18.60a0.65 0.65 0 1 0 1.30 0a0.65 0.65 0 1 0 -1.30 0Z"/>
+    <rect x="14.1" y="2.6" width="1.3" height="4.0" rx=".65"/>
+  </g>
+  <path d="M6.4 21.1C8.8 20.3 11.0 20.2 12.5 21.1C13.9 21.9 15.5 21.8 17.3 20.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span><b>Papeles</b><em>20 px · fila clara</em></span></div>
   </div>
 </div><div class="icon-row">
-  <div class="ident">
-    <div class="ident-top"><span class="badge">G</span><h3>Sello de goma</h3></div>
-    <span class="role">opción</span>
-  </div>
-  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><circle cx="12" cy="5.2" r="2.9"/>
-  <path d="M9.3 7.6h5.4v5h-5.4Z"/>
-  <rect x="4.4" y="12.2" width="15.2" height="4.6" rx="1.7"/>
-  <rect x="6.4" y="18.7" width="11.2" height="1.7" rx="0.85"/></svg><em>64 px</em></div>
+  <div class="ident"><div class="ident-top"><span class="badge">K</span><h3>Maletín de documentos</h3></div><span class="role">opción</span></div>
+  <div class="big"><svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" aria-hidden="true" style="color:#17191c"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.80 6.60H18.20A3.00 3.00 0 0 1 21.20 9.60V16.80A3.00 3.00 0 0 1 18.20 19.80H5.80A3.00 3.00 0 0 1 2.80 16.80V9.60A3.00 3.00 0 0 1 5.80 6.60Z M11.60 8.10H12.40A0.90 0.90 0 0 1 13.30 9.00V11.40A0.90 0.90 0 0 1 12.40 12.30H11.60A0.90 0.90 0 0 1 10.70 11.40V9.00A0.90 0.90 0 0 1 11.60 8.10Z M5.50 11.80a0.70 0.70 0 1 0 1.40 0a0.70 0.70 0 1 0 -1.40 0Z M17.10 11.80a0.70 0.70 0 1 0 1.40 0a0.70 0.70 0 1 0 -1.40 0Z"/>
+  <rect x="11.35" y="9.4" width="1.3" height="1.8" rx=".45"/>
+  <path d="M8.4 6.8V5.6A2.0 2.0 0 0 1 10.4 3.6H13.6A2.0 2.0 0 0 1 15.6 5.6V6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><em>64 px</em></div>
   <div class="samples">
-    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.2" r="2.9"/>
-  <path d="M9.3 7.6h5.4v5h-5.4Z"/>
-  <rect x="4.4" y="12.2" width="15.2" height="4.6" rx="1.7"/>
-  <rect x="6.4" y="18.7" width="11.2" height="1.7" rx="0.85"/></svg></span><span><b>Papeles</b><em>20 px · tile oscuro</em></span></div>
-    <div class="sbox light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.2" r="2.9"/>
-  <path d="M9.3 7.6h5.4v5h-5.4Z"/>
-  <rect x="4.4" y="12.2" width="15.2" height="4.6" rx="1.7"/>
-  <rect x="6.4" y="18.7" width="11.2" height="1.7" rx="0.85"/></svg></span><span><b>Papeles</b><em>20 px · fila clara</em></span></div>
+    <div class="sbox dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.80 6.60H18.20A3.00 3.00 0 0 1 21.20 9.60V16.80A3.00 3.00 0 0 1 18.20 19.80H5.80A3.00 3.00 0 0 1 2.80 16.80V9.60A3.00 3.00 0 0 1 5.80 6.60Z M11.60 8.10H12.40A0.90 0.90 0 0 1 13.30 9.00V11.40A0.90 0.90 0 0 1 12.40 12.30H11.60A0.90 0.90 0 0 1 10.70 11.40V9.00A0.90 0.90 0 0 1 11.60 8.10Z M5.50 11.80a0.70 0.70 0 1 0 1.40 0a0.70 0.70 0 1 0 -1.40 0Z M17.10 11.80a0.70 0.70 0 1 0 1.40 0a0.70 0.70 0 1 0 -1.40 0Z"/>
+  <rect x="11.35" y="9.4" width="1.3" height="1.8" rx=".45"/>
+  <path d="M8.4 6.8V5.6A2.0 2.0 0 0 1 10.4 3.6H13.6A2.0 2.0 0 0 1 15.6 5.6V6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span><span><b>Papeles</b><em>20 px · tile oscuro</em></span></div>
+    <div class="sbox light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.80 6.60H18.20A3.00 3.00 0 0 1 21.20 9.60V16.80A3.00 3.00 0 0 1 18.20 19.80H5.80A3.00 3.00 0 0 1 2.80 16.80V9.60A3.00 3.00 0 0 1 5.80 6.60Z M11.60 8.10H12.40A0.90 0.90 0 0 1 13.30 9.00V11.40A0.90 0.90 0 0 1 12.40 12.30H11.60A0.90 0.90 0 0 1 10.70 11.40V9.00A0.90 0.90 0 0 1 11.60 8.10Z M5.50 11.80a0.70 0.70 0 1 0 1.40 0a0.70 0.70 0 1 0 -1.40 0Z M17.10 11.80a0.70 0.70 0 1 0 1.40 0a0.70 0.70 0 1 0 -1.40 0Z"/>
+  <rect x="11.35" y="9.4" width="1.3" height="1.8" rx=".45"/>
+  <path d="M8.4 6.8V5.6A2.0 2.0 0 0 1 10.4 3.6H13.6A2.0 2.0 0 0 1 15.6 5.6V6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span><span><b>Papeles</b><em>20 px · fila clara</em></span></div>
   </div>
 </div>
 </section>
-
 <section class="block">
-  <h2 class="cap">Color · dos opciones válidas</h2>
+  <h2 class="cap">Color · seis opciones válidas</h2>
   <div class="color-grid"><div class="color-card">
   <div class="color-head"><h3>cyan</h3><span class="role rec">recomendado</span></div>
   <div class="hex"><span class="sw" style="background:#0E7490"></span><span class="sw" style="background:#22D3EE"></span><span class="mono">claro #0E7490 · oscuro #22D3EE</span></div>
-  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span><b>Papeles</b><em>icono 20 px · tile oscuro</em></span></div>
-  <div class="strip light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span><b>Papeles</b><em>icono 20 px · fila clara</em></span></div>
-  <p class="metrics"><b>Icono:</b> tile 8,31:1 · fila 4,61:1<br><b>Texto en fila:</b> 4,61:1<br><b>ΔE00 mín. entre módulos:</b> 20,8 / 21,4 (Finanzas)</p>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#0E7490"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 8,31:1 · fila 4,61:1<br><b>Texto en fila:</b> 4,61:1<br><b>ΔE00 módulos:</b> 20,8 / 21,4 (Finanzas) · <b>Δh:</b> 36,0° / 48,7° (Finanzas)<br><b>ΔE00 semánticos:</b> 15,6 / 21,7 (muted-fg / accent)</p>
   <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
 </div><div class="color-card">
-  <div class="color-head"><h3>fuchsia</h3><span class="role alt">alternativa válida</span></div>
+  <div class="color-head"><h3>fuchsia</h3><span class="role alt">opción válida</span></div>
   <div class="hex"><span class="sw" style="background:#A21CAF"></span><span class="sw" style="background:#E879F9"></span><span class="mono">claro #A21CAF · oscuro #E879F9</span></div>
-  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span><b>Papeles</b><em>icono 20 px · tile oscuro</em></span></div>
-  <div class="strip light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><span><b>Papeles</b><em>icono 20 px · fila clara</em></span></div>
-  <p class="metrics"><b>Icono:</b> tile 6,36:1 · fila 5,44:1<br><b>Texto en fila:</b> 5,44:1<br><b>ΔE00 mín. entre módulos:</b> 16,9 / 21,0 (NotNow)</p>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#A21CAF"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 6,36:1 · fila 5,44:1<br><b>Texto en fila:</b> 5,44:1<br><b>ΔE00 módulos:</b> 16,9 / 21,0 (NotNow) · <b>Δh:</b> 22,4° / 29,5° (NotNow)<br><b>ΔE00 semánticos:</b> 23,3 / 23,5 (muted-fg)</p>
+  <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
+</div><div class="color-card">
+  <div class="color-head"><h3>ochre</h3><span class="role alt">opción válida</span></div>
+  <div class="hex"><span class="sw" style="background:#806A0F"></span><span class="sw" style="background:#D4B23A"></span><span class="mono">claro #806A0F · oscuro #D4B23A</span></div>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#D4B23A 14%,transparent);color:#D4B23A"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#806A0F"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 7,37:1 · fila 4,53:1<br><b>Texto en fila:</b> 4,53:1<br><b>ΔE00 módulos:</b> 29,2 / 33,7 (OweNo) · <b>Δh:</b> 74,2° / 72,0° (OweNo)<br><b>ΔE00 semánticos:</b> 26,8 / 29,1 (success / warning)</p>
+  <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
+</div><div class="color-card">
+  <div class="color-head"><h3>olive</h3><span class="role alt">opción válida</span></div>
+  <div class="hex"><span class="sw" style="background:#5C6B1E"></span><span class="sw" style="background:#B6C94A"></span><span class="mono">claro #5C6B1E · oscuro #B6C94A</span></div>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#B6C94A 14%,transparent);color:#B6C94A"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#5C6B1E"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 8,09:1 · fila 5,05:1<br><b>Texto en fila:</b> 5,05:1<br><b>ΔE00 módulos:</b> 19,2 / 23,1 (OweNo) · <b>Δh:</b> 50,9° / 50,3° (OweNo)<br><b>ΔE00 semánticos:</b> 15,3 / 19,0 (success)</p>
+  <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
+</div><div class="color-card">
+  <div class="color-head"><h3>copper</h3><span class="role alt">opción válida</span></div>
+  <div class="hex"><span class="sw" style="background:#6F4A28"></span><span class="sw" style="background:#D8B28E"></span><span class="mono">claro #6F4A28 · oscuro #D8B28E</span></div>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#D8B28E 14%,transparent);color:#D8B28E"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#6F4A28"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 7,63:1 · fila 6,72:1<br><b>Texto en fila:</b> 6,72:1<br><b>ΔE00 módulos:</b> 28,6 / 27,0 (Finanzas) · <b>Δh:</b> 98,8° / 92,3° (OweNo)<br><b>ΔE00 semánticos:</b> 18,7 / 16,7 (warning)</p>
+  <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
+</div><div class="color-card">
+  <div class="color-head"><h3>magenta</h3><span class="role alt">opción válida</span></div>
+  <div class="hex"><span class="sw" style="background:#8B045E"></span><span class="sw" style="background:#EC13A4"></span><span class="mono">claro #8B045E · oscuro #EC13A4</span></div>
+  <div class="strip dark"><span class="tile" style="background:color-mix(in srgb,#EC13A4 14%,transparent);color:#EC13A4"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · tile oscuro</em></span></div>
+  <div class="strip light"><span style="display:inline-flex;color:#8B045E"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><span><b>Papeles</b><em>icono 20 px · fila clara</em></span></div>
+  <p class="metrics"><b>Contraste icono:</b> tile 4,28:1 · fila 7,93:1<br><b>Texto en fila:</b> 7,93:1<br><b>ΔE00 módulos:</b> 26,9 / 31,7 (NotNow) · <b>Δh:</b> 43,7° / 52,3° (NotNow)<br><b>ΔE00 semánticos:</b> 19,4 / 19,6 (destructive)</p>
   <p class="no-share"><b>No compartir color:</b> pareja recomendada fuchsia + cyan.</p>
 </div></div>
-  <p class="note"><b>No compartir color.</b> Pareja recomendada: <b>Fechas fuchsia + Papeles cyan</b> (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°). Si Papeles toma fuchsia, Fechas toma cyan.</p>
+  <p class="note"><b>No compartir color.</b> Las seis pasan el filtro y son compatibles entre sí (ΔE00 ≥ 12 y Δh ≥ 20° en ambos temas frente a módulos, semánticos y el otro módulo nuevo). Pareja recomendada: <b>Fechas fuchsia + Papeles cyan</b> (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°).</p>
 </section>
-
 <section class="block">
   <h2 class="cap">Familia · los cinco módulos con la pareja propuesta</h2>
-  <div class="family-grid"><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#34D399 14%,transparent);color:#34D399"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" />
-  <circle cx="14.9" cy="12" r="7.1" opacity=".45" />
-  <path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><b>OweNo</b><em class="mono">#047857 / #34D399</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#818CF8 14%,transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)">
-    <path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4Z
-      M15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" />
-  </g></svg></span><b>NotNow</b><em class="mono">#4F46E5 / #818CF8</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#94A3B8 14%,transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" />
-  <rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" />
-  <circle cx="13.9" cy="13" r="2.4" /></svg></span><b>Finanzas</b><em class="mono">#334155 / #94A3B8</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.4" y="2.4" width="15.2" height="2.5" rx="1.25"/>
-  <rect x="4.4" y="19.1" width="15.2" height="2.5" rx="1.25"/>
-  <path d="M7 4.9h10v1.8c0 2.2-3.6 3.9-3.6 5.3s3.6 3.1 3.6 5.3v1.8H7v-1.8c0-2.2 3.6-3.9 3.6-5.3S7 8.9 7 6.7V4.9Z"/></svg></span><b>Fechas</b><em class="mono">#A21CAF / #E879F9</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5.6 2.8h6.8a2.2 2.2 0 0 1 2.2 2.2v7.4a5.8 5.8 0 0 0-2.4 10.8H5.6a2.2 2.2 0 0 1-2.2-2.2V5a2.2 2.2 0 0 1 2.2-2.2Z"/>
-  <path fill-rule="evenodd" clip-rule="evenodd" d="M17.4 12.6a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm-.8 1.9v3l2 1.2.8-1.4-1.5-.85v-1.95Z"/></svg></span><b>Papeles</b><em class="mono">#0E7490 / #22D3EE</em></div></div>
-  <p class="foot">OweNo emerald · NotNow indigo · Finanzas graphite · Fechas fuchsia · Papeles cyan. ΔE00 mínimo entre los cinco: 16,9 / 21,0 (claro / oscuro); ningún color coincide.</p>
+  <div class="family-grid"><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#34D399 14%,transparent);color:#34D399"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="9.1" cy="12" r="7.1" opacity=".45" /><circle cx="14.9" cy="12" r="7.1" opacity=".45" /><path d="M12 5.52a7.1 7.1 0 0 1 0 12.96 7.1 7.1 0 0 1 0-12.96Z" /></svg></span><b>OweNo</b><em class="mono">#047857 / #34D399</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#818CF8 14%,transparent);color:#818CF8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><g transform="translate(-2.5 0)"><path fill-rule="evenodd" d="M7.8 3.4h13.4a1.4 1.4 0 0 1 1.4 1.4v12.4l-5.2 5.2H7.8a1.4 1.4 0 0 1-1.4-1.4V4.8a1.4 1.4 0 0 1 1.4-1.4ZM15.2 8.6l-4.4 4.5-1.9-1.9-1.7 1.7 3.6 3.6 6.1-6.2Z" /></g></svg></span><b>NotNow</b><em class="mono">#4F46E5 / #818CF8</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#94A3B8 14%,transparent);color:#94A3B8"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="4.8" y="3.9" width="4.2" height="16.2" rx="2.1" /><rect x="4.8" y="3.9" width="14.4" height="4.2" rx="2.1" /><circle cx="13.9" cy="13" r="2.4" /></svg></span><b>Finanzas</b><em class="mono">#334155 / #94A3B8</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#E879F9 14%,transparent);color:#E879F9"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.80 5.40H19.20A2.40 2.40 0 0 1 21.60 7.80V16.20A2.40 2.40 0 0 1 19.20 18.60H4.80A2.40 2.40 0 0 1 2.40 16.20V7.80A2.40 2.40 0 0 1 4.80 5.40Z M0.90 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M20.10 12.00a1.50 1.50 0 1 0 3.00 0a1.50 1.50 0 1 0 -3.00 0Z M8.10 8.60L8.95 10.83L11.33 10.95L9.48 12.45L10.10 14.75L8.10 13.45L6.10 14.75L6.72 12.45L4.87 10.95L7.25 10.83Z M16.05 7.10H16.05A0.65 0.65 0 0 1 16.70 7.75V8.75A0.65 0.65 0 0 1 16.05 9.40H16.05A0.65 0.65 0 0 1 15.40 8.75V7.75A0.65 0.65 0 0 1 16.05 7.10Z M16.05 10.85H16.05A0.65 0.65 0 0 1 16.70 11.50V12.50A0.65 0.65 0 0 1 16.05 13.15H16.05A0.65 0.65 0 0 1 15.40 12.50V11.50A0.65 0.65 0 0 1 16.05 10.85Z M16.05 14.60H16.05A0.65 0.65 0 0 1 16.70 15.25V16.25A0.65 0.65 0 0 1 16.05 16.90H16.05A0.65 0.65 0 0 1 15.40 16.25V15.25A0.65 0.65 0 0 1 16.05 14.60Z"/></svg></span><b>Fechas</b><em class="mono">#A21CAF / #E879F9</em></div><div class="fcard"><span class="tile" style="background:color-mix(in srgb,#22D3EE 14%,transparent);color:#22D3EE"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.00 4.20H17.00A2.60 2.60 0 0 1 19.60 6.80V19.00A2.60 2.60 0 0 1 17.00 21.60H7.00A2.60 2.60 0 0 1 4.40 19.00V6.80A2.60 2.60 0 0 1 7.00 4.20Z M8.00 7.40H16.00A1.20 1.20 0 0 1 17.20 8.60V18.20A1.20 1.20 0 0 1 16.00 19.40H8.00A1.20 1.20 0 0 1 6.80 18.20V8.60A1.20 1.20 0 0 1 8.00 7.40Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.40 1.80H13.60A2.00 2.00 0 0 1 15.60 3.80V4.20A2.00 2.00 0 0 1 13.60 6.20H10.40A2.00 2.00 0 0 1 8.40 4.20V3.80A2.00 2.00 0 0 1 10.40 1.80Z M11.10 3.20a0.90 0.90 0 1 0 1.80 0a0.90 0.90 0 1 0 -1.80 0Z"/>
+  <rect x="8.2" y="9.4" width="7.6" height="1.2" rx=".6"/>
+  <rect x="8.2" y="12.2" width="6.2" height="1.2" rx=".6"/>
+  <rect x="8.2" y="15.0" width="4.4" height="1.2" rx=".6"/></svg></span><b>Papeles</b><em class="mono">#0E7490 / #22D3EE</em></div></div>
+  <p class="foot">OweNo emerald · NotNow indigo · Finanzas graphite · Fechas fuchsia · Papeles cyan. ΔE00 mínimo entre los cinco: 16,9 / 21,0 (claro / oscuro); ningún color coincide. <code>ochre</code>, <code>olive</code>, <code>copper</code> y <code>magenta</code> son tokens nuevos propuestos; <code>fuchsia</code> y <code>cyan</code> ya existen como slots <code>--module-*</code>.</p>
 </section>
 </section>
 <script>
@@ -299,17 +370,11 @@ body { font-family: ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue
   var params = new URLSearchParams(location.search);
   var only = params.get('only');
   if (only) {
-    document.querySelectorAll('.panel').forEach(function (el) {
-      el.hidden = el.id !== only;
-    });
+    document.querySelectorAll('.panel').forEach(function (el) { el.hidden = el.id !== only; });
   }
   if (params.get('measure')) {
     window.addEventListener('load', function () {
-      document.title = JSON.stringify({
-        h: document.documentElement.scrollHeight,
-        w: document.documentElement.scrollWidth,
-        iw: window.innerWidth
-      });
+      document.title = JSON.stringify({ h: document.documentElement.scrollHeight, w: document.documentElement.scrollWidth, iw: window.innerWidth });
     });
   }
 })();

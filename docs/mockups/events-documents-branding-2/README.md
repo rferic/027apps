@@ -7,13 +7,14 @@ técnicas no cambian**: siguen siendo `events` y `documents`; el nombre canónic
 la `key` ni la API (`docs/ai/module-system.md`).
 
 El propietario **decidió los nombres**: `events` = **`Dates`** / «Fechas» y `documents` =
-**`Papers`** / «Papeles». El **color y los iconos siguen abiertos**. Tras el seguimiento del
-propietario se añadieron **más alternativas de color** y se auditó cada una con ΔE00, diferencia de
-tono y contraste frente a los módulos vivos (OweNo emerald, NotNow indigo, Finanzas graphite), los
-tokens semánticos y la marca. Recomendación actualizada: Fechas **fuchsia** (`#A21CAF` / `#E879F9`;
-alternativa limpia **cyan**; `violet` y `sky` quedan marcados por cercanía a NotNow indigo) y
-Papeles **cyan** (`#0E7490` / `#22D3EE`; alternativa limpia **fuchsia**; `amber` queda con reserva
-por `--warning` en claro). Iconos **D–G** por módulo, con **D** y **E** recomendados.
+**`Papers`** / «Papeles». El **logo y el color siguen abiertos**. Tras el seguimiento del
+propietario se añadieron **logos nuevos más elaborados (H–K por módulo)** y **seis opciones de color
+válidas por módulo**, auditadas con ΔE00, diferencia de tono y contraste frente a los módulos vivos
+(OweNo emerald, NotNow indigo, Finanzas graphite), los tokens semánticos, la marca y entre los dos
+módulos nuevos. Recomendación actualizada: logo **H** por módulo (Fechas: **entrada de evento**;
+Papeles: **portapapeles con hoja**); colores recomendados **Fechas fuchsia** (`#A21CAF` / `#E879F9`)
+y **Papeles cyan** (`#0E7490` / `#22D3EE`), con `ochre`, `olive`, `copper` y `magenta` como
+opciones nuevas y `violet`, `sky` y `amber` solo como referencia histórica marcada.
 
 Sobre la ronda 1 ([`../events-documents-branding/`](../events-documents-branding/), PR #520):
 
@@ -24,6 +25,8 @@ Sobre la ronda 1 ([`../events-documents-branding/`](../events-documents-branding
   [`mockups-mobile.png`](mockups-mobile.png).
 - **Más iconos.** Cuatro propuestas nuevas por módulo (D–G), distintas de las de la ronda 1 y de
   NotNow, OweNo, Finanzas y las pestañas.
+- **Logos H–K y más colores.** Juego nuevo por módulo (H–K) con recortes y capas; seis colores
+  válidos por módulo (fuchsia, cyan, ochre, olive, copper, magenta), todos compatibles por parejas.
 - **Más alternativas de color y auditoría.** `fuchsia` y `cyan` se suman a `violet`, `sky` y
   `amber`; cada candidato tiene ΔE00 CIEDE2000, Δh, contraste de icono/texto y veredicto contra
   todos los módulos y semánticos (sección «Colores y auditoría de colisiones»).
@@ -37,22 +40,86 @@ código ni traducciones.
 
 ## Hoja de logos y color (aprobación pendiente)
 
-Orden actual: **primero** el propietario acepta iconos y colores con esta hoja limpia, sin pantallas
-de app ni panel; **después** se harán los mockups de módulo con lo aceptado y solo entonces se
+Orden actual: **primero** el propietario acepta logo y color con esta hoja limpia, sin pantallas de
+app ni panel; **después** se harán los mockups de módulo con lo aceptado y solo entonces se
 implementará. Fuente: [`mobile/logos-colores.html`](mobile/logos-colores.html) (`?only=fechas` o
 `?only=papeles`, 760 px, sin scroll horizontal).
 
 | Imagen | Módulo | Qué enseña | Dimensiones | Peso |
 |---|---|---|---|---|
-| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`events`) · `Dates` / «Fechas» | Iconos D–G (recomendado D · reloj de arena) en 64 px y a 20 px; colores fuchsia (recomendado) y cyan; tira de la familia | 760×1335 | 157 476 B |
-| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`documents`) · `Papers` / «Papeles» | Iconos D–G (recomendado E · documento con reloj) en 64 px y a 20 px; colores cyan (recomendado) y fuchsia; tira de la familia | 760×1335 | 157 949 B |
+| [`mobile/fechas-logo-color.png`](mobile/fechas-logo-color.png) | Fechas (`events`) · `Dates` / «Fechas» | Logos H–K (recomendado H · entrada de evento) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1840 | 242 223 B |
+| [`mobile/papeles-logo-color.png`](mobile/papeles-logo-color.png) | Papeles (`documents`) · `Papers` / «Papeles» | Logos H–K (recomendado H · portapapeles con hoja) en 64 px y a 20 px; seis colores válidos; tira de la familia | 760×1854 | 250 367 B |
 
-Cada hoja muestra para cada color su par claro/oscuro, el icono a 20 px en tile oscuro y fila
-clara, el contraste (icono y texto en fila), el ΔE00 mínimo frente a los otros módulos y la nota
-de no compartir color (pareja recomendada **fuchsia + cyan**). La tira de familia comprueba que
-OweNo, NotNow, Finanzas, Fechas y Papeles no coinciden (ΔE00 mínimo 16,9 / 21,0). Los mockups de
-módulo existentes (`mockups.html`/`mockups.png`) y las imágenes de módulo de `mobile/` no se han
-tocado en este paso.
+Cada hoja muestra los cuatro logos nuevos en grande (64 px) y a 20 px sobre tile oscuro y fila
+clara, y para cada uno de los seis colores su par claro/oscuro, icono a 20 px en ambas superficies,
+contraste de icono y texto, ΔE00/Δh mínimos frente a los módulos y ΔE00 mínimo semántico. La tira de
+familia usa la pareja recomendada **fuchsia + cyan** y comprueba que los cinco módulos no coinciden
+(ΔE00 mínimo 16,9 / 21,0). Los mockups de módulo existentes (`mockups.html`/`mockups.png`) y las
+imágenes de módulo de `mobile/` no se han tocado en este paso.
+
+## Logos H–K
+
+Juego nuevo por módulo, de una tinta (`viewBox="0 0 24 24"`, `fill`/`stroke="currentColor"`), apto
+como máscara CSS de `ModuleIcon`. Evita las formas de NotNow (nota con esquina y check), OweNo (dos
+círculos), Finanzas (monograma F), las pestañas (casa, cuadrícula, engranaje) y las propuestas
+anteriores (A–G: calendario/vela; hoja/sello/carné/carpeta; reloj de arena/banderín/despertador/copa;
+carpeta con hoja/hoja con reloj/caja/sello de goma). Archivos SVG nuevos en este directorio.
+
+### Fechas (`events`)
+
+| Logo | Nombre | Concepto | Geometría y lectura honesta a 20 px |
+|---|---|---|---|
+| **H** | Entrada de evento — [`events-h-ticket.svg`](events-h-ticket.svg) | Una fecha señalada con estrella, como una entrada troquelada. | **Recomendado.** 19,2 × 13,2 u → 16,0 × 11,0 px; estrella recortada de 5,7 px de ancho; muescas laterales de 1,25 px de radio; tres ranuras de troquel de 1,1 × 1,9 px con huecos de 1,2 px. La entrada, las muescas y la estrella se leen; las ranuras quedan como textura y no se confunden con una línea. |
+| I | Campana de aviso — [`events-i-bell.svg`](events-i-bell.svg) | Recordatorio: campana con anilla, badajo y ondas de aviso. | 12,8 px de ancho de campana; 16,1 px de alto total; anilla de 2,9 px de diámetro con calado de 1,3 px; badajo de 2,25 px separado 0,8 px; ondas de 1,25 px de grosor. La campana y el badajo se leen; las ondas se ven como dos trazos de aviso; el calado de la anilla es justo pero perceptible. |
+| J | Marcapáginas con estrella — [`events-j-bookmark.svg`](events-j-bookmark.svg) | Cinta para guardar una fecha o celebración. | 10,5 × 15,9 px; muesca en V de 3,4 px de profundidad; estrella recortada de 5,3 px de ancho; banda superior de 5,5 × 1,25 px. La cinta con muesca y la estrella se leen sin ambigüedad; la banda superior se lee como corte. |
+| K | Regalo con lazo — [`events-k-gift.svg`](events-k-gift.svg) | Cumpleaños, aniversario o regalo; la caja y su lazo. | ≈15,3 × 16,5 px; tapa de 3,3 px, base de 8,8 px, hueco de 1,0 px; cinta central de 2,0 px con huecos de 1,0 px; lazadas con huecos de ≈2 px. Caja, tapa y lazo se leen; los huecos de 1 px separan tapa, base y cinta; el lazo no se cierra en mancha. |
+
+### Papeles (`documents`)
+
+| Logo | Nombre | Concepto | Geometría y lectura honesta a 20 px |
+|---|---|---|---|
+| **H** | Portapapeles con hoja — [`documents-h-clipboard.svg`](documents-h-clipboard.svg) | Documentos ordenados y a mano: tablero, pinza y hoja con líneas. | **Recomendado.** Tablero de 12,7 × 14,5 px con marco de 1,8–2,7 px; ventana de 8,7 × 10,0 px; pinza de 6,0 × 3,7 px con ojo de 1,5 px; tres líneas de 1,0 px separadas 1,3 px. Tablero, pinza y líneas se leen; el ojo de la pinza es pequeño pero aporta el remache. |
+| I | Pasaporte con globo — [`documents-i-passport.svg`](documents-i-passport.svg) | Documento oficial de identidad y viaje: libreta con globo. | Libreta de 11,7 × 16,7 px; globo calado de 7,2 px de diámetro con barras de 1,0 px; lomo de 0,83 px y línea inferior de 5,0 × 1,0 px. El globo y la forma de libreta mandan; el lomo de 0,83 px puede perderse en pantallas de baja densidad, pero no hace falta para leer pasaporte. |
+| J | Pluma estilográfica — [`documents-j-pen.svg`](documents-j-pen.svg) | Firma, trámite o escritura: pluma y rasgo de firma. | Cuerpo diagonal de 4,0–4,3 px de ancho; plumín de 3,0 px; línea de firma de 1,2 px de grosor y 9,2 px de largo; el corte del plumín mide ≈0,6 px y el respiradero 1,1 px. La pluma y el rasgo se leen; el corte del plumín se integra en la punta a 20 px, pero la silueta diagonal y la firma bastan. |
+| K | Maletín de documentos — [`documents-k-briefcase.svg`](documents-k-briefcase.svg) | Los papeles guardados y llevados: maletín con cierre. | Cuerpo de 15,3 × 11,0 px; asa de 1,6 px de trazo y hueco de ≈4,6 px; cierre central calado de 2,2 × 3,5 px con pestillo de 1,1 × 1,5 px; dos remaches de 1,2 px. Maletín, asa y cierre se leen claramente; los remaches son detalle de segundo nivel. |
+
+## Seis opciones de color por módulo
+
+Las seis opciones son válidas para los dos módulos y **compatibles entre sí por parejas**: cualquier
+combinación Fechas + Papeles entre ellas cumple ΔE00 ≥ 12 y Δh ≥ 20° en ambos temas. La pareja más
+ajustada es `ochre` + `olive` (ΔE00 12,7 / 14,3; Δh 23,3° / 21,6°); la recomendada sigue siendo
+**fuchsia + cyan** (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°; contraste 1,18 / 1,36). No compartir color:
+si un módulo elige una, el otro no puede repetirla.
+
+Mismos umbrales que arriba: icono ≥ 3:1 en tile oscuro (color al 14 % sobre `#0E0F11`) y fila
+`#ECEEF0`; texto ≥ 4,5:1 (tarjeta `#0E0F11` / fila `#ECEEF0`); ΔE00 ≥ 12 y Δh ≥ 20° frente a cada
+otro módulo en ambos temas; ΔE00 ≥ 12 frente a cada semántico (`accent`, `brand`, `destructive`,
+`success`, `warning`, `muted-foreground`). `fuchsia` y `cyan` ya existen como slots `--module-*`;
+`ochre`, `olive`, `copper` y `magenta` son **tokens nuevos propuestos** que habría que añadir a
+`MODULE_COLORS` y `globals.css` si se eligen (cambio de código futuro, fuera de este PR).
+
+| Color | Claro / oscuro | Icono tile / fila | Texto fila | ΔE00 vs OweNo (L/D) | ΔE00 vs NotNow (L/D) | ΔE00 vs Finanzas (L/D) | Δh mín. (L/D) | ΔE00 semánticos (L/D) | Veredicto |
+|---|---|---|---|---|---|---|---|---|---|
+| **fuchsia** | `#A21CAF` / `#E879F9` | 6,36:1 / 5,44:1 | 5,44:1 | 46,2 / 51,3 | 16,9 / 21,0 | 26,6 / 21,9 | 22,4° / 29,5° (NotNow) | 23,3 / 23,5 (`muted-fg`) | **Recomendado Fechas** |
+| **cyan** | `#0E7490` / `#22D3EE` | 8,31:1 / 4,61:1 | 4,61:1 | 25,2 / 27,1 | 21,9 / 31,6 | 20,8 / 21,4 | 36,0° / 48,7° (Finanzas) | 15,6 / 21,7 (`muted-fg` / `accent`) | **Recomendado Papeles** |
+| **ochre** | `#806A0F` / `#D4B23A` | 7,37:1 / 4,53:1 | 4,53:1 | 29,2 / 33,7 | 63,3 / 60,3 | 38,4 / 40,9 | 74,2° / 72,0° (OweNo) | 26,8 / 29,1 (`success` / `warning`) | Opción válida |
+| **olive** | `#5C6B1E` / `#B6C94A` | 8,09:1 / 5,05:1 | 5,05:1 | 19,2 / 23,1 | 69,5 / 68,2 | 38,5 / 41,4 | 50,9° / 50,3° (OweNo) | 15,3 / 19,0 (`success`) | Opción válida |
+| **copper** | `#6F4A28` / `#D8B28E` | 7,63:1 / 6,72:1 | 6,72:1 | 35,6 / 35,6 | 46,2 / 42,6 | 28,6 / 27,0 | 98,8° / 92,3° (OweNo) | 18,7 / 16,7 (`warning`) | Opción válida |
+| **magenta** | `#8B045E` / `#EC13A4` | 4,28:1 / 7,93:1 | 7,93:1 | 67,8 / 88,0 | 26,9 / 31,7 | 28,6 / 34,9 | 43,7° / 52,3° (NotNow) | 19,4 / 19,6 (`destructive`) | Opción válida |
+
+**Candidatos nuevos explorados y descartados** (mismos umbrales; claro / oscuro):
+
+| Candidato | Claro / oscuro | Dato que lo descarta |
+|---|---|---|
+| honey | `#7A5A16` / `#DCB86C` | Se solapa con `ochre`: ΔE00 7,3 / 6,7 y Δh 9,1° / 4,7°. |
+| umber | `#5C3A24` / `#C89E7C` | Se solapa con `copper`: ΔE00 6,7 / 5,6 y Δh 7,9° / 4,5°. |
+| rosewood | `#6F203A` / `#E8B0C3` | Se acerca a `magenta`: ΔE00 10,5 / 27,1 (claro < 12) y Δh 18,6° / 9,9° (< 20°). |
+| mauve | `#7B2C52` / `#DD93B7` | Se solapa con `magenta`: ΔE00 6,4 / 19,8 y Δh 5,9° / 1,8°. |
+| petrol | `#04758B` / `#39AEC6` | Se pega a `cyan`: ΔE00 2,6 / 9,7 y Δh 8,6° / 3,6°. |
+| periwinkle | `#5865C8` / `#A5B4FC` | Texto en fila 4,39:1 (< 4,5) y se pega a NotNow indigo: ΔE00 9,8 / 11,3 y Δh 8,4° / 6,5°. |
+| brick | `#7E3B22` / `#E8926F` | Cae sobre `--warning` en oscuro: ΔE00 5,1 (< 12; en claro 12,2). |
+| orchid | `#761966` / `#DF20BF` | Δh 9,5° / 12,1° respecto a `fuchsia` (< 20°), aunque ΔE00 13,5 / 15,4. |
+| teal variante | `#0B6F7A` / `#4DC2CC` | Se pega a `cyan`: ΔE00 7,2 / 6,5 y Δh 22,4° / 11,3° (oscuro < 20°). |
 
 ## Qué se ha medido
 
@@ -135,9 +202,9 @@ de Papiere · pt Papéis · gl Papeis · eu Paperak. Se descartan de partida
 `Wallet`/«Cartera»/`Portfolio` (dinero) y `Files`/«Ficheros» (sugiere adjuntos en servidor, cuando
 los archivos viven solo en la app Android).
 
-## Iconos
+## Iconos D–G (ronda anterior, referencia)
 
-Los ocho SVG nuevos están en este directorio. Evitan las formas de las pestañas de la app (casa,
+Los logos nuevos H–K están arriba; esta sección conserva la lectura de D–G como referencia. Los ocho SVG de esta ronda están en este directorio. Evitan las formas de las pestañas de la app (casa,
 cuadrícula 2×2, engranaje) y las de NotNow (nota maciza con esquina doblada y check recortado),
 OweNo (dos círculos superpuestos) y Finanzas (monograma F de dos barras y punto), además de las
 cuatro de la ronda 1 (calendario 0/A/B y vela C; hoja 0, sello A, carné B y carpeta C).
@@ -220,7 +287,9 @@ cuatro de la ronda 1 (calendario 0/A/B y vela C; hoja 0, sello A, carné B y car
 | Documentos F | Caja con tapa y ranura de etiqueta | Muy bueno | Caja de archivo | Ninguno de forma; puede parecer un paquete. |
 | Documentos G | Sello de goma con pomo, base y línea de tinta | Muy bueno | Documento oficial validado | Bajo: el sello de lacre de la ronda 1 es un círculo con cintas; este es pomo + base. |
 
-## Colores y auditoría de colisiones
+## Colores y auditoría de colisiones (ronda anterior)
+
+Esta sección conserva la auditoría inicial de la ronda; las **seis opciones vigentes** y los cuatro tokens nuevos están en «Seis opciones de color por módulo».
 
 ### Lo que usan los módulos vivos
 
@@ -419,35 +488,27 @@ recomendada actualizada (fuchsia + cyan) y cada imagen lleva el veredicto de la 
 
 - **Fechas (`events`)**
   - **Nombre:** decidido `Dates` / «Fechas».
-  - **Color:** **fuchsia** (`#A21CAF` / `#E879F9`): icono 6,36:1 en tile oscuro y 5,44:1 en fila
-    clara; nombre 7,79:1 / 5,44:1; ΔE00 mín. 16,9 / 21,0 y Δh 22,4° / 29,5° frente a NotNow indigo;
-    semánticos ≥ 23,3. **Pasa todos los umbrales.** Alternativa limpia: **cyan** (icono 8,31:1 /
-    4,61:1; ΔE00 mín. 20,8 / 21,4; semánticos ≥ 15,6; comparte opción con Papeles, no usar los dos a
-    la vez). **Marcar** `violet` y `sky`: se acercan a NotNow indigo (ΔE00 7,2 / 11,4 y 8,9 / 9,7;
-    Δh 7,5°–13,3°, bajo 12 / 20°). Descartar `rose` (destructive), `teal` (accent y pegado a
-    OweNo), `slate` (muted-fg), `orange`/`amber` (warning), `blue` (pegado a NotNow en claro) y
-    `lime` (success en claro y 4,29:1 como texto).
-  - **Icono:** **D · reloj de arena** ([`events-d-hourglass.svg`](events-d-hourglass.svg)), la más
-    limpia y distintiva a 20 px. Segunda: **F · despertador**, si pesa más «recordatorio con hora»;
-    tercera: **E · banderín**; **G · copa** solo si el módulo se presenta como celebraciones.
+  - **Logo:** **H · Entrada de evento** ([`events-h-ticket.svg`](events-h-ticket.svg)): entrada con
+    estrella, muescas y troquel, legible a 20 px (16,0 × 11,0 px, estrella de 5,7 px). Alternativas:
+    **I · campana de aviso** si pesa el recordatorio, **J · marcapáginas con estrella** para guardar
+    una fecha y **K · regalo con lazo** para celebración. D–G quedan como referencia anterior.
+  - **Color:** **fuchsia** (`#A21CAF` / `#E879F9`): icono 6,36:1 / 5,44:1; texto en fila 5,44:1;
+    ΔE00 mín. 16,9 / 21,0 y Δh 22,4° / 29,5° frente a NotNow indigo; semánticos ≥ 23,3. Alternativas
+    válidas: **cyan**, **ochre**, **olive**, **copper** y **magenta** (tabla de seis opciones).
 - **Papeles (`documents`)**
   - **Nombre:** decidido `Papers` / «Papeles».
-  - **Color:** **cyan** (`#0E7490` / `#22D3EE`): icono 8,31:1 en tile oscuro y 4,61:1 en fila
-    clara; nombre 10,61:1 / 4,61:1 (también pasa como texto en fila); ΔE00 mín. 20,8 / 21,4 y
-    Δh 36,0° / 48,7° frente a Finanzas graphite; semánticos ≥ 15,6. **Pasa todos los umbrales.**
-    Alternativa limpia: **fuchsia** (si Fechas no lo usa; 16,9–23,5). **Reserva:** `amber`
-    (39,6–39,7 frente a los módulos, pero ΔE00 9,8 frente a `--warning` en claro y 4,32:1 como
-    texto en fila). Descartar `violet`/`sky` (cerca de NotNow), `slate` (muted-fg), `rose`
-    (destructive), `teal` (accent/OweNo), `orange` (warning), `blue` (NotNow en claro) y `lime`
-    (success en claro).
-  - **Icono:** **E · documento con reloj** ([`documents-e-sheet-clock.svg`](documents-e-sheet-clock.svg)),
-    la más específica: documento y caducidad en una silueta propia. Segunda: **D · carpeta con
-    hoja**; tercera: **G · sello de goma**; **F · caja de archivo** si se prefiere el archivador.
-- **Regla entre los dos:** no compartir color. La **pareja recomendada es fuchsia + cyan** (ΔE00
-  37,3 / 47,3; Δh 90,5° / 105,1°; contraste 1,18 / 1,36). Si Papeles toma **fuchsia**, Fechas no lo
-  usa; si Fechas toma **cyan**, Papeles no lo usa. `fuchsia` y `cyan` ya existen como slots
-  `--module-*` en `globals.css`, pero añadirlos a `MODULE_COLORS` es un cambio de código futuro
-  fuera de este PR de documentación.
+  - **Logo:** **H · Portapapeles con hoja** ([`documents-h-clipboard.svg`](documents-h-clipboard.svg)):
+    tablero con pinza y tres líneas, legible a 20 px (12,7 × 14,5 px). Alternativas: **I · pasaporte
+    con globo**, **J · pluma estilográfica** para firma/trámite y **K · maletín de documentos**.
+    D–G quedan como referencia anterior.
+  - **Color:** **cyan** (`#0E7490` / `#22D3EE`): icono 8,31:1 / 4,61:1; texto en fila 4,61:1; ΔE00
+    mín. 20,8 / 21,4 y Δh 36,0° / 48,7° frente a Finanzas graphite; semánticos ≥ 15,6. Alternativas
+    válidas: **fuchsia**, **ochre**, **olive**, **copper** y **magenta**.
+- **Regla entre los dos:** no compartir color. Las seis opciones son compatibles entre sí por
+  parejas; la **pareja recomendada es fuchsia + cyan** (ΔE00 37,3 / 47,3; Δh 90,5° / 105,1°;
+  contraste 1,18 / 1,36). `fuchsia` y `cyan` ya existen como slots `--module-*`; `ochre`, `olive`,
+  `copper` y `magenta` son tokens nuevos propuestos que habría que añadir a `MODULE_COLORS` y
+  `globals.css` si se eligen (cambio de código futuro fuera de este PR).
 
 ## Reproducir la hoja y los mockups
 
@@ -478,10 +539,11 @@ for spec in fechas-fuchsia:1307 fechas-cyan:1287 fechas-violet:1307 fechas-sky:1
     "file://$PWD/mobile/options.html?only=$id"
 done
 
-# Hoja de logos y color (760×1335, aprobación pendiente)
-for id in fechas papeles; do
+# Hoja de logos y color (fechas 760×1840 · papeles 760×1854)
+for spec in fechas:1840 papeles:1854; do
+  id="${spec%%:*}"; h="${spec##*:}"
   "$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars \
-    --window-size=760,1335 --screenshot="$PWD/mobile/$id-logo-color.png" \
+    --window-size=760,"$h" --screenshot="$PWD/mobile/$id-logo-color.png" \
     "file://$PWD/mobile/logos-colores.html?only=$id"
 done
 ```
