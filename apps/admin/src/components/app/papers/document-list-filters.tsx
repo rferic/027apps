@@ -1,3 +1,8 @@
+import {
+  CatalogueFilterChips,
+  type CategoryStyleGroupOption,
+  type CategoryStyleOption,
+} from "@027apps/papers/admin/components/category-style";
 import type {
   DocumentCategoryFilterOption,
   DocumentFilterOption,
@@ -14,7 +19,29 @@ export interface DocumentListFiltersValue {
   include_archived?: boolean;
 }
 
-/** PWA list filters: search, category, group, state, expiry band and order. */
+function filterHref(
+  action: string,
+  value: DocumentListFiltersValue,
+  next: { group_key?: string; category_key?: string },
+): string {
+  const params = new URLSearchParams();
+  const entries: [string, string | undefined][] = [
+    ["q", value.q?.trim()],
+    ["group_key", next.group_key],
+    ["category_key", next.category_key],
+    ["state", value.state],
+    ["expiry_status", value.expiry_status],
+    ["sort", value.sort === "category" ? "category" : undefined],
+    ["include_archived", value.include_archived ? "1" : undefined],
+  ];
+  for (const [key, entry] of entries) {
+    if (entry) params.set(key, entry);
+  }
+  const query = params.toString();
+  return query ? `${action}?${query}` : action;
+}
+
+/** PWA list filters: search, category/group chips, state, expiry band and order. */
 export function DocumentListFilters({
   action,
   labels,
@@ -30,6 +57,8 @@ export function DocumentListFilters({
 }) {
   return (
     <form method="get" action={action} data-document-filters="true" className="app-doc-filters">
+      <input type="hidden" name="category_key" value={value.category_key ?? ""} />
+      <input type="hidden" name="group_key" value={value.group_key ?? ""} />
       <label className="app-field">
         <span className="app-field-label">{labels.search}</span>
         <input
@@ -40,36 +69,19 @@ export function DocumentListFilters({
           className="app-input"
         />
       </label>
-      <label className="app-field">
-        <span className="app-field-label">{labels.category}</span>
-        <select name="category_key" defaultValue={value.category_key ?? ""} className="app-input">
-          <option value="">{labels.allCategories}</option>
-          {groups.map((group) => {
-            const own = categories.filter((category) => category.groupKey === group.value);
-            if (own.length === 0) return null;
-            return (
-              <optgroup key={group.value} label={group.label}>
-                {own.map((category) => (
-                  <option key={category.value} value={category.value}>
-                    {category.label}
-                  </option>
-                ))}
-              </optgroup>
-            );
-          })}
-        </select>
-      </label>
-      <label className="app-field">
-        <span className="app-field-label">{labels.group}</span>
-        <select name="group_key" defaultValue={value.group_key ?? ""} className="app-input">
-          <option value="">{labels.allGroups}</option>
-          {groups.map((group) => (
-            <option key={group.value} value={group.value}>
-              {group.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CatalogueFilterChips
+        groups={groups as readonly CategoryStyleOption[]}
+        categories={categories as readonly CategoryStyleGroupOption[]}
+        groupKey={value.group_key}
+        categoryKey={value.category_key}
+        labels={{
+          group: labels.group,
+          category: labels.category,
+          allGroups: labels.allGroups,
+          allCategories: labels.allCategories,
+        }}
+        hrefFor={(next) => filterHref(action, value, next)}
+      />
       <label className="app-field">
         <span className="app-field-label">{labels.state}</span>
         <select name="state" defaultValue={value.state ?? ""} className="app-input">

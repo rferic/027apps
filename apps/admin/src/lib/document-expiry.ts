@@ -1,6 +1,10 @@
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
-import { localizedCatalogue } from "@027apps/papers/catalogue.js";
+import {
+  localizedCatalogue,
+  type DocumentCategoryColor,
+  type DocumentCategoryIcon,
+} from "@027apps/papers/catalogue.js";
 import type { Translator } from "@/lib/app/types";
 
 /** Copy of the documents list filters and order controls (panel and PWA). */
@@ -33,6 +37,8 @@ export interface DocumentListLabels {
 export interface DocumentFilterOption {
   value: string;
   label: string;
+  color?: DocumentCategoryColor;
+  icon?: DocumentCategoryIcon;
 }
 
 export interface DocumentCategoryFilterOption extends DocumentFilterOption {
@@ -104,11 +110,18 @@ export function documentListCatalogueOptions(locale: string | null | undefined):
 } {
   const catalogue = localizedCatalogue(locale);
   return {
-    groups: catalogue.groups.map((group) => ({ value: group.key, label: group.label })),
+    groups: catalogue.groups.map((group) => ({
+      value: group.key,
+      label: group.label,
+      color: group.color,
+      icon: group.icon,
+    })),
     categories: catalogue.categories.map((category) => ({
       value: category.key,
       label: category.label,
       groupKey: category.group_key,
+      color: category.color,
+      icon: category.icon,
     })),
   };
 }

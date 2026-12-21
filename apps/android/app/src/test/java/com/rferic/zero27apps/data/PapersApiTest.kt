@@ -49,7 +49,9 @@ class PapersApiTest {
         val eventPart = if (events == null) "null" else events
         return """{"document":{"id":"$idValue","holder_id":"$holderId","holder_name":"Ana",
             "category_key":"vehicle.insurance","category_label":"Seguro de vehículo",
-            "group_key":"vehicle","group_label":"Vehículo","subject":"Coche","issuer":"Mapfre",
+            "category_color":"rose","category_icon":"shield",
+            "group_key":"vehicle","group_label":"Vehículo",
+            "group_color":"indigo","group_icon":"car","subject":"Coche","issuer":"Mapfre",
             "number_last4":"678Z","issued_on":"2025-01-02","expires_on":"$expires",
             "state":"$state","visibility":"household","archived_at":null,"renewed_at":null,
             "alerts_enabled":false,"days_left":30,"expiry_status":"due_30","band_days":30,
@@ -66,7 +68,9 @@ class PapersApiTest {
             respond(
                 content = """{"documents":[{"id":"$id","holder_id":"$holderId","holder_name":"Ana",
                     "category_key":"vehicle.insurance","category_label":"Seguro de vehículo",
-                    "group_key":"vehicle","group_label":"Vehículo","subject":"Coche","issuer":null,
+                    "category_color":"rose","category_icon":"shield",
+                    "group_key":"vehicle","group_label":"Vehículo",
+                    "group_color":"indigo","group_icon":"car","subject":"Coche","issuer":null,
                     "number_last4":"678Z","issued_on":null,"expires_on":"2027-01-15",
                     "state":"pending","visibility":"household","archived_at":null,"renewed_at":null,
                     "alerts_enabled":true,"days_left":30,"expiry_status":"due_30","band_days":30,
@@ -98,7 +102,11 @@ class PapersApiTest {
         assertNull(url!!.parameters["include_archived"])
         val document = page.documents.single()
         assertEquals("Seguro de vehículo", document.categoryLabel)
+        assertEquals("rose", document.categoryColor)
+        assertEquals("shield", document.categoryIcon)
         assertEquals("Vehículo", document.groupLabel)
+        assertEquals("indigo", document.groupColor)
+        assertEquals("car", document.groupIcon)
         assertEquals("678Z", document.numberLast4)
         assertEquals(30, document.daysLeft)
         assertEquals("due_30", document.expiryStatus)
@@ -116,8 +124,10 @@ class PapersApiTest {
             val content = when {
                 req.url!!.encodedPath.endsWith("/categories") ->
                     """{"categories":[{"key":"personal.dni","group_key":"personal",
-                        "sort_order":1,"label":"DNI","is_fallback":false}],
-                        "groups":[{"key":"personal","label":"Personal","sort_order":1}],"locale":"es"}"""
+                        "sort_order":1,"label":"DNI","is_fallback":false,
+                        "color":"sky","icon":"id-card"}],
+                        "groups":[{"key":"personal","label":"Personal","sort_order":1,
+                        "color":"sky","icon":"user"}],"locale":"es"}"""
                 req.url!!.encodedPath.endsWith("/holders") && req.method == HttpMethod.Get ->
                     """{"holders":[{"id":"$holderId","display_name":"Ana","user_id":null,
                         "archived_at":null,"document_count":2}],"next_cursor":null}"""
@@ -135,7 +145,11 @@ class PapersApiTest {
 
         val catalogue = api.paperCategories("es")
         assertEquals("DNI", catalogue.categories.single().label)
+        assertEquals("sky", catalogue.categories.single().color)
+        assertEquals("id-card", catalogue.categories.single().icon)
         assertEquals("Personal", catalogue.groups.single().label)
+        assertEquals("sky", catalogue.groups.single().color)
+        assertEquals("user", catalogue.groups.single().icon)
         val holders = api.paperHolders("es")
         assertEquals("Ana", holders.single().displayName)
         assertEquals(2, holders.single().documentCount)

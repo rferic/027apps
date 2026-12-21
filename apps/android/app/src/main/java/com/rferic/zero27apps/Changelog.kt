@@ -21,6 +21,39 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.24.14",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Papers: give every category its own colour and icon.",
+                ),
+                "es" to listOf(
+                    "Papeles: cada categoría tiene ahora su propio color e icono.",
+                ),
+                "ca" to listOf(
+                    "Papers: cada categoria té ara el seu propi color i icona.",
+                ),
+                "gl" to listOf(
+                    "Papeis: cada categoría ten agora a súa propia cor e icona.",
+                ),
+                "eu" to listOf(
+                    "Paperak: kategoria bakoitzak orain bere kolorea eta ikonoa ditu.",
+                ),
+                "pt" to listOf(
+                    "Papéis: cada categoria tem agora a sua própria cor e ícone.",
+                ),
+                "fr" to listOf(
+                    "Papiers : chaque catégorie a désormais sa propre couleur et son icône.",
+                ),
+                "it" to listOf(
+                    "Carte: ogni categoria ha ora il proprio colore e la propria icona.",
+                ),
+                "de" to listOf(
+                    "Papiere: Jede Kategorie hat jetzt ihre eigene Farbe und ihr eigenes Symbol.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.13",
             date = "2026-12-21",
             notes = mapOf(

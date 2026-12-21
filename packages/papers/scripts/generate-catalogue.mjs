@@ -21,6 +21,86 @@ const EXPECTED_CATEGORIES = 17;
 const EXPECTED_STATES = 3;
 const EXPECTED_EXPIRY = 7;
 
+/** Existing `--module-*` tokens the UI and Android already map in both themes. */
+const CATEGORY_COLORS = [
+  "teal",
+  "emerald",
+  "indigo",
+  "violet",
+  "amber",
+  "rose",
+  "sky",
+  "slate",
+  "graphite",
+  "cyan",
+];
+
+/** The closed icon set mirrored by the web/Android icon components. */
+const CATEGORY_ICONS = [
+  "user",
+  "id-card",
+  "passport",
+  "car",
+  "heart-pulse",
+  "syringe",
+  "clipboard-check",
+  "shield",
+  "file-badge",
+  "file-pen",
+  "umbrella",
+  "home",
+  "key",
+  "scroll",
+  "zap",
+  "plane",
+  "stamp",
+  "stethoscope",
+  "file",
+  "folder",
+];
+
+/** Semantic style per group (also used by the future folder view). */
+const GROUP_STYLES = {
+  personal: { color: "sky", icon: "user" },
+  vehicle: { color: "indigo", icon: "car" },
+  home: { color: "amber", icon: "home" },
+  health_travel: { color: "emerald", icon: "heart-pulse" },
+  other: { color: "graphite", icon: "folder" },
+};
+
+/** Semantic style per category, matched to each document's meaning. */
+const CATEGORY_STYLES = {
+  "personal.dni": { color: "sky", icon: "id-card" },
+  "personal.passport": { color: "indigo", icon: "passport" },
+  "personal.driving_licence": { color: "teal", icon: "car" },
+  "personal.health_card": { color: "emerald", icon: "heart-pulse" },
+  "personal.vaccination_certificate": { color: "cyan", icon: "syringe" },
+  "vehicle.inspection": { color: "amber", icon: "clipboard-check" },
+  "vehicle.insurance": { color: "rose", icon: "shield" },
+  "vehicle.registration": { color: "slate", icon: "file-badge" },
+  "vehicle.bill_of_sale": { color: "violet", icon: "file-pen" },
+  "home.insurance": { color: "amber", icon: "umbrella" },
+  "home.lease": { color: "teal", icon: "key" },
+  "home.deed": { color: "violet", icon: "scroll" },
+  "home.energy_certificate": { color: "emerald", icon: "zap" },
+  "health_travel.travel_insurance": { color: "sky", icon: "plane" },
+  "health_travel.visa": { color: "indigo", icon: "stamp" },
+  "health_travel.medical_insurance": { color: "rose", icon: "stethoscope" },
+  "other.other": { color: "graphite", icon: "file" },
+};
+
+function requireStyle(styles, key, kind) {
+  const style = styles[key];
+  if (!style) throw new Error(`missing ${kind} style for ${key}`);
+  if (!CATEGORY_COLORS.includes(style.color)) {
+    throw new Error(`unknown ${kind} color for ${key}: ${style.color}`);
+  }
+  if (!CATEGORY_ICONS.includes(style.icon)) {
+    throw new Error(`unknown ${kind} icon for ${key}: ${style.icon}`);
+  }
+  return { color: style.color, icon: style.icon };
+}
+
 /** Reads one markdown table whose first column is a backticked key. */
 function parseTable(markdown, heading, labelOffset = 1) {
   const start = markdown.indexOf(heading);
@@ -87,6 +167,7 @@ const groups = groupRows.map((row, index) => {
     key: row.key,
     label: row.labels.en,
     sort_order: index + 1,
+    ...requireStyle(GROUP_STYLES, row.key, "group"),
     labels: row.labels,
   };
 });
@@ -107,6 +188,7 @@ const categories = categoryRows.map((row, index) => {
     label: row.labels.en,
     sort_order: index + 1,
     is_fallback: row.key === "other.other",
+    ...requireStyle(CATEGORY_STYLES, row.key, "category"),
     labels: row.labels,
   };
 });
@@ -217,11 +299,17 @@ const ts = `// Generated from docs/tasks/sprint-28-documentos/spec.md §4.8 and 
 // packages/papers/scripts/generate-catalogue.mjs. Do not edit by hand.
 export const DOCUMENT_LOCALES = ${JSON.stringify(LOCALES)} as const;
 export type DocumentLocale = (typeof DOCUMENT_LOCALES)[number];
+export const DOCUMENT_CATEGORY_COLORS = ${JSON.stringify(CATEGORY_COLORS)} as const;
+export type DocumentCategoryColor = (typeof DOCUMENT_CATEGORY_COLORS)[number];
+export const DOCUMENT_CATEGORY_ICONS = ${JSON.stringify(CATEGORY_ICONS)} as const;
+export type DocumentCategoryIcon = (typeof DOCUMENT_CATEGORY_ICONS)[number];
 export type DocumentLabels = Record<DocumentLocale, string>;
 export interface DocumentGroup {
   readonly key: string;
   readonly label: string;
   readonly sort_order: number;
+  readonly color: DocumentCategoryColor;
+  readonly icon: DocumentCategoryIcon;
   readonly labels: DocumentLabels;
 }
 export interface DocumentCategory {
@@ -230,6 +318,8 @@ export interface DocumentCategory {
   readonly label: string;
   readonly sort_order: number;
   readonly is_fallback: boolean;
+  readonly color: DocumentCategoryColor;
+  readonly icon: DocumentCategoryIcon;
   readonly labels: DocumentLabels;
 }
 export interface DocumentLabelSet {

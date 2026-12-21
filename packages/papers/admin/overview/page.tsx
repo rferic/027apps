@@ -1,8 +1,13 @@
 import { t } from "@027apps/i18n/t.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
-import { localizedCatalogue } from "../../src/catalogue";
+import {
+  localizedCatalogue,
+  type DocumentCategoryColor,
+  type DocumentCategoryIcon,
+} from "../../src/catalogue";
 import { dueSoon, projectExpiry } from "../../src/expiry";
 import { instanceToday, listDocumentSummaries } from "../../src/service";
+import { CategoryChip } from "../components/category-style";
 import {
   CONTROL,
   PAPERS_PATH,
@@ -19,6 +24,8 @@ import {
 interface OverviewItem {
   id: string;
   categoryLabel: string;
+  categoryColor: DocumentCategoryColor;
+  categoryIcon: DocumentCategoryIcon;
   subject: string | null;
   holderName: string | null;
   expiresOn: string | null;
@@ -49,8 +56,15 @@ function DocumentRows({
           className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 last:border-0 last:pb-0"
         >
           <span className="flex min-w-0 flex-col">
-            <a href={`${PAPERS_PATH}?document=${encodeURIComponent(item.id)}`} className={LINK}>
-              {item.categoryLabel}
+            <a
+              href={`${PAPERS_PATH}?document=${encodeURIComponent(item.id)}`}
+              className={LINK}
+            >
+              <CategoryChip
+                label={item.categoryLabel}
+                color={item.categoryColor}
+                icon={item.categoryIcon}
+              />
             </a>
             {item.subject ? (
               <span className="truncate text-xs text-muted-foreground">{item.subject}</span>
@@ -91,14 +105,19 @@ export default async function DocumentsOverview({
     (summary) => projectExpiry(summary.expires_on, today).expiry_status === "expired",
   );
 
-  const toItem = (summary: (typeof summaries)[number]): OverviewItem => ({
-    id: summary.id,
-    categoryLabel: categoryByKey.get(summary.category_key)?.label ?? summary.category_key,
-    subject: summary.subject,
-    holderName: summary.holder_name,
-    expiresOn: summary.expires_on,
-    state: summary.state,
-  });
+  const toItem = (summary: (typeof summaries)[number]): OverviewItem => {
+    const category = categoryByKey.get(summary.category_key);
+    return {
+      id: summary.id,
+      categoryLabel: category?.label ?? summary.category_key,
+      categoryColor: category?.color ?? "slate",
+      categoryIcon: category?.icon ?? "file",
+      subject: summary.subject,
+      holderName: summary.holder_name,
+      expiresOn: summary.expires_on,
+      state: summary.state,
+    };
+  };
 
   const error = singleParam(context.searchParams.error);
   const ok = singleParam(context.searchParams.ok);
@@ -164,7 +183,11 @@ export default async function DocumentsOverview({
                       href={`${PAPERS_PATH}?document=${encodeURIComponent(document.id)}`}
                       className={LINK}
                     >
-                      {category?.label ?? document.category_key}
+                      <CategoryChip
+                        label={category?.label ?? document.category_key}
+                        color={category?.color}
+                        icon={category?.icon}
+                      />
                     </a>
                     {document.subject ? (
                       <span className="truncate text-xs text-muted-foreground">

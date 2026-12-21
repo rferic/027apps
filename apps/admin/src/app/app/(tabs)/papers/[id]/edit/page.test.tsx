@@ -98,6 +98,8 @@ describe("/app/papers/[id]/edit", () => {
     expect(html).toContain('name="document"');
     expect(html).toContain(`value="${DOCUMENT}"`);
     expect(html).toContain("Passport");
+    expect(html).toContain('data-category-icon="passport"');
+    expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")(?=[^>]*value="personal\.passport")[^>]*checked/);
     expect(html).toContain("Government");
     expect(html).toContain('value="2036-01-01"');
     expect(html).toContain('name="remove_number"');

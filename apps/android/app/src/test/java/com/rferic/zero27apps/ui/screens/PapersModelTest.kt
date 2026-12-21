@@ -39,14 +39,22 @@ class PapersModelTest {
         state: String = "pending",
         alerts: Boolean = false,
         archivedAt: String? = null,
+        categoryColor: String = "",
+        categoryIcon: String = "",
+        groupColor: String = "",
+        groupIcon: String = "",
     ) = DocumentDto(
         id = id,
         holderId = "h1",
         holderName = holder,
         categoryKey = category,
         categoryLabel = category,
+        categoryColor = categoryColor,
+        categoryIcon = categoryIcon,
         groupKey = group,
         groupLabel = group,
+        groupColor = groupColor,
+        groupIcon = groupIcon,
         subject = subject,
         expiresOn = expiresOn,
         daysLeft = daysLeft,
@@ -87,15 +95,15 @@ class PapersModelTest {
     @Test
     fun `list filters by group and category and sorts by expiry or category`() {
         val categories = listOf(
-            DocumentCategoryDto("personal.dni", "personal", 1, "DNI"),
-            DocumentCategoryDto("vehicle.inspection", "vehicle", 6, "ITV"),
-            DocumentCategoryDto("vehicle.insurance", "vehicle", 7, "Seguro de vehículo"),
-            DocumentCategoryDto("other.other", "other", 17, "Otros"),
+            DocumentCategoryDto("personal.dni", "personal", 1, "DNI", color = "sky", icon = "id-card"),
+            DocumentCategoryDto("vehicle.inspection", "vehicle", 6, "ITV", color = "amber", icon = "clipboard-check"),
+            DocumentCategoryDto("vehicle.insurance", "vehicle", 7, "Seguro de vehículo", color = "rose", icon = "shield"),
+            DocumentCategoryDto("other.other", "other", 17, "Otros", color = "graphite", icon = "file"),
         )
         val groups = listOf(
-            DocumentGroupDto("personal", "Personal", 1),
-            DocumentGroupDto("vehicle", "Vehículo", 2),
-            DocumentGroupDto("other", "Otros", 4),
+            DocumentGroupDto("personal", "Personal", 1, color = "sky", icon = "user"),
+            DocumentGroupDto("vehicle", "Vehículo", 2, color = "indigo", icon = "car"),
+            DocumentGroupDto("other", "Otros", 4, color = "graphite", icon = "folder"),
         )
         val documents = listOf(
             doc("no-expiry", "other.other", "other"),
@@ -156,6 +164,83 @@ class PapersModelTest {
         assertEquals(listOf("today", "window"), items.map { it.id })
         assertEquals(ExpiryStatus.DUE_7, items.first().projection.status)
         assertEquals("Ana", items.first().holderLabel)
+    }
+
+    @Test
+    fun `catalogue options carry category and group colour and icon`() {
+        val categories = toCategoryOptions(
+            listOf(
+                DocumentCategoryDto(
+                    "vehicle.insurance",
+                    "vehicle",
+                    7,
+                    "Seguro de vehículo",
+                    color = "rose",
+                    icon = "shield",
+                ),
+            ),
+        )
+        val groups = toGroupOptions(
+            listOf(DocumentGroupDto("vehicle", "Vehículo", 2, color = "indigo", icon = "car")),
+        )
+        assertEquals("rose", categories.single().color)
+        assertEquals("shield", categories.single().icon)
+        assertEquals("indigo", groups.single().color)
+        assertEquals("car", groups.single().icon)
+    }
+
+    @Test
+    fun `document style prefers the projection and falls back to the loaded catalogue`() {
+        val categories = listOf(
+            DocumentCategoryOption("vehicle.insurance", "vehicle", "Seguro", 7, "rose", "shield"),
+        )
+        val groups = listOf(DocumentGroupOption("vehicle", 2, "indigo", "car"))
+        assertEquals(
+            PaperStyle("amber", "umbrella"),
+            paperCategoryStyle("vehicle.insurance", "amber", "umbrella", categories),
+        )
+        assertEquals(
+            PaperStyle("rose", "shield"),
+            paperCategoryStyle("vehicle.insurance", "", "", categories),
+        )
+        assertEquals(PaperStyle("", ""), paperCategoryStyle("other.other", null, null, categories))
+        assertEquals(PaperStyle("indigo", "car"), paperGroupStyle("vehicle", "", "", groups))
+        assertEquals(PaperStyle("teal", "key"), paperGroupStyle("vehicle", "teal", "key", groups))
+        assertEquals(PaperStyle("", ""), paperGroupStyle("other", null, null, groups))
+    }
+
+    @Test
+    fun `due soon carries the category style from the document or catalogue`() {
+        val categories = listOf(
+            DocumentCategoryOption("vehicle.insurance", "vehicle", "Seguro", 7, "rose", "shield"),
+        )
+        val documents = listOf(
+            doc(
+                "with-style",
+                category = "vehicle.insurance",
+                group = "vehicle",
+                expiresOn = "2026-12-25",
+                daysLeft = 5,
+                expiryStatus = "due_7",
+                bandDays = 7,
+                categoryColor = "amber",
+                categoryIcon = "umbrella",
+            ),
+            doc(
+                "from-catalogue",
+                category = "vehicle.insurance",
+                group = "vehicle",
+                expiresOn = "2026-12-26",
+                daysLeft = 6,
+                expiryStatus = "due_7",
+                bandDays = 7,
+            ),
+        )
+        val items = dueSoonPapers(documents, categories = categories)
+        assertEquals("amber", items.first { it.id == "with-style" }.categoryColor)
+        assertEquals("umbrella", items.first { it.id == "with-style" }.categoryIcon)
+        assertEquals("rose", items.first { it.id == "from-catalogue" }.categoryColor)
+        assertEquals("shield", items.first { it.id == "from-catalogue" }.categoryIcon)
     }
 
     @Test

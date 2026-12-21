@@ -81,14 +81,15 @@ describe("/app/papers/new", () => {
     expect(html).toContain('data-document-form="create"');
     expect(html).toContain("New document");
     expect(html).toMatch(/<select[^>]*name="holder_id"[^>]*required/);
-    expect(html).toMatch(/<select[^>]*name="category_key"[^>]*required/);
+    expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")[^>]*required/);
     expect(html).toContain("Choose a holder");
-    expect(html).toContain("Select a category");
     expect(html).toContain("Ana");
     expect(html).not.toContain("Old</option>");
-    expect(html.match(/<optgroup/g)?.length).toBeGreaterThanOrEqual(5);
     expect(html).toContain("Identity card");
     expect(html).toContain("Passport");
+    expect(html).toContain('data-category-icon="id-card"');
+    expect(html).toContain('data-category-icon="passport"');
+    expect(html).toContain('data-category-group="vehicle"');
     expect(html).toContain('name="subject"');
     expect(html).toContain('name="issuer"');
     expect(html).toContain('name="number"');

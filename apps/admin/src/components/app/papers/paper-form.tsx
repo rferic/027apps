@@ -11,6 +11,7 @@ import type {
   DocumentCategoryFilterOption,
   DocumentFilterOption,
 } from "@/lib/document-expiry";
+import { CategoryChoices } from "@027apps/papers/admin/components/category-style";
 import { paperFailureText, type PaperLabels } from "@/lib/app/papers-labels";
 import { DocumentNumberField } from "./document-number-field";
 
@@ -63,29 +64,25 @@ export type PaperFormLabels = Pick<
   | "errors"
 >;
 
-function CategoryOptions({
+function CategoryField({
+  initial,
   groups,
   categories,
+  labels,
 }: {
+  initial: PaperFormInitial;
   groups: readonly DocumentFilterOption[];
   categories: readonly DocumentCategoryFilterOption[];
+  labels: PaperFormLabels;
 }) {
   return (
-    <>
-      {groups.map((group) => {
-        const own = categories.filter((category) => category.groupKey === group.value);
-        if (own.length === 0) return null;
-        return (
-          <optgroup key={group.value} label={group.label}>
-            {own.map((category) => (
-              <option key={category.value} value={category.value}>
-                {category.label}
-              </option>
-            ))}
-          </optgroup>
-        );
-      })}
-    </>
+    <CategoryChoices
+      name="category_key"
+      legend={labels.category}
+      groups={groups}
+      categories={categories}
+      defaultValue={initial.categoryKey}
+    />
   );
 }
 
@@ -122,33 +119,6 @@ function HolderField({
       {active.length === 0 ? (
         <span className="app-member-note">{labels.addHolderFirst}</span>
       ) : null}
-    </label>
-  );
-}
-
-function CategoryField({
-  initial,
-  groups,
-  categories,
-  labels,
-}: {
-  initial: PaperFormInitial;
-  groups: readonly DocumentFilterOption[];
-  categories: readonly DocumentCategoryFilterOption[];
-  labels: PaperFormLabels;
-}) {
-  return (
-    <label className="app-field">
-      <span className="app-field-label">{labels.category}</span>
-      <select
-        name="category_key"
-        required
-        defaultValue={initial.categoryKey}
-        className="app-input"
-      >
-        <option value="">{labels.selectCategory}</option>
-        <CategoryOptions groups={groups} categories={categories} />
-      </select>
     </label>
   );
 }

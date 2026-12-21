@@ -335,8 +335,12 @@ describe("GET /api/v1/papers", () => {
       id: DOCUMENT,
       category_key: "vehicle.insurance",
       category_label: "Vehicle insurance",
+      category_color: "rose",
+      category_icon: "shield",
       group_key: "vehicle",
       group_label: "Vehicle",
+      group_color: "indigo",
+      group_icon: "car",
       days_left: 26,
       expiry_status: "due_30",
       alerts_enabled: true,
@@ -464,7 +468,11 @@ describe("GET /api/v1/papers/{id}", () => {
     expect(body.document).toMatchObject({
       id: DOCUMENT,
       category_label: "Vehicle insurance",
+      category_color: "rose",
+      category_icon: "shield",
       group_key: "vehicle",
+      group_color: "indigo",
+      group_icon: "car",
       days_left: 26,
       expiry_status: "due_30",
       alerts_enabled: true,
@@ -870,19 +878,41 @@ describe("categories and holders routes", () => {
     expect(spanish.status).toBe(200);
     const body = (await spanish.json()) as {
       locale: string;
-      groups: { key: string; label: string }[];
-      categories: { key: string; group_key: string; label: string; sort_order: number; is_fallback: boolean }[];
+      groups: { key: string; label: string; color: string; icon: string }[];
+      categories: {
+        key: string;
+        group_key: string;
+        label: string;
+        sort_order: number;
+        is_fallback: boolean;
+        color: string;
+        icon: string;
+      }[];
     };
     expect(body.locale).toBe("es");
     expect(body.groups).toHaveLength(5);
     expect(body.categories).toHaveLength(17);
-    expect(body.categories.find((row) => row.key === "personal.dni")?.label).toBe("DNI");
-    expect(body.categories.find((row) => row.key === "vehicle.insurance")?.label).toBe("Seguro de vehículo");
+    expect(body.categories.find((row) => row.key === "personal.dni")).toMatchObject({
+      label: "DNI",
+      color: "sky",
+      icon: "id-card",
+    });
+    expect(body.categories.find((row) => row.key === "vehicle.insurance")).toMatchObject({
+      label: "Seguro de vehículo",
+      color: "rose",
+      icon: "shield",
+    });
     expect(body.categories.find((row) => row.key === "other.other")).toMatchObject({
       group_key: "other",
       is_fallback: true,
+      color: "graphite",
+      icon: "file",
     });
-    expect(body.groups.find((row) => row.key === "vehicle")?.label).toBe("Vehículo");
+    expect(body.groups.find((row) => row.key === "vehicle")).toMatchObject({
+      label: "Vehículo",
+      color: "indigo",
+      icon: "car",
+    });
 
     const french = (await (
       await listCategoriesRoute(request("/papers/categories", { headers: { "accept-language": "fr-CA,fr;q=0.9" } }))

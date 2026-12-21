@@ -191,8 +191,12 @@ describe("documents panel list", () => {
     expect(html).toContain('name="category_key"');
     expect(html).toContain('name="group_key"');
     expect(html).toContain('name="sort"');
-    expect(html).toContain('<optgroup label="Personal">');
-    expect(html).toContain('<optgroup label="Vehículo">');
+    expect(html).toContain('href="/panel/papers/papers?group_key=personal&amp;sort=category"');
+    expect(html).toContain('href="/panel/papers/papers?category_key=personal.dni&amp;sort=category"');
+    expect(html).toContain('data-filter-value="personal"');
+    expect(html).toContain('data-filter-chip="category"');
+    expect(html).toContain('data-category-icon="id-card"');
+    expect(html).toContain('data-category-color="sky"');
     expect(html).toContain("Orden de categoría");
     expect(html).toContain('href="/panel/papers/papers?new=1"');
     expect(html).toContain('data-document-row="' + DOCUMENT + '"');
@@ -238,6 +242,8 @@ describe("documents panel list", () => {
     expect(html).toContain('data-document-detail="true"');
     expect(html).toContain("DNI");
     expect(html).toContain("Personal");
+    expect(html).toContain('data-category-icon="id-card"');
+    expect(html).toContain('data-category-color="sky"');
     expect(html).toContain("Pasaporte de Ana");
     expect(html).toContain("Historial de renovaciones");
     expect(html).toContain("Mostrar número");
@@ -283,9 +289,10 @@ describe("documents panel create and edit forms", () => {
     );
     expect(html).toContain('data-document-form="create"');
     expect(html).toContain("Nuevo documento");
-    expect(html).toMatch(/<select[^>]*name="category_key"[^>]*required/);
-    expect(html).toContain("Elegir una categoría");
-    expect(html.match(/<optgroup/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")[^>]*required/);
+    expect(html).toContain('data-category-icon="id-card"');
+    expect(html).toContain('data-category-icon="shield"');
+    expect(html).toContain('data-category-icon="user"');
     expect(html).toContain("Elegir un titular");
     expect(html).toContain("Los archivos solo se guardan en la app Android");
     expect(html).not.toContain('name="alerts_enabled"');

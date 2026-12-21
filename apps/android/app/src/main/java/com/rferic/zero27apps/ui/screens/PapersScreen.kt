@@ -75,6 +75,7 @@ import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.papers.PaperAttachmentSection
 import com.rferic.zero27apps.ui.papers.PaperCameraCaptureScreen
+import com.rferic.zero27apps.ui.papers.PaperCategoryChip
 import com.rferic.zero27apps.ui.papers.PaperPassphraseDialog
 import com.rferic.zero27apps.ui.papers.paperImportSummaryLines
 import com.rferic.zero27apps.ui.papers.userMessage
@@ -501,11 +502,12 @@ fun PapersScreen(
         }
     }
 
+    val categoryOptions = remember(categories) { toCategoryOptions(categories) }
+    val groupOptions = remember(groups) { toGroupOptions(groups) }
+
     Box(Modifier.fillMaxSize()) {
     when (pane) {
         PaperPane.LIST -> {
-            val categoryOptions = remember(categories) { toCategoryOptions(categories) }
-            val groupOptions = remember(groups) { toGroupOptions(groups) }
             val today = remember { LocalDate.now().toString() }
             val filtered = remember(
                 documents,
@@ -528,7 +530,9 @@ fun PapersScreen(
                     today,
                 )
             }
-            val dueSoon = remember(documents) { dueSoonPapers(documents) }
+            val dueSoon = remember(documents, categoryOptions) {
+                dueSoonPapers(documents, categories = categoryOptions)
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -649,10 +653,17 @@ fun PapersScreen(
                                 onClick = { groupMenu = true },
                                 shape = RoundedCornerShape(12.dp),
                             ) {
-                                Text(
-                                    groups.firstOrNull { it.key == groupFilter }?.label
-                                        ?: strings.documentAllGroups,
-                                )
+                                val selectedGroup = groups.firstOrNull { it.key == groupFilter }
+                                if (selectedGroup == null) {
+                                    Text(strings.documentAllGroups)
+                                } else {
+                                    PaperCategoryChip(
+                                        label = selectedGroup.label,
+                                        color = selectedGroup.color,
+                                        icon = selectedGroup.icon,
+                                        group = true,
+                                    )
+                                }
                             }
                             DropdownMenu(
                                 expanded = groupMenu,
@@ -668,7 +679,14 @@ fun PapersScreen(
                                 )
                                 groups.sortedBy { it.sortOrder }.forEach { group ->
                                     DropdownMenuItem(
-                                        text = { Text(group.label) },
+                                        text = {
+                                            PaperCategoryChip(
+                                                label = group.label,
+                                                color = group.color,
+                                                icon = group.icon,
+                                                group = true,
+                                            )
+                                        },
                                         onClick = {
                                             groupFilter = group.key
                                             categoryFilter = null
@@ -683,10 +701,17 @@ fun PapersScreen(
                                 onClick = { categoryMenu = true },
                                 shape = RoundedCornerShape(12.dp),
                             ) {
-                                Text(
-                                    categories.firstOrNull { it.key == categoryFilter }?.label
-                                        ?: strings.documentAllCategories,
-                                )
+                                val selectedCategory =
+                                    categories.firstOrNull { it.key == categoryFilter }
+                                if (selectedCategory == null) {
+                                    Text(strings.documentAllCategories)
+                                } else {
+                                    PaperCategoryChip(
+                                        label = selectedCategory.label,
+                                        color = selectedCategory.color,
+                                        icon = selectedCategory.icon,
+                                    )
+                                }
                             }
                             DropdownMenu(
                                 expanded = categoryMenu,
@@ -704,7 +729,13 @@ fun PapersScreen(
                                     .sortedBy { it.sortOrder }
                                     .forEach { category ->
                                         DropdownMenuItem(
-                                            text = { Text(category.label) },
+                                            text = {
+                                                PaperCategoryChip(
+                                                    label = category.label,
+                                                    color = category.color,
+                                                    icon = category.icon,
+                                                )
+                                            },
                                             onClick = {
                                                 categoryFilter = category.key
                                                 categoryMenu = false
@@ -725,8 +756,22 @@ fun PapersScreen(
                     )
                 } else {
                     filtered.forEach { document ->
+                        val categoryStyle = paperCategoryStyle(
+                            document.categoryKey,
+                            document.categoryColor,
+                            document.categoryIcon,
+                            categoryOptions,
+                        )
+                        val groupStyle = paperGroupStyle(
+                            document.groupKey,
+                            document.groupColor,
+                            document.groupIcon,
+                            groupOptions,
+                        )
                         PaperListRowCard(
                             document = document,
+                            categoryStyle = categoryStyle,
+                            groupStyle = groupStyle,
                             eventsAvailable = eventsAvailable,
                             onClick = { openDetail(document.id) },
                         )
@@ -796,6 +841,18 @@ fun PapersScreen(
                 } else if (current != null) {
                     val response = detail!!
                     val projection = paperExpiryProjection(current)
+                    val categoryStyle = paperCategoryStyle(
+                        current.categoryKey,
+                        current.categoryColor,
+                        current.categoryIcon,
+                        categoryOptions,
+                    )
+                    val groupStyle = paperGroupStyle(
+                        current.groupKey,
+                        current.groupColor,
+                        current.groupIcon,
+                        groupOptions,
+                    )
                     DocumentDetailFacts(
                         categoryLabel = current.categoryLabel,
                         groupLabel = current.groupLabel,
@@ -804,6 +861,10 @@ fun PapersScreen(
                         holderLabel = current.holderName,
                         eventLinkAvailable = eventsAvailable && response.eventLink != null,
                         archived = current.archived,
+                        categoryColor = categoryStyle.color,
+                        categoryIcon = categoryStyle.icon,
+                        groupColor = groupStyle.color,
+                        groupIcon = groupStyle.icon,
                         alertsSwitch = {
                             val linkStatus = response.eventLink?.status
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1028,11 +1089,21 @@ fun PapersScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text(
-                            categories.firstOrNull { it.key == form.categoryKey }?.label
-                                ?: strings.paperSelectCategory,
-                            modifier = Modifier.weight(1f),
-                        )
+                        val selectedCategory =
+                            categories.firstOrNull { it.key == form.categoryKey }
+                        if (selectedCategory == null) {
+                            Text(
+                                strings.paperSelectCategory,
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            PaperCategoryChip(
+                                label = selectedCategory.label,
+                                color = selectedCategory.color,
+                                icon = selectedCategory.icon,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                     DropdownMenu(
                         expanded = formCategoryMenu,
@@ -1043,16 +1114,22 @@ fun PapersScreen(
                                 .filter { it.groupKey == group.key }
                                 .sortedBy { it.sortOrder }
                             if (inGroup.isNotEmpty()) {
-                                Text(
-                                    group.label,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.mutedForeground,
+                                PaperCategoryChip(
+                                    label = group.label,
+                                    color = group.color,
+                                    icon = group.icon,
+                                    group = true,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                                 )
                                 inGroup.forEach { category ->
                                     DropdownMenuItem(
-                                        text = { Text(category.label) },
+                                        text = {
+                                            PaperCategoryChip(
+                                                label = category.label,
+                                                color = category.color,
+                                                icon = category.icon,
+                                            )
+                                        },
                                         onClick = {
                                             form = form.copy(categoryKey = category.key)
                                             formCategoryMenu = false
@@ -1313,6 +1390,8 @@ private fun PaperFactRow(label: String, value: String) {
 @Composable
 private fun PaperListRowCard(
     document: DocumentDto,
+    categoryStyle: PaperStyle = PaperStyle(),
+    groupStyle: PaperStyle = PaperStyle(),
     eventsAvailable: Boolean,
     onClick: () -> Unit,
 ) {
@@ -1330,13 +1409,16 @@ private fun PaperListRowCard(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                document.categoryLabel,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.foreground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            PaperCategoryChip(
+                label = document.categoryLabel,
+                color = categoryStyle.color,
+                icon = categoryStyle.icon,
+            )
+            PaperCategoryChip(
+                label = document.groupLabel,
+                color = groupStyle.color,
+                icon = groupStyle.icon,
+                group = true,
             )
             document.subject?.takeIf { it.isNotBlank() }?.let { subject ->
                 Text(

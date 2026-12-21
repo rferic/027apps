@@ -31,7 +31,12 @@ widget functions without leaving anything behind, and calls no other module.
 ## Capabilities
 
 - Closed category catalogue: 5 groups and 17 categories seeded in the module
-  schema, with `other.other` as the fallback that always exists.
+  schema, with `other.other` as the fallback that always exists. The generated
+  catalogue also carries each group and category's semantic `color` (an
+  existing `--module-*` token name) and `icon` name; both are static package
+  metadata exposed by `/api/v1/papers/categories` and on document projections
+  (`category_color`, `category_icon`, `group_color`, `group_icon`) and painted
+  consistently by the panel, PWA and Android clients.
 - Holders with an optional linked user, documents with a mandatory category, an
   optional subject and issuer, dates, renewal state and `household`/`private`
   visibility. A `private` document is visible only to the user linked to its

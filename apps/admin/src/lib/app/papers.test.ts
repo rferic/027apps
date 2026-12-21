@@ -194,7 +194,11 @@ describe("loadPaperList", () => {
     ]);
     expect(data!.rows[0]).toMatchObject({
       categoryLabel: "Seguro de vehículo",
+      categoryColor: "rose",
+      categoryIcon: "shield",
       groupLabel: "Vehículo",
+      groupColor: "indigo",
+      groupIcon: "car",
       subject: "Coche",
       holderName: "Ana",
       state: "in_progress",
@@ -207,6 +211,8 @@ describe("loadPaperList", () => {
     expect(data!.dueSoon[0]).toMatchObject({
       id: DOCUMENT,
       categoryLabel: "Seguro de vehículo",
+      categoryColor: "rose",
+      categoryIcon: "shield",
       expiry: { days_left: 5 },
     });
     expect(data!.available).toBe(false);

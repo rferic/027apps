@@ -87,11 +87,25 @@ class PapersScreenTest {
         ignoreUnknownKeys = true
     }
     private val docId = "11111111-1111-4111-8111-111111111111"
-    private val dni = DocumentCategoryDto("personal.dni", "personal", 1, "DNI")
-    private val insurance = DocumentCategoryDto("vehicle.insurance", "vehicle", 7, "Seguro de vehículo")
+    private val dni = DocumentCategoryDto(
+        key = "personal.dni",
+        groupKey = "personal",
+        sortOrder = 1,
+        label = "DNI",
+        color = "sky",
+        icon = "id-card",
+    )
+    private val insurance = DocumentCategoryDto(
+        key = "vehicle.insurance",
+        groupKey = "vehicle",
+        sortOrder = 7,
+        label = "Seguro de vehículo",
+        color = "rose",
+        icon = "shield",
+    )
     private val groups = listOf(
-        DocumentGroupDto("personal", "Personal", 1),
-        DocumentGroupDto("vehicle", "Vehículo", 2),
+        DocumentGroupDto("personal", "Personal", 1, color = "sky", icon = "user"),
+        DocumentGroupDto("vehicle", "Vehículo", 2, color = "indigo", icon = "car"),
     )
     private val holder = DocumentHolderDto("h1", "Ana", documentCount = 1)
 
@@ -117,8 +131,12 @@ class PapersScreenTest {
         holderName = "Ana",
         categoryKey = category.key,
         categoryLabel = category.label,
+        categoryColor = category.color,
+        categoryIcon = category.icon,
         groupKey = category.groupKey,
         groupLabel = if (category.groupKey == "personal") "Personal" else "Vehículo",
+        groupColor = groups.firstOrNull { it.key == category.groupKey }?.color.orEmpty(),
+        groupIcon = groups.firstOrNull { it.key == category.groupKey }?.icon.orEmpty(),
         subject = subject,
         numberLast4 = numberLast4,
         expiresOn = expiresOn,
@@ -604,7 +622,7 @@ class PapersScreenTest {
 
         compose.onNodeWithText("Todos los grupos").performClick()
         awaitText("Vehículo")
-        compose.onNodeWithText("Vehículo").performClick()
+        compose.onAllNodesWithText("Vehículo").onLast().performClick()
         awaitGone("DNI")
         assertTrue(compose.onAllNodesWithText("Seguro de vehículo").fetchSemanticsNodes().isNotEmpty())
 

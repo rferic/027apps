@@ -134,7 +134,10 @@ describe("/app/papers/[id]", () => {
     expect(html).toContain('data-document-detail="true"');
     expect(html).toContain("Passport");
     expect(html).toContain("Personal");
-    expect(html).toContain("Passport");
+    expect(html).toContain('data-category-color="indigo"');
+    expect(html).toContain('data-category-icon="passport"');
+    expect(html).toContain('data-category-color="sky"');
+    expect(html).toContain('data-category-icon="user"');
     expect(html).toContain("Government");
     expect(html).toContain("Pending");
     expect(html).toContain("Household");

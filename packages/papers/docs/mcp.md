@@ -38,7 +38,8 @@ expiry projections and cursor pagination.
   (1..100), `cursor?`.
 - Returns: `{ documents: Document[], next_cursor: string | null }`
   (`GET /papers`). Each document carries `id`, `holder_id`, `holder_name`,
-  `category_key`, `category_label`, `group_key`, `group_label`, `subject`,
+  `category_key`, `category_label`, `category_color`, `category_icon`,
+  `group_key`, `group_label`, `group_color`, `group_icon`, `subject`,
   `issuer`, `number_last4`, `issued_on`, `expires_on`, `state`, `visibility`,
   `archived_at`, `renewed_at`, `alerts_enabled`, `days_left`, `expiry_status`,
   `band_days`, `expiry_label`, `band_label`, `created_at` and `updated_at`.

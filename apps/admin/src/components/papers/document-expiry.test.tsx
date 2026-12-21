@@ -66,6 +66,8 @@ describe("panel due-soon block", () => {
           {
             id: "one",
             categoryLabel: "DNI",
+            categoryColor: "sky" as const,
+            categoryIcon: "id-card" as const,
             subject: "Pasaporte de Ana",
             holderLabel: "Ana",
             expiry: expiryOf("2026-12-25"),
@@ -76,6 +78,8 @@ describe("panel due-soon block", () => {
     expect(html).toContain('data-due-soon="true"');
     expect(html).toContain("Por vencer");
     expect(html).toContain("DNI");
+    expect(html).toContain('data-category-color="sky"');
+    expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain("Pasaporte de Ana");
     expect(html).toContain("Ana");
     expect(html).toContain("Caduca en 5 días");
@@ -108,7 +112,10 @@ describe("panel list filters", () => {
     expect(html).toContain("All groups");
     expect(html).toContain("Expiry date");
     expect(html).toContain("Category order");
-    expect(html).toContain('<optgroup label="Vehículo">');
+    expect(html).toContain('data-filter-chip="group"');
+    expect(html).toContain('data-filter-chip="category"');
+    expect(html).toContain('data-category-icon="shield"');
+    expect(html).toContain('data-category-color="rose"');
     expect(html).toContain("Seguro de vehículo");
     expect(visibleText(html)).not.toMatch(FORBIDDEN);
   });
@@ -117,7 +124,11 @@ describe("panel list filters", () => {
 describe("panel document detail facts", () => {
   const base = {
     categoryLabel: "DNI",
+    categoryColor: "sky" as const,
+    categoryIcon: "id-card" as const,
     groupLabel: "Personal",
+    groupColor: "sky" as const,
+    groupIcon: "user" as const,
     subject: "Pasaporte de Ana",
     holderLabel: "Ana",
     locale: "es",
@@ -129,6 +140,8 @@ describe("panel document detail facts", () => {
     );
     expect(html).toContain("DNI");
     expect(html).toContain("Personal");
+    expect(html).toContain('data-category-icon="id-card"');
+    expect(html).toContain('data-category-color="sky"');
     expect(html).toContain("Pasaporte de Ana");
     expect(html).toContain("Ana");
     expect(html).toContain('data-due-soon="true"');

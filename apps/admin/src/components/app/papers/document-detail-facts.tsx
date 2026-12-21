@@ -6,16 +6,26 @@ import {
   isDueSoon,
   type ExpiryProjection,
 } from "@027apps/papers/expiry.js";
+import type {
+  DocumentCategoryColor,
+  DocumentCategoryIcon,
+} from "@027apps/papers/catalogue.js";
+import { CategoryChip } from "@027apps/papers/admin/components/category-style";
 import { DocumentExpiryBadge } from "./document-expiry-badge";
 
 /**
- * PWA document detail facts: category with its group, optional subject and
- * holder, expiry label and the due-soon line. The alerts slot stays hidden
- * without an expiry, without the event port or on an archived document.
+ * PWA document detail facts: category with its group and style, optional
+ * subject and holder, expiry label and the due-soon line. The alerts slot
+ * stays hidden without an expiry, without the event port or on an archived
+ * document.
  */
 export function DocumentDetailFacts({
   categoryLabel,
+  categoryColor,
+  categoryIcon,
   groupLabel,
+  groupColor,
+  groupIcon,
   subject,
   holderLabel,
   expiry,
@@ -25,7 +35,11 @@ export function DocumentDetailFacts({
   alertsSwitch,
 }: {
   categoryLabel: string;
+  categoryColor?: DocumentCategoryColor;
+  categoryIcon?: DocumentCategoryIcon;
   groupLabel: string;
+  groupColor?: DocumentCategoryColor;
+  groupIcon?: DocumentCategoryIcon;
   subject?: string | null;
   holderLabel?: string | null;
   expiry: ExpiryProjection;
@@ -42,8 +56,17 @@ export function DocumentDetailFacts({
   return (
     <section data-document-detail="true" className="app-doc-detail">
       <div className="app-doc-due-soon-text">
-        <span className="app-doc-due-soon-title">{categoryLabel}</span>
-        <span className="app-member-note">{groupLabel}</span>
+        <span className="app-doc-due-soon-title">
+          <CategoryChip label={categoryLabel} color={categoryColor} icon={categoryIcon} />
+        </span>
+        <span className="app-member-note">
+          <CategoryChip
+            kind="group"
+            label={groupLabel}
+            color={groupColor}
+            icon={groupIcon}
+          />
+        </span>
       </div>
       {subject ? <p className="app-member-note">{subject}</p> : null}
       {holderLabel ? <p className="app-member-note">{holderLabel}</p> : null}

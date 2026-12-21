@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
+import com.rferic.zero27apps.ui.papers.PaperCategoryChip
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.text.Normalizer
 import java.time.Instant
@@ -152,11 +153,15 @@ internal data class DocumentCategoryOption(
     val groupKey: String,
     val label: String,
     val sortOrder: Int,
+    val color: String = "",
+    val icon: String = "",
 )
 
 internal data class DocumentGroupOption(
     val key: String,
     val sortOrder: Int,
+    val color: String = "",
+    val icon: String = "",
 )
 
 internal enum class DocumentSort { EXPIRY, CATEGORY }
@@ -254,6 +259,8 @@ internal data class DueSoonItem(
     val subject: String? = null,
     val holderLabel: String? = null,
     val projection: ExpiryProjection,
+    val categoryColor: String = "",
+    val categoryIcon: String = "",
 )
 
 /** Expiry label plus its visual band: never persisted, no alerts mentioned. */
@@ -309,11 +316,10 @@ internal fun DocumentDueSoonBlock(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.categoryLabel,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.foreground,
+                    PaperCategoryChip(
+                        label = item.categoryLabel,
+                        color = item.categoryColor,
+                        icon = item.categoryIcon,
                     )
                     item.subject?.let { subject ->
                         Text(subject, fontSize = 12.sp, color = palette.mutedForeground)
@@ -344,18 +350,26 @@ internal fun DocumentDetailFacts(
     archived: Boolean = false,
     alertsSwitch: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
+    categoryColor: String = "",
+    categoryIcon: String = "",
+    groupColor: String = "",
+    groupIcon: String = "",
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
     val showAlerts = canOfferAlertsSwitch(projection.expiresOn, archived, eventLinkAvailable)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = categoryLabel,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            color = palette.foreground,
+        PaperCategoryChip(
+            label = categoryLabel,
+            color = categoryColor,
+            icon = categoryIcon,
         )
-        Text(groupLabel, fontSize = 12.sp, color = palette.mutedForeground)
+        PaperCategoryChip(
+            label = groupLabel,
+            color = groupColor,
+            icon = groupIcon,
+            group = true,
+        )
         subject?.let { Text(it, fontSize = 14.sp, color = palette.foreground) }
         holderLabel?.let { Text(it, fontSize = 12.sp, color = palette.mutedForeground) }
         DocumentExpiryBadge(projection)

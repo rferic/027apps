@@ -1,7 +1,11 @@
 import type { ReactElement } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
-import { localizedCatalogue } from "../../src/catalogue";
+import {
+  localizedCatalogue,
+  type DocumentCategoryColor,
+  type DocumentCategoryIcon,
+} from "../../src/catalogue";
 import { DocumentsDomainError } from "../../src/errors";
 import {
   canOfferAlertsSwitch,
@@ -27,6 +31,11 @@ import {
 } from "../../src/service";
 import { presentDocument, type DocumentView } from "../../src/views";
 import { DocumentNumberReveal } from "../components/document-number-reveal";
+import {
+  CatalogueFilterChips,
+  CategoryChip,
+  CategoryChoices,
+} from "../components/category-style";
 import {
   CONTROL,
   PAPERS_PATH,
@@ -70,18 +79,31 @@ export interface DocumentsPanelPageProps {
 }
 
 interface CatalogueOptions {
-  groups: { key: string; label: string }[];
-  categories: { key: string; label: string; group_key: string }[];
+  groups: { key: string; label: string; color: DocumentCategoryColor; icon: DocumentCategoryIcon }[];
+  categories: {
+    key: string;
+    label: string;
+    group_key: string;
+    color: DocumentCategoryColor;
+    icon: DocumentCategoryIcon;
+  }[];
 }
 
 function catalogueOptions(context: ModulePageContext): CatalogueOptions {
   const catalogue = localizedCatalogue(context.locale);
   return {
-    groups: catalogue.groups.map((group) => ({ key: group.key, label: group.label })),
+    groups: catalogue.groups.map((group) => ({
+      key: group.key,
+      label: group.label,
+      color: group.color,
+      icon: group.icon,
+    })),
     categories: catalogue.categories.map((category) => ({
       key: category.key,
       label: category.label,
       group_key: category.group_key,
+      color: category.color,
+      icon: category.icon,
     })),
   };
 }
@@ -136,30 +158,23 @@ async function safeHistory(
   }
 }
 
-function OptionGroups({
-  catalogue,
-}: {
-  catalogue: CatalogueOptions;
-}) {
-  return (
-    <>
-      {catalogue.groups.map((group) => {
-        const categories = catalogue.categories.filter(
-          (category) => category.group_key === group.key,
-        );
-        if (categories.length === 0) return null;
-        return (
-          <optgroup key={group.key} label={group.label}>
-            {categories.map((category) => (
-              <option key={category.key} value={category.key}>
-                {category.label}
-              </option>
-            ))}
-          </optgroup>
-        );
-      })}
-    </>
-  );
+function choiceGroups(catalogue: CatalogueOptions) {
+  return catalogue.groups.map((group) => ({
+    value: group.key,
+    label: group.label,
+    color: group.color,
+    icon: group.icon,
+  }));
+}
+
+function choiceCategories(catalogue: CatalogueOptions) {
+  return catalogue.categories.map((category) => ({
+    value: category.key,
+    label: category.label,
+    groupKey: category.group_key,
+    color: category.color,
+    icon: category.icon,
+  }));
 }
 
 function DocumentForm({
@@ -237,13 +252,13 @@ function DocumentForm({
             {tr("Holder")}: <span className="font-semibold">{document?.holder_name ?? ""}</span>
           </p>
         )}
-        <label className={FIELD}>
-          <span>{tr("Category")}</span>
-          <select name="category_key" required defaultValue={document?.category_key ?? ""} className={INPUT}>
-            <option value="">{tr("Select a category")}</option>
-            <OptionGroups catalogue={catalogue} />
-          </select>
-        </label>
+        <CategoryChoices
+          name="category_key"
+          legend={tr("Category")}
+          groups={choiceGroups(catalogue)}
+          categories={choiceCategories(catalogue)}
+          defaultValue={document?.category_key ?? ""}
+        />
         <label className={FIELD}>
           <span>{tr("Subject")}</span>
           <input
@@ -479,9 +494,20 @@ function DocumentDetail({
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h1 id="document-detail-title" className="text-base font-bold">
-            {document.category_label}
+            <CategoryChip
+              label={document.category_label}
+              color={document.category_color}
+              icon={document.category_icon}
+            />
           </h1>
-          <p className="text-xs text-muted-foreground">{document.group_label}</p>
+          <p className="text-xs text-muted-foreground">
+            <CategoryChip
+              kind="group"
+              label={document.group_label}
+              color={document.group_color}
+              icon={document.group_icon}
+            />
+          </p>
           <FilesNotice tr={tr} />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -646,10 +672,24 @@ function ListRow({
       className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 last:border-0 last:pb-0"
     >
       <span className="flex min-w-0 flex-col gap-0.5">
-        <a href={`${PAPERS_PATH}?document=${encodeURIComponent(document.id)}`} className={LINK}>
-          {item.category.label}
+        <a
+          href={`${PAPERS_PATH}?document=${encodeURIComponent(document.id)}`}
+          className={LINK}
+        >
+          <CategoryChip
+            label={item.category.label}
+            color={item.category.color}
+            icon={item.category.icon}
+          />
         </a>
-        <span className="text-xs text-muted-foreground">{item.group.label}</span>
+        <span className="text-xs text-muted-foreground">
+          <CategoryChip
+            kind="group"
+            label={item.group.label}
+            color={item.group.color}
+            icon={item.group.icon}
+          />
+        </span>
         {document.subject ? <span className="text-xs">{document.subject}</span> : null}
         {document.holder_name ? (
           <span className="text-xs text-muted-foreground">{document.holder_name}</span>
@@ -670,27 +710,44 @@ function ListRow({
   );
 }
 
+interface PanelListFilterValues {
+  q?: string;
+  category_key?: string;
+  group_key?: string;
+  holder_id?: string;
+  state?: string;
+  expiry_status?: string;
+  sort?: string;
+  include_archived?: boolean;
+}
+
+function listFiltersHref(
+  values: PanelListFilterValues,
+  next: { group_key?: string; category_key?: string },
+): string {
+  const params = new URLSearchParams();
+  if (values.q) params.set("q", values.q);
+  if (values.holder_id) params.set("holder_id", values.holder_id);
+  if (next.group_key) params.set("group_key", next.group_key);
+  if (next.category_key) params.set("category_key", next.category_key);
+  if (values.state) params.set("state", values.state);
+  if (values.expiry_status) params.set("expiry_status", values.expiry_status);
+  if (values.sort && values.sort !== "expiry") params.set("sort", values.sort);
+  if (values.include_archived) params.set("include_archived", "1");
+  const query = params.toString();
+  return query ? `${PAPERS_PATH}?${query}` : PAPERS_PATH;
+}
+
 function ListFilters({
-  context,
   tr,
   catalogue,
   holders,
   values,
 }: {
-  context: ModulePageContext;
   tr: Translate;
   catalogue: CatalogueOptions;
   holders: DocumentHolderListItem[];
-  values: {
-    q?: string;
-    category_key?: string;
-    group_key?: string;
-    holder_id?: string;
-    state?: string;
-    expiry_status?: string;
-    sort?: string;
-    include_archived?: boolean;
-  };
+  values: PanelListFilterValues;
 }) {
   const expiryOptions: { value: ExpiryStatus; label: string }[] = [
     { value: "none", label: tr("No expiry date") },
@@ -705,86 +762,85 @@ function ListFilters({
       method="get"
       action={PAPERS_PATH}
       data-document-filters="true"
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-end"
+      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
     >
-      <label className={FIELD}>
-        {tr("Search documents")}
-        <input
-          type="search"
-          name="q"
-          defaultValue={values.q ?? ""}
-          maxLength={100}
-          className={INPUT}
-        />
-      </label>
-      <label className={FIELD}>
-        {tr("Holder")}
-        <select name="holder_id" defaultValue={values.holder_id ?? ""} className={INPUT}>
-          <option value="">{tr("All holders")}</option>
-          {holders.map((holder) => (
-            <option key={holder.id} value={holder.id}>
-              {holder.display_name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={FIELD}>
-        {tr("Category")}
-        <select name="category_key" defaultValue={values.category_key ?? ""} className={INPUT}>
-          <option value="">{tr("All categories")}</option>
-          <OptionGroups catalogue={catalogue} />
-        </select>
-      </label>
-      <label className={FIELD}>
-        {tr("Group")}
-        <select name="group_key" defaultValue={values.group_key ?? ""} className={INPUT}>
-          <option value="">{tr("All groups")}</option>
-          {catalogue.groups.map((group) => (
-            <option key={group.key} value={group.key}>
-              {group.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={FIELD}>
-        {tr("State")}
-        <select name="state" defaultValue={values.state ?? ""} className={INPUT}>
-          <option value="">{tr("All states")}</option>
-          <option value="pending">{tr("Pending")}</option>
-          <option value="in_progress">{tr("In progress")}</option>
-          <option value="renewed">{tr("Renewed")}</option>
-        </select>
-      </label>
-      <label className={FIELD}>
-        {tr("Expiry")}
-        <select name="expiry_status" defaultValue={values.expiry_status ?? ""} className={INPUT}>
-          <option value="">{tr("All expiry states")}</option>
-          {expiryOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={FIELD}>
-        {tr("Sort by")}
-        <select name="sort" defaultValue={values.sort ?? "expiry"} className={INPUT}>
-          <option value="expiry">{tr("Expiry date")}</option>
-          <option value="category">{tr("Category order")}</option>
-        </select>
-      </label>
-      <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
-        <input
-          type="checkbox"
-          name="include_archived"
-          value="1"
-          defaultChecked={values.include_archived === true}
-        />
-        {tr("Include archived")}
-      </label>
-      <button type="submit" className={CONTROL}>
-        {tr("Filter")}
-      </button>
+      <input type="hidden" name="category_key" value={values.category_key ?? ""} />
+      <input type="hidden" name="group_key" value={values.group_key ?? ""} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <label className={FIELD}>
+          {tr("Search documents")}
+          <input
+            type="search"
+            name="q"
+            defaultValue={values.q ?? ""}
+            maxLength={100}
+            className={INPUT}
+          />
+        </label>
+        <label className={FIELD}>
+          {tr("Holder")}
+          <select name="holder_id" defaultValue={values.holder_id ?? ""} className={INPUT}>
+            <option value="">{tr("All holders")}</option>
+            {holders.map((holder) => (
+              <option key={holder.id} value={holder.id}>
+                {holder.display_name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={FIELD}>
+          {tr("State")}
+          <select name="state" defaultValue={values.state ?? ""} className={INPUT}>
+            <option value="">{tr("All states")}</option>
+            <option value="pending">{tr("Pending")}</option>
+            <option value="in_progress">{tr("In progress")}</option>
+            <option value="renewed">{tr("Renewed")}</option>
+          </select>
+        </label>
+        <label className={FIELD}>
+          {tr("Expiry")}
+          <select name="expiry_status" defaultValue={values.expiry_status ?? ""} className={INPUT}>
+            <option value="">{tr("All expiry states")}</option>
+            {expiryOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={FIELD}>
+          {tr("Sort by")}
+          <select name="sort" defaultValue={values.sort ?? "expiry"} className={INPUT}>
+            <option value="expiry">{tr("Expiry date")}</option>
+            <option value="category">{tr("Category order")}</option>
+          </select>
+        </label>
+        <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
+          <input
+            type="checkbox"
+            name="include_archived"
+            value="1"
+            defaultChecked={values.include_archived === true}
+          />
+          {tr("Include archived")}
+        </label>
+        <button type="submit" className={CONTROL}>
+          {tr("Filter")}
+        </button>
+      </div>
+      <CatalogueFilterChips
+        groups={choiceGroups(catalogue)}
+        categories={choiceCategories(catalogue)}
+        groupKey={values.group_key}
+        categoryKey={values.category_key}
+        labels={{
+          group: tr("Group"),
+          category: tr("Category"),
+          allGroups: tr("All groups"),
+          allCategories: tr("All categories"),
+        }}
+        hrefFor={(next) => listFiltersHref(values, next)}
+      />
     </form>
   );
 }
@@ -900,7 +956,6 @@ async function renderList(
       <OkBanner ok={ok} tr={tr} />
 
       <ListFilters
-        context={context}
         tr={tr}
         catalogue={catalogue}
         holders={holders}
