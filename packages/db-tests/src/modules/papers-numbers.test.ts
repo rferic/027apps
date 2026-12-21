@@ -18,6 +18,7 @@ import {
   revealDocumentNumber,
   saveDocumentNumber,
 } from "@027apps/papers/service.js";
+import { updateHolder } from "@027apps/papers/holders.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 
 /** Documents numbers (task 03): separate table, last4 projection and reveal. */
@@ -344,6 +345,32 @@ describe("documents numbers", () => {
       );
       const detail = await getDocumentSummary(deps, ana.userId, docId("personal.dni"));
       expect(detail.number_last4).toBe("678Z");
+    });
+  });
+
+  it("refuses to relink a holder that owns another user's private document", async () => {
+    await inRollback(async (c) => {
+      const { ana, luis, holderId, docId } = await setup(c);
+      const deps = documentsDeps(c);
+
+      // Luis has write access, but relinking Ana's holder to himself would
+      // transfer her private passport. The holder stays linked to Ana.
+      expect(
+        await codeOf(() =>
+          updateHolder(deps, luis.userId, holderId("Ana"), { user_id: luis.userId }),
+        ),
+      ).toBe("private_requires_holder_user");
+      expect(
+        await codeOf(() =>
+          updateHolder(deps, ana.userId, holderId("Ana"), { user_id: luis.userId }),
+        ),
+      ).toBe("private_requires_holder_user");
+      expect(
+        await codeOf(() => getDocumentSummary(deps, luis.userId, docId("personal.passport"))),
+      ).toBe("not_found");
+      expect(
+        (await getDocumentSummary(deps, ana.userId, docId("personal.passport"))).visibility,
+      ).toBe("private");
     });
   });
 });

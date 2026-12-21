@@ -7,3 +7,4 @@ aquí.
 
 | # | Título | Área | Anotado | Origen |
 |---|---|---|---|---|
+| 1 | Papers: capturas reales para la landing | docs/landing | 2026-12-21 | cierre sprint 28 (T15): la ficha de Papers usa logo y texto sin maqueta; faltan capturas reales de panel/app/PWA para la tanda conjunta |

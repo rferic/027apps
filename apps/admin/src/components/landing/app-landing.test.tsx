@@ -8,6 +8,7 @@ vi.mock("@/components/landing/language-menu", () => ({ LanguageMenu: () => null 
 
 import { ANDROID_APP_DEEP_LINK } from "./android-app-link";
 import { AppLanding } from "./app-landing";
+import { SelfHostLanding } from "./self-host-landing";
 
 function render(platform: "android" | "ios" | "desktop"): string {
   return renderToStaticMarkup(<AppLanding locale="en" platform={platform} version={null} />);
@@ -95,5 +96,34 @@ describe("landing platform entry", () => {
       "Connect Claude, ChatGPT, Gemini, OpenCode or Cursor to your instance with OAuth, no keys.",
     );
     expect(html).toContain("Connect an assistant →");
+  });
+
+  it("presents Papers with only the delivered capabilities", () => {
+    const html = render("desktop");
+
+    expect(html).toContain("Three modules today: OweNo, NotNow and Papers.");
+    expect(html).toContain("Every paper, and when it expires.");
+    expect(html).toContain("Closed catalogue of 5 groups and 17 categories, holders and visibility");
+    expect(html).toContain(
+      "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history",
+    );
+    expect(html).toContain("Opt-in alerts through Dates; reminders belong to the linked event");
+    expect(html).toContain(
+      "Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata",
+    );
+    expect(html).toContain("01–06 / WHAT&#x27;S INSIDE");
+    // No fake capture: the Papers card is logo plus text until real captures exist.
+    expect(html).not.toContain("/showcase/papers-");
+    expect(html).toContain("var(--module-cyan)");
+  });
+
+  it("lists Papers as the third included module on the self-host landing", () => {
+    const html = renderToStaticMarkup(<SelfHostLanding locale="en" />);
+
+    expect(html).toContain("01–12 / INCLUDED");
+    expect(html).toContain(
+      "Family papers with closed categories, holders, expiry dates, opt-in alerts and files encrypted only on Android.",
+    );
+    expect(html).toContain("var(--module-cyan)");
   });
 });

@@ -1,4 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ClientBase } from "pg";
 import { createTestUser, query, withClient } from "../pg.js";
@@ -6,6 +9,7 @@ import { installTodo } from "../modules/todo-fixture.js";
 import {
   activateModule,
   installModule,
+  uninstallModule,
   type ModulesDeps,
 } from "@027apps/core/modules/service.js";
 import { sha256 } from "@027apps/core/modules/manifest.js";
@@ -54,6 +58,47 @@ function modulesDeps(c: ClientBase): ModulesDeps {
         ? '<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor"></svg>'
         : "# Module",
   };
+}
+
+function packageModulesDeps(c: ClientBase, root: string): ModulesDeps {
+  const db = { query: (sql: string, params: unknown[] = []) => query(c, sql, params) };
+  return {
+    db,
+    withTransaction: async <T,>(fn: (tx: typeof db) => Promise<T>): Promise<T> => {
+      await c.query("savepoint module_op");
+      try {
+        const result = await fn(db);
+        await c.query("release savepoint module_op");
+        return result;
+      } catch (error) {
+        await c.query("rollback to savepoint module_op");
+        throw error;
+      }
+    },
+    moduleRoot: () => root,
+    readFile: (path) => readFile(path, "utf8"),
+  };
+}
+
+const PAPERS_ROOT = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "../../../papers",
+);
+
+async function installPapers(c: ClientBase): Promise<void> {
+  const manifest = JSON.parse(
+    await readFile(resolve(PAPERS_ROOT, "manifest.json"), "utf8"),
+  ) as Record<string, unknown>;
+  const deps = packageModulesDeps(c, PAPERS_ROOT);
+  const admin = await session(c, "admin");
+  const superAdmin = await session(c, "super_admin");
+  const { rows: installed } = await query(
+    c,
+    "select 1 from public.module_registry where key = 'papers'",
+  );
+  if (installed[0]) await uninstallModule(deps, superAdmin, "papers", manifest, true);
+  await installModule(deps, admin, manifest);
+  await activateModule(deps, admin, "papers");
 }
 
 function demoDeps(
@@ -247,6 +292,51 @@ describe("demo data", () => {
       expect(cleared.seeded).toBe(false);
       const { rows: left } = await query(c, counts);
       expect(left[0]).toMatchObject({ groups: 0, tasks: 0 });
+    });
+  });
+
+  it("seeds and clears the shipped Papers module through its demo hooks", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      // The real package: manifest 1.4.0, digests, migrations and `seed_demo`.
+      await installPapers(c);
+      const deps = demoDeps(c);
+      const counts = `select
+          (select count(*)::int from module_papers.papers d
+            where d.subject like 'Demo · %') as documents,
+          (select count(*)::int from module_papers.paper_holders h
+            where h.display_name in ('Ana Demo', 'Luis Demo', 'Marta Demo')) as holders,
+          (select count(*)::int from module_papers.paper_renewals r
+             join module_papers.papers d on d.id = r.document_id
+            where d.subject like 'Demo · %') as renewals,
+          (select count(*)::int from module_papers.paper_numbers n
+             join module_papers.papers d on d.id = n.document_id
+            where d.subject like 'Demo · %') as numbers`;
+
+      const seeded = await seedDemo(deps);
+      expect(seeded.seeded).toBe(true);
+      expect(seeded.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
+        documents: 3,
+        holders: 3,
+        renewals: 1,
+      });
+      const { rows: after } = await query(c, counts);
+      expect(after[0]).toMatchObject({ documents: 3, holders: 3, renewals: 1, numbers: 0 });
+
+      // A second seed leaves the demo papers alone and reports zero created.
+      const again = await seedDemo(deps);
+      expect(again.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
+        documents: 0,
+        holders: 0,
+        renewals: 0,
+      });
+      const { rows: still } = await query(c, counts);
+      expect(still[0]).toMatchObject({ documents: 3, holders: 3, renewals: 1, numbers: 0 });
+
+      const cleared = await clearDemo(deps);
+      expect(cleared.seeded).toBe(false);
+      const { rows: left } = await query(c, counts);
+      expect(left[0]).toMatchObject({ documents: 0, holders: 0, renewals: 0, numbers: 0 });
     });
   });
 

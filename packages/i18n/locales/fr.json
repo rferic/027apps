@@ -1883,5 +1883,17 @@
   "Visibility": "Visibilité",
   "You cannot do that.": "Vous ne pouvez pas faire cela.",
   "Default visibility": "Visibilité par défaut",
-  "household or private.": "household ou private."
+  "household or private.": "household ou private.",
+  "01–06 / WHAT'S INSIDE": "01–06 / CE QU'IL Y A DEDANS",
+  "01–12 / INCLUDED": "01–12 / INCLUS",
+  "Closed catalogue of 5 groups and 17 categories, holders and visibility": "Catalogue fermé de 5 groupes et 17 catégories, titulaires et visibilité",
+  "Every paper, and when it expires.": "Chaque papier, et sa date d'expiration.",
+  "Family papers with closed categories, holders, expiry dates, opt-in alerts and files encrypted only on Android.": "Papiers de famille avec catégories fermées, titulaires, dates d'expiration, alertes optionnelles et fichiers chiffrés uniquement sur Android.",
+  "Family papers, their holders and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.": "Papiers de famille, leurs titulaires et la date d'expiration de chacun : dans le panneau, la PWA, l'application Android, les widgets du panneau et les outils MCP.",
+  "Family papers, their holders and when each one expires.": "Papiers de famille, leurs titulaires et la date d'expiration de chacun.",
+  "Opt-in alerts through Dates; reminders belong to the linked event": "Alertes optionnelles via Dates ; les rappels appartiennent à l'événement lié",
+  "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history": "Expiration facultative avec bandes 60/30/7 jours, liste « bientôt expiré » et historique des renouvellements",
+  "OweNo, NotNow, Papers, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Papiers, catégories, API… Les modules s'activent et se désactivent sans toucher au reste. L'app n'affiche que ce qui est actif.",
+  "Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata": "Photos et PDF chiffrés uniquement dans l'application Android ; le panneau et la PWA conservent les métadonnées",
+  "Three modules today: OweNo, NotNow and Papers. Categories, members and module management are core.": "Aujourd'hui, trois modules : OweNo, NotNow et Papiers. Catégories, membres et gestion des modules constituent le cœur."
 }

@@ -197,7 +197,8 @@ async function lockDocument(
        from module_papers.papers d
        join module_papers.paper_holders h on h.id = d.holder_id
       where d.id = $1
-      for update of d`,
+      for update of d
+      for share of h`,
     [documentId],
   );
   const row = rows[0];
@@ -975,7 +976,8 @@ async function lockVisibleDocument(
        from module_papers.papers d
        join module_papers.paper_holders h on h.id = d.holder_id
       where d.id = $1
-      for update of d`,
+      for update of d
+      for share of h`,
     [documentId],
   );
   const row = rows[0];
@@ -1239,7 +1241,10 @@ async function loadHolder(
   holderId: string,
 ): Promise<{ id: string; user_id: string | null; display_name: string }> {
   const { rows } = await db.query(
-    "select id, user_id, display_name from module_papers.paper_holders where id = $1",
+    `select id, user_id, display_name
+       from module_papers.paper_holders
+      where id = $1
+      for share`,
     [holderId],
   );
   const row = rows[0];
@@ -1261,7 +1266,8 @@ async function lockVisibleSummary(
        from module_papers.papers d
        join module_papers.paper_holders h on h.id = d.holder_id
       where d.id = $1
-      for update of d`,
+      for update of d
+      for share of h`,
     [documentId],
   );
   const row = rows[0];

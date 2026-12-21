@@ -35,7 +35,7 @@ own 60-per-hour bucket.
 | GET | `/papers/categories` | `papers:read` | Closed catalogue (5 groups, 17 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). |
 | GET | `/papers/holders` | `papers:read` | Holders with their visible document count and cursor pagination. |
 | POST | `/papers/holders` | `papers:read_write` | Creates a holder; an active name is unique (`conflict`). Optional `Idempotency-Key`. |
-| PATCH | `/papers/holders/{id}` | `papers:read_write` | Renames, links/unlinks `user_id` and/or archives. Optional `Idempotency-Key`. |
+| PATCH | `/papers/holders/{id}` | `papers:read_write` | Renames, links/unlinks `user_id` and/or archives; changing `user_id` while the holder owns a `private` document is refused with `private_requires_holder_user`. Optional `Idempotency-Key`. |
 | DELETE | `/papers/holders/{id}` | `papers:read_write` | Deletes an empty holder; one with documents answers `holder_has_documents`. Optional `Idempotency-Key`; answers 204. |
 
 Writes are idempotent through the Core `withIdempotency` contract over
@@ -186,13 +186,29 @@ use case's transaction (`@027apps/core/api/event-links.js`):
 
 Migration `1.3.0` (`sql/004-widgets.sql`) adds `widget_metric(uid)` for the
 panel's "Renewals in window" card and `widget_summary(uid)` for the app's
-"Next renewal" card. `widget_metric` counts active documents expiring within
-60 days (`value`), documents in progress and expired (`params`) for the
-instance; `widget_summary` returns the days left, the category label and
-`Next renewal` for the closest upcoming document visible to that user
-(`household` or their own `private`), or `No expiry date` with zero. Both are
-`stable` SQL functions over the module schema and return English keys that the
-clients translate with the module locales. `down` drops both functions.
+"Next renewal" card. Both follow the same visibility rule as the service: only
+`household` documents and the caller's own `private` documents count.
+`widget_metric` counts visible documents expiring within 60 days (`value`),
+documents in progress and expired (`params`) — the 1.4.0 migration
+(`sql/005-demo.sql`) replaces its 1.3.0 body so foreign private documents no
+longer leak into the panel counts (B5); `widget_summary` returns the days left,
+the category label and `Next renewal` for the closest upcoming document visible
+to that user (`household` or their own `private`), or `No expiry date` with
+zero. Both are `stable` SQL functions over the module schema and return English
+keys that the clients translate with the module locales. `down` of 1.4.0
+restores the 1.3.0 metric body and drops the demo hooks; `down` of 1.3.0 drops
+both functions.
+
+## Demo hooks
+
+Migration `1.4.0` (`sql/005-demo.sql`) registers `seed_demo` and `clear_demo` in
+the manifest `demo`: the seed creates three neutral English demo documents
+(`Demo · Identity card`, `Demo · Vehicle inspection`, `Demo · Travel
+insurance`) with three demo holders (`Ana Demo`, `Luis Demo`, `Marta Demo`) and
+one closed renewal cycle, with no files, numbers or personal data; a second
+seed returns zero counts. The clear deletes only those fixed demo rows and the
+unreferenced demo holders. `sql/005-demo.down.sql` drops the hooks and restores
+the 1.3.0 `widget_metric` body without touching the schema or tables.
 
 ## Retention, deletion and clean uninstall
 
@@ -211,9 +227,10 @@ the delete proceeds: the link keeps `record_id`, sets `document_id` to null and
 stamps `removal_requested_at`; the next visible read drains it with one
 idempotent `remove` and deletes the row when the port answers.
 
-`down` reverses in strict order: 1.3.0 drops `widget_summary` and
-`widget_metric`, 1.2.0 drops `paper_event_links` and
-`papers.alerts_enabled`, 1.1.0 drops `job_retention` and `paper_renewals`,
+`down` reverses in strict order: 1.4.0 drops `seed_demo` and `clear_demo` and
+restores the 1.3.0 `widget_metric` body; 1.3.0 drops `widget_summary` and
+`widget_metric`; 1.2.0 drops `paper_event_links` and
+`papers.alerts_enabled`; 1.1.0 drops `job_retention` and `paper_renewals`;
 and 1.0.0 drops the `my_papers`/`my_paper_holders` views and the remaining tables
 (`paper_numbers`, `papers`, `paper_categories`, `paper_holders`). The
 uninstaller removes the module's settings, translations and registry row.

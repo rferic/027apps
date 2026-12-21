@@ -6,6 +6,7 @@ import { createHolder, deleteHolder, listHolders, updateHolder } from "./holders
 const ACTOR = "33333333-3333-4333-8333-333333333333";
 const HOLDER = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";
+const OTHER_USER = "44444444-4444-4444-8444-444444444444";
 
 type Call = { sql: string; params: unknown[] };
 
@@ -138,7 +139,7 @@ describe("holder use cases", () => {
     ]);
   });
 
-  it("refuses to unlink a user from a holder with private documents", async () => {
+  it("refuses to unlink or relink a holder with private documents", async () => {
     const { db } = fakeDb((sql) => {
       if (sql.includes("for update")) return [holderRow];
       if (sql.includes("visibility = 'private'")) return [{ "?column?": 1 }];
@@ -147,6 +148,25 @@ describe("holder use cases", () => {
     expect(
       await codeOf(() => updateHolder({ db }, ACTOR, HOLDER, { user_id: null })),
     ).toBe("private_requires_holder_user");
+    expect(
+      await codeOf(() => updateHolder({ db }, ACTOR, HOLDER, { user_id: OTHER_USER })),
+    ).toBe("private_requires_holder_user");
+  });
+
+  it("allows relinking a holder that has no private documents", async () => {
+    let updatedParams: unknown[] = [];
+    const { db } = fakeDb((sql, params) => {
+      if (sql.includes("for update")) return [holderRow];
+      if (sql.includes("visibility = 'private'")) return [];
+      if (sql.includes("update module_papers.paper_holders")) {
+        updatedParams = params;
+        return [{ ...holderRow, user_id: OTHER_USER }];
+      }
+      return [];
+    });
+    const holder = await updateHolder({ db }, ACTOR, HOLDER, { user_id: OTHER_USER });
+    expect(holder.user_id).toBe(OTHER_USER);
+    expect(updatedParams[2]).toBe(OTHER_USER);
   });
 
   it("rejects an empty patch and a malformed holder id", async () => {

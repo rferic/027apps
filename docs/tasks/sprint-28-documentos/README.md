@@ -2,7 +2,7 @@
 id: sprint-28-documentos
 titulo: Documentos y renovaciones: DNI, pasaporte, carnet, ITV, seguros y visados, con el recordatorio en Eventos y archivos locales cifrados en Android
 area: core + web + app
-estado: planificado 2026-12-14 · spec revisada 2026-12-20, pendiente de aprobación del propietario
+estado: en cierre 2026-12-21 · T01–T14 en `sprint/28-documentos-impl` · T15 (branding, landing, docs, demo y auditoría) en su PR de cierre
 spec: docs/tasks/sprint-28-documentos/spec.md
 plan: docs/tasks/sprint-28-documentos/spec.md
 ---
@@ -194,3 +194,36 @@ muestra, eventos recuerda), la ausencia de avisos propios, el interruptor de ale
 zona horaria, las proyecciones ocultas en lectura y el alcance local de los archivos son
 **decisiones tomadas y reversibles**; las recomendaciones D3 y D7 se confirman con la aprobación del
 diseño.
+
+## Cierre (2026-12-21)
+
+- **Branding aplicado (tarea 15).** Clave técnica `papers`, nombre público Papers (es Papeles) en
+  los nueve idiomas, color `cyan` (`#0E7490` / `#22D3EE`) e icono P de carpeta; API
+  `/api/v1/papers`, panel y PWA `/panel/papers` y `/app/papers`, Android Papers, MCP
+  `/mcp/papers` y widgets `papers.metric` (panel, icono `file`) y `papers.summary` (app, icono
+  `file`). Papers no declara notificación ni evento propios: las alertas son el evento enlazado
+  de Dates. La spec histórica habla de `documents`; el código vigente
+  usa `papers`.
+- **Landing y docs.** `docs/ai/landing.md`, `/` y `/self-host` presentan Papers con lo entregado
+  (catálogo cerrado de 5 grupos × 17 categorías, titulares, visibilidad `household`/`private`,
+  caducidad opcional con bandas 60/30/7 y bloque «por vencer», renovación, alertas opt-in a través
+  de Dates y archivos cifrados solo en la app Android mientras panel y PWA conservan metadatos) en
+  los nueve idiomas; la ficha usa el icono P en `cyan` con fallback a `assets/icon.svg` y texto,
+  sin capturas falsas. `packages/papers/README.md`, `docs/api.md`, `docs/mcp.md` y
+  `docs/settings.md` reflejan el manifest 1.4.0 y las superficies reales.
+- **Demo.** Migración 1.4.0 (`sql/005-demo.sql`) con `seed_demo(ids)` y `clear_demo()`,
+  registrados en el manifest `demo`: tres documentos ficticios neutros en inglés (`Demo · Identity
+  card`, `Demo · Vehicle inspection`, `Demo · Travel insurance`), tres titulares de demo (`Ana
+  Demo`, `Luis Demo`, `Marta Demo`) y un ciclo de renovación cerrado, sin archivos ni números;
+  idempotente y borra solo sus filas fijas. La misma migración sustituye `widget_metric` para
+  contar solo documentos visibles (household o `private` propio), alineado con B5; el `down`
+  restaura el cuerpo 1.3.0 y elimina los hooks. Pruebas en `packages/db-tests/src/demo/service.test.ts`
+  y `packages/db-tests/src/modules/papers-widgets.test.ts`.
+- **Auditoría.** Informe en [`security-audit.md`](security-audit.md): sin hallazgos críticos,
+  altos ni medios abiertos. Se cerraron el relink de titular con documentos `private` (permitía
+  transferir la propiedad y leer documentos ajenos con `papers:read_write`), el `widget_metric`
+  que contaba documentos `private` ajenos en el panel, y la ruta Android de archivos locales
+  `filesDir/papers` → `filesDir/027apps/papers`; con pruebas nuevas.
+- **Verificación local.** `scripts/verify-local.sh` no puede ejecutarse en este worktree porque
+  falta `apps/admin/.env.local` (y no hay servidor local arrancado); se documenta el bloqueo y se
+  ejecutan las comprobaciones equivalentes que sí corren (ver auditoría).

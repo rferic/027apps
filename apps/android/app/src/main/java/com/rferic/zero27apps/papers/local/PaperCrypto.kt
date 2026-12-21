@@ -168,7 +168,7 @@ class AndroidPaperAuthenticator(
 /**
  * Envelope encryption for the local store. A new auth-bound AES-256-GCM
  * Android Keystore key wraps a random 256-bit store data key; the wrapped data
- * key lives in `filesDir/papers/.store.key`. Every add/open/delete asks for
+ * key lives in `filesDir/027apps/papers/.store.key`. Every add/open/delete asks for
  * authentication once (timeout 0) to unwrap the data key, uses AES-256-GCM with
  * fresh IVs for the file and the index, then wipes the data key from memory.
  * There is no grace period and no cached unlocked key.

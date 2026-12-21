@@ -199,9 +199,9 @@ export async function createHolder(
 
 /**
  * Renames a holder, links or unlinks its user and archives or unarchives it.
- * Unlinking a user while the holder still owns a `private` document is
- * refused with `private_requires_holder_user`, so the document can never
- * become invisible to everyone.
+ * Changing the linked user while the holder still owns a `private` document
+ * is refused with `private_requires_holder_user`: a private document must stay
+ * visible only to the same user, never transferred by relinking the holder.
  */
 export async function updateHolder(
   deps: HoldersDeps,
@@ -238,7 +238,7 @@ export async function updateHolder(
     );
     if (!existing[0]) throw new DocumentsDomainError("not_found", "Holder not found");
     const current = toHolder(existing[0]);
-    if (hasUser && userId === null) {
+    if (hasUser && userId !== current.user_id) {
       const { rows: privateDocs } = await db.query(
         `select 1
            from module_papers.papers
@@ -249,7 +249,7 @@ export async function updateHolder(
       if (privateDocs[0]) {
         throw new DocumentsDomainError(
           "private_requires_holder_user",
-          "a holder with private documents must stay linked to a user",
+          "a holder with private documents must stay linked to the same user",
         );
       }
     }

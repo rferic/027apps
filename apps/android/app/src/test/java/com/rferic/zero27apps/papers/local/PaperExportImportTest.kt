@@ -434,7 +434,7 @@ class PaperExportImportServiceTest {
         assertTrue(targetStore.readAttachment(first.attachmentId).bytes.contentEquals(jpeg))
         assertTrue(targetStore.readAttachment(second.attachmentId).bytes.contentEquals(pdf))
         assertTrue(targetStore.listAttachments("doc-b").isEmpty())
-        assertFalse(File(targetDir, "papers/doc-b").exists())
+        assertFalse(File(targetDir, "027apps/papers/doc-b").exists())
         // Only ciphertext files plus the wrapped key and index are on disk.
         for (file in targetDir.walkTopDown().filter { it.isFile }) {
             val text = file.readBytes().toString(Charsets.ISO_8859_1)
@@ -461,7 +461,7 @@ class PaperExportImportServiceTest {
         )
         assertEquals(PaperImportSummary(restored = 1, unmatched = 1, skipped = 0), firstImport)
         val storedBefore = targetStore.listAttachments("doc-a").single()
-        val bytesBefore = File(filesDirOf(targetStore), "papers/doc-a/${storedBefore.attachmentId}.bin")
+        val bytesBefore = File(filesDirOf(targetStore), "027apps/papers/doc-a/${storedBefore.attachmentId}.bin")
             .readBytes()
 
         val secondImport = PaperExportImport(targetStore).import(
@@ -473,7 +473,7 @@ class PaperExportImportServiceTest {
         assertTrue(targetStore.readAttachment(storedBefore.attachmentId).bytes.contentEquals(original))
         assertTrue(
             bytesBefore.contentEquals(
-                File(filesDirOf(targetStore), "papers/doc-a/${storedBefore.attachmentId}.bin").readBytes(),
+                File(filesDirOf(targetStore), "027apps/papers/doc-a/${storedBefore.attachmentId}.bin").readBytes(),
             ),
         )
     }
@@ -498,7 +498,7 @@ class PaperExportImportServiceTest {
             )
         }
         assertEquals(promptsBefore, targetCrypto.prompts)
-        assertFalse(File(targetDir, "papers").exists())
+        assertFalse(File(targetDir, "027apps/papers").exists())
     }
 
     @Test
@@ -530,7 +530,7 @@ class PaperExportImportServiceTest {
                 setOf("doc-a"),
             )
         }
-        assertFalse(File(lockedDir, "papers").exists())
+        assertFalse(File(lockedDir, "027apps/papers").exists())
     }
 
     @Test
@@ -593,5 +593,6 @@ class PaperExportImportServiceTest {
         assertTrue(PaperLocalAttachments.hasStoredAttachments(filesDir))
     }
 
-    private fun filesDirOf(store: PaperAttachmentStore): File = store.rootDir.parentFile!!
+    private fun filesDirOf(store: PaperAttachmentStore): File =
+        store.rootDir.parentFile!!.parentFile!!
 }

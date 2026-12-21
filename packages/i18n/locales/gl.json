@@ -1883,5 +1883,17 @@
   "Visibility": "Visibilidade",
   "You cannot do that.": "Non podes facer iso.",
   "Default visibility": "Visibilidade por defecto",
-  "household or private.": "household ou private."
+  "household or private.": "household ou private.",
+  "01–06 / WHAT'S INSIDE": "01–06 / QUE HAI DENTRO",
+  "01–12 / INCLUDED": "01–12 / INCLUÍDO",
+  "Closed catalogue of 5 groups and 17 categories, holders and visibility": "Catálogo pechado de 5 grupos e 17 categorías, titulares e visibilidade",
+  "Every paper, and when it expires.": "Cada papel, e cando caduca.",
+  "Family papers with closed categories, holders, expiry dates, opt-in alerts and files encrypted only on Android.": "Papeis de familia con categorías pechadas, titulares, datas de caducidade, alertas opcionais e ficheiros cifrados só en Android.",
+  "Family papers, their holders and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.": "Papeis de familia, os seus titulares e cando caduca cada un: no panel, na PWA, na app Android, nos widgets do panel e nas ferramentas MCP.",
+  "Family papers, their holders and when each one expires.": "Papeis de familia, os seus titulares e cando caduca cada un.",
+  "Opt-in alerts through Dates; reminders belong to the linked event": "Alertas opcionais a través de Datas; os recordatorios son do evento ligado",
+  "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history": "Caducidade opcional con bandas de 60/30/7 días, lista «por vencer» e historial de renovacións",
+  "OweNo, NotNow, Papers, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.": "OweNo, NotNow, Papeis, categorías, API… Os módulos actívanse e desactívanse sen tocar o resto. A app mostra só o que está activo.",
+  "Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata": "Fotos e PDF cifrados só na app Android; o panel e a PWA gardan metadatos",
+  "Three modules today: OweNo, NotNow and Papers. Categories, members and module management are core.": "Hoxe hai tres módulos: OweNo, NotNow e Papeis. Categorías, membros e xestión de módulos son o núcleo."
 }

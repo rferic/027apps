@@ -112,12 +112,13 @@ Cada módulo declara uno:
 **Regla:** nada `planned` se presenta como disponible. Las tres páginas muestran capturas reales
 (declaradas como tales en su README); la app publicada no se presenta como «en desarrollo».
 
-## Catálogo actual (2026-12-07)
+## Catálogo actual (2026-12-21)
 
 | Módulo | App | Panel | Estado |
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
 | NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
+| Papers (`papers`) | Sí: catálogo cerrado de 5 grupos y 17 categorías, titulares, caducidad opcional con bandas 60/30/7, bloque «por vencer», visibilidad `household`/`private`, interruptor de alertas opt-in a través de Dates y archivos locales cifrados solo en la app Android; sin capturas propias todavía | Resumen, documentos, detalle, titulares, ajustes, widget `papers.metric` y controles de metadatos (sin archivos) | app `available` (código Android con archivos cifrados locales y export/import; APK firmado pendiente de publicar con Papers), panel `available`; PWA `available`; MCP `available` (cinco tools: `papers_list`, `papers_get`, `papers_create`, `papers_update` y `papers_delete` opcional) |
 | Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
@@ -152,7 +153,7 @@ y oscuro, servidas desde `apps/admin/public/showcase/` (ver su `README.md`). Las
 tomaron del emulador con la app ejecutándose contra un servidor local; las del panel, con Playwright
 sobre el panel local. La regla no cambia: se cambian **todas a la vez**, también las de `/self-host`,
 y ninguna maqueta HTML se mezcla con una captura. La sección Android ya no declara pantallas
-simuladas.
+simuladas. La ficha de Papers todavía no tiene capturas: usa logo y texto hasta la tanda conjunta.
 
 Las notificaciones push ya no son una promesa: viajan como notificación del sistema, sin importe
 mientras el ojo está cerrado, y al tocarlas abren el grupo. La sección Android lo dice así; antes
@@ -165,16 +166,30 @@ de la lista con post-its; su tarjeta de `/self-host` dice «Lists of shared task
 deadlines, requests and power seasons». La píldora «In development» se retiró de las dos páginas en
 el mismo cambio que esta tabla.
 
-Los dos módulos implementados —OweNo y NotNow— se presentan con **su propio logo**, no con un icono
-de línea genérico: `packages/<key>/assets/logo.svg`, leído en servidor y teñido con el slot de
-color del manifest (`--module-emerald` y `--module-indigo`). La fila de la app lo lleva delante del
-índice y la tarjeta de `/self-host` dentro de su recuadro. `ModuleLogo` vive en
+Papers es **`available`** en el código de esta rama (panel, PWA, Android y MCP): su ficha de la app
+declara solo lo entregado —catálogo cerrado de 5 grupos y 17 categorías, titulares, visibilidad
+`household`/`private`, caducidad opcional con bandas 60/30/7 y bloque «por vencer», historial de
+renovaciones, alertas opt-in creadas y borradas a través de un evento de Dates (los recordatorios
+son del evento enlazado), y fotos/PDF cifrados solo en la app Android mientras el panel y la PWA
+conservan metadatos— más panel, PWA, app Android, widgets y herramientas MCP con
+`papers:read`/`papers:read_write`. La tarjeta de `/self-host` resume «Family papers with closed
+categories, holders, expiry dates, opt-in alerts and files encrypted only on Android.». No promete
+avisos propios, adjuntos en el servidor ni una transferencia directa entre teléfonos, y no usa
+capturas: la ficha son logo, texto y una lista de cuatro características, sin maqueta que finja una
+captura.
+
+Los tres módulos implementados —OweNo, NotNow y Papers— se presentan con **su propio logo**, no con
+un icono de línea genérico: `packages/<key>/assets/logo.svg` o, cuando el paquete solo trae su
+icono de branding, `assets/icon.svg` (Papers), leído en servidor y teñido con el slot de color del
+manifest (`--module-emerald`, `--module-indigo` y `--module-cyan`). La fila de la app lo lleva
+delante del índice y la tarjeta de `/self-host` dentro de su recuadro. `ModuleLogo` vive en
 `apps/admin/src/components/landing/module-logo.tsx`; si el fichero falta, la página no muestra logo
 en vez de romperse.
 
-La app muestra **dos módulos y el núcleo**: el índice de la sección es «01–05 / WHAT'S INSIDE» y una
-nota aclara que categorías, miembros y gestión de módulos son el núcleo, no módulos. La barra de
-pestañas del hero lista «Overview, OweNo, NotNow, Categories, Members, Modules».
+La app muestra **tres módulos y el núcleo**: el índice de la sección es «01–06 / WHAT'S INSIDE» y
+una nota aclara que categorías, miembros y gestión de módulos son el núcleo, no módulos. La barra
+de pestañas del hero lista «Overview, OweNo, NotNow, Categories, Members, Modules»; Papers aún no
+tiene captura propia en el hero.
 
 La app **administra la instancia** desde la sección Administración (Ajustes → Administración),
 visible solo para `admin` y `super_admin`: personas y roles, invitaciones, módulos, accesos y
@@ -240,6 +255,8 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 
 ## Pendiente
 
+- Capturas reales de Papers (panel, app y PWA) para el hero y la fila de la app, cambiadas en la
+  misma tanda que el resto de capturas; hoy la ficha usa el logo y el texto, sin maqueta.
 - Verificación en un iPhone real: instalar desde `/app`, cerrar y abrir en modo standalone,
   iniciar sesión, entrar en OweNo y NotNow y ver el aviso de actualización del service worker.
   Es la puerta de cierre del sprint 22 y hasta entonces la tabla dice «verificación pendiente».
