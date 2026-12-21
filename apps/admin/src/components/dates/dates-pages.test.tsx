@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import type { EventView } from "@027apps/dates/service.js";
+import { categoryStyleFor } from "@027apps/dates/catalogue.js";
 import EventsOverviewPage from "@027apps/dates/admin/overview/page";
 import EventsUpcomingPage from "@027apps/dates/admin/upcoming/page";
 import { participantCandidatesCase } from "@/lib/dates-cases";
@@ -22,6 +23,7 @@ function event(overrides: Partial<EventView> = {}): EventView {
     id: "10000000-0000-4000-8000-000000000001",
     title: "Cumple",
     kind: "reminder",
+    category: categoryStyleFor("reminder"),
     recurrence: "none",
     allDay: true,
     startsOn: "2026-04-12",
@@ -267,6 +269,12 @@ describe("Events panel calendar", () => {
     expect(html).toContain('href="/panel/dates?month=2026-05"');
     expect(html).toContain('data-date="2026-04-12"');
     expect(cell(html, "2026-04-12")).toContain("Cumple");
+    expect(cell(html, "2026-04-12")).toContain('data-event-kind="reminder"');
+    expect(cell(html, "2026-04-12")).toContain("Reminder");
+    expect(html).toContain('data-calendar-legend="true"');
+    expect(html).toContain('data-category-chip="true"');
+    expect(html).toContain('data-category-color="graphite"');
+    expect(html).toContain('data-category-icon="bell"');
   });
 
   it("occupies every day of an all-day range and paints a timed range from start to end", async () => {
@@ -359,6 +367,13 @@ describe("Events panel upcoming list", () => {
     expect(html.indexOf("Dinner")).toBeLessThan(html.indexOf("Family trip"));
     expect(html).toContain(`href="/panel/dates?event=10000000-0000-4000-8000-000000000005"`);
     expect(html).toContain(`href="/panel/dates?edit=10000000-0000-4000-8000-000000000005"`);
+    expect(html).toContain('data-category-chip="true"');
+    // The type filter offers the grouped catalogue plus reserved source.
+    expect(html).toContain('<optgroup label="Family">');
+    expect(html).toContain('<optgroup label="Home and life">');
+    expect(html).toContain('<option value="trip">Trip</option>');
+    expect(html).toContain('<option value="paperwork">Paperwork</option>');
+    expect(html).toContain('<option value="source">Linked event</option>');
   });
 });
 
@@ -509,6 +524,37 @@ describe("Events panel create and edit form", () => {
     expect(html).toContain("New event");
     expect(html).toContain('name="title"');
     expect(html).toContain('name="kind"');
+    // Grouped category selector: 6 groups, all 18 categories, source not selectable.
+    for (const group of ["family", "school", "health", "leisure_travel", "home_life", "other"]) {
+      expect(html, group).toContain(`data-category-group="${group}"`);
+    }
+    for (const category of [
+      "birthday",
+      "anniversary",
+      "child",
+      "wedding",
+      "school",
+      "extracurricular",
+      "medical",
+      "vaccine",
+      "party",
+      "trip",
+      "sport",
+      "paperwork",
+      "bill",
+      "car",
+      "home",
+      "reminder",
+      "work",
+      "other",
+    ]) {
+      expect(html, category).toContain(`value="${category}"`);
+    }
+    expect(html).not.toContain('name="kind" required="" value="source"');
+    expect(html).toContain("Leisure and travel");
+    expect(html).toContain("Home and life");
+    expect(html).toContain("Bill / payment");
+    expect(html).toContain("Extracurricular");
     expect(html).toContain('name="timeShape"');
     expect(html).toContain('value="all_day"');
     expect(html).toContain('value="timed"');
@@ -562,6 +608,10 @@ describe("Events panel create and edit form", () => {
     expect(local).toContain("Pack");
     expect(local).toContain('name="timeShape"');
     expect(local).toContain("Save event");
+    expect(local).toContain('name="kind"');
+    expect(local).toMatch(/name="kind" checked="" value="reminder"/);
+    expect(local).toContain('value="trip"');
+    expect(local).toContain('value="paperwork"');
 
     const source = renderToStaticMarkup(
       await EventsOverviewPage({
@@ -577,6 +627,7 @@ describe("Events panel create and edit form", () => {
     expect(source).not.toContain('name="timeShape"');
     expect(source).not.toContain('name="startsOn"');
     expect(source).not.toContain('name="startsDate"');
+    expect(source).not.toContain('name="kind"');
     expect(source).toContain('name="title"');
     expect(source).toContain('name="reminder_value"');
     expect(source).toContain("Save event");

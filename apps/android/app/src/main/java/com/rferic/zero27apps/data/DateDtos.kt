@@ -31,10 +31,21 @@ data class DateSourceDto(
 )
 
 @Serializable
+data class DateCategoryViewDto(
+    val key: String = "",
+    @SerialName("group_key") val groupKey: String? = null,
+    val color: String = "",
+    val icon: String = "",
+    @SerialName("group_color") val groupColor: String? = null,
+    @SerialName("group_icon") val groupIcon: String? = null,
+)
+
+@Serializable
 data class DateEventDto(
     val id: String,
     val title: String = "",
     val kind: String = "reminder",
+    val category: DateCategoryViewDto? = null,
     val recurrence: String = "none",
     val allDay: Boolean = false,
     val startsOn: String? = null,
@@ -68,4 +79,39 @@ data class DateParticipantCandidateDto(
 @Serializable
 data class DateCandidatesResponse(
     val candidates: List<DateParticipantCandidateDto> = emptyList(),
+)
+
+@Serializable
+data class DateCategoryDto(
+    val key: String = "",
+    @SerialName("group_key") val groupKey: String = "",
+    val label: String = "",
+    @SerialName("sort_order") val sortOrder: Int = 0,
+    val color: String = "",
+    val icon: String = "",
+)
+
+@Serializable
+data class DateGroupDto(
+    val key: String = "",
+    val label: String = "",
+    @SerialName("sort_order") val sortOrder: Int = 0,
+    val color: String = "",
+    val icon: String = "",
+)
+
+@Serializable
+data class DateCatalogueSourceDto(
+    val key: String = "source",
+    val label: String = "Linked event",
+    val color: String = "slate",
+    val icon: String = "link",
+)
+
+@Serializable
+data class DateCatalogueResponse(
+    val locale: String = "en",
+    val groups: List<DateGroupDto> = emptyList(),
+    val categories: List<DateCategoryDto> = emptyList(),
+    val source: DateCatalogueSourceDto? = null,
 )

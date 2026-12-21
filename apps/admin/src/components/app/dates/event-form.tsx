@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
+import { categoryStyleFor } from "@027apps/dates/catalogue.js";
+import {
+  CategoryChip,
+  CategoryChoices,
+} from "@027apps/dates/admin/components/category-style";
 import type { ParticipantCandidate } from "@027apps/dates/service.js";
 import type { DatesActionState } from "@/app/app/dates/actions";
 import {
@@ -40,7 +45,11 @@ export interface DatesEventFormProps {
   cancelHref: string;
 }
 
-const DRAFT_ERROR_LABELS: Record<EventDraftError, keyof DatesFormLabels> = {
+type FormTextKey = {
+  [K in keyof DatesFormLabels]: DatesFormLabels[K] extends string ? K : never;
+}[keyof DatesFormLabels];
+
+const DRAFT_ERROR_LABELS: Record<EventDraftError, FormTextKey> = {
   title_required: "errorTitle",
   title_too_long: "errorTitleLong",
   notes_too_long: "errorNotesLong",
@@ -54,22 +63,25 @@ const DRAFT_ERROR_LABELS: Record<EventDraftError, keyof DatesFormLabels> = {
   reminder_duplicate: "errorReminderDuplicate",
 };
 
-const KIND_LABELS: Record<string, keyof DatesFormLabels> = {
-  birthday: "kindBirthday",
-  anniversary: "kindAnniversary",
-  reminder: "kindReminder",
-};
-
 function draftErrorText(error: EventDraftError, labels: DatesFormLabels): string {
   return labels[DRAFT_ERROR_LABELS[error]];
 }
 
-function kindText(kind: string, labels: DatesFormLabels): string {
-  const key = KIND_LABELS[kind];
-  return key ? labels[key] : kind;
+function categoryOption(kind: string, labels: DatesFormLabels) {
+  if (kind === "source") {
+    return {
+      label: labels.sourceLabel,
+      color: categoryStyleFor("source").color,
+      icon: categoryStyleFor("source").icon,
+    };
+  }
+  const found = labels.categories.find((category) => category.value === kind);
+  if (found) return found;
+  const style = categoryStyleFor(kind);
+  return { label: kind, color: style.color, icon: style.icon };
 }
 
-const SHAPES: ReadonlyArray<{ value: EventTimeShape; label: keyof DatesFormLabels }> = [
+const SHAPES: ReadonlyArray<{ value: EventTimeShape; label: FormTextKey }> = [
   { value: "all_day", label: "shapeAllDay" },
   { value: "timed", label: "shapeTimed" },
   { value: "range", label: "shapeRange" },
@@ -414,38 +426,34 @@ function ParticipantFields({
 }
 
 function KindField({
-  mode,
+  source,
   kind,
   labels,
   onKind,
 }: {
-  mode: "create" | "edit";
+  source: boolean;
   kind: string;
   labels: DatesFormLabels;
   onKind: (kind: string) => void;
 }) {
-  if (mode === "edit") {
+  if (source) {
+    const option = categoryOption(kind, labels);
     return (
       <p className="app-dates-kind">
         <span className="app-field-label">{labels.type}</span>{" "}
-        <span className="app-dates-badge">{kindText(kind, labels)}</span>
+        <CategoryChip label={option.label} color={option.color} icon={option.icon} />
       </p>
     );
   }
   return (
-    <label className="app-field">
-      <span className="app-field-label">{labels.type}</span>
-      <select
-        name="kind"
-        className="app-input"
-        value={kind}
-        onChange={(event) => onKind(event.target.value)}
-      >
-        <option value="birthday">{labels.kindBirthday}</option>
-        <option value="anniversary">{labels.kindAnniversary}</option>
-        <option value="reminder">{labels.kindReminder}</option>
-      </select>
-    </label>
+    <CategoryChoices
+      name="kind"
+      legend={labels.type}
+      groups={labels.groups}
+      categories={labels.categories}
+      value={kind}
+      onChange={onKind}
+    />
   );
 }
 
@@ -460,7 +468,6 @@ function KindField({
  */
 export function DatesEventForm({
   action,
-  mode,
   eventId,
   initial,
   tz,
@@ -553,7 +560,7 @@ export function DatesEventForm({
     <form action={formAction} onSubmit={handleSubmit} className="app-dates-form">
       {eventId ? <input type="hidden" name="event" value={eventId} /> : null}
 
-      <KindField mode={mode} kind={draft.kind} labels={labels} onKind={selectKind} />
+      <KindField source={source} kind={draft.kind} labels={labels} onKind={selectKind} />
 
       <label className="app-field">
         <span className="app-field-label">{labels.title}</span>

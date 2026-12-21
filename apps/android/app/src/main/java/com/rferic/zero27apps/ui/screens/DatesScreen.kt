@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -51,8 +52,12 @@ import com.rferic.zero27apps.data.DateParticipantCandidateDto
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.dates.DateCategoryChip
+import com.rferic.zero27apps.ui.dates.DateCategoryGlyph
+import com.rferic.zero27apps.ui.dates.dateCategoryTone
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
+import com.rferic.zero27apps.ui.theme.LocalIsDark
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -104,6 +109,7 @@ fun DatesScreen(
     var selectedDay by remember { mutableStateOf<String?>(null) }
     var candidates by remember { mutableStateOf<List<DateParticipantCandidateDto>>(emptyList()) }
     var peopleNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var catalogue by remember { mutableStateOf(DateCatalogueOptions()) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf<DateEventDto?>(null) }
@@ -155,6 +161,11 @@ fun DatesScreen(
                 candidates = list
                 peopleNames = list.associate { it.id to it.displayName }
             }
+    }
+
+    LaunchedEffect(api, locale) {
+        runCatching { api.dateCategories(locale) }
+            .onSuccess { response -> catalogue = toDateCatalogueOptions(response) }
     }
 
     LaunchedEffect(initialEventId) {
@@ -246,6 +257,7 @@ fun DatesScreen(
                 locale = locale,
                 strings = strings,
                 candidates = candidates,
+                catalogue = catalogue,
                 serverError = errorText,
                 onDismissError = { errorText = null },
                 onBack = {
@@ -274,6 +286,7 @@ fun DatesScreen(
                         locale = locale,
                         strings = strings,
                         people = peopleNames,
+                        catalogue = catalogue,
                         onEdit = { openForm(current) },
                         onDelete = { confirmDelete = current },
                         onLeave = { confirmLeave = current },
@@ -315,6 +328,7 @@ fun DatesScreen(
                             loaded = upcomingLoaded,
                             locale = locale,
                             strings = strings,
+                            catalogue = catalogue,
                             onOpen = { detail = it },
                         )
                     } else {
@@ -325,6 +339,7 @@ fun DatesScreen(
                             selectedDay = selectedDay,
                             locale = locale,
                             strings = strings,
+                            catalogue = catalogue,
                             onSelectDay = { selectedDay = it },
                             onPrevious = {
                                 val previous = YearMonth.parse(month).minusMonths(1)
@@ -489,6 +504,7 @@ private fun DatesUpcomingList(
     loaded: Boolean,
     locale: String,
     strings: Strings,
+    catalogue: DateCatalogueOptions,
     onOpen: (DateEventDto) -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -505,7 +521,7 @@ private fun DatesUpcomingList(
             }
             events.isEmpty() -> Text(strings.datesNoUpcoming, color = palette.mutedForeground, fontSize = 13.sp)
             else -> for (event in events) {
-                DatesEventCard(event, locale, strings) { onOpen(event) }
+                DatesEventCard(event, locale, strings, catalogue) { onOpen(event) }
             }
         }
     }
@@ -516,9 +532,11 @@ private fun DatesEventCard(
     event: DateEventDto,
     locale: String,
     strings: Strings,
+    catalogue: DateCatalogueOptions,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
+    val style = dateCategoryStyle(event.kind, event.category, catalogue)
     val startText = if (event.allDay) {
         strings.datesAllDay
     } else {
@@ -551,10 +569,10 @@ private fun DatesEventCard(
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             )
             Text(dateText, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
-            Text(
-                kindLabel(event.kind, strings),
-                fontSize = 10.sp,
-                color = palette.mutedForeground,
+            DateCategoryChip(
+                label = dateCategoryLabel(event.kind, strings, catalogue),
+                color = style.color,
+                icon = style.icon,
             )
         }
         Text(event.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = palette.foreground)
@@ -585,15 +603,18 @@ private fun DatesMonthPane(
     selectedDay: String?,
     locale: String,
     strings: Strings,
+    catalogue: DateCatalogueOptions,
     onSelectDay: (String) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onOpen: (DateEventDto) -> Unit,
 ) {
     val palette = LocalPalette.current
+    val dark = LocalIsDark.current
     val localeTag = Locale.forLanguageTag(locale)
     val yearMonth = remember(month) { runCatching { YearMonth.parse(month) }.getOrNull() }
     val grouped = remember(events, month) { eventsByDay(events, month) }
+    val legendKinds = remember(events, month, catalogue) { presentDateKinds(events, catalogue) }
     val effectiveDay = selectedDay ?: grouped.keys.firstOrNull()
     val monthLabel = remember(month, locale) {
         yearMonth?.let {
@@ -674,13 +695,24 @@ private fun DatesMonthPane(
                             ) {
                                 Text(dayNumber, fontSize = 11.sp, color = palette.foreground)
                                 for (event in dayEvents.take(2)) {
-                                    Text(
-                                        event.title,
-                                        fontSize = 9.sp,
-                                        color = palette.accent,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                    val style = dateCategoryStyle(event.kind, event.category, catalogue)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        DateCategoryGlyph(
+                                            icon = style.icon,
+                                            tint = dateCategoryTone(style.color, dark),
+                                            modifier = Modifier.size(9.dp),
+                                        )
+                                        Text(
+                                            event.title,
+                                            fontSize = 9.sp,
+                                            color = palette.foreground,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                                 if (dayEvents.size > 2) {
                                     Text("+${dayEvents.size - 2}", fontSize = 9.sp, color = palette.mutedForeground)
@@ -692,12 +724,31 @@ private fun DatesMonthPane(
             }
         }
         Spacer(Modifier.size(4.dp))
+        if (loaded && legendKinds.isNotEmpty()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (kind in legendKinds) {
+                    val first = events.firstOrNull { it.kind == kind }
+                    val style = dateCategoryStyle(kind, first?.category, catalogue)
+                    DateCategoryChip(
+                        label = dateCategoryLabel(kind, strings, catalogue),
+                        color = style.color,
+                        icon = style.icon,
+                    )
+                }
+            }
+        }
         val selectedEvents = effectiveDay?.let { grouped[it] }.orEmpty()
         if (loaded && events.isEmpty()) {
             Text(strings.datesNoMonthEvents, color = palette.mutedForeground, fontSize = 13.sp)
         } else if (selectedEvents.isNotEmpty()) {
             for (event in selectedEvents) {
-                DatesEventCard(event, locale, strings) { onOpen(event) }
+                DatesEventCard(event, locale, strings, catalogue) { onOpen(event) }
             }
         }
     }
@@ -710,6 +761,7 @@ private fun DatesDetailPane(
     locale: String,
     strings: Strings,
     people: Map<String, String>,
+    catalogue: DateCatalogueOptions,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onLeave: () -> Unit,
@@ -719,6 +771,7 @@ private fun DatesDetailPane(
     val isCreator = userId != null && event.createdBy == userId
     val isParticipant = userId != null && event.participants.any { it.userId == userId }
     val source = event.source
+    val style = dateCategoryStyle(event.kind, event.category, catalogue)
     Column(
         Modifier
             .fillMaxSize()
@@ -727,7 +780,11 @@ private fun DatesDetailPane(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DatesTag(kindLabel(event.kind, strings), palette)
+            DateCategoryChip(
+                label = dateCategoryLabel(event.kind, strings, catalogue),
+                color = style.color,
+                icon = style.icon,
+            )
             TextButton(onClick = onEdit) { Text(strings.edit, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             TextButton(onClick = onDelete) {
                 Text(strings.datesDeleteEvent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
@@ -827,19 +884,6 @@ private fun DatesDetailPane(
 }
 
 @Composable
-private fun DatesTag(text: String, palette: com.rferic.zero27apps.ui.theme.Palette) {
-    Text(
-        text,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = palette.accent,
-        modifier = Modifier
-            .background(palette.accent.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    )
-}
-
-@Composable
 private fun DatesSectionTitle(text: String, palette: com.rferic.zero27apps.ui.theme.Palette) {
     Text(
         text.uppercase(),
@@ -859,6 +903,7 @@ private fun DatesFormPane(
     locale: String,
     strings: Strings,
     candidates: List<DateParticipantCandidateDto>,
+    catalogue: DateCatalogueOptions,
     serverError: String?,
     onDismissError: () -> Unit,
     onBack: () -> Unit,
@@ -904,7 +949,14 @@ private fun DatesFormPane(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             DatesSectionTitle(strings.datesType, palette)
-            if (editing == null) {
+            if (sourceEvent != null) {
+                val sourceStyle = dateCategoryStyle("source", sourceEvent.category, catalogue)
+                DateCategoryChip(
+                    label = dateCategoryLabel("source", strings, catalogue),
+                    color = sourceStyle.color,
+                    icon = sourceStyle.icon,
+                )
+            } else if (!catalogue.loaded) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         "birthday" to strings.datesKindBirthday,
@@ -912,13 +964,48 @@ private fun DatesFormPane(
                         "reminder" to strings.datesKindReminder,
                     ).forEach { (kind, label) ->
                         DatesPill(label, draft.kind == kind) {
-                            val annual = kind == "birthday" || kind == "anniversary"
+                            val annual = isDateAnnualKind(kind)
                             draft = draft.copy(kind = kind, shape = if (annual) DateTimeShape.ALL_DAY else draft.shape)
                         }
                     }
                 }
             } else {
-                DatesTag(kindLabel(editing.kind, strings), palette)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (group in catalogue.groups) {
+                        val own = catalogue.categories.filter { it.groupKey == group.key }.sortedBy { it.sortOrder }
+                        if (own.isEmpty()) continue
+                        DateCategoryChip(
+                            label = group.label,
+                            color = group.color,
+                            icon = group.icon,
+                            group = true,
+                        )
+                        own.chunked(2).forEach { pair ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                for (category in pair) {
+                                    DateCategoryChip(
+                                        label = category.label,
+                                        color = category.color,
+                                        icon = category.icon,
+                                        selected = draft.kind == category.key,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val annual = isDateAnnualKind(category.key)
+                                            draft = draft.copy(
+                                                kind = category.key,
+                                                shape = if (annual) DateTimeShape.ALL_DAY else draft.shape,
+                                            )
+                                        },
+                                    )
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
             }
 
             OutlinedTextField(
@@ -973,7 +1060,7 @@ private fun DatesFormPane(
             } else {
                 DatesSectionTitle(strings.datesTime, palette)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val annual = draft.kind == "birthday" || draft.kind == "anniversary"
+                    val annual = isDateAnnualKind(draft.kind)
                     DatesPill(strings.datesShapeAllDay, draft.shape == DateTimeShape.ALL_DAY) {
                         draft = draft.copy(shape = DateTimeShape.ALL_DAY)
                     }

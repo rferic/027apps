@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { EventView } from "@027apps/dates/service.js";
+import { CategoryChip } from "@027apps/dates/admin/components/category-style";
 import type { Locale } from "@027apps/i18n/types.js";
 import { EmptyState } from "@/components/app/states";
 import {
   eventCardBadge,
   eventCardDate,
+  eventCategoryStyle,
   eventTimeSummary,
   kindLabel,
   reminderText,
@@ -32,15 +34,19 @@ export function DatesEventList({
 
   return (
     <ul role="list" className="app-dates-list">
-      {events.map((event) => (
+      {events.map((event) => {
+        const style = eventCategoryStyle(event);
+        return (
         <li key={event.id}>
           <Link href={`/app/dates/${event.id}`} className="app-dates-card">
             <span className="app-dates-card-top">
               <span className="app-dates-badge">{eventCardBadge(event, locale, tr)}</span>
               <span className="app-dates-card-date">{eventCardDate(event, locale)}</span>
-              <span className="app-dates-badge app-dates-badge--kind">
-                {kindLabel(event.kind, tr)}
-              </span>
+              <CategoryChip
+                label={kindLabel(event.kind, locale)}
+                color={style.color}
+                icon={style.icon}
+              />
             </span>
             <span className="app-dates-card-title">{event.title}</span>
             <span className="app-dates-card-meta">{eventTimeSummary(event, locale, tr)}</span>
@@ -56,7 +62,8 @@ export function DatesEventList({
             ) : null}
           </Link>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

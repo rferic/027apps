@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "fuchsia"
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "contract": 1,
   "is_public": false,
   "app": {
@@ -40,6 +40,13 @@
       "down": "./sql/004-demo.down.sql",
       "digest": "sha256:1e60b7cd9b98a4d523ac0adc28760835e9c1b49d429204b61f4bf054d8ad3f2e",
       "down_digest": "sha256:0333f011cea00bcdd51162de3eea3a01dfa72a63ab2098ed6662cd26190bcd7c"
+    },
+    {
+      "version": "1.4.0",
+      "up": "./sql/005-categories.sql",
+      "down": "./sql/005-categories.down.sql",
+      "digest": "sha256:ade42efc6ed5541677ec423e89c53b01ecadc593c324107d2fe1d0febed03c06",
+      "down_digest": "sha256:aead97e7ad28a4baf06f5f5d29964d34eae5f80ce6e31ce84c167422036f5295"
     }
   ],
   "demo": {

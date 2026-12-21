@@ -53,6 +53,30 @@ describe("DatesEventForm (create)", () => {
     expect(html).toContain('value="birthday"');
     expect(html).toContain('value="anniversary"');
     expect(html).toContain('value="reminder"');
+    for (const category of [
+      "child",
+      "wedding",
+      "school",
+      "extracurricular",
+      "medical",
+      "vaccine",
+      "party",
+      "trip",
+      "sport",
+      "paperwork",
+      "bill",
+      "car",
+      "home",
+      "work",
+      "other",
+    ]) {
+      expect(html, category).toContain(`value="${category}"`);
+    }
+    for (const group of ["Family", "School", "Health", "Leisure and travel", "Home and life", "Other"]) {
+      expect(html, group).toContain(group);
+    }
+    expect(html).toContain("Bill / payment");
+    expect(html).not.toContain('name="kind" value="source"');
     expect(html).toContain('name="title"');
     expect(html).toContain('value="Dentist"');
     expect(html).toContain('name="notes"');
@@ -165,7 +189,10 @@ describe("DatesEventForm (edit)", () => {
     expect(html).toMatch(/name="participant_user" checked="" value="u-2"/);
     expect(html).toContain('value="Abuela"');
     expect(html).toContain("Save event");
-    expect(html).not.toContain('name="kind"');
+    expect(html).toContain('name="kind"');
+    expect(html).toContain('value="reminder"');
+    expect(html).toContain('value="trip"');
+    expect(html).toContain('value="paperwork"');
   });
 
   it("locks the date of a source and keeps title and reminders editable", () => {
@@ -199,6 +226,8 @@ describe("DatesEventForm (edit)", () => {
     expect(html).toContain("Passport");
     expect(html).toContain('name="title"');
     expect(html).toContain('name="reminder_value"');
+    expect(html).not.toContain('name="kind"');
+    expect(html).toContain("Linked event");
     expect(html).not.toContain('name="timeShape"');
     expect(html).not.toContain('name="startsOn"');
     expect(html).not.toContain('name="startsDate"');

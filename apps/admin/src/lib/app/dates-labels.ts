@@ -1,4 +1,9 @@
 import type { Translator } from "@/lib/app/types";
+import { localizedCatalogue } from "@027apps/dates/catalogue.js";
+import type {
+  CategoryStyleGroupOption,
+  CategoryStyleOption,
+} from "@027apps/dates/admin/components/category-style";
 
 /** Failure codes a Dates server action can return; the views translate each one. */
 export type DatesActionFailure =
@@ -107,9 +112,17 @@ export interface DatesFormLabels extends DatesFailureLabels {
   errorReminderValue: string;
   errorReminderDuplicate: string;
   errorReminderMax: string;
+  groups: CategoryStyleOption[];
+  categories: CategoryStyleGroupOption[];
+  sourceLabel: string;
 }
 
-export function datesFormLabels(tr: Translator, maxReminders: number): DatesFormLabels {
+export function datesFormLabels(
+  tr: Translator,
+  maxReminders: number,
+  locale = "en",
+): DatesFormLabels {
+  const catalogue = localizedCatalogue(locale);
   return {
     ...datesFailureLabels(tr),
     type: tr("Type"),
@@ -154,6 +167,20 @@ export function datesFormLabels(tr: Translator, maxReminders: number): DatesForm
     errorReminderValue: tr("Reminder values must be between 1 and 365."),
     errorReminderDuplicate: tr("Reminders cannot repeat the same offset."),
     errorReminderMax: tr("At most {max} reminders are allowed.", { max: maxReminders }),
+    groups: catalogue.groups.map((group) => ({
+      value: group.key,
+      label: group.label,
+      color: group.color,
+      icon: group.icon,
+    })),
+    categories: catalogue.categories.map((category) => ({
+      value: category.key,
+      label: category.label,
+      color: category.color,
+      icon: category.icon,
+      groupKey: category.group_key,
+    })),
+    sourceLabel: catalogue.source.label,
   };
 }
 

@@ -27,7 +27,9 @@ and on update (including a change from one shape to another):
 
 `startsAt` with `allDay: true`, `endsAt <= startsAt`, `endsOn` without
 `allDay` and `endsOn < startsOn` are `validation_failed`. A `birthday` or
-`anniversary` is always `yearly` and therefore all-day; a `reminder` is `none`.
+`anniversary` is always `yearly` and therefore all-day; every other category is
+`none`. Event responses expose the static `category` style projection
+(`{ key, group_key, color, icon, group_color, group_icon }`) next to `kind`.
 
 ### `dates_list_upcoming`
 
@@ -38,10 +40,10 @@ List the caller's upcoming family events in the next N days, ordered by
 - Arguments: `days?` (integer 1..365, default 30).
 - Returns: `{ events: Event[] }` for the caller's audience (creator or
   participant with a `user_id`); archived and dismissed events are omitted.
-  Each event carries `id`, `title`, `kind`, `recurrence`, `allDay`, `startsOn`,
-  `endsOn`, `startsAt`, `endsAt`, `tz`, `reminders`, `source`, `created_by`,
-  `last_edited_by`, `last_edited_at`, `created_at` and `updated_at`; `notes` and
-  `participants` are never returned.
+  Each event carries `id`, `title`, `kind`, `category`, `recurrence`, `allDay`,
+  `startsOn`, `endsOn`, `startsAt`, `endsAt`, `tz`, `reminders`, `source`,
+  `created_by`, `last_edited_by`, `last_edited_at`, `created_at` and
+  `updated_at`; `notes` and `participants` are never returned.
 - Errors: `validation_failed`, `insufficient_scope`.
 
 ### `dates_create`
@@ -49,7 +51,10 @@ List the caller's upcoming family events in the next N days, ordered by
 Create an event owned by the caller with one of the three time shapes.
 
 - Kind: `write` · Scope: `dates:read_write` · Exposure: `default`
-- Arguments: `title`, `kind` (`birthday`|`anniversary`|`reminder`), `allDay?`,
+- Arguments: `title`, `kind` (one of the 18 selectable catalogue categories:
+  `birthday`, `anniversary`, `child`, `wedding`, `school`, `extracurricular`,
+  `medical`, `vaccine`, `party`, `trip`, `sport`, `paperwork`, `bill`, `car`,
+  `home`, `reminder`, `work`, `other`), `allDay?`,
   `startsOn?`, `endsOn?`, `startsAt?`, `endsAt?`, `reminders?`
   (`[{ value: 1..365, unit: "hours"|"days" }]`, at most `dates.max_reminders`),
   `notes?`, `participants?`, `idempotency_key?`. A `source` cannot be created
@@ -62,14 +67,14 @@ Create an event owned by the caller with one of the three time shapes.
 
 ### `dates_update`
 
-Change an event's title, notes, time shape or date, reminders or participants;
-any member of the audience may edit. A date field on a `source` event is
-rejected with `source_managed`: the origin module is the only writer of its
-projection's date, while the title and reminders stay editable locally. The
-update records `last_edited_by` and `last_edited_at`.
+Change an event's title, notes, category (`kind`), time shape or date, reminders
+or participants; any member of the audience may edit. A date field or a category
+change on a `source` event is rejected with `source_managed`: the origin module
+is the only writer of its projection's date, while the title and reminders stay
+editable locally. The update records `last_edited_by` and `last_edited_at`.
 
 - Kind: `write` · Scope: `dates:read_write` · Exposure: `default`
-- Arguments: `event_id`, `title?`, `allDay?`, `startsOn?`, `endsOn?`,
+- Arguments: `event_id`, `title?`, `kind?`, `allDay?`, `startsOn?`, `endsOn?`,
   `startsAt?`, `endsAt?`, `notes?`, `reminders?`, `participants?`,
   `idempotency_key?`. At least one change field is required. A change of time
   shape sends the complete new shape coherently; the same temporal validation
@@ -78,7 +83,7 @@ update records `last_edited_by` and `last_edited_at`.
 - Errors: `validation_failed`, `not_found` (unknown id or outside the caller's
   audience), `insufficient_scope` (for example a non-creator managing
   participants), `source_managed` (any of `allDay`, `startsOn`, `endsOn`,
-  `startsAt` or `endsAt` on a `source` event), `conflict` (an
+  `startsAt`, `endsAt` or `kind` on a `source` event), `conflict` (an
   `idempotency_key` reused with another payload).
 
 ### `dates_delete`

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EventView } from "@027apps/dates/service.js";
+import { categoryStyleFor } from "@027apps/dates/catalogue.js";
 import {
   eventDraftFromEvent,
   initialEventDraft,
@@ -13,6 +14,7 @@ function event(overrides: Partial<EventView> = {}): EventView {
     id: "10000000-0000-4000-8000-000000000001",
     title: "Cumple",
     kind: "reminder",
+    category: categoryStyleFor("reminder"),
     recurrence: "none",
     allDay: true,
     startsOn: "2026-04-12",

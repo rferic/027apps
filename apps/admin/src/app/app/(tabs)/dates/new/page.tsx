@@ -51,7 +51,7 @@ export default async function NewDatePage() {
         canManageParticipants
         source={false}
         sourceInfo={null}
-        labels={datesFormLabels(tr, context.settings.maxReminders)}
+        labels={datesFormLabels(tr, context.settings.maxReminders, locale)}
         submitLabel={tr("Create event")}
         cancelHref="/app/dates"
       />

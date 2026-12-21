@@ -145,7 +145,7 @@ export async function updateEventAction(formData: FormData): Promise<void> {
     const settings = await readEventsFormSettings(deps.db);
     body = parseUpdateEventForm(
       formValues(formData, {
-        includeKind: false,
+        includeKind: true,
         includeParticipants: text(formData, "participants_form") === "1",
       }),
       {

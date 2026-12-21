@@ -10,6 +10,7 @@
 
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import type { EventReminderSpec, EventReminderUnit } from "@027apps/core/api/event-links.js";
+import { isAnnualKind } from "./catalogue";
 import { EventsDomainError, validationError } from "./domain/errors";
 import { annualOccurrenceDate } from "./domain/occurrence";
 import {
@@ -358,8 +359,7 @@ export function parseCreateEventForm(
   const parsed = parseWithSchema(createEventSchema, raw) as CreateEventInput;
   const reminders = validateReminderSpec(parsed.reminders ?? [], { max: maxReminders });
   const kind = parsed.kind;
-  const recurrence: EventRecurrence =
-    kind === "birthday" || kind === "anniversary" ? "yearly" : "none";
+  const recurrence: EventRecurrence = isAnnualKind(kind) ? "yearly" : "none";
   resolveEventTime({
     allDay: parsed.allDay,
     startsOn: parsed.startsOn ?? null,
@@ -409,7 +409,9 @@ export function parseUpdateEventForm(
 ): UpdateEventData {
   const maxReminders = options.maxReminders ?? DEFAULT_MAX_REMINDERS;
   if (options.source) {
-    const touched = SOURCE_DATE_INPUTS.filter((field) => values[field] !== undefined);
+    const touched = [...SOURCE_DATE_INPUTS, "kind" as const].filter(
+      (field) => values[field] !== undefined,
+    );
     if (touched.length > 0) {
       throw new EventsDomainError(
         "source_managed",
@@ -420,6 +422,7 @@ export function parseUpdateEventForm(
   }
   const raw: Record<string, unknown> = {};
   if (values.title !== undefined) raw.title = values.title;
+  if (values.kind !== undefined && !options.source) raw.kind = values.kind;
   if (values.notes !== undefined) raw.notes = blankToNull(values.notes);
   if (values.reminders !== undefined) {
     raw.reminders = normalizeReminders(values.reminders);
@@ -452,6 +455,12 @@ export function parseUpdateEventForm(
     patch.reminders = validateReminderSpec(parsed.reminders, { max: maxReminders });
   }
   if (touchesTime) {
+    const nextKind = typeof parsed.kind === "string" ? parsed.kind : options.kind;
+    const nextRecurrence = nextKind
+      ? isAnnualKind(nextKind)
+        ? "yearly"
+        : "none"
+      : options.recurrence;
     resolveEventTime({
       allDay: patch.allDay,
       startsOn: patch.startsOn ?? null,
@@ -459,8 +468,8 @@ export function parseUpdateEventForm(
       startsAt: patch.startsAt ?? null,
       endsAt: patch.endsAt ?? null,
       tz: options.tz,
-      kind: options.kind,
-      recurrence: options.recurrence,
+      kind: nextKind,
+      recurrence: nextRecurrence,
     });
   }
   return patch;

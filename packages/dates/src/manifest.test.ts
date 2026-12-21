@@ -11,9 +11,17 @@ import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/man
  * 1.0.0 foundation (three time shapes, participants, reminders, audience view
  * and policies), the 1.1.0 source projection (source columns, dismissal,
  * terna uniqueness and link trace), the 1.2.0 dashboard widgets, the 1.3.0
- * demo hooks and dismissed-projection job filters, documented capabilities
- * and the nine locales.
+ * demo hooks and dismissed-projection job filters, the 1.4.0 category
+ * catalogue, documented capabilities and the nine locales.
  */
+import {
+  EVENT_CATEGORIES,
+  EVENT_CATEGORY_COLORS,
+  EVENT_CATEGORY_ICONS,
+  EVENT_CATEGORY_KEYS,
+  EVENT_GROUPS,
+  localizedCatalogue,
+} from "./catalogue";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
 
@@ -73,7 +81,7 @@ describe("dates manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("dates");
     expect(parsed.name).toBe("Dates");
-    expect(parsed.version).toBe("1.3.0");
+    expect(parsed.version).toBe("1.4.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("fuchsia");    expect(parsed.scopes).toEqual(["dates:read", "dates:read_write"]);
@@ -190,14 +198,15 @@ describe("dates manifest", () => {
     }
   });
 
-  it("declares the 1.0.0, 1.1.0, 1.2.0 and 1.3.0 migrations with matching digests", () => {
+  it("declares the 1.0.0, 1.1.0, 1.2.0, 1.3.0 and 1.4.0 migrations with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
       "1.2.0",
       "1.3.0",
+      "1.4.0",
     ]);
-    const [foundation, source, widgets, demo] = manifest.migrations;
+    const [foundation, source, widgets, demo, categories] = manifest.migrations;
     expect(foundation).toBeDefined();
     expect(foundation?.up).toBe("./sql/001-init.sql");
     expect(foundation?.down).toBe("./sql/001-init.down.sql");
@@ -218,6 +227,27 @@ describe("dates manifest", () => {
     expect(demo?.down).toBe("./sql/004-demo.down.sql");
     expect(sha(demo!.up), "1.3.0 up").toBe(demo?.digest);
     expect(sha(demo!.down), "1.3.0 down").toBe(demo?.down_digest);
+    expect(categories).toBeDefined();
+    expect(categories?.up).toBe("./sql/005-categories.sql");
+    expect(categories?.down).toBe("./sql/005-categories.down.sql");
+    expect(sha(categories!.up), "1.4.0 up").toBe(categories?.digest);
+    expect(sha(categories!.down), "1.4.0 down").toBe(categories?.down_digest);
+  });
+
+  it("expands the closed category check in 1.4.0 and reverses non-legacy kinds on down", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/005-categories.sql"), "utf8"));
+    expect(up).toContain("alter table dates_events drop constraint if exists dates_events_kind_check");
+    expect(up).toContain("add constraint dates_events_kind_check check (kind in (");
+    for (const key of EVENT_CATEGORY_KEYS) {
+      expect(up, key).toContain(`'${key}'`);
+    }
+    expect(up).toContain("'source'");
+    expect(up).not.toContain("delete from");
+    const down = flat(await readFile(resolve(ROOT, "sql/005-categories.down.sql"), "utf8"));
+    expect(down).toContain("update dates_events set kind = 'reminder' where kind not in");
+    expect(down).toContain(
+      "check (kind in ('birthday','anniversary','reminder','source'))",
+    );
   });
 
   it("keeps every migration file inside what the installer allows", async () => {
@@ -569,6 +599,94 @@ describe("dates manifest", () => {
     expect(spanish["Upcoming events"]).toBe("Próximos eventos");
     expect(spanish["Days to next event"]).toBe("Días hasta el próximo evento");
     expect(spanish["Next: {title}"]).toBe("Próximo: {title}");
+  });
+
+  it("ships the 6-group, 18-category catalogue with colour, icon and nine-locale labels", () => {
+    expect(EVENT_GROUPS).toHaveLength(6);
+    expect(EVENT_CATEGORIES).toHaveLength(18);
+    expect(EVENT_CATEGORY_KEYS).toEqual([
+      "birthday",
+      "anniversary",
+      "child",
+      "wedding",
+      "school",
+      "extracurricular",
+      "medical",
+      "vaccine",
+      "party",
+      "trip",
+      "sport",
+      "paperwork",
+      "bill",
+      "car",
+      "home",
+      "reminder",
+      "work",
+      "other",
+    ]);
+    const groupKeys = new Set(EVENT_GROUPS.map((group) => group.key));
+    expect([...groupKeys]).toEqual([
+      "family",
+      "school",
+      "health",
+      "leisure_travel",
+      "home_life",
+      "other",
+    ]);
+    for (const row of [...EVENT_GROUPS, ...EVENT_CATEGORIES]) {
+      expect(EVENT_CATEGORY_COLORS, row.key).toContain(row.color);
+      expect(EVENT_CATEGORY_ICONS, row.key).toContain(row.icon);
+      for (const locale of LOCALES) {
+        expect(
+          row.labels[locale as keyof typeof row.labels].trim().length,
+          `${row.key}:${locale}`,
+        ).toBeGreaterThan(0);
+      }
+    }
+    for (const category of EVENT_CATEGORIES) {
+      expect(groupKeys, category.key).toContain(category.group_key);
+    }
+    for (const legacy of ["birthday", "anniversary", "reminder"]) {
+      expect(EVENT_CATEGORY_KEYS).toContain(legacy);
+    }
+    const spanish = localizedCatalogue("es");
+    expect(spanish.locale).toBe("es");
+    expect(spanish.groups.map((group) => group.label)).toEqual([
+      "Familia",
+      "Colegio",
+      "Salud",
+      "Ocio y viajes",
+      "Casa y vida",
+      "Otros",
+    ]);
+    expect(spanish.categories.find((category) => category.key === "bill")).toMatchObject({
+      label: "Recibo/Pago",
+      group_key: "home_life",
+      color: "amber",
+      icon: "receipt",
+    });
+    expect(spanish.categories.find((category) => category.key === "trip")).toMatchObject({
+      label: "Viaje",
+      color: "sky",
+      icon: "plane",
+    });
+    expect(spanish.source).toEqual({
+      key: "source",
+      label: "Evento enlazado",
+      color: "slate",
+      icon: "link",
+    });
+    for (const locale of LOCALES) {
+      const copy = JSON.parse(
+        readFileSync(resolve(ROOT, "locales", `${locale}.json`), "utf8"),
+      ) as Record<string, string>;
+      for (const category of EVENT_CATEGORIES) {
+        expect(copy[category.label], `${locale}: ${category.label}`).toBe(
+          category.labels[locale as keyof typeof category.labels],
+        );
+      }
+      expect(copy["Linked event"], `${locale}: Linked event`).toBeTruthy();
+    }
   });
 
   it("ships the nine public names under the manifest's factory name", () => {

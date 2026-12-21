@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventView } from "@027apps/dates/service.js";
+import { categoryStyleFor } from "@027apps/dates/catalogue.js";
 
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
@@ -40,6 +41,7 @@ function event(overrides: Partial<EventView> = {}): EventView {
     id: "10000000-0000-4000-8000-000000000001",
     title: "Cumple",
     kind: "reminder",
+    category: categoryStyleFor("reminder"),
     recurrence: "none",
     allDay: true,
     startsOn: "2026-04-12",
@@ -144,6 +146,9 @@ describe("/app/dates", () => {
     expect(html).toContain("2 days before");
     expect(html).toContain('href="/app/dates/10000000-0000-4000-8000-000000000001"');
     expect(html).not.toContain('data-date="2026-04-12"');
+    expect(html).toContain('data-category-chip="true"');
+    expect(html).toContain('data-category-color="graphite"');
+    expect(html).toContain('data-category-icon="bell"');
     expect(mocks.loadDatesUpcoming).toHaveBeenCalledWith(USER, 30);
     expect(mocks.loadDatesCalendar).not.toHaveBeenCalled();
   });
@@ -200,6 +205,11 @@ describe("/app/dates", () => {
     expect(cell(april, "2026-04-21")).toContain("Work shift");
     expect(cell(april, "2026-04-22")).not.toContain("Work shift");
     expect(cell(april, "2026-04-12")).toContain("Ana&#x27;s birthday");
+    expect(cell(april, "2026-04-29")).toContain('data-event-kind="reminder"');
+    expect(april).toContain('data-calendar-legend="true"');
+    expect(april).toContain("data-category-chip");
+    expect(april).toContain("Birthday");
+    expect(april).toContain("Reminder");
     expect(april).toContain('href="/app/dates/10000000-0000-4000-8000-000000000001"');
     expect(mocks.loadDatesCalendar).toHaveBeenCalledWith(USER, "2026-04");
 

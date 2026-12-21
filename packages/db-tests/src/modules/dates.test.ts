@@ -12,7 +12,7 @@ import {
 } from "@027apps/core/modules/service.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
-/** The real Dates package: manifest, digests, 1.3.0 DDL, RLS and demo hooks as shipped. */
+/** The real Dates package: manifest, digests, 1.4.0 DDL, RLS and demo hooks as shipped. */
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../dates");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
 const email = (name: string) => `dates-${name}-${Date.now()}-${Math.random()}@test.local`;
@@ -216,7 +216,7 @@ async function tryInsertReminder(
 }
 
 describe("dates package", () => {
-  it("installs the 1.3.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
+  it("installs the 1.4.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
     await inRollback(async (c) => {
       const { manifest, superAdmin } = await setup(c);
 
@@ -358,7 +358,7 @@ describe("dates package", () => {
         c,
         "select version, jobs, public_names from public.module_registry where key = 'dates'",
       );
-      expect(registry[0]?.version).toBe("1.3.0");
+      expect(registry[0]?.version).toBe("1.4.0");
       expect(registry[0]?.jobs).toEqual([
         { key: "remind", schedule: "*/5 * * * *", fn: "job_remind", timeout_seconds: 60 },
         { key: "reconcile", schedule: "10 0 * * *", fn: "job_reconcile", timeout_seconds: 120 },
@@ -450,6 +450,14 @@ describe("dates package", () => {
         startsAt: "2026-06-01T08:00:00Z",
       });
       expect(anniversary.error).toBeUndefined();
+      const bill = await tryInsertEvent(c, {
+        title: "Electricity bill",
+        kind: "bill",
+        allDay: true,
+        startsOn: "2026-12-20",
+        startsAt: "2026-12-20T08:00:00Z",
+      });
+      expect(bill.error).toBeUndefined();
 
       const invalidShapes: EventOverrides[] = [
         // all_day and starts_on go together.
@@ -498,7 +506,7 @@ describe("dates package", () => {
         // Remaining field constraints.
         { title: "   " },
         { title: "x".repeat(121) },
-        { kind: "party" },
+        { kind: "coffee" },
         { recurrence: "weekly" },
         { tz: "" },
         { tz: "x".repeat(65) },

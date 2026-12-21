@@ -68,7 +68,7 @@ export default async function EditDatePage({ params }: EditDatePageProps) {
         canManageParticipants={context.isCreator}
         source={event.kind === "source"}
         sourceInfo={sourceInfo}
-        labels={datesFormLabels(tr, context.settings.maxReminders)}
+        labels={datesFormLabels(tr, context.settings.maxReminders, locale)}
         submitLabel={tr("Save event")}
         cancelHref={`/app/dates/${event.id}`}
       />

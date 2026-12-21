@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EventView } from "./service";
+import { categoryStyleFor } from "./catalogue";
 import { EventsDomainError } from "./domain/errors";
 import {
   calendarMonth,
@@ -16,6 +17,7 @@ function event(overrides: Partial<EventView> = {}): EventView {
     id: "10000000-0000-4000-8000-000000000001",
     title: "Cumple",
     kind: "reminder",
+    category: categoryStyleFor("reminder"),
     recurrence: "none",
     allDay: true,
     startsOn: "2026-04-12",
@@ -408,6 +410,26 @@ describe("panel event form validation (same rules as the API and MCP)", () => {
       notes: null,
       reminders: [],
     });
+  });
+
+  it("edits an event's category and refuses a category change on a source", () => {
+    const changed = parseUpdateEventForm(
+      { kind: "trip", title: "Viaje", timeShape: "all_day", startsOn: "2026-04-29" },
+      { ...options, source: false, kind: "reminder", recurrence: "none" },
+    );
+    expect(changed).toMatchObject({ kind: "trip", title: "Viaje", allDay: true, startsOn: "2026-04-29" });
+
+    try {
+      parseUpdateEventForm(
+        { kind: "trip" },
+        { ...options, source: true, kind: "source", recurrence: "none" },
+      );
+      throw new Error("expected source_managed");
+    } catch (error) {
+      expect(error).toBeInstanceOf(EventsDomainError);
+      expect((error as EventsDomainError).code).toBe("source_managed");
+      expect((error as EventsDomainError).details).toEqual({ fields: ["kind"] });
+    }
   });
 
   it("edits a source's title and reminders without any date field and refuses date edits", () => {

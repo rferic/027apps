@@ -16,11 +16,14 @@ import {
   ReminderList,
   eventTimeSummary,
   formatEventTime,
+  kindLabel,
   sourceModuleLabel,
   translator,
   type EventsPanelActions,
   type Translate,
 } from "../shared";
+import { CategoryChip, CategoryGlyph } from "../components/category-style";
+import { localizedCatalogue } from "../../src/catalogue";
 
 export const MONTH = /^\d{4}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,6 +88,59 @@ async function displayName(
 
 function currentMonth(): string {
   return new Date().toISOString().slice(0, 7);
+}
+
+function presentKinds(events: readonly EventView[], locale: string): string[] {
+  const catalogue = localizedCatalogue(locale);
+  const present = new Set<string>(events.map((event) => event.kind));
+  const keys = catalogue.categories.map((category) => category.key as string);
+  const ordered = keys.filter((key) => present.has(key));
+  if (present.has("source")) ordered.push("source");
+  return ordered;
+}
+
+function CalendarLegend({
+  events,
+  locale,
+  tr,
+}: {
+  events: readonly EventView[];
+  locale: string;
+  tr: Translate;
+}) {
+  const kinds = presentKinds(events, locale);
+  if (kinds.length === 0) return null;
+  const catalogue = localizedCatalogue(locale);
+  return (
+    <div
+      className="flex flex-wrap items-center gap-1.5"
+      data-calendar-legend="true"
+      aria-label={tr("Type")}
+    >
+      {kinds.map((kind) => {
+        if (kind === "source") {
+          return (
+            <CategoryChip
+              key={kind}
+              label={catalogue.source.label}
+              color={catalogue.source.color}
+              icon={catalogue.source.icon}
+            />
+          );
+        }
+        const category = catalogue.categories.find((entry) => entry.key === kind);
+        if (!category) return null;
+        return (
+          <CategoryChip
+            key={kind}
+            label={category.label}
+            color={category.color}
+            icon={category.icon}
+          />
+        );
+      })}
+    </div>
+  );
 }
 
 function CalendarView({
@@ -162,11 +218,20 @@ function CalendarView({
                             <li key={`${date}-${event.id}`}>
                               <a
                                 href={`/panel/dates?event=${encodeURIComponent(event.id)}`}
-                                className="block truncate rounded-control bg-accent/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent"
+                                data-event-kind={event.kind}
+                                className={`dates-calendar-event dates-tone-${event.category.color}`}
                               >
-                                {event.title}
+                                <span className="dates-calendar-event-glyph">
+                                  <CategoryGlyph icon={event.category.icon} size={11} />
+                                </span>
+                                <span className="dates-calendar-event-label">
+                                  {kindLabel(event.kind, context.locale)}
+                                </span>
+                                <span className="dates-calendar-event-title">
+                                  {event.title}
+                                </span>
                                 {!event.allDay ? (
-                                  <span className="ml-1 font-normal text-muted-foreground">
+                                  <span className="ml-1 flex-none font-normal text-muted-foreground">
                                     {formatEventTime(event.startsAt, event.tz, context.locale)}
                                   </span>
                                 ) : null}
@@ -183,6 +248,7 @@ function CalendarView({
           </tbody>
         </table>
       </div>
+      <CalendarLegend events={events} locale={context.locale} tr={tr} />
       {events.length === 0 ? (
         <p className="text-xs text-muted-foreground">{tr("No events this month.")}</p>
       ) : null}
@@ -221,7 +287,7 @@ function DetailView({
           </a>
           <h1 className="text-base font-bold">{event.title}</h1>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <KindBadge kind={event.kind} tr={tr} />
+            <KindBadge kind={event.kind} locale={context.locale} />
             <span>{eventTimeSummary(event, context.locale, tr)}</span>
           </div>
         </div>

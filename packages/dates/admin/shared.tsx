@@ -1,12 +1,18 @@
 import { t } from "@027apps/i18n/t.js";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import type { EventReminderSpec } from "@027apps/core/api/event-links.js";
+import {
+  categoryLabel,
+  categoryStyleFor,
+  localizedCatalogue,
+} from "../src/catalogue";
 import { localDateTime } from "../src/domain/time";
 import type { EventView, ParticipantCandidate } from "../src/service";
 import {
   timeShapeOf,
   type EventsFormSettings,
 } from "../src/panel";
+import { CategoryChip, CategoryChoices } from "./components/category-style";
 
 /** Server actions the admin wrapper injects into the module's panel pages. */
 export interface EventsPanelActions {
@@ -32,19 +38,8 @@ const SECONDARY =
 const LINK =
   "font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export function kindLabel(kind: string, tr: Translate): string {
-  switch (kind) {
-    case "birthday":
-      return tr("Birthday");
-    case "anniversary":
-      return tr("Anniversary");
-    case "reminder":
-      return tr("Reminder");
-    case "source":
-      return tr("Linked event");
-    default:
-      return kind;
-  }
+export function kindLabel(kind: string, locale = "en"): string {
+  return categoryLabel(kind, locale);
 }
 
 export function sourceModuleLabel(moduleKey: string): string {
@@ -185,12 +180,37 @@ export function OkBanner({ code, tr }: { code: string | undefined; tr: Translate
   );
 }
 
-export function KindBadge({ kind, tr }: { kind: string; tr: Translate }) {
+export function KindBadge({ kind, locale }: { kind: string; locale: string }) {
+  const style = categoryStyleFor(kind);
   return (
-    <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-      {kindLabel(kind, tr)}
+    <span data-kind-badge={kind}>
+      <CategoryChip
+        label={kindLabel(kind, locale)}
+        color={style.color}
+        icon={style.icon}
+      />
     </span>
   );
+}
+
+/** Category options for the grouped create/edit radio-chip selector. */
+export function categoryChoiceOptions(locale: string) {
+  const catalogue = localizedCatalogue(locale);
+  return {
+    groups: catalogue.groups.map((group) => ({
+      value: group.key,
+      label: group.label,
+      color: group.color,
+      icon: group.icon,
+    })),
+    categories: catalogue.categories.map((category) => ({
+      value: category.key,
+      label: category.label,
+      color: category.color,
+      icon: category.icon,
+      groupKey: category.group_key,
+    })),
+  };
 }
 
 export function ReminderList({
@@ -398,6 +418,7 @@ export function EventForm({
   const cancelHref = editing
     ? `/panel/dates?event=${encodeURIComponent(event.id)}`
     : "/panel/dates";
+  const choices = categoryChoiceOptions(context.locale);
 
   return (
     <form action={action} className="flex max-w-2xl flex-col gap-4">
@@ -406,19 +427,18 @@ export function EventForm({
         <h1 className="text-base font-bold">{editing ? tr("Edit event") : tr("New event")}</h1>
       </header>
 
-      {editing ? (
+      {sourceManaged ? (
         <p className="text-xs text-muted-foreground">
-          {tr("Type")}: <KindBadge kind={event.kind} tr={tr} />
+          {tr("Type")}: <KindBadge kind={event.kind} locale={context.locale} />
         </p>
       ) : (
-        <label className={LABEL}>
-          {tr("Type")}
-          <select name="kind" defaultValue="reminder" className={INPUT}>
-            <option value="birthday">{tr("Birthday")}</option>
-            <option value="anniversary">{tr("Anniversary")}</option>
-            <option value="reminder">{tr("Reminder")}</option>
-          </select>
-        </label>
+        <CategoryChoices
+          name="kind"
+          legend={tr("Type")}
+          groups={choices.groups}
+          categories={choices.categories}
+          defaultValue={editing ? event.kind : "reminder"}
+        />
       )}
 
       <label className={LABEL}>

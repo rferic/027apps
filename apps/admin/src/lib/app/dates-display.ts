@@ -1,5 +1,6 @@
 import type { EventReminderSpec } from "@027apps/core/api/event-links.js";
 import type { EventView } from "@027apps/dates/service.js";
+import { categoryLabel, categoryStyleFor } from "@027apps/dates/catalogue.js";
 import { localDate } from "@027apps/dates/domain/time.js";
 import { monthRange } from "@027apps/dates/panel.js";
 import type { Locale } from "@027apps/i18n/types.js";
@@ -14,19 +15,16 @@ import type { Translator } from "@/lib/app/types";
 
 const MONTH = /^\d{4}-\d{2}$/;
 
-export function kindLabel(kind: string, tr: Translator): string {
-  switch (kind) {
-    case "birthday":
-      return tr("Birthday");
-    case "anniversary":
-      return tr("Anniversary");
-    case "reminder":
-      return tr("Reminder");
-    case "source":
-      return tr("Linked event");
-    default:
-      return kind;
-  }
+/** Translated category label for any event kind, including reserved `source`. */
+export function kindLabel(kind: string, locale: Locale | string): string {
+  return categoryLabel(kind, locale);
+}
+
+/** Static style from the API projection, with a catalogue fallback for old mocks. */
+export function eventCategoryStyle(
+  event: Pick<EventView, "kind" | "category">,
+) {
+  return event.category ?? categoryStyleFor(event.kind);
 }
 
 /** `Documents` from `documents`, `Owe No` from `owe-no`. */

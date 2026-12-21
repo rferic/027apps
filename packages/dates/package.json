@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "tsc": "tsc --noEmit"
+    "tsc": "tsc --noEmit",
+    "generate:catalogue": "node scripts/generate-catalogue.mjs"
   },
   "exports": {
     "./admin/overview/page": "./admin/overview/page.tsx",
     "./admin/upcoming/page": "./admin/upcoming/page.tsx",
+    "./admin/components/category-style": "./admin/components/category-style.tsx",
+    "./catalogue.js": "./src/catalogue.ts",
+    "./catalogue.generated.js": "./src/catalogue.generated.ts",
     "./domain/*.js": "./src/domain/*.ts",
     "./panel.js": "./src/panel.ts",
     "./port.js": "./src/port.ts",

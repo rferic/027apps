@@ -12,8 +12,140 @@ import { component, overrideComponent } from "./schemas";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const isoInstant = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/);
-const eventKind = z.enum(["birthday", "anniversary", "reminder", "source"]);
+const eventCategoryKey = z.enum([
+  "birthday",
+  "anniversary",
+  "child",
+  "wedding",
+  "school",
+  "extracurricular",
+  "medical",
+  "vaccine",
+  "party",
+  "trip",
+  "sport",
+  "paperwork",
+  "bill",
+  "car",
+  "home",
+  "reminder",
+  "work",
+  "other",
+]);
+const eventKind = z.enum([
+  "birthday",
+  "anniversary",
+  "child",
+  "wedding",
+  "school",
+  "extracurricular",
+  "medical",
+  "vaccine",
+  "party",
+  "trip",
+  "sport",
+  "paperwork",
+  "bill",
+  "car",
+  "home",
+  "reminder",
+  "work",
+  "other",
+  "source",
+]);
+const eventGroupKey = z.enum(["family", "school", "health", "leisure_travel", "home_life", "other"]);
+const categoryColor = z.enum([
+  "teal",
+  "emerald",
+  "indigo",
+  "violet",
+  "amber",
+  "rose",
+  "sky",
+  "slate",
+  "graphite",
+  "fuchsia",
+]);
+const categoryIcon = z.enum([
+  "cake",
+  "heart",
+  "smile",
+  "gem",
+  "graduation-cap",
+  "palette",
+  "stethoscope",
+  "syringe",
+  "sparkles",
+  "plane",
+  "dumbbell",
+  "file-text",
+  "receipt",
+  "car",
+  "home",
+  "bell",
+  "briefcase",
+  "tag",
+  "users",
+  "heart-pulse",
+  "folder",
+  "link",
+]);
 const eventRecurrence = z.enum(["none", "yearly"]);
+const eventLocale = z.enum(["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"]);
+
+export const eventCategorySchema = component(
+  "EventCategory",
+  z
+    .object({
+      key: eventKind,
+      group_key: eventGroupKey.nullable(),
+      color: categoryColor,
+      icon: categoryIcon,
+      group_color: categoryColor.nullable(),
+      group_icon: categoryIcon.nullable(),
+    })
+    .strict(),
+);
+
+export const eventCatalogueSchema = component(
+  "EventCatalogue",
+  z
+    .object({
+      locale: eventLocale,
+      groups: z.array(
+        z
+          .object({
+            key: eventGroupKey,
+            label: z.string(),
+            sort_order: z.number().int(),
+            color: categoryColor,
+            icon: categoryIcon,
+          })
+          .strict(),
+      ),
+      categories: z.array(
+        z
+          .object({
+            key: eventCategoryKey,
+            group_key: eventGroupKey,
+            label: z.string(),
+            sort_order: z.number().int(),
+            color: categoryColor,
+            icon: categoryIcon,
+          })
+          .strict(),
+      ),
+      source: z
+        .object({
+          key: z.literal("source"),
+          label: z.string(),
+          color: categoryColor,
+          icon: categoryIcon,
+        })
+        .strict(),
+    })
+    .strict(),
+);
 
 export const eventReminderSchema = component(
   "EventReminder",
@@ -65,6 +197,7 @@ export const eventSchema = component(
       id: z.uuid(),
       title: z.string(),
       kind: eventKind,
+      category: eventCategorySchema,
       recurrence: eventRecurrence,
       allDay: z.boolean(),
       startsOn: isoDate.nullable(),
@@ -115,7 +248,7 @@ export const eventCreateSchema = component(
   z
     .object({
       title: z.string().trim().min(1).max(120),
-      kind: z.enum(["birthday", "anniversary", "reminder"]),
+      kind: eventCategoryKey,
       allDay: z.boolean().optional(),
       startsOn: isoDate.nullish(),
       endsOn: isoDate.nullish(),
@@ -133,6 +266,7 @@ export const eventUpdateSchema = component(
   z
     .object({
       title: z.string().trim().min(1).max(120).optional(),
+      kind: eventCategoryKey.optional(),
       allDay: z.boolean().optional(),
       startsOn: isoDate.nullish(),
       endsOn: isoDate.nullish(),
@@ -167,6 +301,12 @@ const candidatesQuery = z
   })
   .strict();
 
+const categoriesQuery = z
+  .object({
+    locale: z.string().max(16).optional(),
+  })
+  .strict();
+
 export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
@@ -194,6 +334,16 @@ export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
     scopes: ["dates:read"],
     query: upcomingQuery,
     response: eventListSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/dates/categories",
+    summary:
+      "Closed event catalogue (6 groups and 18 selectable categories, with the reserved source kind apart) with labels translated to the request locale and each group/category colour and icon.",
+    scopes: ["dates:read"],
+    query: categoriesQuery,
+    response: eventCatalogueSchema,
     auth: "session",
   },
   {
