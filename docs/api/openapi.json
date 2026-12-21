@@ -32109,7 +32109,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Closed category catalogue (5 groups and 17 categories) with labels translated to the request locale and each group/category colour and icon.",
+        "summary": "Closed category catalogue (10 groups and 38 categories) with labels translated to the request locale and each group/category colour and icon.",
         "x-027-scopes": [
           "papers:read"
         ]

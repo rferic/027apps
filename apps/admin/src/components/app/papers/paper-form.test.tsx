@@ -71,8 +71,14 @@ describe("PWA PaperForm", () => {
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-icon="shield"');
     expect(html).toContain('data-category-icon="user"');
+    expect(html).toContain('data-category-icon="file-badge"');
     expect(html).toContain("Personal");
     expect(html).toContain("Vehicle");
+    expect(html).toContain("Family and children");
+    expect(html).toContain("Work");
+    expect(html).toContain("Payslip");
+    expect(html).toContain("Pets");
+    expect(html).toContain("Pet insurance");
     expect(html).not.toContain("Retired");
     expect(html).not.toContain('type="file"');
     expect(html).toContain("Files are stored only on the Android app");

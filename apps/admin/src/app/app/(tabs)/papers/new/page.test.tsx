@@ -90,6 +90,11 @@ describe("/app/papers/new", () => {
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-icon="passport"');
     expect(html).toContain('data-category-group="vehicle"');
+    expect(html).toContain('data-category-group="work"');
+    expect(html).toContain("Family and children");
+    expect(html).toContain("Work");
+    expect(html).toContain("Payslip");
+    expect(html).toContain("Pets");
     expect(html).toContain('name="subject"');
     expect(html).toContain('name="issuer"');
     expect(html).toContain('name="number"');
