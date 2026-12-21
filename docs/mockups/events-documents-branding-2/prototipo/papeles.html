@@ -121,14 +121,41 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
 .error{margin:0;font-size:12px;line-height:1.35;color:var(--destructive);font-weight:600}
 .files-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .file-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
-.file-row{display:flex;align-items:center;gap:9px;min-height:48px;padding:7px 8px 7px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);min-width:0}
+.file-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px 6px 6px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);min-width:0}
+.file-open{display:flex;align-items:center;gap:9px;flex:1;min-width:0;min-height:44px;padding:2px 4px;border:0;border-radius:9px;background:transparent;color:var(--fg);text-align:left;font:inherit}
+.file-open:active{background:var(--surface)}
+.file-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .file-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone)}
 .file-name{flex:1;min-width:0;font-size:13px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.file-chev{flex:none;color:var(--muted-fg);display:inline-flex}
 .file-remove{flex:none;min-height:40px;padding:0 11px;border-radius:10px;border:1px solid color-mix(in srgb,var(--destructive) 36%,transparent);background:transparent;color:var(--destructive);font-size:12px;font-weight:700}
 .file-remove:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .files-empty{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted-fg)}
+.file-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.file-actions .btn{padding:8px 6px;font-size:12.5px;white-space:normal;line-height:1.15}
+.sr-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.security-note{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted-fg);border-top:1px solid var(--border);padding-top:8px}
+.security-note b{color:var(--fg)}
 .form-summary{border:1px solid color-mix(in srgb,var(--destructive) 40%,transparent);background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive);border-radius:12px;padding:9px 11px;font-size:12.5px;font-weight:600}
 .form-actions{display:flex;flex-direction:column;gap:8px;padding-top:2px}
+.viewer{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.88);display:flex;justify-content:center;padding:0}
+.viewer-panel{width:100%;max-width:520px;background:var(--bg);display:flex;flex-direction:column;max-height:100dvh;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+.viewer-head{display:flex;align-items:center;gap:8px;min-height:64px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--surface);flex:none}
+.viewer-head .title-wrap{min-width:0;flex:1}
+.viewer-head h2{margin:0;font-size:16px;line-height:1.2;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.viewer-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.viewer-frame{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;display:flex;justify-content:center;align-items:center;min-height:180px}
+.viewer-img{display:block;max-width:100%;height:auto;border-radius:10px}
+.viewer-pdf{width:100%;height:58vh;min-height:320px;border:1px solid var(--border);border-radius:14px;background:#fff}
+.viewer-text{margin:0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--fg);font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.viewer-fallback{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:9px}
+.viewer-fallback .fb-label{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--tone)}
+.viewer-fallback p{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted-fg)}
+.fallback-page{border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:14px;display:flex;flex-direction:column;gap:6px;min-height:130px;justify-content:center}
+.fallback-page strong{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.fallback-page span{font-size:12px;line-height:1.45;color:var(--muted-fg);white-space:pre-wrap;overflow-wrap:anywhere}
+.viewer-error{border:1px solid color-mix(in srgb,var(--destructive) 40%,transparent);background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600}
+body.viewer-open{overflow:hidden}
 .bottom-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--border);padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:2px}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;text-decoration:none;color:var(--muted-fg);font-size:10.5px;font-weight:700;border-radius:12px}
 .tab svg{width:21px;height:21px}
@@ -198,6 +225,15 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
   </nav>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="viewer" id="fileViewer" hidden>
+  <div class="viewer-panel" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+    <header class="viewer-head">
+      <button type="button" class="icon-btn" id="viewerClose" aria-label="Cerrar visor"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="title-wrap"><div class="eyebrow" id="viewerKind">Archivo local</div><h2 id="viewerTitle"></h2></div>
+    </header>
+    <div class="viewer-body" id="viewerBody"></div>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -231,17 +267,17 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
     const now = new Date().toISOString();
     return [
       { id:'doc-dni', title:'DNI', category:'Personal', holder:'Ana', subject:'Ana', number:'1234 5678', expiryDate:iso(addDays(TODAY,-12)), alerts:false, inProgress:true,
-        history:[ { date:fmtLong(addDays(TODAY,-2)), text:'Trámite de renovación iniciado' }, { date:fmtLong(addDays(TODAY,-12)), text:'Caducó el documento' }, { date:fmtLong(addDays(TODAY,-3700)), text:'Alta del documento' } ], files:[ { id:'file-dni-1', name:'DNI-ana.pdf', size:'310 KB' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-2)), text:'Trámite de renovación iniciado' }, { date:fmtLong(addDays(TODAY,-12)), text:'Caducó el documento' }, { date:fmtLong(addDays(TODAY,-3700)), text:'Alta del documento' } ], files:[ { id:'file-dni-1', name:'DNI-ana.pdf', size:'310 KB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'DNI de ejemplo', text:'DNI de ejemplo\nTitular: Ana\nDocumento local de demostracion.\nNo se sube al servidor.' } } ], updatedAt:now },
       { id:'doc-itv', title:'ITV', category:'Vehículo', holder:'Coche de Ana', subject:'Coche de Ana', number:'4821 0934', expiryDate:iso(addDays(TODAY,5)), alerts:true, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-360)), text:'Última renovación' }, { date:fmtLong(addDays(TODAY,-730)), text:'Alta del documento' } ], files:[ { id:'file-itv-1', name:'ITV-2026.pdf', size:'420 KB' }, { id:'file-itv-2', name:'Seguro 2026.pdf', size:'1,2 MB' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-360)), text:'Última renovación' }, { date:fmtLong(addDays(TODAY,-730)), text:'Alta del documento' } ], files:[ { id:'file-itv-1', name:'ITV-2026.pdf', size:'420 KB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'ITV 2026 - ejemplo', text:'ITV 2026 - Documento de ejemplo\nTitular: Coche de Ana\nProxima ITV: dentro de 5 dias\nArchivo de demostracion; solo en memoria.' } }, { id:'file-itv-2', name:'Seguro 2026.pdf', size:'1,2 MB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'Seguro de hogar 2026 - ejemplo', text:'Seguro de hogar 2026 - Documento de ejemplo\nTitular: Familia\nVivienda asegurada\nArchivo de demostracion; solo en memoria.' } }, { id:'file-itv-3', name:'Foto-ITV.svg', size:'3 KB', kind:'image', isDemo:true, demo:{ kind:'image', svg:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#0e0f11"/><rect x="24" y="24" width="592" height="312" rx="24" fill="#141518" stroke="#22d3ee" stroke-width="2"/><text x="48" y="84" fill="#22d3ee" font-family="Arial,sans-serif" font-size="18" font-weight="700">FOTO DE EJEMPLO · DEMO LOCAL</text><text x="48" y="148" fill="#f7f8f8" font-family="Arial,sans-serif" font-size="42" font-weight="700">ITV 2026</text><text x="48" y="188" fill="#8a8f98" font-family="Arial,sans-serif" font-size="20">Coche de Ana · solo en memoria</text><rect x="48" y="224" width="544" height="1" fill="#2a2c31"/><text x="48" y="274" fill="#8a8f98" font-family="Arial,sans-serif" font-size="16">Imagen SVG de ejemplo · no se sube al servidor</text></svg>' } } ], updatedAt:now },
       { id:'doc-seguro', title:'Seguro de hogar', category:'Vivienda', holder:'Familia', subject:'Vivienda', number:'0934 7710', expiryDate:iso(addDays(TODAY,24)), alerts:false, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-340)), text:'Póliza anual contratada' }, { date:fmtLong(addDays(TODAY,-1065)), text:'Alta del documento' } ], files:[ { id:'file-seg-1', name:'Poliza-hogar-2026.pdf', size:'640 KB' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-340)), text:'Póliza anual contratada' }, { date:fmtLong(addDays(TODAY,-1065)), text:'Alta del documento' } ], files:[ { id:'file-seg-1', name:'Poliza-hogar-2026.pdf', size:'640 KB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'Poliza de hogar 2026 - ejemplo', text:'Poliza de hogar 2026 - Documento de ejemplo\nTitular: Familia\nArchivo de demostracion; solo en memoria.' } } ], updatedAt:now },
       { id:'doc-pasaporte', title:'Pasaporte', category:'Salud y viaje', holder:'Luis', subject:'Luis', number:'1187 2205', expiryDate:iso(addDays(TODAY,48)), alerts:false, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-3200)), text:'Expedición del pasaporte' } ], files:[ { id:'file-pas-1', name:'Pasaporte-Luis.pdf', size:'890 KB' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-3200)), text:'Expedición del pasaporte' } ], files:[ { id:'file-pas-1', name:'Pasaporte-Luis.pdf', size:'890 KB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'Pasaporte de ejemplo', text:'Pasaporte - Documento de ejemplo\nTitular: Luis\nArchivo de demostracion; solo en memoria.' } } ], updatedAt:now },
       { id:'doc-escritura', title:'Escritura', category:'Vivienda', holder:'Familia', subject:'Vivienda de la playa', number:'7710 4821', expiryDate:iso(addDays(TODAY,350)), alerts:false, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-1600)), text:'Firma ante notario' } ], files:[ { id:'file-esc-1', name:'Escritura-playa.pdf', size:'1,4 MB' } ], updatedAt:now },
+        history:[ { date:fmtLong(addDays(TODAY,-1600)), text:'Firma ante notario' } ], files:[ { id:'file-esc-1', name:'Escritura-playa.pdf', size:'1,4 MB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'Escritura de ejemplo', text:'Escritura - Documento de ejemplo\nTitular: Familia\nVivienda de la playa\nArchivo de demostracion; solo en memoria.' } } ], updatedAt:now },
       { id:'doc-vacuna', title:'Certificado de vacunación', category:'Salud y viaje', holder:'Marta', subject:'Marta', number:'2205 1187', expiryDate:null, alerts:false, inProgress:false,
-        history:[ { date:fmtLong(addDays(TODAY,-700)), text:'Emisión del certificado' } ], files:[], updatedAt:now }
+        history:[ { date:fmtLong(addDays(TODAY,-700)), text:'Emisión del certificado' } ], files:[ { id:'file-vac-1', name:'Certificado-vacuna.txt', size:'2 KB', kind:'text', isDemo:true, demo:{ kind:'text', text:'Certificado de vacunación — ejemplo local\n\nTitular: Marta\n\nEste archivo de ejemplo solo existe en memoria en el prototipo.\nEn la app real se guarda cifrado en el dispositivo y nunca se sube al servidor.' } } ], updatedAt:now }
     ];
   }
 
@@ -252,7 +288,10 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
     category:'Todos',
     status:'all',
     selectedId:null,
-    showNumber:false
+    showNumber:false,
+    fileError:'',
+    viewerOpen:false,
+    viewerReturnFocus:null
   };
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -395,6 +434,7 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
     window.scrollTo({ top:0, behavior:'auto' });
   }
   function goHome(){
+    if(state.viewerOpen) closeFileViewer();
     state.selectedId = null;
     setView('home');
   }
@@ -404,11 +444,159 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
     if(!byId(id)) return;
     state.selectedId = id;
     state.showNumber = false;
+    state.fileError = '';
     renderDetail();
     setView('detail');
     const h = $('#detailTitle');
     if(h) h.focus({ preventScroll:true });
   }
+  function formatBytes(bytes){
+    if(bytes < 1024) return bytes + ' B';
+    if(bytes < 1024 * 1024){ const kb = bytes / 1024; return (kb >= 10 ? kb.toFixed(0) : kb.toFixed(1)).replace('.', ',') + ' KB'; }
+    const mb = bytes / (1024 * 1024); return mb.toFixed(1).replace('.', ',') + ' MB';
+  }
+  function classifyFile(file){
+    const t = (file.type || '').toLowerCase();
+    const n = (file.name || '').toLowerCase();
+    if(t.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(n)) return 'image';
+    if(t === 'application/pdf' || /\.pdf$/.test(n)) return 'pdf';
+    if(t.startsWith('text/') || t === 'application/json' || /\.(txt|csv|json|md|log)$/.test(n)) return 'text';
+    return null;
+  }
+  function makeDemoPdf(title, lines){
+    const esc = v => String(v).replace(/[\\()]/g, m => '\\' + m).replace(/[^\x00-\x7F]/g, '?');
+    const all = [title].concat(lines || []);
+    const content = all.map((line, i) => 'BT /F1 ' + (i === 0 ? 20 : 12) + ' Tf 48 ' + (780 - i * 30) + ' Td (' + esc(line) + ') Tj ET').join('\n');
+    const objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+      '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'
+    ];
+    let pdf = '%PDF-1.4\n'; const offsets = [0];
+    objs.forEach((obj, i) => { offsets.push(pdf.length); pdf += (i + 1) + ' 0 obj\n' + obj + '\nendobj\n'; });
+    const xref = pdf.length;
+    pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+    for(let i = 1; i <= objs.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    pdf += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    return new Blob([pdf], { type:'application/pdf' });
+  }
+  function ensureFileUrl(file, doc){
+    if(file.url) return file.url;
+    if(file.isDemo && file.demo){
+      let blob;
+      if(file.demo.kind === 'pdf') blob = makeDemoPdf(file.demo.title || file.name, String(file.demo.text || '').split('\n'));
+      else if(file.demo.kind === 'image') blob = new Blob([file.demo.svg || ''], { type:'image/svg+xml' });
+      else blob = new Blob([file.demo.text || ''], { type:'text/plain;charset=utf-8' });
+      file.blob = blob;
+      file.type = blob.type;
+      file.url = URL.createObjectURL(blob);
+    }
+    return file.url;
+  }
+  function closeFileViewer(){
+    const viewer = document.getElementById('fileViewer');
+    if(!viewer || viewer.hidden) return;
+    viewer.hidden = true;
+    document.body.classList.remove('viewer-open');
+    const body = document.getElementById('viewerBody');
+    if(body) body.innerHTML = '';
+    state.viewerOpen = false;
+    if(state.viewerReturnFocus){ const el = state.viewerReturnFocus; state.viewerReturnFocus = null; if(el && document.contains(el)) el.focus({ preventScroll:true }); }
+  }
+  async function readFileText(file){
+    if(!file.file) return file.demo && file.demo.text ? file.demo.text : '';
+    try { let t = await file.file.text(); if(t.length > 200000) t = t.slice(0, 200000) + '\n\n[Vista previa recortada a 200 000 caracteres]'; return t; }
+    catch(err){ return ''; }
+  }
+  async function openFileViewer(doc, file, opener){
+    const url = ensureFileUrl(file, doc);
+    if(!url){ state.fileError = 'No se pudo preparar el archivo para abrirlo.'; renderDetail(); return; }
+    state.viewerOpen = true;
+    state.viewerReturnFocus = opener || null;
+    const viewer = document.getElementById('fileViewer');
+    const body = document.getElementById('viewerBody');
+    document.getElementById('viewerTitle').textContent = file.name;
+    const kindLabel = file.kind === 'image' ? 'Imagen local' : file.kind === 'pdf' ? 'PDF local' : 'Texto local';
+    document.getElementById('viewerKind').textContent = kindLabel + ' · ' + (file.size || '');
+    if(file.kind === 'image'){
+      body.innerHTML = `<div class="viewer-frame"><img class="viewer-img" id="viewerImg" src="${url}" alt="${escapeAttr(file.name)}"></div>`;
+      const img = document.getElementById('viewerImg');
+      if(img) img.addEventListener('error', () => {
+        body.innerHTML = '<div class="viewer-error">No se pudo mostrar la imagen en este navegador.</div>';
+      });
+    } else if(file.kind === 'pdf'){
+      const previewLine = (file.demo && file.demo.text) ? file.demo.text : 'Vista previa de ejemplo de ' + file.name;
+      body.innerHTML = `<iframe class="viewer-pdf" id="viewerPdf" src="${url}#view=FitH" title="Vista previa de ${escapeAttr(file.name)}"></iframe>
+        <div class="viewer-fallback">
+          <span class="fb-label">Vista previa de ejemplo</span>
+          <p>Si el visor PDF del navegador no carga el documento en el móvil, puedes abrirlo en una pestaña nueva.</p>
+          <div class="fallback-page"><strong>${escapeHtml(file.name)}</strong><span>${escapeHtml(previewLine)}</span></div>
+          <button type="button" class="btn btn-ghost btn-block" id="openPdfNewTab">Abrir en pestaña nueva</button>
+        </div>`;
+      const openBtn = document.getElementById('openPdfNewTab');
+      if(openBtn) openBtn.addEventListener('click', () => {
+        try { window.open(url, '_blank', 'noopener'); }
+        catch(err){ showToast('El navegador bloqueó la pestaña nueva'); }
+      });
+    } else {
+      const text = file.textContent != null ? file.textContent : await readFileText(file);
+      file.textContent = text;
+      body.innerHTML = `<pre class="viewer-text" id="viewerText">${escapeHtml(text || 'Archivo de texto vacío')}</pre>`;
+    }
+    viewer.hidden = false;
+    document.body.classList.add('viewer-open');
+    const closeBtn = document.getElementById('viewerClose');
+    if(closeBtn) closeBtn.focus({ preventScroll:true });
+  }
+  async function addUserFile(fileInput, source){
+    const doc = byId(state.selectedId);
+    if(!doc) return;
+    const raw = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if(!raw) return;
+    state.fileError = '';
+    const MAX_BYTES = 20 * 1024 * 1024;
+    if(raw.size > MAX_BYTES){
+      state.fileError = 'El archivo supera el máximo de 20 MB. Elige uno más pequeño.';
+      renderDetail();
+      showToast('Archivo demasiado grande (máx. 20 MB)');
+      return;
+    }
+    if((doc.files || []).length >= 20){
+      state.fileError = 'Máximo 20 adjuntos por documento. Quita alguno antes de añadir otro.';
+      renderDetail();
+      showToast('Máximo 20 adjuntos por documento');
+      return;
+    }
+    const kind = classifyFile(raw);
+    if(!kind){
+      state.fileError = 'Tipo no admitido en esta demo: usa una imagen, un PDF o un archivo de texto.';
+      renderDetail();
+      showToast('Tipo de archivo no admitido');
+      return;
+    }
+    const file = {
+      id:'file-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6),
+      name: raw.name || (source === 'photo' ? 'Foto-' + Date.now() + '.jpg' : 'Archivo'),
+      size: formatBytes(raw.size),
+      kind,
+      type: raw.type,
+      isDemo:false,
+      file:raw,
+      url:URL.createObjectURL(raw)
+    };
+    if(kind === 'text') file.textContent = await readFileText(file);
+    if(!Array.isArray(doc.files)) doc.files = [];
+    doc.files.push(file);
+    doc.updatedAt = new Date().toISOString();
+    doc.history.unshift({ date:historyDateNow(), text:'Archivo local añadido: ' + file.name });
+    renderDetail();
+    const add = document.getElementById('addFileBtn'); if(add) add.focus({ preventScroll:true });
+    showToast('Archivo añadido solo en memoria');
+  }
+
   function renderDetail(){
     const doc = byId(state.selectedId);
     if(!doc){ goHome(); return; }
@@ -455,12 +643,19 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
           <div class="fact-label">Archivos locales (solo en el móvil Android)</div>
           <span class="chip tone"><i class="dot tone"></i>Solo en este móvil</span>
         </div>
-        ${(doc.files && doc.files.length) ? `<ul class="file-list">${doc.files.map(f => `<li class="file-row"><span class="file-ic" aria-hidden="true"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><use href="#i-file"/></svg></span><span class="file-name">${escapeHtml(f.name)} · ${escapeHtml(f.size)}</span><button type="button" class="file-remove" data-remove-file="${f.id}" aria-label="Quitar ${escapeAttr(f.name)}">Quitar</button></li>`).join('')}</ul>` : '<p class="files-empty">Sin archivos locales todavía. Puedes añadir uno de ejemplo con el botón.</p>'}
-        <button type="button" class="btn btn-ghost btn-block" id="addFileBtn"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><use href="#i-plus"/></svg>Añadir archivo</button>
+        ${(doc.files && doc.files.length) ? `<ul class="file-list">${doc.files.map(f => `<li class="file-row"><button type="button" class="file-open" data-open-file="${f.id}" aria-label="Abrir ${escapeAttr(f.name)}"><span class="file-ic" aria-hidden="true"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><use href="#i-file"/></svg></span><span class="file-name">${escapeHtml(f.name)} · ${escapeHtml(f.size)}</span><span class="file-chev" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chev"/></svg></span></button><button type="button" class="file-remove" data-remove-file="${f.id}" aria-label="Quitar ${escapeAttr(f.name)}">Quitar</button></li>`).join('')}</ul>` : '<p class="files-empty">Sin archivos locales todavía. Añade una imagen, un PDF o un texto con los botones.</p>'}
+        <input class="sr-file" id="fileInput" type="file" accept="image/*,application/pdf,text/plain,text/csv,application/json,.pdf,.txt,.csv,.json,.md,.png,.jpg,.jpeg,.webp,.gif,.svg" tabindex="-1" aria-hidden="true">
+        <input class="sr-file" id="photoInput" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+        <div class="file-actions">
+          <button type="button" class="btn btn-ghost" id="addFileBtn"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><use href="#i-plus"/></svg>Añadir archivo</button>
+          <button type="button" class="btn btn-ghost" id="takePhotoBtn"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><circle cx="12" cy="12.5" r="3.3"/><path d="M8 6.5l1.2-2h5.6l1.2 2" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>Hacer foto</button>
+        </div>
+        <p class="error" id="fileError" role="alert"${state.fileError ? '' : ' hidden'}>${escapeHtml(state.fileError || '')}</p>
         <div class="notice">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><use href="#i-lock"/></svg>
           <div><b>Archivos locales</b><small>Se guardan cifrados solo en este dispositivo y no se suben al servidor. En el panel no hay entrada de archivos ni en la PWA; esta tarjeta simula la app Android.</small></div>
         </div>
+        <p class="security-note"><b>Seguridad en la app real:</b> AES-256-GCM en el almacén privado de la app con una clave de Android Keystore ligada al desbloqueo/huella (<code>BiometricPrompt</code> al añadir y al abrir); nunca se suben al servidor (ninguna ruta de la API acepta bytes); los PDF se sirven con un <code>ContentProvider</code> propio no exportado y permiso temporal, sin escribir el archivo en claro en disco. Topes: 20 adjuntos y 20 MB. <b>En este prototipo nada sale del navegador:</b> los archivos viven solo en memoria con <code>URL.createObjectURL</code>.</p>
       </div>`;
     $('#detailBack').addEventListener('click', goHome);
     const toggleNumber = $('#toggleNumber');
@@ -489,28 +684,26 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
       renderDetail();
       showToast(doc.inProgress ? 'Trámite iniciado' : 'Trámite cancelado');
     });
-    $('#addFileBtn').addEventListener('click', () => {
-      if(!Array.isArray(doc.files)) doc.files = [];
-      const base = norm(doc.title).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'documento';
-      let n = doc.files.length + 1;
-      let name = base + '-' + new Date().getFullYear() + '-' + n + '.pdf';
-      while(doc.files.some(f => f.name === name)){ n++; name = base + '-' + new Date().getFullYear() + '-' + n + '.pdf'; }
-      const sizes = ['420 KB','860 KB','1,2 MB','640 KB','310 KB'];
-      const size = sizes[(n - 1) % sizes.length];
-      doc.files.push({ id:'file-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,5), name, size });
-      doc.updatedAt = new Date().toISOString();
-      doc.history.unshift({ date:historyDateNow(), text:'Archivo local añadido: ' + name });
-      renderDetail();
-      const btn = $('#addFileBtn'); if(btn) btn.focus({ preventScroll:true });
-      showToast('Archivo añadido a la lista local');
-    });
+    $('#addFileBtn').addEventListener('click', () => { const inp = document.getElementById('fileInput'); if(inp) inp.click(); });
+    $('#takePhotoBtn').addEventListener('click', () => { const inp = document.getElementById('photoInput'); if(inp) inp.click(); });
+    const fileInput = document.getElementById('fileInput');
+    const photoInput = document.getElementById('photoInput');
+    if(fileInput) fileInput.addEventListener('change', () => addUserFile(fileInput, 'file'));
+    if(photoInput) photoInput.addEventListener('change', () => addUserFile(photoInput, 'photo'));
+    $$('[data-open-file]').forEach(btn => btn.addEventListener('click', () => {
+      const fid = btn.getAttribute('data-open-file');
+      const f = (doc.files || []).find(x => x.id === fid);
+      if(f) openFileViewer(doc, f, btn);
+    }));
     $$('[data-remove-file]').forEach(btn => btn.addEventListener('click', () => {
       const fid = btn.getAttribute('data-remove-file');
       const f = (doc.files || []).find(x => x.id === fid);
       if(!f) return;
+      if(f.url) URL.revokeObjectURL(f.url);
       doc.files = doc.files.filter(x => x.id !== fid);
       doc.updatedAt = new Date().toISOString();
       doc.history.unshift({ date:historyDateNow(), text:'Archivo local quitado: ' + f.name });
+      state.fileError = '';
       renderDetail();
       const add = $('#addFileBtn'); if(add) add.focus({ preventScroll:true });
       showToast('Archivo quitado');
@@ -668,9 +861,17 @@ form{display:flex;flex-direction:column;gap:14px;min-width:0}
     const btn = e.target.closest('[data-id]');
     if(btn) openDetail(btn.getAttribute('data-id'));
   });
+  const viewerClose = document.getElementById('viewerClose');
+  if(viewerClose) viewerClose.addEventListener('click', closeFileViewer);
+  const viewerEl = document.getElementById('fileViewer');
+  if(viewerEl) viewerEl.addEventListener('click', e => { if(e.target === viewerEl) closeFileViewer(); });
+  window.addEventListener('beforeunload', () => {
+    state.docs.forEach(d => (d.files || []).forEach(f => { if(f.url) URL.revokeObjectURL(f.url); }));
+  });
   document.addEventListener('keydown', e => {
     if(e.key === 'Escape'){
-      if(state.view === 'form') setView('home');
+      if(state.viewerOpen) closeFileViewer();
+      else if(state.view === 'form') setView('home');
       else if(state.view === 'detail') goHome();
     }
   });
