@@ -32,7 +32,7 @@ own 60-per-hour bucket.
 | POST | `/papers/{id}/archive` | `papers:read_write` | `{ archived: true \| false }`; archiving never changes `state`. Optional `Idempotency-Key`. |
 | POST | `/papers/{id}/event` | `papers:read_write` | Turns alerts on: requires an expiry and `available()`, creates (or regenerates a dismissed) link and seals `alerts_enabled = true`. Optional `Idempotency-Key`. |
 | DELETE | `/papers/{id}/event` | `papers:read_write` | Turns alerts off: calls `remove` and, only when it answers, deletes the link and sets `alerts_enabled = false`; a failure answers `event_link_sync_failed`. Optional `Idempotency-Key`. |
-| GET | `/papers/categories` | `papers:read` | Closed catalogue (5 groups, 17 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). Each group and category carries its semantic `color` (a `--module-*` token name) and `icon`; the style map is static package metadata and additive for older clients. |
+| GET | `/papers/categories` | `papers:read` | Closed catalogue (10 groups, 38 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). Each group and category carries its semantic `color` (a `--module-*` token name) and `icon`; the style map is static package metadata and additive for older clients. |
 | GET | `/papers/holders` | `papers:read` | Holders with their visible document count and cursor pagination. |
 | POST | `/papers/holders` | `papers:read_write` | Creates a holder; an active name is unique (`conflict`). Optional `Idempotency-Key`. |
 | PATCH | `/papers/holders/{id}` | `papers:read_write` | Renames, links/unlinks `user_id` and/or archives; changing `user_id` while the holder owns a `private` document is refused with `private_requires_holder_user`. Optional `Idempotency-Key`. |
@@ -227,7 +227,30 @@ the delete proceeds: the link keeps `record_id`, sets `document_id` to null and
 stamps `removal_requested_at`; the next visible read drains it with one
 idempotent `remove` and deletes the row when the port answers.
 
-`down` reverses in strict order: 1.4.0 drops `seed_demo` and `clear_demo` and
+## Expanded category catalogue (1.5.0)
+
+Migration `1.5.0` (`sql/006-catalogue-expand.sql`) expands the closed
+catalogue from 5 groups × 17 categories to 10 groups × 38 categories. It
+inserts the missing categories, remaps documents (and the demo seed) from the
+five moved keys (`personal.health_card` → `health.health_card`,
+`personal.vaccination_certificate` → `health.vaccination_certificate`,
+`health_travel.medical_insurance` → `health.medical_insurance`,
+`health_travel.visa` → `travel.visa`,
+`health_travel.travel_insurance` → `travel.travel_insurance`), drops the old
+keys and aligns labels, `group_key`, `sort_order` and the `other.other`
+fallback. Every group and category keeps its semantic colour token and icon in
+the generated static catalogue and in the nine locales.
+
+`sql/006-catalogue-expand.down.sql` restores the 1.4.0 catalogue (5 groups × 17
+categories) and the 1.4.0 `seed_demo`, and it does not fail when documents
+exist in categories added by 1.5.0: the five moved keys map back and documents
+on the 21 brand-new categories are reassigned to `other.other` (the always
+present fallback) before the extra rows are deleted, so the
+`papers.category_key → paper_categories(key)` `on delete restrict` FK never
+aborts the downgrade. No document is deleted.
+
+`down` reverses in strict order: 1.5.0 restores the 1.4.0 catalogue and demo
+seed as described; 1.4.0 drops `seed_demo` and `clear_demo` and
 restores the 1.3.0 `widget_metric` body; 1.3.0 drops `widget_summary` and
 `widget_metric`; 1.2.0 drops `paper_event_links` and
 `papers.alerts_enabled`; 1.1.0 drops `job_retention` and `paper_renewals`;

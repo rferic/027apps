@@ -16,9 +16,14 @@ import { localizedCatalogue, requireCategory } from "./catalogue";
 /** Expected style table: every group and category keeps a meaningful token/icon. */
 const EXPECTED_GROUP_STYLES: Record<string, { color: string; icon: string }> = {
   personal: { color: "sky", icon: "user" },
-  vehicle: { color: "indigo", icon: "car" },
+  family: { color: "rose", icon: "user" },
+  health: { color: "emerald", icon: "heart-pulse" },
+  work: { color: "slate", icon: "clipboard-check" },
   home: { color: "amber", icon: "home" },
-  health_travel: { color: "emerald", icon: "heart-pulse" },
+  vehicle: { color: "indigo", icon: "car" },
+  education: { color: "violet", icon: "scroll" },
+  travel: { color: "cyan", icon: "plane" },
+  pets: { color: "teal", icon: "heart-pulse" },
   other: { color: "graphite", icon: "folder" },
 };
 
@@ -26,25 +31,46 @@ const EXPECTED_CATEGORY_STYLES: Record<string, { color: string; icon: string }> 
   "personal.dni": { color: "sky", icon: "id-card" },
   "personal.passport": { color: "indigo", icon: "passport" },
   "personal.driving_licence": { color: "teal", icon: "car" },
-  "personal.health_card": { color: "emerald", icon: "heart-pulse" },
-  "personal.vaccination_certificate": { color: "cyan", icon: "syringe" },
+  "personal.birth_certificate": { color: "violet", icon: "scroll" },
+  "personal.marriage_certificate": { color: "rose", icon: "file-badge" },
+  "personal.criminal_record": { color: "slate", icon: "shield" },
+  "family.family_book": { color: "rose", icon: "home" },
+  "family.custody": { color: "teal", icon: "shield" },
+  "family.minor_travel_permit": { color: "sky", icon: "stamp" },
+  "family.school_scholarship": { color: "amber", icon: "file-badge" },
+  "health.health_card": { color: "emerald", icon: "heart-pulse" },
+  "health.vaccination_certificate": { color: "cyan", icon: "syringe" },
+  "health.medical_insurance": { color: "rose", icon: "stethoscope" },
+  "health.medical_report": { color: "emerald", icon: "clipboard-check" },
+  "work.employment_contract": { color: "slate", icon: "file-pen" },
+  "work.payslip": { color: "emerald", icon: "file-badge" },
+  "work.work_history": { color: "sky", icon: "clipboard-check" },
+  "work.employer_certificate": { color: "indigo", icon: "file-badge" },
+  "work.severance": { color: "rose", icon: "file-pen" },
+  "work.tax_return": { color: "violet", icon: "file" },
+  "home.deed": { color: "violet", icon: "scroll" },
+  "home.lease": { color: "teal", icon: "key" },
+  "home.insurance": { color: "amber", icon: "umbrella" },
+  "home.energy_certificate": { color: "emerald", icon: "zap" },
+  "home.mortgage": { color: "indigo", icon: "key" },
+  "vehicle.registration": { color: "slate", icon: "file-badge" },
   "vehicle.inspection": { color: "amber", icon: "clipboard-check" },
   "vehicle.insurance": { color: "rose", icon: "shield" },
-  "vehicle.registration": { color: "slate", icon: "file-badge" },
   "vehicle.bill_of_sale": { color: "violet", icon: "file-pen" },
-  "home.insurance": { color: "amber", icon: "umbrella" },
-  "home.lease": { color: "teal", icon: "key" },
-  "home.deed": { color: "violet", icon: "scroll" },
-  "home.energy_certificate": { color: "emerald", icon: "zap" },
-  "health_travel.travel_insurance": { color: "sky", icon: "plane" },
-  "health_travel.visa": { color: "indigo", icon: "stamp" },
-  "health_travel.medical_insurance": { color: "rose", icon: "stethoscope" },
+  "education.degree": { color: "violet", icon: "scroll" },
+  "education.academic_certificate": { color: "sky", icon: "file-badge" },
+  "education.enrollment": { color: "teal", icon: "clipboard-check" },
+  "travel.visa": { color: "indigo", icon: "stamp" },
+  "travel.travel_insurance": { color: "sky", icon: "plane" },
+  "travel.booking": { color: "amber", icon: "clipboard-check" },
+  "pets.vet_record": { color: "teal", icon: "heart-pulse" },
+  "pets.insurance": { color: "rose", icon: "shield" },
   "other.other": { color: "graphite", icon: "file" },
 };
 
 /**
  * The closed categories catalogue is content from the spec (§4.8, §13.1):
- * 5 groups, 17 categories, 3 states and the expiry copy in nine locales. The
+ * 10 groups, 38 categories, 3 states and the expiry copy in nine locales. The
  * generated files are compared against the spec tables so a typo or a missing
  * category fails here, and the SQL seed must carry every key exactly once.
  */
@@ -89,22 +115,22 @@ function specTable(heading: string): { key: string; labels: Record<string, strin
 }
 
 describe("papers category catalogue", () => {
-  it("seeds exactly 5 groups and 17 categories with unique keys", () => {
-    expect(DOCUMENT_GROUPS).toHaveLength(5);
-    expect(DOCUMENT_CATEGORIES).toHaveLength(17);
-    expect(new Set(DOCUMENT_GROUPS.map((row) => row.key)).size).toBe(5);
-    expect(new Set(DOCUMENT_CATEGORIES.map((row) => row.key)).size).toBe(17);
+  it("seeds exactly 10 groups and 38 categories with unique keys", () => {
+    expect(DOCUMENT_GROUPS).toHaveLength(10);
+    expect(DOCUMENT_CATEGORIES).toHaveLength(38);
+    expect(new Set(DOCUMENT_GROUPS.map((row) => row.key)).size).toBe(10);
+    expect(new Set(DOCUMENT_CATEGORIES.map((row) => row.key)).size).toBe(38);
     expect(DOCUMENT_STATES).toHaveLength(3);
     expect(DOCUMENT_EXPIRY_LABELS).toHaveLength(7);
   });
 
   it("matches the spec tables key by key and label by label in the nine locales", () => {
-    const groups = specTable("**Grupos (5).**");
-    const categories = specTable("**Categorías (17).**");
+    const groups = specTable("**Grupos (10).**");
+    const categories = specTable("**Categorías (38).**");
     const states = specTable("| `state` | en | es |");
     const expiry = specTable("| Caducidad (en) |");
-    expect(groups).toHaveLength(5);
-    expect(categories).toHaveLength(17);
+    expect(groups).toHaveLength(10);
+    expect(categories).toHaveLength(38);
     expect(states).toHaveLength(3);
     expect(expiry).toHaveLength(7);
     expect(DOCUMENT_GROUPS.map((row) => ({ key: row.key, labels: row.labels }))).toEqual(groups);
@@ -223,11 +249,11 @@ describe("papers category catalogue", () => {
   it("serves the catalogue localized in the request locale and falls back to English", () => {
     const spanish = localizedCatalogue("es-ES");
     expect(spanish.locale).toBe("es");
-    expect(spanish.groups).toHaveLength(5);
-    expect(spanish.categories).toHaveLength(17);
+    expect(spanish.groups).toHaveLength(10);
+    expect(spanish.categories).toHaveLength(38);
     expect(spanish.groups[0]).toEqual({
       key: "personal",
-      label: "Personal",
+      label: "Personal e identidad",
       sort_order: 1,
       color: "sky",
       icon: "user",
@@ -235,9 +261,16 @@ describe("papers category catalogue", () => {
     expect(spanish.groups.find((group) => group.key === "vehicle")).toEqual({
       key: "vehicle",
       label: "Vehículo",
-      sort_order: 2,
+      sort_order: 6,
       color: "indigo",
       icon: "car",
+    });
+    expect(spanish.groups.find((group) => group.key === "pets")).toEqual({
+      key: "pets",
+      label: "Mascotas",
+      sort_order: 9,
+      color: "teal",
+      icon: "heart-pulse",
     });
     expect(spanish.categories.find((category) => category.key === "personal.dni")).toEqual({
       key: "personal.dni",
@@ -248,12 +281,27 @@ describe("papers category catalogue", () => {
       color: "sky",
       icon: "id-card",
     });
-    expect(spanish.categories.find((category) => category.key === "other.other")?.label).toBe(
-      "Otros",
-    );
+    expect(spanish.categories.find((category) => category.key === "health.health_card")).toEqual({
+      key: "health.health_card",
+      group_key: "health",
+      label: "Tarjeta sanitaria",
+      sort_order: 11,
+      is_fallback: false,
+      color: "emerald",
+      icon: "heart-pulse",
+    });
+    expect(spanish.categories.find((category) => category.key === "other.other")).toEqual({
+      key: "other.other",
+      group_key: "other",
+      label: "Otros",
+      sort_order: 38,
+      is_fallback: true,
+      color: "graphite",
+      icon: "file",
+    });
     const unknown = localizedCatalogue("xx");
     expect(unknown.locale).toBe("en");
-    expect(unknown.groups[0]?.label).toBe("Personal");
+    expect(unknown.groups[0]?.label).toBe("Personal and identity");
     expect(unknown.categories.find((category) => category.key === "vehicle.inspection")?.label).toBe(
       "Vehicle inspection",
     );
@@ -267,19 +315,82 @@ describe("papers category catalogue", () => {
   });
 });
 
-describe("papers SQL seed", () => {
-  it("keeps the 1.0.0 seed in sync with the generated catalogue", () => {
-    const sql = readFileSync(resolve(ROOT, "sql/001-init.sql"), "utf8");
-    const start = sql.indexOf("insert into paper_categories");
-    const end = sql.indexOf("alter table paper_categories enable row level security");
+describe("papers SQL catalogue migrations", () => {
+  const OLD_KEYS = [
+    "personal.dni",
+    "personal.passport",
+    "personal.driving_licence",
+    "personal.health_card",
+    "personal.vaccination_certificate",
+    "vehicle.inspection",
+    "vehicle.insurance",
+    "vehicle.registration",
+    "vehicle.bill_of_sale",
+    "home.insurance",
+    "home.lease",
+    "home.deed",
+    "home.energy_certificate",
+    "health_travel.travel_insurance",
+    "health_travel.visa",
+    "health_travel.medical_insurance",
+    "other.other",
+  ] as const;
+
+  const RENAMES: Record<string, string> = {
+    "personal.health_card": "health.health_card",
+    "personal.vaccination_certificate": "health.vaccination_certificate",
+    "health_travel.medical_insurance": "health.medical_insurance",
+    "health_travel.visa": "travel.visa",
+    "health_travel.travel_insurance": "travel.travel_insurance",
+  };
+
+  it("keeps the 1.0.0 seed historical at 17 rows and expands it in 1.5.0 with all 38 categories", () => {
+    const init = readFileSync(resolve(ROOT, "sql/001-init.sql"), "utf8");
+    const start = init.indexOf("insert into paper_categories");
+    const end = init.indexOf("alter table paper_categories enable row level security");
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
-    const block = sql.slice(start, end);
+    const historical = init.slice(start, end);
+    for (const key of OLD_KEYS) expect(historical, key).toContain(`('${key}',`);
+    expect(historical.match(/^\s+\(/gm) ?? []).toHaveLength(17);
+
+    const expand = readFileSync(resolve(ROOT, "sql/006-catalogue-expand.sql"), "utf8");
     for (const category of DOCUMENT_CATEGORIES) {
-      expect(block).toContain(
-        `('${category.key}', '${category.group_key}', '${category.label}', ${category.sort_order}, ${category.is_fallback})`,
+      expect(expand, category.key).toContain(
+        `select '${category.key}', '${category.group_key}', '${category.label}', ${category.sort_order}, ${category.is_fallback}`,
       );
     }
-    expect(block.match(/^\s+\(/gm) ?? []).toHaveLength(17);
+    for (const [oldKey, newKey] of Object.entries(RENAMES)) {
+      expect(expand).toContain(
+        `update papers set category_key = '${newKey}' where category_key = '${oldKey}';`,
+      );
+    }
+    expect(expand).toContain(
+      "delete from paper_categories\n where key in ('personal.health_card', 'personal.vaccination_certificate', 'health_travel.medical_insurance', 'health_travel.visa', 'health_travel.travel_insurance');",
+    );
+    expect(expand).toContain("select 'other.other', 'other', 'Other', 38, true");
+    expect(expand).toContain("category_key = 'travel.travel_insurance'");
+  });
+
+  it("rolls 1.5.0 back to the 17-row catalogue without failing when documents use new categories", () => {
+    const down = readFileSync(resolve(ROOT, "sql/006-catalogue-expand.down.sql"), "utf8");
+    for (const oldKey of OLD_KEYS) {
+      expect(down, oldKey).toContain(`select '${oldKey}',`);
+    }
+    expect(down.match(/insert into paper_categories \(key, group_key, label, sort_order, is_fallback\)/g) ?? []).toHaveLength(17);
+    for (const [oldKey, newKey] of Object.entries(RENAMES)) {
+      expect(down).toContain(
+        `update papers set category_key = '${oldKey}' where category_key = '${newKey}';`,
+      );
+    }
+    // Categories with no 1.4.0 equivalent fall back to other.other before the
+    // delete, so the `on delete restrict` FK never aborts the rollback.
+    const fallbackIndex = down.indexOf("set category_key = 'other.other'");
+    const deleteIndex = down.indexOf("delete from paper_categories");
+    expect(fallbackIndex).toBeGreaterThan(-1);
+    expect(deleteIndex).toBeGreaterThan(fallbackIndex);
+    expect(down).toContain("where category_key not in (");
+    expect(down).toContain("select 'other.other', 'other', 'Other', 17, true");
+    expect(down).toContain("'health_travel.travel_insurance'");
   });
 });

@@ -15,23 +15,37 @@ key is `papers`, the public name is Papers (es Papeles), its branding is cyan
 ## Install and activate
 
 Install it from the panel (`Modules → Install`) and activate it. Installing
-runs the 1.0.0 DDL (holders, the closed 5 × 17 category catalogue, documents,
+runs the 1.0.0 DDL (holders, the initial 5 × 17 category catalogue, documents,
 renewal state and visibility, the separate document number table and RLS), the
 1.1.0 DDL (`paper_renewals`, the append-only cycle history with its RLS,
 and the daily `job_retention` function) and the 1.2.0 DDL
 (`paper_event_links` and `papers.alerts_enabled` with the
 `alerts_enabled => expires_on is not null` check), the 1.3.0 DDL
-(`widget_metric` and `widget_summary`) and the 1.4.0 DDL (the Core demo hooks
-`seed_demo`/`clear_demo` and the visibility-filtered `widget_metric`), and
+(`widget_metric` and `widget_summary`), the 1.4.0 DDL (the Core demo hooks
+`seed_demo`/`clear_demo` and the visibility-filtered `widget_metric`) and the
+1.5.0 DDL (the expanded closed 10 × 38 category catalogue, remapping the five
+moved keys and keeping `seed_demo` on `travel.travel_insurance`), and
 seeds its settings and nine locales; activation makes it visible to the users
 it is granted to. Uninstalling reverses the migrations in reverse order
-(1.4.0 → 1.3.0 → 1.2.0 → 1.1.0 → 1.0.0), drops the six tables, their views and
+(1.5.0 → 1.4.0 → 1.3.0 → 1.2.0 → 1.1.0 → 1.0.0), drops the six tables, their views and
 widget functions without leaving anything behind, and calls no other module.
 
 ## Capabilities
 
-- Closed category catalogue: 5 groups and 17 categories seeded in the module
-  schema, with `other.other` as the fallback that always exists. The generated
+- Closed category catalogue: 10 groups and 38 categories seeded in the module
+  schema (Personal and identity, Family and children, Health, Work, Home,
+  Vehicle, Education, Travel, Pets and Other), with `other.other` as the
+  fallback that always exists and never gets deleted. Migration 1.5.0
+  expands the 1.4.0 5 × 17 seed, moves the five categories that change group
+  (`personal.health_card` → `health.health_card`,
+  `personal.vaccination_certificate` → `health.vaccination_certificate`,
+  `health_travel.medical_insurance` → `health.medical_insurance`,
+  `health_travel.visa` → `travel.visa`,
+  `health_travel.travel_insurance` → `travel.travel_insurance`) and remaps
+  existing documents; its `down` restores the 1.4.0 catalogue, maps the five
+  moved keys back and reassigns documents on brand-new categories to
+  `other.other` before deleting the extra rows, so the `on delete restrict`
+  FK never blocks a rollback. The generated
   catalogue also carries each group and category's semantic `color` (an
   existing `--module-*` token name) and `icon` name; both are static package
   metadata exposed by `/api/v1/papers/categories` and on document projections
@@ -98,7 +112,7 @@ widget functions without leaving anything behind, and calls no other module.
   opens the detail (`?document=<id>`) with category/group/subject, the reveal
   button, renewal history, renewal/archive/delete actions and the alerts switch
   only with an expiry and an available event port; the create/edit forms
-  require a category grouped by the five catalogue groups and ask about the
+  require a category grouped by the ten catalogue groups and ask about the
   event only when the port is available. The holders page creates, renames,
   links, archives and deletes empty holders. Every page uses the module service
   (same visibility rules as the API), mentions events only when the port is

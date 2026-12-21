@@ -2,13 +2,16 @@
 /**
  * Generates the closed Papers catalogue from the sprint 28 spec tables:
  * - packages/papers/src/catalogue.generated.ts (groups, categories, states, expiry copy)
- * - packages/papers/locales/<locale>.json (the nine locale maps)
- * - the SQL seed block in packages/papers/sql/001-init.sql
+ * - packages/papers/locales/<locale>.json (the nine locale maps, merged with the
+ *   existing UI strings)
+ * - the generated catalogue seed block in packages/papers/sql/006-catalogue-expand.sql
  *
  * The spec tables are the source; this script never invents a key or a label.
+ * Migration 001-init.sql is historical and is never rewritten: 006-catalogue-expand.sql
+ * transforms its 5 x 17 seed into the current 10 x 38 catalogue.
  * Run it with `pnpm --filter @027apps/papers generate:catalogue`.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,8 +19,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SPEC = resolve(ROOT, "docs/tasks/sprint-28-documentos/spec.md");
 const PACKAGE = resolve(ROOT, "packages/papers");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
-const EXPECTED_GROUPS = 5;
-const EXPECTED_CATEGORIES = 17;
+const EXPECTED_GROUPS = 10;
+const EXPECTED_CATEGORIES = 38;
 const EXPECTED_STATES = 3;
 const EXPECTED_EXPIRY = 7;
 
@@ -62,9 +65,14 @@ const CATEGORY_ICONS = [
 /** Semantic style per group (also used by the future folder view). */
 const GROUP_STYLES = {
   personal: { color: "sky", icon: "user" },
-  vehicle: { color: "indigo", icon: "car" },
+  family: { color: "rose", icon: "user" },
+  health: { color: "emerald", icon: "heart-pulse" },
+  work: { color: "slate", icon: "clipboard-check" },
   home: { color: "amber", icon: "home" },
-  health_travel: { color: "emerald", icon: "heart-pulse" },
+  vehicle: { color: "indigo", icon: "car" },
+  education: { color: "violet", icon: "scroll" },
+  travel: { color: "cyan", icon: "plane" },
+  pets: { color: "teal", icon: "heart-pulse" },
   other: { color: "graphite", icon: "folder" },
 };
 
@@ -73,21 +81,72 @@ const CATEGORY_STYLES = {
   "personal.dni": { color: "sky", icon: "id-card" },
   "personal.passport": { color: "indigo", icon: "passport" },
   "personal.driving_licence": { color: "teal", icon: "car" },
-  "personal.health_card": { color: "emerald", icon: "heart-pulse" },
-  "personal.vaccination_certificate": { color: "cyan", icon: "syringe" },
+  "personal.birth_certificate": { color: "violet", icon: "scroll" },
+  "personal.marriage_certificate": { color: "rose", icon: "file-badge" },
+  "personal.criminal_record": { color: "slate", icon: "shield" },
+  "family.family_book": { color: "rose", icon: "home" },
+  "family.custody": { color: "teal", icon: "shield" },
+  "family.minor_travel_permit": { color: "sky", icon: "stamp" },
+  "family.school_scholarship": { color: "amber", icon: "file-badge" },
+  "health.health_card": { color: "emerald", icon: "heart-pulse" },
+  "health.vaccination_certificate": { color: "cyan", icon: "syringe" },
+  "health.medical_insurance": { color: "rose", icon: "stethoscope" },
+  "health.medical_report": { color: "emerald", icon: "clipboard-check" },
+  "work.employment_contract": { color: "slate", icon: "file-pen" },
+  "work.payslip": { color: "emerald", icon: "file-badge" },
+  "work.work_history": { color: "sky", icon: "clipboard-check" },
+  "work.employer_certificate": { color: "indigo", icon: "file-badge" },
+  "work.severance": { color: "rose", icon: "file-pen" },
+  "work.tax_return": { color: "violet", icon: "file" },
+  "home.deed": { color: "violet", icon: "scroll" },
+  "home.lease": { color: "teal", icon: "key" },
+  "home.insurance": { color: "amber", icon: "umbrella" },
+  "home.energy_certificate": { color: "emerald", icon: "zap" },
+  "home.mortgage": { color: "indigo", icon: "key" },
+  "vehicle.registration": { color: "slate", icon: "file-badge" },
   "vehicle.inspection": { color: "amber", icon: "clipboard-check" },
   "vehicle.insurance": { color: "rose", icon: "shield" },
-  "vehicle.registration": { color: "slate", icon: "file-badge" },
   "vehicle.bill_of_sale": { color: "violet", icon: "file-pen" },
-  "home.insurance": { color: "amber", icon: "umbrella" },
-  "home.lease": { color: "teal", icon: "key" },
-  "home.deed": { color: "violet", icon: "scroll" },
-  "home.energy_certificate": { color: "emerald", icon: "zap" },
-  "health_travel.travel_insurance": { color: "sky", icon: "plane" },
-  "health_travel.visa": { color: "indigo", icon: "stamp" },
-  "health_travel.medical_insurance": { color: "rose", icon: "stethoscope" },
+  "education.degree": { color: "violet", icon: "scroll" },
+  "education.academic_certificate": { color: "sky", icon: "file-badge" },
+  "education.enrollment": { color: "teal", icon: "clipboard-check" },
+  "travel.visa": { color: "indigo", icon: "stamp" },
+  "travel.travel_insurance": { color: "sky", icon: "plane" },
+  "travel.booking": { color: "amber", icon: "clipboard-check" },
+  "pets.vet_record": { color: "teal", icon: "heart-pulse" },
+  "pets.insurance": { color: "rose", icon: "shield" },
   "other.other": { color: "graphite", icon: "file" },
 };
+
+/** 1.4.0 category keys that move to a new group/key in 1.5.0. */
+const CATEGORY_RENAMES = {
+  "personal.health_card": "health.health_card",
+  "personal.vaccination_certificate": "health.vaccination_certificate",
+  "health_travel.medical_insurance": "health.medical_insurance",
+  "health_travel.visa": "travel.visa",
+  "health_travel.travel_insurance": "travel.travel_insurance",
+};
+
+/** The closed 1.4.0 category keys (5 groups x 17 categories). */
+const PREVIOUS_CATEGORY_KEYS = [
+  "personal.dni",
+  "personal.passport",
+  "personal.driving_licence",
+  "personal.health_card",
+  "personal.vaccination_certificate",
+  "vehicle.inspection",
+  "vehicle.insurance",
+  "vehicle.registration",
+  "vehicle.bill_of_sale",
+  "home.insurance",
+  "home.lease",
+  "home.deed",
+  "home.energy_certificate",
+  "health_travel.travel_insurance",
+  "health_travel.visa",
+  "health_travel.medical_insurance",
+  "other.other",
+];
 
 function requireStyle(styles, key, kind) {
   const style = styles[key];
@@ -143,8 +202,8 @@ function parseTable(markdown, heading, labelOffset = 1) {
 }
 
 const markdown = readFileSync(SPEC, "utf8");
-const groupRows = parseTable(markdown, "**Grupos (5).**");
-const categoryRows = parseTable(markdown, "**Categorías (17).**", 2);
+const groupRows = parseTable(markdown, "**Grupos (10).**");
+const categoryRows = parseTable(markdown, "**Categorías (38).**", 2);
 const stateRows = parseTable(markdown, "| `state` | en | es |");
 const expiryRows = parseTable(markdown, "| Caducidad (en) |");
 
@@ -197,6 +256,16 @@ if (new Set(categories.map((row) => row.key)).size !== categories.length) {
 }
 if (!categories.some((row) => row.key === "other.other" && row.is_fallback)) {
   throw new Error("other.other fallback category missing from spec");
+}
+
+const finalKeys = new Set(categories.map((row) => row.key));
+for (const oldKey of PREVIOUS_CATEGORY_KEYS) {
+  const renamed = CATEGORY_RENAMES[oldKey];
+  if (renamed) {
+    if (!finalKeys.has(renamed)) throw new Error(`renamed category target missing: ${renamed}`);
+  } else if (!finalKeys.has(oldKey)) {
+    throw new Error(`1.4.0 category ${oldKey} has no final key or rename`);
+  }
 }
 
 const states = stateRows.map((row) => ({
@@ -335,8 +404,15 @@ export const DOCUMENT_EXPIRY_UI_LABELS: readonly DocumentLabelSet[] = ${JSON.str
 `;
 writeFileSync(resolve(PACKAGE, "src", "catalogue.generated.ts"), ts);
 
+/** Catalogue labels retired by the 1.5.0 expansion; UI copy stays untouched. */
+const OBSOLETE_CATALOGUE_LABELS = ["Personal", "Health and travel"];
+
 for (const locale of LOCALES) {
-  const map = {};
+  const localePath = resolve(PACKAGE, "locales", `${locale}.json`);
+  const map = existsSync(localePath)
+    ? JSON.parse(readFileSync(localePath, "utf8"))
+    : {};
+  for (const obsolete of OBSOLETE_CATALOGUE_LABELS) delete map[obsolete];
   const entries = [
     ...groups,
     ...categories,
@@ -350,33 +426,72 @@ for (const locale of LOCALES) {
   const ordered = Object.fromEntries(
     Object.entries(map).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
   );
-  writeFileSync(
-    resolve(PACKAGE, "locales", `${locale}.json`),
-    `${JSON.stringify(ordered, null, 2)}\n`,
-  );
+  writeFileSync(localePath, `${JSON.stringify(ordered, null, 2)}\n`);
 }
 
 const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
-const seed = [
-  "-- Generated from docs/tasks/sprint-28-documentos/spec.md §4.8 by",
-  "-- packages/papers/scripts/generate-catalogue.mjs; edit the spec, regenerate.",
-  "insert into paper_categories (key, group_key, label, sort_order, is_fallback) values",
-  categories
-    .map(
-      (row) =>
-        `  (${quote(row.key)}, ${quote(row.group_key)}, ${quote(row.label)}, ${row.sort_order}, ${row.is_fallback})`,
-    )
-    .join(",\n") + ";",
+
+const insertStatements = categories.map((row) =>
+  [
+    "insert into paper_categories (key, group_key, label, sort_order, is_fallback)",
+    `select ${quote(row.key)}, ${quote(row.group_key)}, ${quote(row.label)}, ${row.sort_order}, ${row.is_fallback}`,
+    `where not exists (select 1 from paper_categories where key = ${quote(row.key)});`,
+  ].join("\n"),
+);
+
+const remapStatements = Object.entries(CATEGORY_RENAMES).map(
+  ([oldKey, newKey]) =>
+    `update papers set category_key = ${quote(newKey)} where category_key = ${quote(oldKey)};`,
+);
+
+const deleteStatement = [
+  "delete from paper_categories",
+  ` where key in (${Object.keys(CATEGORY_RENAMES).map(quote).join(", ")});`,
 ].join("\n");
 
-const sqlPath = resolve(PACKAGE, "sql", "001-init.sql");
+const updateValues = categories
+  .map(
+    (row) =>
+      `  (${quote(row.key)}, ${quote(row.group_key)}, ${quote(row.label)}, ${row.sort_order}, ${row.is_fallback})`,
+  )
+  .join(",\n");
+
+const alignStatement = [
+  "update paper_categories c",
+  "   set group_key = v.group_key,",
+  "       label = v.label,",
+  "       sort_order = v.sort_order,",
+  "       is_fallback = v.is_fallback",
+  "  from (values",
+  updateValues,
+  "  ) as v(key, group_key, label, sort_order, is_fallback)",
+  " where c.key = v.key;",
+].join("\n");
+
+const seed = [
+  "-- Final catalogue (10 groups, 38 categories): insert missing rows, remap",
+  "-- documents whose category key moved, drop the five old keys, then align",
+  "-- every final row (labels, sort order and fallback flag).",
+  ...insertStatements,
+  "",
+  "-- Documents in a renamed category keep their meaning across the move.",
+  ...remapStatements,
+  "",
+  "-- The five old keys are no longer referenced after the remap.",
+  deleteStatement,
+  "",
+  "-- Align the kept and inserted rows with the generated catalogue.",
+  alignStatement,
+].join("\n");
+
+const sqlPath = resolve(PACKAGE, "sql", "006-catalogue-expand.sql");
 const current = readFileSync(sqlPath, "utf8");
 const BEGIN = "-- BEGIN GENERATED CATALOGUE SEED";
 const END = "-- END GENERATED CATALOGUE SEED";
 const start = current.indexOf(BEGIN);
 const end = current.indexOf(END);
 if (start === -1 || end === -1) {
-  throw new Error("missing catalogue seed markers in sql/001-init.sql");
+  throw new Error("missing catalogue seed markers in sql/006-catalogue-expand.sql");
 }
 const updated = current.slice(0, start + BEGIN.length) + "\n" + seed + "\n" + current.slice(end);
 writeFileSync(sqlPath, updated);

@@ -8,6 +8,7 @@ import {
   activateModule,
   installModule,
   uninstallModule,
+  upgradeModule,
   type ModulesDeps,
 } from "@027apps/core/modules/service.js";
 import type { Caller } from "@027apps/core/api/types.js";
@@ -162,23 +163,23 @@ describe("documents package", () => {
                 count(*) filter (where is_fallback and key <> 'other.other')::int as wrong_fallback
            from module_papers.paper_categories`,
       );
-      expect(groups[0]!.total).toBe(5);
-      expect(categories[0]).toEqual({ total: 17, fallback: 1, wrong_fallback: 0 });
+      expect(groups[0]!.total).toBe(10);
+      expect(categories[0]).toEqual({ total: 38, fallback: 1, wrong_fallback: 0 });
 
       const { rows: seed } = await query(
         c,
         `select key, group_key, label, sort_order, is_fallback
            from module_papers.paper_categories
-          where key in ('personal.dni', 'vehicle.insurance', 'home.lease',
-                        'health_travel.visa', 'other.other')
+          where key in ('personal.dni', 'health.health_card', 'vehicle.insurance',
+                        'travel.visa', 'other.other')
           order by key`,
       );
       expect(seed).toEqual([
-        { key: "health_travel.visa", group_key: "health_travel", label: "Visa", sort_order: 15, is_fallback: false },
-        { key: "home.lease", group_key: "home", label: "Lease agreement", sort_order: 11, is_fallback: false },
-        { key: "other.other", group_key: "other", label: "Other", sort_order: 17, is_fallback: true },
+        { key: "health.health_card", group_key: "health", label: "Health card", sort_order: 11, is_fallback: false },
+        { key: "other.other", group_key: "other", label: "Other", sort_order: 38, is_fallback: true },
         { key: "personal.dni", group_key: "personal", label: "Identity card", sort_order: 1, is_fallback: false },
-        { key: "vehicle.insurance", group_key: "vehicle", label: "Vehicle insurance", sort_order: 7, is_fallback: false },
+        { key: "travel.visa", group_key: "travel", label: "Visa", sort_order: 33, is_fallback: false },
+        { key: "vehicle.insurance", group_key: "vehicle", label: "Vehicle insurance", sort_order: 28, is_fallback: false },
       ]);
 
       const { rows: localeRows } = await query(
@@ -213,7 +214,7 @@ describe("documents package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'papers'",
       );
-      expect(registry[0]!.version).toBe("1.4.0");
+      expect(registry[0]!.version).toBe("1.5.0");
       expect(registry[0]!.public_names).toEqual({
         en: "Papers",
         es: "Papeles",
@@ -231,7 +232,7 @@ describe("documents package", () => {
           where module_key = 'papers' and direction = 'up'
           order by version`,
       );
-      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"]);
+      expect(appliedMigrations.map((row) => row.version)).toEqual(["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"]);
 
       const { rows: settings } = await query(
         c,
@@ -319,7 +320,7 @@ describe("documents package", () => {
       // The catalogue is readable by any authenticated caller; writes are not.
       expect(
         Number((await query(c, "select count(*)::int as total from module_papers.paper_categories")).rows[0]!.total),
-      ).toBe(17);
+      ).toBe(38);
       const updatedCategory = await c.query(
         "update module_papers.paper_categories set label = 'Hacked' where key = 'other.other'",
       );
@@ -471,6 +472,116 @@ describe("documents package", () => {
       expect(
         (await query(c, "select document_id from module_papers.paper_numbers where document_id = $1", [renewedId])).rows,
       ).toHaveLength(0);
+    });
+  });
+  it("expands the catalogue in 1.5.0 and rolls back to 1.4.0 with documents in new categories", async () => {
+    await inRollback(async (c) => {
+      const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
+      const admin = await session(c, "admin", "catalogue-upgrade");
+      const superAdmin = await session(c, "super_admin", "catalogue-super");
+      const { rows: installed } = await query(
+        c,
+        "select 1 from public.module_registry where key = 'papers'",
+      );
+      if (installed[0]) {
+        await uninstallModule(moduleDeps(c), { ...superAdmin }, "papers", manifest, true);
+      }
+      const previous = {
+        ...manifest,
+        version: "1.4.0",
+        migrations: manifest.migrations.filter((migration: { version: string }) =>
+          ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"].includes(migration.version),
+        ),
+      };
+      await installModule(moduleDeps(c), admin, previous);
+      await activateModule(moduleDeps(c), admin, "papers");
+
+      const { rows: holderRows } = await query(
+        c,
+        "insert into module_papers.paper_holders (display_name) values ('Ana') returning id",
+      );
+      const holderId = String(holderRows[0]!.id);
+      const oldKeys = [
+        "personal.health_card",
+        "personal.vaccination_certificate",
+        "health_travel.medical_insurance",
+        "health_travel.visa",
+        "health_travel.travel_insurance",
+        "personal.dni",
+      ];
+      const { rows: oldDocs } = await query(
+        c,
+        `insert into module_papers.papers (holder_id, category_key)
+         select $1, k.key from unnest($2::text[]) as k(key)
+         returning id, category_key`,
+        [holderId, oldKeys],
+      );
+      const oldId = (key: string) => String(oldDocs.find((row) => row.category_key === key)!.id);
+
+      const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
+      expect(upgraded.version).toBe("1.5.0");
+
+      const { rows: counts } = await query(
+        c,
+        `select count(distinct group_key)::int as groups, count(*)::int as total,
+                count(*) filter (where is_fallback)::int as fallback
+           from module_papers.paper_categories`,
+      );
+      expect(counts[0]).toEqual({ groups: 10, total: 38, fallback: 1 });
+
+      const { rows: moved } = await query(
+        c,
+        `select id, category_key from module_papers.papers
+          where holder_id = $1 and category_key <> 'other.other'
+          order by id`,
+        [holderId],
+      );
+      const byId = new Map(moved.map((row) => [String(row.id), String(row.category_key)]));
+      expect(byId.get(oldId("personal.health_card"))).toBe("health.health_card");
+      expect(byId.get(oldId("personal.vaccination_certificate"))).toBe("health.vaccination_certificate");
+      expect(byId.get(oldId("health_travel.medical_insurance"))).toBe("health.medical_insurance");
+      expect(byId.get(oldId("health_travel.visa"))).toBe("travel.visa");
+      expect(byId.get(oldId("health_travel.travel_insurance"))).toBe("travel.travel_insurance");
+      expect(byId.get(oldId("personal.dni"))).toBe("personal.dni");
+
+      // Documents on brand-new categories make the rollback the tricky case.
+      const { rows: newDocs } = await query(
+        c,
+        `insert into module_papers.papers (holder_id, category_key)
+         values ($1, 'work.payslip'), ($1, 'pets.insurance'), ($1, 'family.family_book')
+         returning id, category_key`,
+        [holderId],
+      );
+      const newId = (key: string) => String(newDocs.find((row) => row.category_key === key)!.id);
+
+      await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/006-catalogue-expand.down.sql"), "utf8"));
+      await c.query("reset search_path");
+
+      const { rows: rolledBack } = await query(
+        c,
+        `select count(distinct group_key)::int as groups, count(*)::int as total,
+                count(*) filter (where key = 'other.other' and is_fallback)::int as fallback
+           from module_papers.paper_categories`,
+      );
+      expect(rolledBack[0]).toEqual({ groups: 5, total: 17, fallback: 1 });
+
+      const { rows: afterDown } = await query(
+        c,
+        `select id, category_key from module_papers.papers where holder_id = $1`,
+        [holderId],
+      );
+      const keyOf = (id: string) => String(afterDown.find((row) => String(row.id) === id)!.category_key);
+      // Moved categories map back; brand-new categories fall back to other.other.
+      expect(keyOf(oldId("personal.health_card"))).toBe("personal.health_card");
+      expect(keyOf(oldId("personal.vaccination_certificate"))).toBe("personal.vaccination_certificate");
+      expect(keyOf(oldId("health_travel.medical_insurance"))).toBe("health_travel.medical_insurance");
+      expect(keyOf(oldId("health_travel.visa"))).toBe("health_travel.visa");
+      expect(keyOf(oldId("health_travel.travel_insurance"))).toBe("health_travel.travel_insurance");
+      expect(keyOf(oldId("personal.dni"))).toBe("personal.dni");
+      expect(keyOf(newId("work.payslip"))).toBe("other.other");
+      expect(keyOf(newId("pets.insurance"))).toBe("other.other");
+      expect(keyOf(newId("family.family_book"))).toBe("other.other");
     });
   });
 });

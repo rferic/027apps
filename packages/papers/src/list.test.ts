@@ -129,17 +129,17 @@ describe("documents list projection", () => {
     expect(result.map((item) => item.document.id)).toEqual([
       "dni-due",
       "dni-ok",
+      "home-insurance",
       "car-itv",
       "car-insurance",
-      "home-insurance",
       "no-expiry",
     ]);
     expect(result.map((item) => item.category.label)).toEqual([
       "Identity card",
       "Identity card",
+      "Home insurance",
       "Vehicle inspection",
       "Vehicle insurance",
-      "Home insurance",
       "Other",
     ]);
   });

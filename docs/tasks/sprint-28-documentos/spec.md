@@ -73,8 +73,9 @@ del módulo de eventos**, que es quien manda el recordatorio.
 
 - Titulares propios del módulo (nombre y `user_id` opcional), **sin tocar el perfil del Core** y
   **sin fecha de nacimiento**.
-- Documentos con **categoría obligatoria** de un catálogo cerrado sembrado por el módulo —**5 grupos
-  y 17 categorías** (§4.8): personal, vehículo, vivienda, salud y viaje, otros—, titular (la
+- Documentos con **categoría obligatoria** de un catálogo cerrado sembrado por el módulo —**10 grupos
+  y 38 categorías** (§4.8): personal e identidad, familia e hijos, salud, trabajo, vivienda, vehículo,
+  estudios, viajes, mascotas y otros—, titular (la
   persona), **sujeto opcional** de texto libre para saber de qué es («Coche de Ana», «Vivienda de la
   playa»), número, emisor, fecha de emisión y **caducidad opcional** (`expires_on` nullable). El
   usuario no inventa categorías: añadir una es una migración.
@@ -342,8 +343,9 @@ interruptor de alertas sigue la misma regla: sin eventos disponibles no se ve ni
   la primera migración y no se renombra sin migración nueva. El nombre público, el color y el icono
   son del **branding** del sprint; la URL `/api/v1/documents` es técnica y sigue a la `key`.
 - **DDL versionado en semver** dentro del manifest y del paquete:
-  - `1.0.0` — titulares, **catálogo de categorías sembrado (5 grupos × 17 categorías)**, documentos,
-    estados, visibilidad, RLS y números de documento.
+  - `1.0.0` — titulares, catálogo inicial de categorías sembrado (5 grupos × 17 categorías, ampliado
+    por `1.5.0` a **10 grupos × 38 categorías**), documentos, estados, visibilidad, RLS y números de
+    documento.
   - `1.1.0` — historial de ciclos (`document_renewals`) y la función del job de retención.
   - `1.2.0` — vínculo con eventos (`document_event_links`) y el **interruptor de alertas**
     `documents.alerts_enabled` con su check de caducidad (§2.3, §4.2). El vínculo no tiene job ni
@@ -628,44 +630,75 @@ el módulo de eventos y este módulo no duplica esa decisión. Los umbrales 60/3
 ajuste**: son constantes de presentación (`EXPIRY_BANDS_DAYS = (60, 30, 7)`); cambiarlas es una
 migración con su constante y su test.
 
-### 4.8 Catálogo de categorías (5 grupos, 17 categorías)
+### 4.8 Catálogo de categorías (10 grupos, 38 categorías)
 
-La migración `1.0.0` siembra el catálogo con `key`, `group_key`, `sort_order` y `label` **en inglés**
-(la clave del i18n del módulo). Las etiquetas de las nueve lenguas viven en
-`packages/documents/locales/<locale>.json` (§13.1), con el texto inglés como clave. El usuario no
-inventa categorías; añadir una es una migración con su test.
+La migración `1.0.0` sembró el catálogo inicial con `key`, `group_key`, `sort_order` y `label` **en
+inglés** (la clave del i18n del módulo). La migración `1.5.0` lo amplía al catálogo vigente de
+10 grupos y 38 categorías: conserva las claves existentes que siguen siendo equivalentes y mueve
+coherentemente las cinco categorías que cambian de grupo (`personal.health_card` →
+`health.health_card`, `personal.vaccination_certificate` → `health.vaccination_certificate`,
+`health_travel.medical_insurance` → `health.medical_insurance`, `health_travel.visa` →
+`travel.visa`, `health_travel.travel_insurance` → `travel.travel_insurance`). Las etiquetas de las
+nueve lenguas viven en `packages/documents/locales/<locale>.json` (§13.1), con el texto inglés como
+clave. El usuario no inventa categorías; añadir una es una migración con su test.
 
-**Grupos (5).** El prefijo de la `key` es el grupo; su etiqueta también se traduce en los nueve
+**Grupos (10).** El prefijo de la `key` es el grupo; su etiqueta también se traduce en los nueve
 locales.
 
 | Grupo (`group_key`) | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|
-| `personal` | Personal | Personal | Personal | Personale | Personnel | Persönlich | Pessoal | Persoal | Pertsonala |
-| `vehicle` | Vehicle | Vehículo | Vehicle | Veicolo | Véhicule | Fahrzeug | Veículo | Vehículo | Ibilgailua |
+| `personal` | Personal and identity | Personal e identidad | Personal i identitat | Personale e identità | Personnel et identité | Persönliches und Identität | Pessoal e identidade | Persoal e identidade | Pertsonala eta nortasuna |
+| `family` | Family and children | Familia e hijos | Família i fills | Famiglia e figli | Famille et enfants | Familie und Kinder | Família e filhos | Familia e fillos | Familia eta seme-alabak |
+| `health` | Health | Salud | Salut | Salute | Santé | Gesundheit | Saúde | Saúde | Osasuna |
+| `work` | Work | Trabajo | Treball | Lavoro | Travail | Arbeit | Trabalho | Traballo | Lana |
 | `home` | Home | Vivienda | Habitatge | Casa | Logement | Wohnen | Habitação | Vivenda | Etxebizitza |
-| `health_travel` | Health and travel | Salud y viaje | Salut i viatge | Salute e viaggi | Santé et voyage | Gesundheit und Reisen | Saúde e viagem | Saúde e viaxe | Osasuna eta bidaia |
+| `vehicle` | Vehicle | Vehículo | Vehicle | Veicolo | Véhicule | Fahrzeug | Veículo | Vehículo | Ibilgailua |
+| `education` | Education | Estudios | Estudis | Studi | Études | Ausbildung | Estudos | Estudos | Ikasketak |
+| `travel` | Travel | Viajes | Viatges | Viaggi | Voyages | Reisen | Viagens | Viaxes | Bidaiak |
+| `pets` | Pets | Mascotas | Mascotes | Animali domestici | Animaux | Haustiere | Animais de estimação | Mascotas | Maskotak |
 | `other` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
 
-**Categorías (17).**
+**Categorías (38).**
 
 | Clave | Grupo | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `personal.dni` | `personal` | Identity card | DNI | DNI | Carta d'identità | Carte d'identité | Personalausweis | Documento de identificação | DNI | NAN |
 | `personal.passport` | `personal` | Passport | Pasaporte | Passaport | Passaporto | Passeport | Reisepass | Passaporte | Pasaporte | Pasaporte |
 | `personal.driving_licence` | `personal` | Driving licence | Carnet de conducir | Carnet de conduir | Patente di guida | Permis de conduire | Führerschein | Carta de condução | Carnet de conducir | Gidabaimena |
-| `personal.health_card` | `personal` | Health card | Tarjeta sanitaria | Targeta sanitària | Tessera sanitaria | Carte vitale | Gesundheitskarte | Cartão de saúde | Tarxeta sanitaria | Osasun-txartela |
-| `personal.vaccination_certificate` | `personal` | Vaccination certificate | Certificado de vacunación | Certificat de vacunació | Certificato di vaccinazione | Certificat de vaccination | Impfnachweis | Certificado de vacinação | Certificado de vacinación | Txertaketa-agiria |
+| `personal.birth_certificate` | `personal` | Birth certificate | Certificado de nacimiento | Certificat de naixement | Certificato di nascita | Acte de naissance | Geburtsurkunde | Certidão de nascimento | Certificado de nacemento | Jaiotza-ziurtagiria |
+| `personal.marriage_certificate` | `personal` | Marriage certificate | Certificado de matrimonio | Certificat de matrimoni | Certificato di matrimonio | Acte de mariage | Heiratsurkunde | Certidão de casamento | Certificado de matrimonio | Ezkontza-ziurtagiria |
+| `personal.criminal_record` | `personal` | Criminal record certificate | Antecedentes penales | Antecedents penals | Certificato del casellario giudiziale | Casier judiciaire | Führungszeugnis | Registo criminal | Antecedentes penais | Zigor-aurrekarien ziurtagiria |
+| `family.family_book` | `family` | Family book | Libro de familia | Llibre de família | Libretto di famiglia | Livret de famille | Familienstammbuch | Livro de família | Libro de familia | Familia-liburua |
+| `family.custody` | `family` | Custody or guardianship | Custodia o tutela | Custòdia o tutela | Affidamento o tutela | Garde ou tutelle | Sorgerecht oder Vormundschaft | Custódia ou tutela | Custodia ou tutela | Zaintza edo tutoretza |
+| `family.minor_travel_permit` | `family` | Minor travel permit | Permiso de viaje de menores | Permís de viatge de menors | Permesso di viaggio per minori | Autorisation de voyage pour mineurs | Reisegenehmigung für Minderjährige | Autorização de viagem para menores | Permiso de viaxe de menores | Adingabeen bidaia-baimena |
+| `family.school_scholarship` | `family` | School scholarship or aid | Beca o ayuda escolar | Beca o ajut escolar | Borsa di studio o aiuto scolastico | Bourse ou aide scolaire | Stipendium oder Schulbeihilfe | Bolsa ou apoio escolar | Bolsa ou axuda escolar | Beka edo laguntza eskolarra |
+| `health.health_card` | `health` | Health card | Tarjeta sanitaria | Targeta sanitària | Tessera sanitaria | Carte vitale | Gesundheitskarte | Cartão de saúde | Tarxeta sanitaria | Osasun-txartela |
+| `health.vaccination_certificate` | `health` | Vaccination certificate | Certificado de vacunación | Certificat de vacunació | Certificato di vaccinazione | Certificat de vaccination | Impfnachweis | Certificado de vacinação | Certificado de vacinación | Txertaketa-agiria |
+| `health.medical_insurance` | `health` | Medical insurance | Seguro médico | Assegurança mèdica | Assicurazione sanitaria | Assurance santé | Krankenversicherung | Seguro de saúde | Seguro médico | Aseguru medikoa |
+| `health.medical_report` | `health` | Medical report | Informe médico | Informe mèdic | Referto medico | Rapport médical | Arztbericht | Relatório médico | Informe médico | Txosten medikoa |
+| `work.employment_contract` | `work` | Employment contract | Contrato de trabajo | Contracte de treball | Contratto di lavoro | Contrat de travail | Arbeitsvertrag | Contrato de trabalho | Contrato de traballo | Lan-kontratua |
+| `work.payslip` | `work` | Payslip | Nómina | Nòmina | Busta paga | Bulletin de paie | Gehaltsabrechnung | Recibo de vencimento | Nómina | Nominazkia |
+| `work.work_history` | `work` | Work history report | Vida laboral | Vida laboral | Estratto conto contributivo | Relevé de carrière | Versicherungsverlauf | Carreira contributiva | Vida laboral | Lan-bizitzaren txostena |
+| `work.employer_certificate` | `work` | Employer certificate | Certificado de empresa | Certificat d'empresa | Certificato aziendale | Attestation employeur | Arbeitgeberbescheinigung | Certificado da entidade empregadora | Certificado de empresa | Enpresaren ziurtagiria |
+| `work.severance` | `work` | Severance settlement | Finiquito | Liquidació | Liquidazione finale | Solde de tout compte | Abschlussabrechnung | Acerto final | Liquidación | Likidazioa |
+| `work.tax_return` | `work` | Income tax return | Declaración de la renta | Declaració de la renda | Dichiarazione dei redditi | Déclaration de revenus | Steuererklärung | Declaração de IRS | Declaración da renda | Errenta-aitorpena |
+| `home.deed` | `home` | Title deed | Escritura | Escriptura | Atto di proprietà | Acte de propriété | Eigentumsurkunde | Escritura | Escritura | Jabetza-agiria |
+| `home.lease` | `home` | Lease agreement | Contrato de alquiler | Contracte de lloguer | Contratto di locazione | Contrat de location | Mietvertrag | Contrato de arrendamento | Contrato de aluguer | Alokairu-kontratua |
+| `home.insurance` | `home` | Home insurance | Seguro de hogar | Assegurança de la llar | Assicurazione casa | Assurance habitation | Hausratversicherung | Seguro de habitação | Seguro do fogar | Etxeko asegurua |
+| `home.energy_certificate` | `home` | Energy certificate | Certificado energético | Certificat energètic | Certificato energetico | Diagnostic de performance énergétique | Energieausweis | Certificado energético | Certificado enerxético | Ziurtagiri energetikoa |
+| `home.mortgage` | `home` | Mortgage | Hipoteca | Hipoteca | Mutuo ipotecario | Prêt immobilier | Hypothek | Crédito habitação | Hipoteca | Hipoteca |
+| `vehicle.registration` | `vehicle` | Vehicle registration | Permiso de circulación | Permís de circulació | Libretto di circolazione | Certificat d'immatriculation | Zulassungsbescheinigung | Certificado de matrícula | Permiso de circulación | Zirkulazio-baimena |
 | `vehicle.inspection` | `vehicle` | Vehicle inspection | ITV | ITV | Revisione auto | Contrôle technique | Hauptuntersuchung | Inspeção periódica | ITV | ITV |
 | `vehicle.insurance` | `vehicle` | Vehicle insurance | Seguro de vehículo | Assegurança de vehicle | Assicurazione auto | Assurance auto | Kfz-Versicherung | Seguro do veículo | Seguro do veículo | Ibilgailuaren asegurua |
-| `vehicle.registration` | `vehicle` | Vehicle registration | Permiso de circulación | Permís de circulació | Libretto di circolazione | Certificat d'immatriculation | Zulassungsbescheinigung | Certificado de matrícula | Permiso de circulación | Zirkulazio-baimena |
 | `vehicle.bill_of_sale` | `vehicle` | Bill of sale | Contrato de compraventa | Contracte de compravenda | Contratto di compravendita | Contrat de vente | Kaufvertrag | Contrato de compra e venda | Contrato de compravenda | Salerosketa-kontratua |
-| `home.insurance` | `home` | Home insurance | Seguro de hogar | Assegurança de la llar | Assicurazione casa | Assurance habitation | Hausratversicherung | Seguro de habitação | Seguro do fogar | Etxeko asegurua |
-| `home.lease` | `home` | Lease agreement | Contrato de alquiler | Contracte de lloguer | Contratto di locazione | Contrat de location | Mietvertrag | Contrato de arrendamento | Contrato de aluguer | Alokairu-kontratua |
-| `home.deed` | `home` | Title deed | Escritura | Escriptura | Atto di proprietà | Acte de propriété | Eigentumsurkunde | Escritura | Escritura | Jabetza-agiria |
-| `home.energy_certificate` | `home` | Energy certificate | Certificado energético | Certificat energètic | Certificato energetico | Diagnostic de performance énergétique | Energieausweis | Certificado energético | Certificado enerxético | Ziurtagiri energetikoa |
-| `health_travel.travel_insurance` | `health_travel` | Travel insurance | Seguro de viaje | Assegurança de viatge | Assicurazione di viaggio | Assurance voyage | Reiseversicherung | Seguro de viagem | Seguro de viaxe | Bidaia-asegurua |
-| `health_travel.visa` | `health_travel` | Visa | Visado | Visat | Visto | Visa | Visum | Visto | Visado | Bisa |
-| `health_travel.medical_insurance` | `health_travel` | Medical insurance | Seguro médico | Assegurança mèdica | Assicurazione sanitaria | Assurance santé | Krankenversicherung | Seguro de saúde | Seguro médico | Aseguru medikoa |
+| `education.degree` | `education` | Academic degree | Título académico | Títol acadèmic | Titolo di studio | Diplôme universitaire | Hochschulabschluss | Diploma académico | Título académico | Titulu akademikoa |
+| `education.academic_certificate` | `education` | Academic certificate | Certificado de estudios | Certificat d'estudis | Certificato di studi | Certificat de scolarité | Studienbescheinigung | Certificado de estudos | Certificado de estudos | Ikasketa-ziurtagiria |
+| `education.enrollment` | `education` | Enrolment | Matrícula | Matrícula | Immatricolazione | Inscription | Immatrikulation | Matrícula | Matrícula | Matrikula |
+| `travel.visa` | `travel` | Visa | Visado | Visat | Visto | Visa | Visum | Visto | Visado | Bisa |
+| `travel.travel_insurance` | `travel` | Travel insurance | Seguro de viaje | Assegurança de viatge | Assicurazione di viaggio | Assurance voyage | Reiseversicherung | Seguro de viagem | Seguro de viaxe | Bidaia-asegurua |
+| `travel.booking` | `travel` | Travel booking | Reserva de viaje | Reserva de viatge | Prenotazione di viaggio | Réservation de voyage | Reisebuchung | Reserva de viagem | Reserva de viaxe | Bidaia-erreserba |
+| `pets.vet_record` | `pets` | Veterinary record | Cartilla veterinaria | Cartilla veterinària | Libretto sanitario veterinario | Carnet de santé vétérinaire | Heimtierausweis | Boletim veterinário | Cartilla veterinaria | Albaitaritza-txartela |
+| `pets.insurance` | `pets` | Pet insurance | Seguro de mascota | Assegurança de mascota | Assicurazione per animali | Assurance animaux | Haustierversicherung | Seguro para animais | Seguro de mascota | Maskoten asegurua |
 | `other.other` | `other` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
 
 `other.other` es la categoría de respaldo: **siempre existe y no se puede borrar**. El seguro del
@@ -1420,7 +1453,7 @@ Regla de [`client-parity.md`](../../conventions/client-parity.md): cada tarea de
 | **Resumen** (`/panel/documents`) | Bloque «Por vencer» (60 días), qué está en trámite, qué está caducado; titular y categoría. Sin ninguna mención al módulo de eventos cuando no está (§6.4) |
 | **Documentos** (`/panel/documents/documents`) | Listado con filtros (titular, categoría, grupo, estado, banda), orden por caducidad o categoría, número enmascarado, `days_left`, chip de evento solo si hay vínculo |
 | **Detalle** (`/panel/documents/documents?document=<id>`) | Ficha con categoría, grupo y sujeto, botón de revelado del número, cronología de ciclos, **interruptor de alertas** (solo con caducidad y `available()`; sin caducidad o sin eventos no aparece §2.3, §6.4), enlace o desenlace de evento (y «evento descartado» con «volver a generar» si el usuario lo borró en eventos), renovar, archivar, borrar. **Sin archivos:** solo metadatos |
-| **Alta y edición** | Formulario con **categoría obligatoria** (selector agrupado por los cinco grupos), titular, sujeto opcional, caducidad opcional e **interruptor de alertas** cuando hay caducidad y `available()`; sin mención a eventos si no está (§7.5). **Sin subida de archivos** |
+| **Alta y edición** | Formulario con **categoría obligatoria** (selector agrupado por los diez grupos del catálogo), titular, sujeto opcional, caducidad opcional e **interruptor de alertas** cuando hay caducidad y `available()`; sin mención a eventos si no está (§7.5). **Sin subida de archivos** |
 | **Titulares** (`/panel/documents/holders`) | Alta, renombrado, vinculación a un usuario, archivo |
 | **Ajustes** (`/panel/modules/documents`) | Visibilidad por defecto. **Sin línea de estado del puente cuando no hay puente** (C2): si el módulo de eventos no está, la página no lo nombra ni informa de una disponibilidad que no existe |
 | **Dashboard** | Widget `documents.metric`: documentos en ventana, en trámite y caducados |
@@ -1638,7 +1671,7 @@ este.
 | Nivel | Qué |
 |---|---|
 | Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), cálculo de `days_left` y de la banda con `localization.timezone`, `startsAt` de una caducidad como fecha ISO sin hora (`YYYY-MM-DD`), nunca a las 09:00, cálculo de `remind_at` contra el ancla derivada de las 09:00 de esa zona y filtrado de recordatorios vencidos (B1), composición del título con la etiqueta de la categoría y sin titular ni sujeto (C5), filtro por categoría/grupo, búsqueda por nombre de categoría y orden por categoría, caducidad opcional sin inventar fecha, regla `alerts_enabled => expires_on is not null` |
-| Catálogo | **5 grupos × 17 categorías × 9 locales**: la semilla, los `locales/*.json` y el test que cuenta coincide; `other.other` existe y es `is_fallback`; una categoría desconocida se rechaza con `category_not_found`; el catálogo no tiene política de escritura para `authenticated` |
+| Catálogo | **10 grupos × 38 categorías × 9 locales**: la semilla, los `locales/*.json` y el test que cuenta coincide; `other.other` existe y es `is_fallback`; una categoría desconocida se rechaza con `category_not_found`; el catálogo no tiene política de escritura para `authenticated` |
 | Puertas (85/75) | zod del alta y del `PATCH`, autorización por scope, `DELETE` con vínculo, envelope sin fugas, `alerts_enabled` en el schema, rechazo de `multipart`/bytes de archivo en todas las rutas, `alerts_require_expiry` y `event_link_unavailable` al encender sin caducidad o sin puente |
 | RLS | Suite por tabla: un documento `private` no se ve desde otro usuario **ni desde un `admin`** (B5); las tres tablas hijas heredan la visibilidad; **`document_numbers` no devuelve ni una fila a `authenticated`** y solo la lee el `service_role` (B2). La suite **no** prueba concesiones del módulo: la RLS no las conoce y el acceso lo controla la API (§4.5). **No existe tabla de archivos** que probar: el esquema no la tiene |
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
@@ -1693,7 +1726,7 @@ este.
     ninguna tool toca archivos y `alerts_enabled` sigue las mismas reglas que la API.
 11. Un documento archivado pierde su número completo a los 30 días y conserva el truncado; `down`
     deja el esquema sin restos.
-12. La categoría es obligatoria y sale del catálogo cerrado sembrado (5 grupos × 17 categorías, 9
+12. La categoría es obligatoria y sale del catálogo cerrado sembrado (10 grupos × 38 categorías, 9
     idiomas, `other.other` como respaldo que siempre existe); el usuario no crea categorías; la
     lista filtra por categoría y grupo, la categoría entra en la búsqueda y en el orden, y el título
     del evento usa su etiqueta sin el titular (MCP incluido: `documents_list` filtra,
@@ -1729,7 +1762,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
 | 01 | Core: puerto `EventLinkPort`, `EventLinkError` y registro nulo | — | — | El doble en memoria pasa la suite del contrato (incluido `source_mismatch`); sin implementación registrada `available()` es `false`, `get` es `null` y `create`/`update`/`remove` rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; ningún módulo importa otro módulo |
-| 02 | Manifest, paquete y migración 1.0.0 (titulares, **catálogo sembrado 5 grupos × 17 categorías**, documentos, estados, visibilidad, RLS, locales) | 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 5 grupos y 17 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; el manifest **no** declara `events` |
+| 02 | Manifest, paquete y migración 1.0.0 (titulares, catálogo inicial sembrado y ampliado en 1.5.0 a **10 grupos × 38 categorías**, documentos, estados, visibilidad, RLS, locales) | 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 10 grupos y 38 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
 | 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo, orden y búsqueda | 04 | Las tres: etiqueta, bloque, filtros y orden | Tabla de bandas en verde; la etiqueta no se persiste; filtro por categoría y grupo y búsqueda por nombre de categoría en verde; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
@@ -1822,7 +1855,7 @@ Ninguna bloquea el arranque ni la aprobación del diseño.
   es límite declarado del 27 (§7.8.1).
 - **`private` no admite excepción de administración (B5):** el panel usa el mismo servicio y la
   misma regla y tampoco ve un documento `private` ajeno (§4.5, §11.1).
-- **Categorías, no un tipo único (dueño):** catálogo cerrado de 5 grupos × 17 categorías sembrado por
+- **Categorías, no un tipo único (dueño):** catálogo cerrado de 10 grupos × 38 categorías sembrado por
   el módulo, categoría obligatoria, `other.other` siempre presente y no borrable; titular y sujeto
   opcional separados; añadir una categoría es una migración (§4.8, §13.1).
 - **D2 cerrada por el propietario: MCP de los dos tipos.** Cinco tools con `audience: user`:

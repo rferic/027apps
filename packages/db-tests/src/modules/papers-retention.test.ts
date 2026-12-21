@@ -264,7 +264,7 @@ describe("documents retention job", () => {
 });
 
 describe("documents clean down and uninstall (K5)", () => {
-  it("reverses 1.4.0 -> 1.3.0 -> 1.2.0 -> 1.1.0 -> 1.0.0 without leftovers and without deleting another module's events", async () => {
+  it("reverses 1.5.0 -> 1.4.0 -> 1.3.0 -> 1.2.0 -> 1.1.0 -> 1.0.0 without leftovers and without deleting another module's events", async () => {
     await inRollback(async (c) => {
       const env = await setup(c);
       const archived = await createArchivedWithNumber(c, env, new Date(Date.now() - 40 * DAY));
@@ -302,6 +302,7 @@ describe("documents clean down and uninstall (K5)", () => {
 
       await c.query("set local search_path = module_papers, public");
       for (const file of [
+        "sql/006-catalogue-expand.down.sql",
         "sql/005-demo.down.sql",
         "sql/004-widgets.down.sql",
         "sql/003-event-links.down.sql",
