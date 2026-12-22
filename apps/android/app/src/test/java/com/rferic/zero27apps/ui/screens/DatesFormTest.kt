@@ -261,6 +261,13 @@ class DatesFormTest {
     fun `participant search filters accents, selects several and removes chips`() {
         render(candidates = people)
         awaitText("Recordatorio")
+        // The suggestions stay hidden until the user types.
+        assertTrue(
+            compose.onAllNodesWithTag("dates-participant-suggestion-u-1").fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodesWithTag("dates-participant-suggestion-u-2").fetchSemanticsNodes().isEmpty(),
+        )
 
         compose.onNodeWithTag("dates-participant-search").performScrollTo().performTextInput("jose")
         compose.waitForIdle()
@@ -273,7 +280,12 @@ class DatesFormTest {
         compose.waitForIdle()
         compose.onNodeWithTag("dates-participant-chip-u-1").assertExists()
         awaitText("Seleccionados: 1")
-        // The query clears and the list stays open for adding another person.
+        // Clearing the query hides the suggestions until the user types again.
+        assertTrue(
+            compose.onAllNodesWithTag("dates-participant-suggestions").fetchSemanticsNodes().isEmpty(),
+        )
+        compose.onNodeWithTag("dates-participant-search").performTextInput("ana")
+        compose.waitForIdle()
         awaitText("Ana López")
         compose.onNodeWithTag("dates-participant-suggestion-u-2").performScrollTo().performClick()
         compose.waitForIdle()

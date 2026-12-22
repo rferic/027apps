@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -49,11 +48,12 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 
 /**
  * Searchable multi-select participant picker for the Dates event form. The
- * search field filters the people with access (accents and case ignored) and
- * opens a suggestion list of the matches not yet selected; tapping one adds a
- * chip and clears the query so several people can be added quickly. The IME
- * search action adds the top suggestion or an unmatched guest, and a clearly
- * labelled guest field keeps free-text participants without an account.
+ * suggestion list stays hidden while the search field is empty; typing filters
+ * the people with access (accents and case ignored) and opens a list of the
+ * matches not yet selected. Tapping one adds a chip and clears the query so
+ * several people can be added quickly. The IME search action adds the top
+ * suggestion or an unmatched guest, and a clearly labelled guest field keeps
+ * free-text participants without an account.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,8 +69,6 @@ internal fun DatesParticipantPicker(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     var query by remember { mutableStateOf("") }
-    var focused by remember { mutableStateOf(false) }
-    var picked by remember { mutableStateOf(false) }
     var guestName by remember { mutableStateOf("") }
 
     val selectedIds = selectedParticipantIds(selected)
@@ -82,7 +80,6 @@ internal fun DatesParticipantPicker(
         if (top != null) {
             onAddCandidate(top)
             query = ""
-            picked = true
             return
         }
         val name = query.trim()
@@ -181,8 +178,7 @@ internal fun DatesParticipantPicker(
                 keyboardActions = KeyboardActions(onSearch = { submitSearch() }),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("dates-participant-search")
-                    .onFocusChanged { focused = it.isFocused },
+                    .testTag("dates-participant-search"),
             )
 
             if (remaining.isEmpty()) {
@@ -191,7 +187,7 @@ internal fun DatesParticipantPicker(
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
                 )
-            } else if (focused || query.isNotBlank() || picked) {
+            } else if (query.isNotBlank()) {
                 if (matches.isEmpty()) {
                     Text(
                         strings.datesParticipantNoResults,
@@ -217,7 +213,6 @@ internal fun DatesParticipantPicker(
                                     .clickable(role = Role.Button) {
                                         onAddCandidate(candidate)
                                         query = ""
-                                        picked = true
                                     }
                                     .testTag("dates-participant-suggestion-${candidate.id}")
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
