@@ -501,9 +501,15 @@ describe("dates manifest", () => {
       min: 1,
       max: 365,
       default: 1,
+      help: "Number of hours or days before the event.",
     });
     expect(settings.get("default_reminder_unit")).toMatchObject({
       type: "string",
+      control: "select",
+      options: [
+        { value: "hours", label: "Hours" },
+        { value: "days", label: "Days" },
+      ],
       default: "days",
     });
     expect(settings.get("max_reminders")).toMatchObject({
@@ -567,6 +573,7 @@ describe("dates manifest", () => {
       "Dates",
       "Default reminder value",
       "Default reminder unit",
+      "Number of hours or days before the event.",
       "hours or days",
       "Maximum reminders per event",
       "Calendar",

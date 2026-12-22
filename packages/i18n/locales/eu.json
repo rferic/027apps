@@ -1391,6 +1391,7 @@
   "Notifications are set per phone, not per account. This web app only shows them; web push arrives with the installed app.": "Jakinarazpenak mobilaren arabera ezartzen dira, ez kontuaren arabera. Web honek soilik erakusten ditu; web pusha instalatutako appearekin iristen da.",
   "Notifications reach the phone like any other app: the amount only shows when the eye is open.": "Jakinarazpenak edozein aplikazioren moduan iristen dira telefonora: zenbatekoa begia irekita dagoenean baino ez da ikusten.",
   "NotNow": "NotNow",
+  "Number of hours or days before the event.": "Gertaera baino ordu edo egun kopurua.",
   "OAuth · no keys · nine languages": "OAuth · gakoik gabe · bederatzi hizkuntza",
   "Off": "Itzalita",
   "ok": "ados",

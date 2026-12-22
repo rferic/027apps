@@ -1391,6 +1391,7 @@
   "Notifications are set per phone, not per account. This web app only shows them; web push arrives with the installed app.",
   "Notifications reach the phone like any other app: the amount only shows when the eye is open.",
   "NotNow",
+  "Number of hours or days before the event.",
   "OAuth · no keys · nine languages",
   "Off",
   "ok",
