@@ -133,9 +133,13 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   bloqueo de pantalla no se guardan. Índice local cifrado con el mismo esquema. **Ningún metadato de
   archivos viaja al servidor**, ninguna ruta acepta bytes, no hay bucket ni tabla `document_files`,
   y los MCP no tocan archivos. Panel y PWA solo manejan metadatos y dicen «sin archivos».
-- **Alta de archivos: fotos o ficheros.** En el detalle Android, «Hacer foto» (CameraX, una o varias
-  seguidas con contador y descarte antes de guardar, JPEG razonable) y «Elegir archivo» (selector
-  del sistema `ACTION_OPEN_DOCUMENT`). Tope propuesto: 20 adjuntos por documento y 20 MB por archivo.
+- **Alta de archivos: fotos o ficheros.** En el detalle Android, «Hacer foto» abre el escáner de
+  documentos de ML Kit (`GmsDocumentScanning`): detecta bordes, recorta, rota y mejora cada página
+  automáticamente, admite captura, multi-página y galería (`galleryImportAllowed`), y devuelve un
+  JPEG por página; si no está disponible (sin Google Play services, fallo al arrancar o actividad
+  no resoluble) cae a la pantalla CameraX existente. «Elegir archivo» sigue siendo el selector del
+  sistema `ACTION_OPEN_DOCUMENT` para PDFs e imágenes, directo al almacén cifrado. Tope propuesto:
+  20 adjuntos por documento y 20 MB por archivo.
 - **Ver y borrar sin dejar claros.** La foto se descifra en memoria; el PDF se sirve por un
   `ContentProvider` propio con el flujo descifrado (`exported=false`, permiso temporal) sin archivo
   en claro en disco. Borrar un adjunto borra su archivo cifrado; borrar un documento borra sus
