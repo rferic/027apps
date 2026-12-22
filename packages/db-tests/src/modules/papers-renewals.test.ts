@@ -187,7 +187,7 @@ describe("documents renewals migration 1.1.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.6.0");
+      expect(upgraded.version).toBe("1.6.1");
       const { rows: kept } = await query(
         c,
         "select id, category_key from module_papers.papers",

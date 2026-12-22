@@ -39,6 +39,14 @@ export const DEMO_INVITATION = {
 
 export type DemoModuleResult = { module_key: string; result: JsonValue | null };
 
+/**
+ * Who triggered the seed: the acting admin's user id reaches every module's
+ * `seed_fn` as `ids.operator_id` (or `null` for callers without a user, such
+ * as a service key or an old caller), so owner-scoped demo rows can belong to
+ * the person who installed them.
+ */
+export type SeedDemoOptions = { operatorId?: string | null };
+
 export type DemoStatus = {
   enabled: boolean;
   /** A production build without `ALLOW_DEMO_DATA=true`. */
@@ -210,11 +218,15 @@ async function seedModules(
  * by slug and the invitation by its fixed token hash, and the run replaces the
  * recorded module counts instead of appending.
  */
-export async function seedDemo(deps: DemoDeps): Promise<DemoStatus> {
+export async function seedDemo(
+  deps: DemoDeps,
+  options: SeedDemoOptions = {},
+): Promise<DemoStatus> {
   assertUsable(await demoStatus(deps));
 
   const userIds = await ensureAuthUsers(deps);
   const modules = await demoModules(deps);
+  const operatorId = options.operatorId?.trim() || null;
   const ids: Record<string, JsonValue> = {
     category_id: null,
     invitation_id: null,
@@ -222,6 +234,7 @@ export async function seedDemo(deps: DemoDeps): Promise<DemoStatus> {
       email: user.email,
       id: userIds.get(user.email) ?? null,
     })),
+    operator_id: operatorId,
   };
 
   try {

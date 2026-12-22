@@ -203,14 +203,25 @@ functions.
 ## Demo hooks
 
 Migration `1.4.0` (`sql/005-demo.sql`) registers `seed_demo` and `clear_demo` in
-the manifest `demo`. Since 1.6.0 each demo user owns one holder and one neutral
-English demo document (`Demo · Identity card`, `Demo · Vehicle inspection`,
-`Demo · Travel insurance`) with one closed renewal cycle, with no files,
-numbers or personal data; a second seed returns zero counts. The clear deletes
-only those fixed demo rows belonging to the demo holders and the unreferenced
-demo holders, never another user's rows. `sql/005-demo.down.sql` drops the
-hooks and restores the 1.3.0 `widget_metric` body without touching the schema
-or tables.
+the manifest `demo`. Migration `1.6.1` (`sql/008-demo-operator.sql`) replaces
+`seed_demo` so the three demo holders and documents belong to the installing
+admin when the Core passes `ids.operator_id` (session installs from the panel
+or `POST /api/v1/demo`): `owner_id` on holders and documents plus `created_by`
+(on holders) and `created_by`/`updated_by` (on documents) take that user id,
+so the owner-only lists, widgets, panel, PWA and Android app show the demo
+data to the admin who installed it and never to the demo accounts or anyone
+else. Holders keep their informational `user_id` link to the demo users.
+Without `operator_id` (old callers and service keys) each demo user keeps
+owning one holder and one neutral English demo document (`Demo · Identity
+card`, `Demo · Vehicle inspection`, `Demo · Travel insurance`) with one closed
+renewal cycle, as in 1.6.0. Subjects, categories, dates, states, the renewal
+row and the idempotent `Demo · Identity card` + `Ana Demo` early return are
+unchanged, with no files, numbers or personal data; a second seed returns
+zero counts and `clear_demo` deletes those fixed demo rows and unreferenced
+demo holders regardless of owner, never another user's rows.
+`sql/008-demo-operator.down.sql` restores the 1.6.0 seed body and
+`sql/005-demo.down.sql` drops the hooks and restores the 1.3.0 `widget_metric`
+body without touching the schema or tables.
 
 ## Retention, deletion and clean uninstall
 
@@ -278,7 +289,8 @@ only: relinking never grants or transfers access. The old
 policies, widget bodies and demo seed, and drops the owner columns and indexes
 without deleting rows.
 
-`down` reverses in strict order: 1.6.0 restores the 1.5.0 visibility schema and
+`down` reverses in strict order: 1.6.1 restores the 1.6.0 `seed_demo` body
+(demo-user ownership); 1.6.0 restores the 1.5.0 visibility schema and
 owner columns are dropped; 1.5.0 restores the 1.4.0 catalogue and demo
 seed as described; 1.4.0 drops `seed_demo` and `clear_demo` and
 restores the 1.3.0 `widget_metric` body; 1.3.0 drops `widget_summary` and

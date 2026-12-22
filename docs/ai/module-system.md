@@ -238,11 +238,15 @@ Ejemplo completo:
   filas `manual`, `import` y `code` **nunca** se sobrescriben. Al desinstalar se borran por
   `source`. La clave es el texto inglés exacto del manifest, no un identificador propio.
 - `demo`: `{ seed_fn, clear_fn }` (objeto: ambas o ninguna). `seed_fn(ids jsonb) returns jsonb`
-  recibe los ids del dataset del Core (`{ users: [{ email, id }], category_id, invitation_id }`) y
-  devuelve recuentos; `clear_fn() returns jsonb` borra solo lo que sembró. El Core las ejecuta en
-  una transacción al sembrar y al borrar demo, y llama a `clear_fn` **antes** de borrar el esquema
-  al desinstalar. Solo corren con `demo.enabled` y nunca en producción (`ALLOW_DEMO_DATA=true` es
-  el opt-in explícito de staging); nunca reciben datos reales ni envían correo.
+  recibe los ids del dataset del Core (`{ users: [{ email, id }], category_id, invitation_id,
+  operator_id }`) y devuelve recuentos; `clear_fn() returns jsonb` borra solo lo que sembró. Los
+  ids conservan `users`, `category_id` e `invitation_id`; `operator_id` es el uuid del
+  administrador que instala el dataset desde una sesión (o `null` cuando llama una clave de
+  servicio o un emisor antiguo), para que un módulo con datos por propietario pueda asignar sus
+  filas de demo al administrador que las instaló. El Core las ejecuta en una transacción al
+  sembrar y al borrar demo, y llama a `clear_fn` **antes** de borrar el esquema al desinstalar.
+  Solo corren con `demo.enabled` y nunca en producción (`ALLOW_DEMO_DATA=true` es el opt-in
+  explícito de staging); nunca reciben datos reales ni envían correo.
 - `jobs`: `[{ key, schedule, fn, timeout_seconds? }]`. `schedule` es un cron de **5 campos**
   (`minuto hora día mes día_semana`), validado al instalar; `fn` es una función del esquema del
   módulo que se ejecuta **sin usuario** (el Core la llama como servicio, con timeout, y nunca le
