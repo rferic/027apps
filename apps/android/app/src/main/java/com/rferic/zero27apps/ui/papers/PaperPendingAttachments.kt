@@ -43,9 +43,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Files picked for a document before it is saved: the same photo/file actions
- * and QR-type toggle as the detail section, buffered in memory and listed as
- * removable rows. The caller writes them to the encrypted store once the
- * document exists on the server.
+ * as the detail section, buffered in memory and listed as removable rows. QR
+ * detection runs automatically when the encrypted store saves them once the
+ * document exists on the server. The caller writes them to the encrypted store
+ * once the document exists on the server.
  */
 @Composable
 internal fun PaperPendingAttachmentsSection(
@@ -53,7 +54,7 @@ internal fun PaperPendingAttachmentsSection(
     store: PaperAttachmentStore?,
     onAdd: (List<PaperAttachmentInput>) -> Unit,
     onRemove: (PaperPendingAttachment) -> Unit,
-    onTakePhoto: (remainingSlots: Int, qrType: Boolean) -> Unit,
+    onTakePhoto: (remainingSlots: Int) -> Unit,
     modifier: Modifier = Modifier,
     error: PaperAttachmentError? = null,
     onError: (PaperAttachmentError) -> Unit = {},
@@ -63,7 +64,6 @@ internal fun PaperPendingAttachmentsSection(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val available = store?.attachmentsAvailable() == true
-    var qrType by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -72,11 +72,10 @@ internal fun PaperPendingAttachmentsSection(
         if (result.resultCode != Activity.RESULT_OK || uri == null) {
             return@rememberLauncherForActivityResult
         }
-        val markedQr = qrType
         scope.launch {
             try {
                 val picked = PaperFilePicker.readSelection(context, uri)
-                onAdd(listOf(picked.toInput(markedQr)))
+                onAdd(listOf(picked.toInput()))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: PaperAttachmentException) {
@@ -130,14 +129,6 @@ internal fun PaperPendingAttachmentsSection(
                         fontSize = 11.sp,
                         color = palette.mutedForeground,
                     )
-                    if (item.input.qrType) {
-                        Text(
-                            strings.paperQrDetected,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.accent,
-                        )
-                    }
                 }
                 TextButton(onClick = { onRemove(item) }) {
                     Text(strings.remove, color = palette.destructive)
@@ -156,12 +147,10 @@ internal fun PaperPendingAttachmentsSection(
             canAddMore = pending.size < PAPER_MAX_ATTACHMENTS_PER_DOCUMENT,
             onTakePhoto = {
                 if (store != null) {
-                    onTakePhoto(PAPER_MAX_ATTACHMENTS_PER_DOCUMENT - pending.size, qrType)
+                    onTakePhoto(PAPER_MAX_ATTACHMENTS_PER_DOCUMENT - pending.size)
                 }
             },
             onChooseFile = { picker.launch(PaperFilePicker.openDocumentIntent()) },
-            qrType = qrType,
-            onQrTypeChange = { qrType = it },
         )
     }
 }

@@ -70,16 +70,16 @@ class PaperQrStoreTest {
     }
 
     @Test
-    fun `explicit QR type marks the attachment and non-QR images omit the flag`() = runBlocking {
-        val store = newStore { false }
+    fun `detection is automatic and non-QR images and PDFs omit the flag`() = runBlocking {
+        val store = newStore { bytes -> bytes.contentEquals("qr-image".encodeToByteArray()) }
         val marked = store.add(
             "doc-1",
-            PaperAttachmentInput("image/jpeg", byteArrayOf(1, 2, 3), qrType = true),
+            PaperAttachmentInput("image/jpeg", "qr-image".encodeToByteArray()),
         )
         val plain = store.add("doc-1", PaperAttachmentInput("image/jpeg", byteArrayOf(4, 5, 6)))
         val pdf = store.add(
             "doc-1",
-            PaperAttachmentInput("application/pdf", "%PDF-1.7".encodeToByteArray(), qrType = true),
+            PaperAttachmentInput("application/pdf", "%PDF-1.7".encodeToByteArray()),
         )
         assertTrue(marked.qr)
         assertFalse(plain.qr)
@@ -88,6 +88,8 @@ class PaperQrStoreTest {
             mapOf(marked.attachmentId to true, plain.attachmentId to false, pdf.attachmentId to false),
             store.listAttachments("doc-1").associate { it.attachmentId to it.qr },
         )
+        val summaries = store.attachmentSummaries()
+        assertEquals(PaperDocumentAttachmentSummary(count = 3, hasQr = true), summaries["doc-1"])
         val entries = indexEntries()
         assertTrue(entries[0].containsKey("qr"))
         assertFalse(entries[1].containsKey("qr"))
@@ -96,6 +98,23 @@ class PaperQrStoreTest {
             setOf("documentId", "attachmentId", "kind", "mime", "size", "createdAt"),
             entries[1].keys - "qr",
         )
+    }
+
+    @Test
+    fun `attachment summaries expose count and QR presence per document without unlocking`() = runBlocking {
+        val store = newStore { bytes -> bytes.contentEquals("qr-image".encodeToByteArray()) }
+        store.add("doc-qr", PaperAttachmentInput("image/jpeg", "qr-image".encodeToByteArray()))
+        store.add("doc-qr", PaperAttachmentInput("image/jpeg", byteArrayOf(1)))
+        store.add("doc-plain", PaperAttachmentInput("image/jpeg", byteArrayOf(2)))
+        val prompts = crypto.prompts
+        assertEquals(
+            mapOf(
+                "doc-qr" to PaperDocumentAttachmentSummary(count = 2, hasQr = true),
+                "doc-plain" to PaperDocumentAttachmentSummary(count = 1, hasQr = false),
+            ),
+            store.attachmentSummaries(),
+        )
+        assertEquals(prompts, crypto.prompts)
     }
 
     @Test

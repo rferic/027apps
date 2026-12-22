@@ -47,8 +47,12 @@ class PaperAttachmentInput(
     val mime: String,
     val bytes: ByteArray,
     val originalName: String? = null,
-    /** Explicit "This is a QR code" choice on the add-image surface. */
-    val qrType: Boolean = false,
+)
+
+/** Metadata-only summary of a document's local files, read without unlocking. */
+data class PaperDocumentAttachmentSummary(
+    val count: Int,
+    val hasQr: Boolean,
 )
 
 class PaperStoredAttachment(

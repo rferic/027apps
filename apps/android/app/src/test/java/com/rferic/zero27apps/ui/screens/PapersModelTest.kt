@@ -40,6 +40,7 @@ class PapersModelTest {
         id: String,
         category: String = "personal.dni",
         group: String = "personal",
+        title: String? = null,
         subject: String? = null,
         expiresOn: String? = null,
         daysLeft: Int? = null,
@@ -62,6 +63,7 @@ class PapersModelTest {
         groupLabel = group,
         groupColor = groupColor,
         groupIcon = groupIcon,
+        title = title,
         subject = subject,
         expiresOn = expiresOn,
         daysLeft = daysLeft,
@@ -340,6 +342,55 @@ class PapersModelTest {
     }
 
     @Test
+    fun `document name prefers the title and falls back to the category label`() {
+        assertEquals("Tarjeta visa", paperDocumentName("Tarjeta visa", "Tarjeta"))
+        assertEquals("Tarjeta", paperDocumentName(null, "Tarjeta"))
+        assertEquals("Tarjeta", paperDocumentName("   ", "Tarjeta"))
+        assertEquals("DNI mío", paperDocumentName(doc("d1", title = "DNI mío", category = "Personal")))
+        assertEquals("Personal", paperDocumentName(doc("d2", title = null, category = "Personal")))
+    }
+
+    @Test
+    fun `search matches the title, subject and category label`() {
+        val categories = listOf(
+            DocumentCategoryOption("personal.card", "personal", "Tarjeta", 7, "cyan", "id-card"),
+            DocumentCategoryOption("vehicle.insurance", "vehicle", "Seguro de vehículo", 13, "rose", "shield"),
+        )
+        val groups = listOf(
+            DocumentGroupOption("personal", 1, "sky", "user", "Personal"),
+            DocumentGroupOption("vehicle", 6, "indigo", "car", "Vehículo"),
+        )
+        val documents = listOf(
+            doc("card", "personal.card", "personal", title = "Visa Oro", subject = "Ana"),
+            doc("car", "vehicle.insurance", "vehicle", title = "Poliza coche", subject = "Coche"),
+        )
+        assertEquals(
+            listOf("card"),
+            filterPapers(documents, DocumentListQuery(q = "visa oro"), categories, groups, "2026-12-20").map { it.id },
+        )
+        assertEquals(
+            listOf("card"),
+            filterPapers(documents, DocumentListQuery(q = "ana"), categories, groups, "2026-12-20").map { it.id },
+        )
+        assertEquals(
+            listOf("card"),
+            filterPapers(documents, DocumentListQuery(q = "tarjeta"), categories, groups, "2026-12-20").map { it.id },
+        )
+        assertEquals(
+            listOf("car"),
+            filterPapers(documents, DocumentListQuery(q = "poliza"), categories, groups, "2026-12-20").map { it.id },
+        )
+        assertEquals(
+            listOf("car"),
+            filterPapers(documents, DocumentListQuery(q = "coche"), categories, groups, "2026-12-20").map { it.id },
+        )
+        assertEquals(
+            PaperStyle("cyan", "id-card"),
+            paperCategoryStyle("personal.card", "", "", categories),
+        )
+    }
+
+    @Test
     fun `alerts on the form need an expiry and available events`() {
         assertTrue(canOfferAlertsOnForm("2027-01-15", eventsAvailable = true))
         assertFalse(canOfferAlertsOnForm("", eventsAvailable = true))
@@ -351,6 +402,7 @@ class PapersModelTest {
     fun `create body normalizes the number and only sends alerts when offered`() {
         val form = PaperFormState(
             categoryKey = "personal.dni",
+            title = "  DNI de Ana  ",
             subject = "  Ana  ",
             issuer = " ",
             number = "  ab 1234 ",
@@ -360,6 +412,7 @@ class PapersModelTest {
         )
         val body = paperCreateBody(form, eventsAvailable = true)
         assertEquals("personal.dni", body.categoryKey)
+        assertEquals("DNI de Ana", body.title)
         assertEquals("Ana", body.subject)
         assertNull(body.issuer)
         assertEquals("AB 1234", body.number)
@@ -390,6 +443,7 @@ class PapersModelTest {
             original = original,
             form = PaperFormState(
                 categoryKey = "vehicle.inspection",
+                title = "",
                 subject = "",
                 issuer = "Mapfre",
                 number = "",
@@ -400,6 +454,7 @@ class PapersModelTest {
             eventsAvailable = true,
         )
         assertEquals("vehicle.inspection", updated.categoryKey)
+        assertEquals(JsonNull, updated.title)
         assertEquals(JsonNull, updated.subject)
         assertEquals(JsonPrimitive("Mapfre"), updated.issuer)
         assertNull(updated.number)
@@ -444,13 +499,15 @@ class PapersModelTest {
     fun `edit form starts from the stored document`() {
         val original = doc(
             "d1",
-            subject = "Pasaporte",
+            title = "Pasaporte de Ana",
+            subject = "Ana",
             expiresOn = "2030-05-01",
             alerts = true,
         ).copy(issuer = "Gobierno", issuedOn = "2020-05-01")
         val form = paperFormFromDocument(original)
         assertEquals("personal.dni", form.categoryKey)
-        assertEquals("Pasaporte", form.subject)
+        assertEquals("Pasaporte de Ana", form.title)
+        assertEquals("Ana", form.subject)
         assertEquals("Gobierno", form.issuer)
         assertEquals("", form.number)
         assertEquals("2020-05-01", form.issuedOn)
@@ -679,12 +736,12 @@ class PapersModelTest {
 
     @Test
     fun `pending attachments append with stable keys, respect the limit and remove by key`() {
-        val first = PaperAttachmentInput(PaperAttachmentMimes.JPEG, ByteArray(10), "foto.jpg", qrType = true)
+        val first = PaperAttachmentInput(PaperAttachmentMimes.JPEG, ByteArray(10), "foto.jpg")
         val second = PaperAttachmentInput(PaperAttachmentMimes.PDF, ByteArray(20), "dni.pdf")
         val initial = paperAddPending(emptyList(), listOf(first, second), nextKey = 4)
         assertEquals(listOf(4, 5), initial.map { it.key })
         assertEquals(listOf("image/jpeg", "application/pdf"), initial.map { it.input.mime })
-        assertEquals(listOf(true, false), initial.map { it.input.qrType })
+        assertEquals(listOf("foto.jpg", "dni.pdf"), initial.map { it.input.originalName })
 
         val removed = paperRemovePending(initial, 4)
         assertEquals(listOf(5), removed.map { it.key })

@@ -286,3 +286,21 @@ diseño.
   texto copiable (sin abrir enlace ni Wallet). Pruebas sintéticas con `AztecWriter` en una
   captura JPEG de 816×1600, más QR y ruido; nunca se guarda la captura real del propietario.
   Cambio en 0.27.13 con entrada en `Changelog.kt` en los nueve idiomas.
+- **Rediseño de ficha, QR desde la lista y detección automática (2026-12-22, 0.27.16).** La ficha y
+  la sección **Archivos (n)** siguen el mockup aprobado (item 239): filas compactas con icono,
+  nombre, tamaño/fecha, chip QR solo cuando se detectó y papelera con hoja de confirmación;
+  «Hacer foto» y «Elegir archivo» en rejilla de dos columnas con iconos; «Enviar documento» como
+  acción secundaria discreta. Desaparece el interruptor manual «Es tipo QR»: toda imagen añadida
+  (escáner, cámara, selector de archivos o adjuntos pendientes de crear/editar) guarda `qr=true`
+  solo si `PaperAttachmentStore.qrFlagFor` detecta un código. La lista muestra el clip y un botón QR
+  únicamente cuando el índice de metadatos tiene algún archivo con `qr=true` (sin desbloquear); el
+  botón abre el visor compartido (cabecera compacta con categoría, estado, caducidad, título,
+  asunto y número enmascarado, acceso «Editar», selector de archivos si hay varios, «Este archivo
+  no tiene QR» para los que no lo tienen, vista previa, clasificación BCBP/URL/Wallet y las
+  acciones QR existentes), y el detalle usa el mismo visor. El formulario usa la redacción Opción A
+  en los nueve idiomas («Nombre del documento» con su ayuda, «¿De quién o de qué es?», «¿Quién lo
+  emite?», «Número o referencia»), y la lista, la ficha y la búsqueda usan `title` con respaldo en
+  la etiqueta de categoría (el `title` es opcional como en la API 1.8.0). Se añade la categoría
+  `personal.card` (Tarjeta/Card, color `cyan`, icono `id-card`) al mapa de etiquetas de widgets y a
+  la prueba del catálogo (10 grupos × 39 categorías). Sin cambios de backend; 0.27.16 con entrada
+  en `Changelog.kt` en los nueve idiomas y prueba unitaria/Robolectric en verde.

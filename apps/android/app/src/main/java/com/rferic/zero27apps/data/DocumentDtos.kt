@@ -24,6 +24,7 @@ data class DocumentDto(
     @SerialName("group_label") val groupLabel: String = "",
     @SerialName("group_color") val groupColor: String = "",
     @SerialName("group_icon") val groupIcon: String = "",
+    val title: String? = null,
     val subject: String? = null,
     val issuer: String? = null,
     @SerialName("number_last4") val numberLast4: String? = null,
@@ -139,6 +140,7 @@ data class DocumentArchiveResponse(val document: DocumentArchiveDocumentDto)
 @Serializable
 data class DocumentCreateBody(
     @SerialName("category_key") val categoryKey: String,
+    val title: String? = null,
     val subject: String? = null,
     val issuer: String? = null,
     val number: String? = null,
@@ -156,6 +158,7 @@ data class DocumentCreateBody(
 @Serializable
 data class DocumentUpdateBody(
     @SerialName("category_key") val categoryKey: String? = null,
+    val title: JsonElement? = null,
     val subject: JsonElement? = null,
     val issuer: JsonElement? = null,
     val number: JsonElement? = null,

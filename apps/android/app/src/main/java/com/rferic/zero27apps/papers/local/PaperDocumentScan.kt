@@ -48,7 +48,6 @@ object PaperDocumentScan {
     fun mapPages(
         pages: List<ByteArray>,
         remainingSlots: Int,
-        qrType: Boolean = false,
     ): List<PaperAttachmentInput> {
         if (pages.size > remainingSlots) {
             throw PaperAttachmentException(PaperAttachmentError.TOO_MANY_ATTACHMENTS)
@@ -63,7 +62,6 @@ object PaperDocumentScan {
             PaperAttachmentInput(
                 mime = PaperAttachmentMimes.JPEG,
                 bytes = jpeg,
-                qrType = qrType,
             )
         }
     }
@@ -77,12 +75,11 @@ object PaperDocumentScan {
         resultOk: Boolean,
         pages: List<ByteArray>,
         remainingSlots: Int,
-        qrType: Boolean = false,
     ): PaperScanOutcome {
         if (!resultOk) return PaperScanOutcome.Cancelled
         if (pages.isEmpty()) return PaperScanOutcome.Cancelled
         return try {
-            PaperScanOutcome.Pages(mapPages(pages, remainingSlots, qrType))
+            PaperScanOutcome.Pages(mapPages(pages, remainingSlots))
         } catch (error: PaperAttachmentException) {
             PaperScanOutcome.Failed(error.error)
         }

@@ -221,4 +221,23 @@ class DocumentExpiryTest {
         assertFalse(canOfferAlertsSwitch("2027-01-01", archived = false, eventLinkAvailable = false))
         assertFalse(canOfferAlertsSwitch("2027-01-01", archived = true, eventLinkAvailable = true))
     }
+
+    @Test
+    fun `search looks at the document title as well as the subject and category`() {
+        val categories = listOf(
+            DocumentCategoryOption("personal.card", "personal", "Tarjeta", 7),
+            DocumentCategoryOption("vehicle.insurance", "vehicle", "Seguro de vehículo", 13),
+        )
+        val groups = listOf(DocumentGroupOption("personal", 1), DocumentGroupOption("vehicle", 2))
+        val rows = listOf(
+            DocumentExpiryRow("card", "personal.card", title = "Visa Oro", subject = "Ana"),
+            DocumentExpiryRow("car", "vehicle.insurance", title = "Poliza coche", subject = "Coche de Ana"),
+        )
+        val byTitle = listDocuments(rows, DocumentListQuery(q = "visa"), "2026-12-20", categories, groups)
+        assertEquals(listOf("card"), byTitle.map { it.document.id })
+        val byTitleAccent = listDocuments(rows, DocumentListQuery(q = "poliza"), "2026-12-20", categories, groups)
+        assertEquals(listOf("car"), byTitleAccent.map { it.document.id })
+        val bySubject = listDocuments(rows, DocumentListQuery(q = "ana"), "2026-12-20", categories, groups)
+        assertEquals(setOf("card", "car"), bySubject.map { it.document.id }.toSet())
+    }
 }

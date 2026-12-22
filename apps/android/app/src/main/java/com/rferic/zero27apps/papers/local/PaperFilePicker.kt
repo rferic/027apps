@@ -14,8 +14,8 @@ class PaperPickedAttachment(
     val bytes: ByteArray,
     val originalName: String?,
 ) {
-    fun toInput(qrType: Boolean = false): PaperAttachmentInput =
-        PaperAttachmentInput(mime, bytes, originalName, qrType)
+    fun toInput(): PaperAttachmentInput =
+        PaperAttachmentInput(mime, bytes, originalName)
 }
 
 /**

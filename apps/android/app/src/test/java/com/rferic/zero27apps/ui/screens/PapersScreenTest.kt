@@ -13,6 +13,8 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -46,6 +48,7 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperEncryptedBlob
 import com.rferic.zero27apps.papers.local.PaperExportImport
+import com.rferic.zero27apps.papers.local.PaperQrGenerator
 import com.rferic.zero27apps.papers.local.paperTestsUseSunJce
 import com.rferic.zero27apps.papers.local.writeFileAtomically
 import com.rferic.zero27apps.ui.i18n.AppStrings
@@ -61,6 +64,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
@@ -123,6 +127,7 @@ class PapersScreenTest {
     private fun doc(
         id: String = docId,
         category: DocumentCategoryDto = insurance,
+        title: String? = null,
         subject: String? = "Coche de Ana",
         expiresOn: String? = "2027-01-15",
         daysLeft: Int? = 100,
@@ -141,6 +146,7 @@ class PapersScreenTest {
         groupLabel = if (category.groupKey == "personal") "Personal" else "Vehículo",
         groupColor = groups.firstOrNull { it.key == category.groupKey }?.color.orEmpty(),
         groupIcon = groups.firstOrNull { it.key == category.groupKey }?.icon.orEmpty(),
+        title = title,
         subject = subject,
         numberLast4 = numberLast4,
         expiresOn = expiresOn,
@@ -439,7 +445,7 @@ class PapersScreenTest {
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
 
         assertTrue(compose.onAllNodesWithText("En trámite").fetchSemanticsNodes().isNotEmpty())
         assertTrue(
@@ -450,15 +456,10 @@ class PapersScreenTest {
             compose.onAllNodesWithText("evento", substring = true, ignoreCase = true, useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
-        // The only toggleable left is the explicit "This is a QR code" option
-        // of the add-image surface; the alerts switch must still be absent.
-        val toggles = compose.onAllNodes(isToggleable()).fetchSemanticsNodes().filterNot { node ->
-            node.config
-                .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
-                .orEmpty()
-                .any { it.text == "Es tipo QR" }
-        }
-        assertTrue(toggles.isEmpty())
+        // Neither the alerts switch nor any other toggle (the removed QR-type
+        // switch included) may exist without events access.
+        assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Es tipo QR").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -468,7 +469,7 @@ class PapersScreenTest {
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
 
         assertTrue(compose.onAllNodesWithText("Coche de Ana").fetchSemanticsNodes().isNotEmpty())
         assertTrue(compose.onAllNodesWithText("•••• 678Z").fetchSemanticsNodes().isNotEmpty())
@@ -491,7 +492,7 @@ class PapersScreenTest {
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         awaitText("Alertas")
 
         compose.onAllNodes(isToggleable()).onFirst().assertIsOff()
@@ -615,7 +616,7 @@ class PapersScreenTest {
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
 
         awaitText("Los archivos solo se guardan en la app Android")
         awaitText("Configura un bloqueo de pantalla para guardar archivos")
@@ -633,7 +634,7 @@ class PapersScreenTest {
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         awaitText("No hay archivos en este teléfono.")
         compose.onNodeWithText("Enviar documento").assertIsNotEnabled()
     }
@@ -658,7 +659,7 @@ class PapersScreenTest {
         assertEquals(promptsAfterAdd, crypto.prompts)
 
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         awaitText("Archivos (1)")
         awaitText("1 archivo")
         awaitText("foto.jpg")
@@ -677,7 +678,7 @@ class PapersScreenTest {
         awaitText("Seguro de vehículo")
         assertTrue(compose.onAllNodesWithText("legacy.jpg").fetchSemanticsNodes().isEmpty())
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         awaitText("Archivos de una versión anterior")
         awaitText("Actualizar lista de archivos")
         assertEquals(0, crypto.prompts)
@@ -704,7 +705,7 @@ class PapersScreenTest {
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         awaitText("foto.jpg")
         assertTrue(
             compose.onAllNodesWithText("2 KB", substring = true).fetchSemanticsNodes().isNotEmpty(),
@@ -712,7 +713,9 @@ class PapersScreenTest {
         compose.onNodeWithText("Hacer foto").assertIsEnabled()
         compose.onNodeWithText("Enviar documento").assertIsEnabled()
 
-        compose.onAllNodesWithText("Borrar").onFirst().performClick()
+        compose.onNodeWithContentDescription("Borrar").performClick()
+        awaitText("¿Quitar este archivo?")
+        compose.onNodeWithText("Quitar").performClick()
         awaitText("No hay archivos en este teléfono.")
         assertTrue(runBlocking { store.listAttachments(docId) }.isEmpty())
     }
@@ -832,7 +835,7 @@ class PapersScreenTest {
 
         awaitText("Por vencer")
         compose.onNodeWithTag("due-soon-row-$docId").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         assertTrue(api.requests.contains(HttpMethod.Get to "/api/v1/papers/$docId"))
     }
 
@@ -853,7 +856,7 @@ class PapersScreenTest {
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         awaitText("Aún no hay renovaciones.")
         compose.onNodeWithText("Iniciar renovación").performClick()
         awaitText("Finalizar renovación")
@@ -881,9 +884,9 @@ class PapersScreenTest {
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         awaitText("foto.jpg")
-        compose.onAllNodesWithText("Borrar")[1].performScrollTo().performClick()
+        compose.onNodeWithText("Borrar").performScrollTo().performClick()
         awaitText("¿Borrar documento?")
         compose.onAllNodesWithText("Borrar").onLast().performClick()
         awaitText("Nuevo documento")
@@ -1152,7 +1155,7 @@ class PapersScreenTest {
             runBlocking { store.readAttachment(stored.attachmentId) }.bytes.contentEquals(pdf),
         )
         assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second == "/api/v1/papers" })
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
     }
 
     @Test
@@ -1266,7 +1269,260 @@ class PapersScreenTest {
 
         compose.onNodeWithText("Crear documento").performScrollTo().performClick()
         awaitText("No se pudo guardar el archivo")
-        awaitText("Número de documento")
+        awaitText("Número o referencia")
         assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second == "/api/v1/papers" })
+    }
+
+    private fun qrJpeg(content: String): ByteArray {
+        val qr = PaperQrGenerator.render(content, 512) ?: error("QR generation failed")
+        val jpeg = ByteArrayOutputStream().also {
+            assertTrue(qr.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it))
+        }.toByteArray()
+        qr.recycle()
+        return jpeg
+    }
+
+    @Test
+    fun `list shows the QR button only for documents with a detected QR and opens the shared viewer`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-list-qr"))
+        val otherId = "22222222-2222-4222-8222-222222222222"
+        runBlocking {
+            val added = store.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, qrJpeg("https://example.com/ticket/42"), "entrada.jpg"),
+            )
+            assertTrue(added.qr)
+            val plain = store.add(
+                otherId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, ByteArray(64) { 3 }, "foto.jpg"),
+            )
+            assertTrue(!plain.qr)
+        }
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(id = docId, title = "Tarjeta de embarque", subject = "Vuelo MAD a LIS"),
+                doc(
+                    id = otherId,
+                    category = dni,
+                    title = "DNI",
+                    subject = null,
+                    expiresOn = null,
+                    daysLeft = null,
+                    expiryStatus = "none",
+                    state = "pending",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Tarjeta de embarque")
+        compose.onNodeWithTag("paper-qr-button-$docId", useUnmergedTree = true).assertExists()
+        assertTrue(
+            compose.onAllNodesWithTag("paper-qr-button-$otherId", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        compose.onNodeWithTag("paper-qr-button-$docId", useUnmergedTree = true).performClick()
+        awaitText("Abrir enlace")
+        compose.onNodeWithText("QR detectado").assertExists()
+        assertTrue(
+            compose.onAllNodesWithText("Tarjeta de embarque").fetchSemanticsNodes().isNotEmpty(),
+        )
+        compose.onNodeWithText("Editar").performClick()
+        awaitText("Editar documento")
+        awaitText("Nombre del documento")
+    }
+
+    @Test
+    fun `QR viewer from the list switches files and opens the detail from a file without QR`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-list-qr-switch"))
+        val ids = runBlocking {
+            val qr = store.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, qrJpeg("https://example.com/ticket/42"), "entrada.jpg"),
+            )
+            assertTrue(qr.qr)
+            val pdf = store.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.PDF, "%PDF-1.7".encodeToByteArray(), "mapa.pdf"),
+            )
+            listOf(qr.attachmentId, pdf.attachmentId)
+        }
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(id = docId, title = "Entrada concierto", subject = "Sala Demo")),
+        )
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Entrada concierto")
+        compose.onNodeWithTag("paper-qr-button-$docId", useUnmergedTree = true).performClick()
+        awaitText("Abrir enlace")
+        compose.onNodeWithText("Archivo 1 de 2").assertExists()
+        compose.onNodeWithTag("paper-qr-file-${ids[1]}").performClick()
+        awaitText("Este archivo no tiene QR")
+        compose.onNodeWithText("Ir a la ficha").performClick()
+        awaitText("Número o referencia")
+        assertTrue(api.requests.contains(HttpMethod.Get to "/api/v1/papers/$docId"))
+    }
+
+    @Test
+    fun `detail attachment QR chip opens the same viewer with the document header`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-detail-qr"))
+        runBlocking {
+            store.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, qrJpeg("https://example.com/ticket/42"), "entrada.jpg"),
+            )
+        }
+        val api = FakePapersApi(initialDocuments = listOf(doc(id = docId, title = "Seguro del coche")))
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro del coche")
+        compose.onNodeWithText("Seguro del coche").performClick()
+        awaitText("Número o referencia")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Acciones QR").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("paper-attachment-qr-att-1", useUnmergedTree = true).performClick()
+        awaitText("Abrir enlace")
+        assertTrue(
+            compose.onAllNodesWithText("Seguro del coche").fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(compose.onAllNodesWithText("Editar").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `form shows the option A wording and sends the document title`() {
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        awaitText("Nombre del documento")
+        awaitText("¿De quién o de qué es?")
+        awaitText("¿Quién lo emite?")
+        awaitText("Número o referencia")
+        assertTrue(
+            compose.onAllNodesWithText(
+                "Se muestra en la lista. Si lo dejas vacío, se usa el nombre de la categoría.",
+                substring = true,
+            ).fetchSemanticsNodes().isNotEmpty(),
+        )
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
+        awaitText("DNI")
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-title").performScrollTo().performTextInput("DNI de Ana")
+        compose.onNodeWithTag("paper-subject").performScrollTo().performTextInput("Ana")
+        compose.onNodeWithTag("paper-issuer").performScrollTo().performTextInput("Gobierno")
+        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            api.bodies.any { it.first == "POST" && it.second.contains("\"title\":\"DNI de Ana\"") }
+        }
+        val body = api.bodies.first { it.first == "POST" }.second
+        assertTrue(body.contains("\"subject\":\"Ana\""))
+        assertTrue(body.contains("\"issuer\":\"Gobierno\""))
+    }
+
+    @Test
+    fun `pending create attachments detect their QR automatically when the document is saved`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-create-qr"))
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
+        awaitText("DNI")
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Elegir archivo").performScrollTo().performClick()
+        compose.waitForIdle()
+        val launcher = shadowOf(compose.activity).nextStartedActivityForResult
+        assertNotNull(launcher)
+        val uri = Uri.parse("content://com.example.provider/pending-qr")
+        shadowOf(compose.activity.contentResolver)
+            .registerInputStream(uri, ByteArrayInputStream(qrJpeg("https://example.com/ticket/7")))
+        compose.activity.activityResultRegistry.dispatchResult(
+            launcher.requestCode,
+            Activity.RESULT_OK,
+            Intent().setData(uri),
+        )
+        awaitText("Foto")
+        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            runBlocking { store.listAttachments(docId) }.isNotEmpty()
+        }
+        val stored = runBlocking { store.listAttachments(docId) }.single()
+        assertTrue(stored.qr)
+        assertTrue(compose.onAllNodesWithText("Es tipo QR").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `detail and list show the title with issuer as a secondary fact`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(id = docId, title = "Seguro del coche", subject = "Coche de Ana")
+                    .copy(issuer = "Mapfre"),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Seguro del coche")
+        compose.onNodeWithText("Seguro del coche").performClick()
+        awaitText("Número o referencia")
+        awaitText("Coche de Ana")
+        awaitText("¿Quién lo emite?")
+        awaitText("Mapfre")
+    }
+
+    @Test
+    fun `search box matches the document title`() {
+        val otherId = "22222222-2222-4222-8222-222222222222"
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    title = "Visa Oro",
+                    subject = "Ana",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                ),
+                doc(
+                    id = otherId,
+                    category = dni,
+                    title = "Poliza coche",
+                    subject = "Coche de Ana",
+                    expiresOn = null,
+                    daysLeft = null,
+                    expiryStatus = "none",
+                    state = "pending",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Visa Oro")
+        awaitText("Poliza coche")
+        compose.onNodeWithTag("papers-search").performTextInput("visa")
+        awaitGone("Poliza coche")
+        assertTrue(compose.onAllNodesWithText("Visa Oro").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithTag("papers-search").performTextClearance()
+        compose.onNodeWithTag("papers-search").performTextInput("poliza")
+        awaitGone("Visa Oro")
+        assertTrue(compose.onAllNodesWithText("Poliza coche").fetchSemanticsNodes().isNotEmpty())
     }
 }

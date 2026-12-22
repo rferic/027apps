@@ -27,18 +27,6 @@ class PaperDocumentScanTest {
         assertArrayEquals(second, inputs[1].bytes)
         assertNull(inputs[0].originalName)
         assertNull(inputs[1].originalName)
-        assertFalse(inputs[0].qrType)
-        assertFalse(inputs[1].qrType)
-    }
-
-    @Test
-    fun `propagates the explicit QR type to every scanned page`() {
-        val inputs = PaperDocumentScan.mapPages(
-            listOf(jpeg(1), jpeg(2)),
-            remainingSlots = 2,
-            qrType = true,
-        )
-        assertTrue(inputs.all { it.qrType })
     }
 
     @Test
@@ -96,13 +84,11 @@ class PaperDocumentScanTest {
             resultOk = true,
             pages = listOf(page),
             remainingSlots = 1,
-            qrType = true,
         )
         val pages = outcome as PaperScanOutcome.Pages
         assertEquals(1, pages.inputs.size)
         assertArrayEquals(page, pages.inputs.single().bytes)
         assertEquals(PaperAttachmentMimes.JPEG, pages.inputs.single().mime)
-        assertTrue(pages.inputs.single().qrType)
     }
 
     @Test

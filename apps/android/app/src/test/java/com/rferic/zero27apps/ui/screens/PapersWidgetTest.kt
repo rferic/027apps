@@ -19,6 +19,7 @@ import org.junit.Test
 class PapersWidgetTest {
     private val categoryLabels = listOf(
         "Identity card",
+        "Card",
         "Passport",
         "Driving licence",
         "Birth certificate",
@@ -139,6 +140,8 @@ class PapersWidgetTest {
         }
         assertEquals("Pasaporte", AppStrings.es.paperCategoryLabel("Passport"))
         assertEquals("DNI", AppStrings.es.paperCategoryLabel("Identity card"))
+        assertEquals("Tarjeta", AppStrings.es.paperCategoryLabel("Card"))
+        assertEquals("Card", AppStrings.en.paperCategoryLabel("Card"))
         assertEquals("Otros", AppStrings.es.paperCategoryLabel("Other"))
         assertEquals("Unknown category", AppStrings.es.paperCategoryLabel("Unknown category"))
     }

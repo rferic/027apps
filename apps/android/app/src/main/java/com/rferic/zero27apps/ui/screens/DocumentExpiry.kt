@@ -125,6 +125,7 @@ internal fun bandLabel(projection: ExpiryProjection, strings: Strings): String? 
 internal data class DocumentExpiryRow(
     val id: String,
     val categoryKey: String,
+    val title: String? = null,
     val subject: String? = null,
     val expiresOn: String? = null,
     val state: String? = null,
@@ -231,7 +232,8 @@ internal fun listDocuments(
         val expiry = projectExpiry(row.expiresOn, today)
         if (query.expiryStatus != null && expiry.status != query.expiryStatus) return@mapNotNull null
         if (needle.isNotEmpty()) {
-            val haystack = listOf(row.subject, category.label)
+            // Same fields the API searches: title, subject and category label.
+            val haystack = listOf(row.title, row.subject, category.label)
                 .joinToString("\n") { searchKey(it) }
             if (!haystack.contains(needle)) return@mapNotNull null
         }
@@ -262,6 +264,7 @@ internal fun listDocuments(
 internal data class DueSoonItem(
     val id: String,
     val categoryLabel: String,
+    val title: String? = null,
     val subject: String? = null,
     val projection: ExpiryProjection,
     val categoryColor: String = "",
@@ -335,7 +338,13 @@ internal fun DocumentDueSoonBlock(
                         color = item.categoryColor,
                         icon = item.categoryIcon,
                     )
-                    item.subject?.let { subject ->
+                    Text(
+                        paperDocumentName(item.title, item.categoryLabel),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.foreground,
+                    )
+                    item.subject?.takeIf { it.isNotBlank() }?.let { subject ->
                         Text(subject, fontSize = 12.sp, color = palette.mutedForeground)
                     }
                 }
@@ -355,6 +364,7 @@ internal fun DocumentDetailFacts(
     categoryLabel: String,
     groupLabel: String,
     projection: ExpiryProjection,
+    title: String? = null,
     subject: String? = null,
     eventLinkAvailable: Boolean = false,
     archived: Boolean = false,
@@ -381,7 +391,15 @@ internal fun DocumentDetailFacts(
             icon = groupIcon,
             group = true,
         )
-        subject?.let { Text(it, fontSize = 14.sp, color = palette.foreground) }
+        Text(
+            paperDocumentName(title, categoryLabel),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.foreground,
+        )
+        subject?.takeIf { it.isNotBlank() }?.let {
+            Text(it, fontSize = 14.sp, color = palette.mutedForeground)
+        }
         DocumentExpiryBadge(projection)
         if (attachmentsCount > 0) {
             PaperAttachmentBadge(

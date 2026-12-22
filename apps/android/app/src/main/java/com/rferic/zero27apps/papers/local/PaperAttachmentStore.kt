@@ -57,10 +57,23 @@ class PaperAttachmentStore(
      * Local attachment counts by document, read from the metadata index only.
      * It never unlocks the store or asks for authentication.
      */
-    fun attachmentCounts(): Map<String, Int> = readMetadataIndex()
-        .attachments
-        .groupingBy { it.documentId }
-        .eachCount()
+    fun attachmentCounts(): Map<String, Int> = attachmentSummaries().mapValues { it.value.count }
+
+    /**
+     * Per-document file count and whether any file was detected with a QR code,
+     * read from the metadata index only so lists can show the clip and QR
+     * action without asking for the screen lock.
+     */
+    fun attachmentSummaries(): Map<String, PaperDocumentAttachmentSummary> =
+        readMetadataIndex()
+            .attachments
+            .groupBy { it.documentId }
+            .mapValues { (_, entries) ->
+                PaperDocumentAttachmentSummary(
+                    count = entries.size,
+                    hasQr = entries.any { it.qr },
+                )
+            }
 
     /**
      * One-time migration for installs that only have the old encrypted
@@ -111,7 +124,7 @@ class PaperAttachmentStore(
                 ?.substringAfterLast('\\')
                 ?.takeIf { it.isNotEmpty() }
                 ?.take(PAPER_MAX_ORIGINAL_NAME_LENGTH)
-            PreparedAttachment(mime, input.bytes, originalName, input.qrType)
+            PreparedAttachment(mime, input.bytes, originalName)
         }
         return crypto.withUnlockedKey { key ->
             val index = loadUnlockedIndex(key)
@@ -136,7 +149,7 @@ class PaperAttachmentStore(
                         size = item.bytes.size.toLong(),
                         createdAt = clock(),
                         originalName = item.originalName,
-                        qr = qrFlagFor(item.mime, item.bytes, item.qrType),
+                        qr = qrFlagFor(item.mime, item.bytes),
                     )
                     val encrypted = PaperEncryptedBlob.seal(key, item.bytes)
                     val file = PaperAttachmentPaths.attachmentFile(rootDir, documentId, attachmentId)
@@ -414,7 +427,7 @@ class PaperAttachmentStore(
                 for (item in validated) {
                     val original = item.attachment
                     val attachment = original.copy(
-                        qr = qrFlagFor(original.mime, item.bytes, original.qr),
+                        qr = qrFlagFor(original.mime, item.bytes),
                     )
                     if (attachment.attachmentId in existingIds) {
                         skipped++
@@ -528,14 +541,14 @@ class PaperAttachmentStore(
     }
 
     /**
-     * Runs inside the unlocked block after BiometricPrompt: a QR image only
-     * stores the boolean flag in the metadata index, never its payload. PDFs
-     * and images without a QR stay unflagged.
+     * Runs inside the unlocked block after BiometricPrompt: an image with a
+     * machine-readable code only stores the boolean flag in the metadata index,
+     * never its payload. PDFs and images without a code stay unflagged; detection
+     * is automatic for every add path.
      */
-    private fun qrFlagFor(mime: String, bytes: ByteArray, markedQrType: Boolean): Boolean {
+    private fun qrFlagFor(mime: String, bytes: ByteArray): Boolean {
         if (mime == PaperAttachmentMimes.PDF) return false
-        val detected = runCatching { qrProbe(bytes) }.getOrDefault(false)
-        return detected || markedQrType
+        return runCatching { qrProbe(bytes) }.getOrDefault(false)
     }
 
     private fun requireStorageAvailable() {
@@ -647,7 +660,6 @@ class PaperAttachmentStore(
         val mime: String,
         val bytes: ByteArray,
         val originalName: String?,
-        val qrType: Boolean,
     )
 
     private data class ValidatedRestored(
