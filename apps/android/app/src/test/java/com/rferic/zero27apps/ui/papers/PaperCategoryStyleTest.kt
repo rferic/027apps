@@ -59,7 +59,7 @@ class PaperCategoryStyleTest {
             .findAll(catalogue)
             .map { it.groupValues[1] to it.groupValues[2] }
             .toList()
-        assertEquals("10 groups + 38 categories", 48, styles.size)
+        assertEquals("10 groups + 39 categories", 49, styles.size)
         val knownIcons = paperCategoryIconNames()
         assertEquals(20, knownIcons.size)
         val globals = globalsCss()
