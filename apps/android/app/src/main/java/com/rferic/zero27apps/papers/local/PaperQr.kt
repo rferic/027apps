@@ -107,21 +107,33 @@ object PaperQrClassifier {
 }
 
 /**
- * Decodes a QR from an image. Full-resolution pixels are tried first: dense
- * QRs inside screenshots lose their modules when resampled, so the decoder
- * never shrinks an image that is already within [MAX_DIMENSION]. Both hybrid
- * and global histogram binarizers are tried on normal and inverted luminance
- * across all four orientations. If nothing decodes, it retries at a higher
- * bounded resolution for large screenshots, then a bounded 2x upscale for
- * tiny dense codes and a downscaled pass for large noisy photos. Any failure
- * returns null and scanning stays bounded in memory and time.
+ * Decodes a machine-readable code (QR, Aztec, PDF417 or Data Matrix) from an
+ * image. Boarding passes and travel tickets often use Aztec codes instead of
+ * QR. Full-resolution pixels are tried first: dense codes inside screenshots
+ * lose their modules when resampled, so the decoder never shrinks an image
+ * that is already within [MAX_DIMENSION]. Both hybrid and global histogram
+ * binarizers are tried on normal and inverted luminance across all four
+ * orientations, trying QR first and the other formats next. If nothing
+ * decodes, a bounded pass over overlapping native-resolution tiles with a
+ * white quiet zone around each crop catches codes that a full-screenshot
+ * detector misses. Then it retries at a higher bounded resolution for large
+ * screenshots, a bounded 2x upscale for tiny dense codes and a downscaled pass
+ * for large noisy photos. Any failure returns null and scanning stays bounded
+ * in memory and time.
  */
 object PaperQrDecoder {
     private const val MAX_DIMENSION = 2048
     private const val FALLBACK_SOURCE_DIMENSION = 3072
     private const val FALLBACK_DECODE_DIMENSION = 1600
     private const val MAX_UPSCALE_SOURCE_PIXELS = 2_000_000L
-    private val FORMATS = listOf(BarcodeFormat.QR_CODE)
+    private const val MAX_TILE_ATTEMPTS = 96
+    private const val TILE_QUIET_ZONE = 16
+    private val FORMATS = listOf(
+        BarcodeFormat.QR_CODE,
+        BarcodeFormat.AZTEC,
+        BarcodeFormat.PDF_417,
+        BarcodeFormat.DATA_MATRIX,
+    )
     private val BINARIZERS: List<(LuminanceSource) -> Binarizer> = listOf(
         { HybridBinarizer(it) },
         { GlobalHistogramBinarizer(it) },
@@ -167,6 +179,7 @@ object PaperQrDecoder {
         try {
             val luminance = luminanceOf(native)
             decodeLuminance(luminance, native.width, native.height)?.let { return it }
+            decodeTiles(luminance, native.width, native.height)?.let { return it }
             if (maxOf(native.width, native.height) > FALLBACK_DECODE_DIMENSION) {
                 val smaller = cap(native, FALLBACK_DECODE_DIMENSION)
                 try {
@@ -220,7 +233,12 @@ object PaperQrDecoder {
         return luminance
     }
 
-    private fun decodeLuminance(luminance: ByteArray, width: Int, height: Int): String? {
+    private fun decodeLuminance(
+        luminance: ByteArray,
+        width: Int,
+        height: Int,
+        budget: AttemptBudget? = null,
+    ): String? {
         var current = luminance
         var currentWidth = width
         var currentHeight = height
@@ -231,16 +249,23 @@ object PaperQrDecoder {
                 currentWidth = currentHeight
                 currentHeight = previousWidth
             }
-            decodeOrientation(current, currentWidth, currentHeight)?.let { return it }
+            decodeOrientation(current, currentWidth, currentHeight, budget)?.let { return it }
+            if (budget?.exhausted == true) return null
         }
         return null
     }
 
-    private fun decodeOrientation(luminance: ByteArray, width: Int, height: Int): String? {
+    private fun decodeOrientation(
+        luminance: ByteArray,
+        width: Int,
+        height: Int,
+        budget: AttemptBudget?,
+    ): String? {
         val source = ByteLuminanceSource(width, height, luminance)
         val candidates = listOf(source, InvertedLuminanceSource(source))
         for (candidate in candidates) {
             for (binarizerFor in BINARIZERS) {
+                if (budget != null && !budget.tryConsume()) return null
                 val reader = MultiFormatReader().apply {
                     setHints(
                         mapOf(
@@ -262,6 +287,76 @@ object PaperQrDecoder {
             }
         }
         return null
+    }
+
+    private data class Tile(val left: Int, val top: Int, val width: Int, val height: Int)
+
+    private fun decodeTiles(luminance: ByteArray, width: Int, height: Int): String? {
+        val tiles = tilesFor(width, height)
+        if (tiles.isEmpty()) return null
+        val budget = AttemptBudget(MAX_TILE_ATTEMPTS)
+        for (tile in tiles) {
+            if (budget.exhausted) break
+            val crop = cropWithQuietZone(luminance, width, tile)
+            decodeLuminance(crop.luminance, crop.width, crop.height, budget)?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * Bounded overlapping regions at native resolution. The 2×2 tiles cover
+     * 70% of each axis, so a code up to 30% of a dimension fits whole in at
+     * least one tile; the right and bottom halves catch tall screenshots that
+     * place the code on one side. Screenshots usually place codes toward the
+     * bottom right, so those tiles are tried first.
+     */
+    private fun tilesFor(width: Int, height: Int): List<Tile> {
+        if (width <= 0 || height <= 0) return emptyList()
+        val tiles = LinkedHashSet<Tile>()
+        val tileWidth = maxOf(1, (width * 7) / 10)
+        val tileHeight = maxOf(1, (height * 7) / 10)
+        val lefts = listOf(width - tileWidth, 0).distinct()
+        val tops = listOf(height - tileHeight, 0).distinct()
+        for (top in tops) {
+            for (left in lefts) {
+                tiles += Tile(left, top, tileWidth, tileHeight)
+            }
+        }
+        val halfWidth = width - width / 2
+        val halfHeight = height - height / 2
+        if (halfWidth < width) {
+            tiles += Tile(width / 2, 0, halfWidth, height)
+        }
+        if (halfHeight < height) {
+            tiles += Tile(0, height / 2, width, halfHeight)
+        }
+        tiles.remove(Tile(0, 0, width, height))
+        return tiles.toList()
+    }
+
+    /** Copies a tile into a fresh buffer with a white quiet zone around it. */
+    private fun cropWithQuietZone(luminance: ByteArray, width: Int, tile: Tile): LuminanceImage {
+        val pad = TILE_QUIET_ZONE
+        val outWidth = tile.width + pad * 2
+        val outHeight = tile.height + pad * 2
+        val out = ByteArray(outWidth * outHeight) { 0xff.toByte() }
+        for (y in 0 until tile.height) {
+            val source = (tile.top + y) * width + tile.left
+            val target = (y + pad) * outWidth + pad
+            System.arraycopy(luminance, source, out, target, tile.width)
+        }
+        return LuminanceImage(out, outWidth, outHeight)
+    }
+
+    private class AttemptBudget(private var remaining: Int) {
+        val exhausted: Boolean
+            get() = remaining <= 0
+
+        fun tryConsume(): Boolean {
+            if (remaining <= 0) return false
+            remaining -= 1
+            return true
+        }
     }
 
     private fun rotate90(luminance: ByteArray, width: Int, height: Int): ByteArray {

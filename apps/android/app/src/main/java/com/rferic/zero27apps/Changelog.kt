@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.13",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: boarding passes and tickets that use Aztec codes (such as Vueling) are now detected and decoded in screenshots, and their QR actions show the content to preview or copy."),
+                "es" to listOf("Papeles: las tarjetas de embarque y billetes que usan códigos Aztec (como Vueling) ahora se detectan y se decodifican en capturas, y sus acciones QR muestran el contenido para verlo o copiarlo."),
+                "ca" to listOf("Papers: les targetes d'embarcament i bitllets que fan servir codis Aztec (com Vueling) ara es detecten i es descodifiquen en captures, i les seves accions QR mostren el contingut per veure'l o copiar-lo."),
+                "gl" to listOf("Papeis: as tarxetas de embarque e billetes que usan códigos Aztec (como Vueling) agora detéctanse e descodifícanse en capturas, e as súas accións QR mostran o contido para velo ou copialo."),
+                "eu" to listOf("Paperak: Aztec kodeak erabiltzen dituzten ontzi-txartelak eta txartelak (adibidez Vueling) orain detektatu eta deskodetzen dira pantaila-kapturetan, eta haien QR ekintzek edukia erakusten dute ikusteko edo kopiatzeko."),
+                "pt" to listOf("Papéis: os cartões de embarque e bilhetes que usam códigos Aztec (como a Vueling) agora são detetados e descodificados em capturas, e as suas ações QR mostram o conteúdo para ver ou copiar."),
+                "fr" to listOf("Papiers : les cartes d'embarquement et billets qui utilisent des codes Aztec (comme Vueling) sont désormais détectés et décodés dans les captures, et leurs actions QR affichent le contenu pour le voir ou le copier."),
+                "it" to listOf("Carte: le carte d'imbarco e i biglietti che usano codici Aztec (come Vueling) ora vengono rilevati e decodificati negli screenshot, e le loro azioni QR mostrano il contenuto per visualizzarlo o copiarlo."),
+                "de" to listOf("Papiere: Bordkarten und Tickets mit Aztec-Codes (etwa Vueling) werden jetzt in Screenshots erkannt und decodiert, und ihre QR-Aktionen zeigen den Inhalt zum Ansehen oder Kopieren."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.12",
             date = "2026-12-22",
             notes = mapOf(
