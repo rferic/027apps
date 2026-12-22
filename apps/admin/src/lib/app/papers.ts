@@ -112,7 +112,9 @@ export interface PaperListRow {
   groupLabel: string;
   groupColor: DocumentCategoryColor;
   groupIcon: DocumentCategoryIcon;
+  title: string | null;
   subject: string | null;
+  issuer: string | null;
   state: DocumentView["state"];
   numberLast4: string | null;
   archived: boolean;
@@ -125,6 +127,7 @@ export interface PaperDueSoonItem {
   categoryLabel: string;
   categoryColor: DocumentCategoryColor;
   categoryIcon: DocumentCategoryIcon;
+  title: string | null;
   subject: string | null;
   expiry: ExpiryProjection;
 }
@@ -162,6 +165,7 @@ function dueSoonItems(
       categoryLabel: category.label,
       categoryColor: category.color,
       categoryIcon: category.icon,
+      title: document.title,
       subject: document.subject,
       expiry,
     };
@@ -201,7 +205,9 @@ function listRowOf(
     groupLabel: item.group.label,
     groupColor: item.group.color,
     groupIcon: item.group.icon,
+    title: item.document.title,
     subject: item.document.subject,
+    issuer: item.document.issuer,
     state: item.document.state,
     numberLast4: item.document.number_last4,
     archived: item.document.archived_at !== null,

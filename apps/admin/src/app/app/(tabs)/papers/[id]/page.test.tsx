@@ -48,7 +48,8 @@ function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
   return {
     id: DOCUMENT,
     category_key: "personal.passport",
-    subject: "Passport",
+    title: "My passport",
+    subject: "Ana",
     issuer: "Government",
     number_last4: "1234",
     issued_on: "2026-01-01",
@@ -118,6 +119,7 @@ function defaultDetail() {
         started_on: "2026-12-01",
         finished_on: "2026-12-02",
         actor_id: USER.id,
+        number_last4: "1234",
         created_at: "2026-12-01T00:00:00.000Z",
       },
     ],
@@ -129,7 +131,9 @@ describe("/app/papers/[id]", () => {
     const html = await render();
 
     expect(html).toContain('data-document-detail="true"');
+    expect(html).toContain("My passport");
     expect(html).toContain("Passport");
+    expect(html).toContain("Ana");
     expect(html).toContain("Personal");
     expect(html).toContain('data-category-color="indigo"');
     expect(html).toContain('data-category-icon="passport"');
@@ -148,6 +152,8 @@ describe("/app/papers/[id]", () => {
     expect(html).not.toContain("12345678Z");
     expect(html).toContain("Renewal history");
     expect(html).toContain("Dec 20, 2016 → Dec 20, 2026");
+    expect(html).toContain('data-cycle-number="1234"');
+    expect(html).toContain("Number: •••• 1234");
     expect(html).toContain("Started Dec 1, 2026");
     expect(html).toContain("Finished Dec 2, 2026");
     expect(html).toContain('href="/app/papers/' + DOCUMENT + '/edit"');
@@ -199,6 +205,12 @@ describe("/app/papers/[id]", () => {
     );
     const html = await render();
     expect(html).toContain("New expiry date");
+    expect(html).toContain("Does the number change?");
+    expect(html).toContain('name="number_mode"');
+    expect(html).toContain("Keep the same number");
+    expect(html).toContain("Change the number");
+    expect(html).toContain("Keep the same number (•••• 1234)");
+    expect(html).toContain("The same number will be used for the new cycle.");
     expect(html).toContain("Finish renewal");
     expect(html).toContain("Cancel renewal");
     expect(html).not.toContain("Start renewal");
@@ -227,6 +239,7 @@ describe("/app/papers/[id]", () => {
             started_on: "2026-12-01",
             finished_on: null,
             actor_id: USER.id,
+            number_last4: "1234",
             created_at: "2026-12-01T00:00:00.000Z",
           },
         ],

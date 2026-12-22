@@ -327,7 +327,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 <h3>{t("Every paper, and when it expires.")}</h3>
                 <p>{t("Personal papers and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.")}</p>
                 <ul className="check-list">
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Closed catalogue of 10 groups and 38 categories and owner-only access")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Closed catalogue of 10 groups and 39 categories and owner-only access")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Optional expiry date with 60/30/7-day bands, due-soon list and renewal history")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Opt-in alerts through Dates; reminders belong to the linked event")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata")}</li>

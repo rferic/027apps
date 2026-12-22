@@ -73,6 +73,7 @@ const SCOPES = ["papers:read", "papers:read_write"];
 function summary(overrides: Partial<DocumentSummary> & { id: string }): DocumentSummary {
   return {
     category_key: "personal.dni",
+    title: null,
     subject: null,
     issuer: null,
     number_last4: null,
@@ -91,7 +92,9 @@ function summary(overrides: Partial<DocumentSummary> & { id: string }): Document
 const DUE_SOON = summary({
   id: DOCUMENT,
   category_key: "vehicle.insurance",
+  title: "Seguro del coche",
   subject: "Coche",
+  issuer: "Aseguradora",
   expires_on: "2026-12-25",
   number_last4: "1234",
   alerts_enabled: true,
@@ -178,7 +181,9 @@ describe("loadPaperList", () => {
       groupLabel: "Vehículo",
       groupColor: "indigo",
       groupIcon: "car",
+      title: "Seguro del coche",
       subject: "Coche",
+      issuer: "Aseguradora",
       state: "in_progress",
       numberLast4: "1234",
       alertsEnabled: true,
@@ -191,6 +196,8 @@ describe("loadPaperList", () => {
       categoryLabel: "Seguro de vehículo",
       categoryColor: "rose",
       categoryIcon: "shield",
+      title: "Seguro del coche",
+      subject: "Coche",
       expiry: { days_left: 5 },
     });
     expect(data!.available).toBe(false);
@@ -252,7 +259,7 @@ describe("loadPaperList", () => {
     expect(root!.folderGroupKey).toBeNull();
     expect(root!.folderCategoryKey).toBeNull();
     expect(root!.folders).toHaveLength(10);
-    expect(root!.folders.reduce((sum, group) => sum + group.categories.length, 0)).toBe(38);
+    expect(root!.folders.reduce((sum, group) => sum + group.categories.length, 0)).toBe(39);
     expect(root!.folders.find((group) => group.key === "vehicle")).toMatchObject({
       label: "Vehículo",
       color: "indigo",

@@ -47,7 +47,8 @@ function editData(
   const summary: DocumentSummary = {
     id: DOCUMENT,
     category_key: "personal.passport",
-    subject: "Passport",
+    title: "My passport",
+    subject: "Ana",
     issuer: "Government",
     number_last4: "1234",
     issued_on: "2026-01-01",
@@ -95,6 +96,9 @@ describe("/app/papers/[id]/edit", () => {
     expect(html).toContain('name="document"');
     expect(html).toContain(`value="${DOCUMENT}"`);
     expect(html).toContain("Passport");
+    expect(html).toContain("My passport");
+    expect(html).toContain('value="My passport"');
+    expect(html).toContain('value="Ana"');
     expect(html).toContain('data-category-icon="passport"');
     expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")(?=[^>]*value="personal\.passport")[^>]*checked/);
     expect(html).toContain("Government");

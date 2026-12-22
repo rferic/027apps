@@ -32,8 +32,12 @@ export interface PaperLabels extends DocumentListLabels {
   archived: string;
   alertsOn: string;
   selectCategory: string;
+  title: string;
+  titleHelp: string;
   subject: string;
+  subjectHelp: string;
   issuer: string;
+  issuerHelp: string;
   issuedOn: string;
   expiresOn: string;
   documentNumber: string;
@@ -55,6 +59,15 @@ export interface PaperLabels extends DocumentListLabels {
   newExpiryDate: string;
   finishRenewal: string;
   cancelRenewal: string;
+  numberChange: string;
+  keepNumber: string;
+  changeNumber: string;
+  newNumber: string;
+  newNumberHistory: string;
+  keepNumberHint: string;
+  number: string;
+  noNumber: string;
+  keepCurrentNumber: string;
   archive: string;
   unarchive: string;
   areYouSure: string;
@@ -161,12 +174,16 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     archived: tr("Archived"),
     alertsOn: includeEventLinks ? tr("Alerts on") : "",
     selectCategory: tr("Select a category"),
-    subject: tr("Subject"),
-    issuer: tr("Issuer"),
+    title: tr("Document name"),
+    titleHelp: tr("Shown in the list. If left empty, the category name is used."),
+    subject: tr("Who or what does it belong to?"),
+    subjectHelp: tr("The person or item the document belongs to."),
+    issuer: tr("Who issued it?"),
+    issuerHelp: tr("The organisation or person that issued it (optional)."),
     issuedOn: tr("Issued on"),
     expiresOn: tr("Expires on"),
-    documentNumber: tr("Document number"),
-    numberHint: tr("Stored apart from the rest of the document and shown only when you ask."),
+    documentNumber: tr("Number or reference"),
+    numberHint: tr("ID, policy, card… Can be left empty."),
     removeNumber: tr("Remove number"),
     leaveEmptyNumber: tr("Leave empty to keep the current number."),
     alerts: includeEventLinks ? tr("Alerts") : "",
@@ -184,6 +201,15 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     newExpiryDate: tr("New expiry date"),
     finishRenewal: tr("Finish renewal"),
     cancelRenewal: tr("Cancel renewal"),
+    numberChange: tr("Does the number change?"),
+    keepNumber: tr("Keep the same number"),
+    changeNumber: tr("Change the number"),
+    newNumber: tr("New number"),
+    newNumberHistory: tr("The current number will be saved in the history."),
+    keepNumberHint: tr("The same number will be used for the new cycle."),
+    number: tr("Number"),
+    noNumber: tr("No number"),
+    keepCurrentNumber: tr("Keep the current number"),
     archive: tr("Archive"),
     unarchive: tr("Unarchive"),
     areYouSure: tr("Are you sure?"),

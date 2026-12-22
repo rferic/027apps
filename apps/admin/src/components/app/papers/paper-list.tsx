@@ -25,6 +25,7 @@ function PaperRowView({
   tr: Translator;
 }) {
   const showChip = available && row.alertsEnabled;
+  const displayTitle = row.title?.trim() || row.categoryLabel;
   return (
     <li data-document-row={row.id} className="app-doc-list-row">
       <Link className="app-doc-row-link" href={`/app/papers/${row.id}`}>
@@ -44,7 +45,12 @@ function PaperRowView({
               icon={row.groupIcon}
             />
           </span>
-          {row.subject ? <span className="app-doc-row-subject">{row.subject}</span> : null}
+          <span className="app-doc-row-name">{displayTitle}</span>
+          {row.subject || row.issuer ? (
+            <span className="app-doc-row-subject">
+              {[row.subject, row.issuer].filter(Boolean).join(" · ")}
+            </span>
+          ) : null}
           <span className="app-doc-row-meta">
             <span>{paperStateLabel(row.state, tr)}</span>
             {row.numberLast4 ? (

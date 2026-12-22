@@ -48,6 +48,7 @@ export default async function NewPaperPage() {
         mode="create"
         initial={{
           categoryKey: "",
+          title: "",
           subject: "",
           issuer: "",
           issuedOn: "",

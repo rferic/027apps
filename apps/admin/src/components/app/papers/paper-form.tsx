@@ -19,6 +19,7 @@ const INITIAL_STATE: PaperActionState = { status: "idle" };
 
 export interface PaperFormInitial {
   categoryKey: string;
+  title: string;
   subject: string;
   issuer: string;
   issuedOn: string;
@@ -32,8 +33,12 @@ export type PaperFormLabels = Pick<
   PaperLabels,
   | "category"
   | "selectCategory"
+  | "title"
+  | "titleHelp"
   | "subject"
+  | "subjectHelp"
   | "issuer"
+  | "issuerHelp"
   | "issuedOn"
   | "expiresOn"
   | "documentNumber"
@@ -212,14 +217,33 @@ export function PaperForm({
       />
 
       <label className="app-field">
+        <span className="app-field-label">{labels.title}</span>
+        <input
+          name="title"
+          type="text"
+          maxLength={120}
+          defaultValue={initial.title}
+          aria-describedby="paper-title-help"
+          className="app-input"
+        />
+        <span id="paper-title-help" className="app-member-note">
+          {labels.titleHelp}
+        </span>
+      </label>
+
+      <label className="app-field">
         <span className="app-field-label">{labels.subject}</span>
         <input
           name="subject"
           type="text"
           maxLength={60}
           defaultValue={initial.subject}
+          aria-describedby="paper-subject-help"
           className="app-input"
         />
+        <span id="paper-subject-help" className="app-member-note">
+          {labels.subjectHelp}
+        </span>
       </label>
 
       <label className="app-field">
@@ -229,8 +253,12 @@ export function PaperForm({
           type="text"
           maxLength={80}
           defaultValue={initial.issuer}
+          aria-describedby="paper-issuer-help"
           className="app-input"
         />
+        <span id="paper-issuer-help" className="app-member-note">
+          {labels.issuerHelp}
+        </span>
       </label>
 
       <NumberSection mode={mode} hasNumber={initial.hasNumber} labels={labels} />

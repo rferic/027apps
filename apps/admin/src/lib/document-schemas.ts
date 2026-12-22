@@ -39,6 +39,7 @@ export const listDocumentsQuerySchema = z
 export const createDocumentSchema = z
   .object({
     category_key: z.string().trim().min(1).max(64),
+    title: z.string().trim().max(120).nullable().optional(),
     subject: z.string().trim().max(60).nullable().optional(),
     issuer: z.string().trim().max(80).nullable().optional(),
     number: z.string().max(200).nullable().optional(),
@@ -53,6 +54,7 @@ export const createDocumentSchema = z
 export const updateDocumentSchema = z
   .object({
     category_key: z.string().trim().min(1).max(64).optional(),
+    title: z.string().trim().max(120).nullable().optional(),
     subject: z.string().trim().max(60).nullable().optional(),
     issuer: z.string().trim().max(80).nullable().optional(),
     number: z.string().max(200).nullable().optional(),
@@ -71,6 +73,7 @@ export const renewalSchema = z
   .object({
     action: z.enum(["start", "finish", "cancel"]),
     expires_on: isoDate.nullable().optional(),
+    number: z.string().max(200).nullable().optional(),
   })
   .strict()
   .superRefine((value, ctx) => {

@@ -19,6 +19,11 @@ import { DocumentExpiryBadge } from "./document-expiry-badge";
  * only painted when the document has an expiry, is not archived and the event
  * port is available; otherwise nothing about it appears and no copy names it.
  */
+function factsTitle(title: string | null | undefined, categoryLabel: string): string {
+  const trimmed = title?.trim();
+  return trimmed ? trimmed : categoryLabel;
+}
+
 export function DocumentDetailFacts({
   categoryLabel,
   categoryColor,
@@ -26,7 +31,9 @@ export function DocumentDetailFacts({
   groupLabel,
   groupColor,
   groupIcon,
+  title,
   subject,
+  issuer,
   expiry,
   locale,
   eventLinkAvailable = false,
@@ -39,7 +46,9 @@ export function DocumentDetailFacts({
   groupLabel: string;
   groupColor?: DocumentCategoryColor;
   groupIcon?: DocumentCategoryIcon;
+  title?: string | null;
   subject?: string | null;
+  issuer?: string | null;
   expiry: ExpiryProjection;
   locale: string;
   eventLinkAvailable?: boolean;
@@ -69,7 +78,9 @@ export function DocumentDetailFacts({
           />
         </span>
       </div>
+      <p className="text-sm font-semibold">{factsTitle(title, categoryLabel)}</p>
       {subject ? <p className="text-sm">{subject}</p> : null}
+      {issuer ? <p className="text-sm text-muted-foreground">{issuer}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <DocumentExpiryBadge expiry={expiry} locale={locale} />
       </div>

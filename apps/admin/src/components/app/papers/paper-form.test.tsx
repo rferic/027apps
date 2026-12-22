@@ -14,6 +14,7 @@ const CATALOGUE = documentListCatalogueOptions("en");
 function initial(overrides: Partial<PaperFormInitial> = {}): PaperFormInitial {
   return {
     categoryKey: "",
+    title: "",
     subject: "",
     issuer: "",
     issuedOn: "",
@@ -49,6 +50,11 @@ describe("PWA PaperForm", () => {
     const html = renderForm();
 
     expect(html).toContain('data-document-form="create"');
+    expect(html).toContain('name="title"');
+    expect(html).toContain("Document name");
+    expect(html).toContain("Who or what does it belong to?");
+    expect(html).toContain("Who issued it?");
+    expect(html).toContain("Number or reference");
     expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")[^>]*required/);
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-icon="shield"');

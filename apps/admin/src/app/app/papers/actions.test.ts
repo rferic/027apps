@@ -76,6 +76,7 @@ function updateForm(overrides: Record<string, string> = {}, checks: string[] = [
     {
       document: DOCUMENT,
       category_key: "personal.dni",
+      title: "",
       subject: "Pasaporte",
       issuer: "Gobierno",
       number: "",
@@ -156,6 +157,7 @@ describe("createDocumentAction", () => {
         form(
           {
             category_key: "personal.passport",
+            title: "Pasaporte de Ana",
             subject: "Pasaporte",
             issuer: " ",
             number: " 12345678Z ",
@@ -170,6 +172,7 @@ describe("createDocumentAction", () => {
 
     expect(mocks.createPaper).toHaveBeenCalledWith(USER, "es", {
       category_key: "personal.passport",
+      title: "Pasaporte de Ana",
       subject: "Pasaporte",
       issuer: null,
       number: "12345678Z",
@@ -205,6 +208,7 @@ describe("createDocumentAction", () => {
 function createFormBody(): Record<string, string> {
   return {
     category_key: "personal.dni",
+    title: "",
     subject: "",
     issuer: "",
     number: "",
@@ -222,6 +226,7 @@ describe("updateDocumentAction", () => {
 
     expect(mocks.updatePaper).toHaveBeenCalledWith(USER, "es", DOCUMENT, {
       category_key: "personal.dni",
+      title: null,
       subject: null,
       issuer: "Gobierno",
       issued_on: "2026-01-01",
@@ -325,6 +330,56 @@ describe("renewDocumentAction", () => {
     ).resolves.toEqual({ status: "success" });
     expect(mocks.renewPaper).toHaveBeenLastCalledWith(USER, DOCUMENT, { action: "cancel" });
     expect(mocks.refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it("passes a replacement number only when change mode is selected", async () => {
+    await expect(
+      renewDocumentAction(
+        INITIAL,
+        form({
+          document: DOCUMENT,
+          action: "finish",
+          expires_on: "2036-01-01",
+          number_mode: "change",
+          number: " 4111 2222 ",
+        }),
+      ),
+    ).resolves.toEqual({ status: "success" });
+    expect(mocks.renewPaper).toHaveBeenLastCalledWith(USER, DOCUMENT, {
+      action: "finish",
+      expires_on: "2036-01-01",
+      number: "4111 2222",
+    });
+
+    await expect(
+      renewDocumentAction(
+        INITIAL,
+        form({
+          document: DOCUMENT,
+          action: "finish",
+          expires_on: "2036-01-01",
+          number_mode: "change",
+          number: "  ",
+        }),
+      ),
+    ).resolves.toEqual({ status: "error", failure: "validation_failed" });
+
+    await expect(
+      renewDocumentAction(
+        INITIAL,
+        form({
+          document: DOCUMENT,
+          action: "finish",
+          expires_on: "2036-01-01",
+          number_mode: "keep",
+          number: "ignored",
+        }),
+      ),
+    ).resolves.toEqual({ status: "success" });
+    expect(mocks.renewPaper).toHaveBeenLastCalledWith(USER, DOCUMENT, {
+      action: "finish",
+      expires_on: "2036-01-01",
+    });
   });
 
   it("requires a date to finish and maps the domain refusal", async () => {

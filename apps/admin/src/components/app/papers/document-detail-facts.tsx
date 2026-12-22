@@ -19,6 +19,11 @@ import { DocumentExpiryBadge } from "./document-expiry-badge";
  * stays hidden without an expiry, without the event port or on an archived
  * document.
  */
+function factsTitle(title: string | null | undefined, categoryLabel: string): string {
+  const trimmed = title?.trim();
+  return trimmed ? trimmed : categoryLabel;
+}
+
 export function DocumentDetailFacts({
   categoryLabel,
   categoryColor,
@@ -26,7 +31,9 @@ export function DocumentDetailFacts({
   groupLabel,
   groupColor,
   groupIcon,
+  title,
   subject,
+  issuer,
   expiry,
   locale,
   eventLinkAvailable = false,
@@ -39,7 +46,9 @@ export function DocumentDetailFacts({
   groupLabel: string;
   groupColor?: DocumentCategoryColor;
   groupIcon?: DocumentCategoryIcon;
+  title?: string | null;
   subject?: string | null;
+  issuer?: string | null;
   expiry: ExpiryProjection;
   locale: string;
   eventLinkAvailable?: boolean;
@@ -66,7 +75,9 @@ export function DocumentDetailFacts({
           />
         </span>
       </div>
+      <p className="app-doc-detail-title">{factsTitle(title, categoryLabel)}</p>
       {subject ? <p className="app-member-note">{subject}</p> : null}
+      {issuer ? <p className="app-member-note">{issuer}</p> : null}
       <div>
         <DocumentExpiryBadge expiry={expiry} locale={locale} />
       </div>

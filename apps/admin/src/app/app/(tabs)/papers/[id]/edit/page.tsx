@@ -57,6 +57,7 @@ export default async function EditPaperPage({ params }: EditPaperPageProps) {
         documentId={view.id}
         initial={{
           categoryKey: view.category_key,
+          title: view.title ?? "",
           subject: view.subject ?? "",
           issuer: view.issuer ?? "",
           issuedOn: view.issued_on ?? "",
