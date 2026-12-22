@@ -74,6 +74,7 @@ data class DateEventsResponse(val events: List<DateEventDto> = emptyList())
 data class DateParticipantCandidateDto(
     val id: String,
     val displayName: String = "",
+    val email: String? = null,
 )
 
 @Serializable

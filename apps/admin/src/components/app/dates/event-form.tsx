@@ -7,6 +7,7 @@ import {
   CategoryChip,
   CategoryChoices,
 } from "@027apps/dates/admin/components/category-style";
+import { ParticipantPicker } from "@027apps/dates/admin/components/participant-picker";
 import type { ParticipantCandidate } from "@027apps/dates/service.js";
 import type { DatesActionState } from "@/app/app/dates/actions";
 import {
@@ -366,63 +367,28 @@ function ReadonlyParticipants({
 function ParticipantFields({
   canManage,
   candidates,
-  selectedUserIds,
-  freeText,
   initialParticipants,
   labels,
-  onToggle,
-  onFreeText,
 }: {
   canManage: boolean;
   candidates: readonly ParticipantCandidate[];
-  selectedUserIds: readonly string[];
-  freeText: string;
   initialParticipants: readonly ParticipantDraft[];
   labels: DatesFormLabels;
-  onToggle: (id: string, checked: boolean) => void;
-  onFreeText: (value: string) => void;
 }) {
-  return (
-    <fieldset className="app-dates-participants">
-      <legend className="app-field-label">{labels.participants}</legend>
-      {canManage ? (
-        <>
-          <input type="hidden" name="participants_form" value="1" />
-          <p className="app-dates-hint">{labels.peopleWithAccess}</p>
-          {candidates.length > 0 ? (
-            <div className="app-dates-candidates">
-              {candidates.map((candidate) => (
-                <label key={candidate.id} className="app-dates-candidate">
-                  <input
-                    type="checkbox"
-                    name="participant_user"
-                    value={candidate.id}
-                    checked={selectedUserIds.includes(candidate.id)}
-                    onChange={(event) => onToggle(candidate.id, event.target.checked)}
-                  />
-                  {candidate.displayName}
-                </label>
-              ))}
-            </div>
-          ) : (
-            <p className="app-dates-hint">{labels.noPeopleWithAccess}</p>
-          )}
-          <label className="app-field">
-            <span className="app-field-label">{labels.freeTextParticipants}</span>
-            <input
-              name="participant_free"
-              className="app-input"
-              type="text"
-              autoComplete="off"
-              value={freeText}
-              onChange={(event) => onFreeText(event.target.value)}
-            />
-          </label>
-        </>
-      ) : (
+  if (!canManage) {
+    return (
+      <fieldset className="app-dates-participants">
+        <legend className="app-field-label">{labels.participants}</legend>
         <ReadonlyParticipants participants={initialParticipants} labels={labels} />
-      )}
-    </fieldset>
+      </fieldset>
+    );
+  }
+  return (
+    <ParticipantPicker
+      candidates={candidates}
+      initialParticipants={initialParticipants}
+      labels={labels}
+    />
   );
 }
 
@@ -484,17 +450,6 @@ export function DatesEventForm({
 }: DatesEventFormProps) {
   const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
   const [draft, setDraft] = useState<EventDraft>(initial);
-  const [freeText, setFreeText] = useState(
-    initial.participants
-      .filter((participant) => participant.userId === null)
-      .map((participant) => participant.displayName)
-      .join(", "),
-  );
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>(
-    initial.participants
-      .map((participant) => participant.userId)
-      .filter((id): id is string => id !== null),
-  );
   const [localError, setLocalError] = useState<EventDraftError | null>(null);
 
   const annual = isAnnualKind(draft.kind) || recurrence === "yearly";
@@ -535,12 +490,6 @@ export function DatesEventForm({
       ...current,
       reminders: current.reminders.filter((_, row) => row !== index),
     }));
-  }
-
-  function toggleCandidate(id: string, checked: boolean) {
-    setSelectedUserIds((current) =>
-      checked ? [...new Set([...current, id])] : current.filter((value) => value !== id),
-    );
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -616,12 +565,8 @@ export function DatesEventForm({
       <ParticipantFields
         canManage={canManageParticipants}
         candidates={candidates}
-        selectedUserIds={selectedUserIds}
-        freeText={freeText}
         initialParticipants={initial.participants}
         labels={labels}
-        onToggle={toggleCandidate}
-        onFreeText={setFreeText}
       />
 
       {localError ? (

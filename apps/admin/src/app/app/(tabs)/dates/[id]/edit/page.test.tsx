@@ -123,7 +123,8 @@ describe("/app/dates/[id]/edit", () => {
     expect(html).toContain("Pack");
     expect(html).toContain('name="timeShape"');
     expect(html).toContain('name="participant_user"');
-    expect(html).toMatch(/name="participant_user" checked="" value="u-2"/);
+    expect(html).toMatch(/name="participant_user" value="u-2"/);
+    expect(html).toContain("Luis");
     expect(html).toContain("Save event");
     expect(html).toContain('name="kind"');
     expect(html).toMatch(/name="kind" checked="" value="reminder"/);

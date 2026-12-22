@@ -84,10 +84,12 @@ describe("/app/dates/new", () => {
     expect(html).toContain('name="startsOn"');
     expect(html).toContain('name="endsOn"');
     expect(html).toContain('name="reminder_value"');
-    expect(html).toContain('name="participant_user"');
-    expect(html).toContain("Ana");
-    expect(html).toContain("Luis");
+    expect(html).toContain('name="participant_free"');
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('placeholder="Search people…"');
     expect(html).toContain("People with access");
+    expect(html).toContain("Add guest");
+    expect(html).not.toContain('name="participant_user"');
     expect(html).toContain("Create event");
     expect(html).not.toContain('name="event"');
     expect(mocks.loadDatesCreateContext).toHaveBeenCalledWith(USER);
