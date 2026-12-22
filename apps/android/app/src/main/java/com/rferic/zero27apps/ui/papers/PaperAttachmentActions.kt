@@ -153,7 +153,7 @@ internal fun PaperQrTypeToggle(
 
 /** Small decorative QR glyph: three finder squares and a few data modules. */
 @Composable
-private fun PaperQrGlyph(tint: Color, modifier: Modifier = Modifier) {
+internal fun PaperQrGlyph(tint: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val cell = size.minDimension / 7f
         val stroke = (cell * 0.42f).coerceAtLeast(1f)

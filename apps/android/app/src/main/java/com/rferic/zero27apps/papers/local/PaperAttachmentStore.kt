@@ -3,20 +3,25 @@ package com.rferic.zero27apps.papers.local
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import javax.crypto.SecretKey
 import kotlinx.serialization.json.Json
 
 /**
- * Encrypted local attachment store. Everything lives under
- * `filesDir/027apps/papers/` (never external storage or cache):
+ * Local attachment store. Everything lives under `filesDir/027apps/papers/`
+ * (never external storage or cache):
  *
  *   027apps/papers/.store.key                  wrapped 256-bit store data key
- *   027apps/papers/index.enc                   AES-256-GCM encrypted JSON index
+ *   027apps/papers/index.meta.json             unencrypted metadata index (no content)
+ *   027apps/papers/index.enc                   legacy encrypted index, read only to migrate
  *   027apps/papers/<documentId>/<id>.bin       AES-256-GCM encrypted attachment bytes
  *
- * Each operation that reads or changes the index (and every add/open/delete)
- * authenticates the user once through [PaperAuthenticator]; the unlocked data
- * key exists only inside that call. The local index records exactly the fields
- * in [PaperAttachment]; none of them ever leaves the phone.
+ * Listing files and counting them reads only [index.meta.json], so showing a
+ * document's files never asks for the screen lock. Attachment bytes stay
+ * AES-256-GCM encrypted; opening, adding, deleting, sharing, exporting or
+ * decoding a QR still authenticates the user once per action through
+ * [PaperAuthenticator], and the unlocked data key exists only inside that call.
+ * The local index records exactly the fields in [PaperAttachment]; no field or
+ * file content ever leaves the phone.
  */
 class PaperAttachmentStore(
     filesDir: File,
@@ -28,7 +33,8 @@ class PaperAttachmentStore(
     private val qrProbe: (ByteArray) -> Boolean = { bytes -> PaperQrDecoder.containsQr(bytes) },
 ) {
     internal val rootDir: File = PaperAttachmentPaths.root(filesDir)
-    private val indexFile: File get() = PaperAttachmentPaths.index(rootDir)
+    private val metaFile: File get() = PaperAttachmentPaths.metaIndex(rootDir)
+    private val legacyIndexFile: File get() = PaperAttachmentPaths.index(rootDir)
     private val json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false
@@ -40,13 +46,49 @@ class PaperAttachmentStore(
 
     fun isScreenLockEnabled(): Boolean = authenticator.isDeviceSecure()
 
+    /**
+     * True when files exist only in the legacy encrypted index and the user has
+     * not unlocked once to build the metadata index yet. Listing never prompts:
+     * the UI offers a one-time update action instead.
+     */
+    fun needsMetadataMigration(): Boolean = !metaFile.exists() && legacyIndexFile.exists()
+
+    /**
+     * Local attachment counts by document, read from the metadata index only.
+     * It never unlocks the store or asks for authentication.
+     */
+    fun attachmentCounts(): Map<String, Int> = readMetadataIndex()
+        .attachments
+        .groupingBy { it.documentId }
+        .eachCount()
+
+    /**
+     * One-time migration for installs that only have the old encrypted
+     * `index.enc`: unlocks once, decrypts the legacy index into the metadata
+     * index and removes the legacy file. After this, listing and counts never
+     * prompt again.
+     */
+    suspend fun migrateMetadata(): Boolean {
+        if (metaFile.exists() || !legacyIndexFile.exists()) return false
+        requireStorageAvailable()
+        return crypto.withUnlockedKey { key ->
+            if (metaFile.exists() || !legacyIndexFile.exists()) {
+                return@withUnlockedKey false
+            }
+            val legacy = readLegacyIndex(key)
+            writeMetadataIndex(legacy)
+            if (legacyIndexFile.exists()) runCatching { legacyIndexFile.delete() }
+            true
+        }
+    }
+
     suspend fun add(documentId: String, input: PaperAttachmentInput): PaperAttachment =
         addAll(documentId, listOf(input)).single()
 
     /**
      * Adds one or more attachments under one authentication prompt. All inputs
-     * are validated first; files are written before the index is atomically
-     * replaced and removed again if the index write fails.
+     * are validated first; encrypted files are written before the metadata
+     * index is atomically replaced and removed again if the index write fails.
      */
     suspend fun addAll(
         documentId: String,
@@ -72,7 +114,7 @@ class PaperAttachmentStore(
             PreparedAttachment(mime, input.bytes, originalName, input.qrType)
         }
         return crypto.withUnlockedKey { key ->
-            val index = readIndex(key)
+            val index = loadUnlockedIndex(key)
             val existing = index.attachments.count { it.documentId == documentId }
             if (existing + prepared.size > PAPER_MAX_ATTACHMENTS_PER_DOCUMENT) {
                 throw PaperAttachmentException(PaperAttachmentError.TOO_MANY_ATTACHMENTS)
@@ -106,7 +148,7 @@ class PaperAttachmentStore(
                     createdFiles += file
                     attachment
                 }
-                writeIndex(key, index.copy(attachments = index.attachments + added))
+                writeMetadataIndex(index.copy(attachments = index.attachments + added))
                 added
             } catch (error: PaperAttachmentException) {
                 cleanupCreatedFiles(documentDir, createdFiles)
@@ -118,24 +160,28 @@ class PaperAttachmentStore(
         }
     }
 
+    /**
+     * Lists one document's attachments from the metadata index. Never unlocks
+     * the store, never asks for authentication and works even when the device
+     * has no screen lock or authenticator. Legacy-only installs list nothing
+     * until [migrateMetadata] runs once.
+     */
     suspend fun listAttachments(documentId: String): List<PaperAttachment> {
         PaperAttachmentPaths.requireDocumentId(documentId)
-        requireStorageAvailable()
-        if (!indexFile.exists()) return emptyList()
-        return crypto.withUnlockedKey { key ->
-            readIndex(key)
-                .attachments
-                .filter { it.documentId == documentId }
-                .sortedWith(compareBy<PaperAttachment>({ it.createdAt }, { it.attachmentId }))
-        }
+        return readMetadataIndex()
+            .attachments
+            .filter { it.documentId == documentId }
+            .sortedWith(compareBy<PaperAttachment>({ it.createdAt }, { it.attachmentId }))
     }
 
     /** Decrypts one attachment in memory; no clear text is written anywhere. */
     suspend fun readAttachment(attachmentId: String): PaperStoredAttachment {
         requireStorageAvailable()
-        if (!indexFile.exists()) throw PaperAttachmentException(PaperAttachmentError.ATTACHMENT_NOT_FOUND)
+        if (!metaFile.exists() && !legacyIndexFile.exists()) {
+            throw PaperAttachmentException(PaperAttachmentError.ATTACHMENT_NOT_FOUND)
+        }
         return crypto.withUnlockedKey { key ->
-            val index = readIndex(key)
+            val index = loadUnlockedIndex(key)
             val attachment = index.attachments.firstOrNull { it.attachmentId == attachmentId }
                 ?: throw PaperAttachmentException(PaperAttachmentError.ATTACHMENT_NOT_FOUND)
             val file = PaperAttachmentPaths.attachmentFile(
@@ -169,9 +215,11 @@ class PaperAttachmentStore(
     suspend fun readAttachments(attachmentIds: List<String>): List<PaperStoredAttachment> {
         if (attachmentIds.isEmpty()) return emptyList()
         requireStorageAvailable()
-        if (!indexFile.exists()) throw PaperAttachmentException(PaperAttachmentError.ATTACHMENT_NOT_FOUND)
+        if (!metaFile.exists() && !legacyIndexFile.exists()) {
+            throw PaperAttachmentException(PaperAttachmentError.ATTACHMENT_NOT_FOUND)
+        }
         return crypto.withUnlockedKey { key ->
-            val index = readIndex(key)
+            val index = loadUnlockedIndex(key)
             val byId = index.attachments.associateBy { it.attachmentId }
             val result = mutableListOf<PaperStoredAttachment>()
             try {
@@ -209,19 +257,19 @@ class PaperAttachmentStore(
     }
 
     /**
-     * Removes the attachment from the encrypted index first, then deletes its
+     * Removes the attachment from the metadata index first, then deletes its
      * encrypted file. A failing file delete can only leave an orphan file for
      * the next cleanup, never a dangling index entry.
      */
     suspend fun deleteAttachment(attachmentId: String): Boolean {
         requireStorageAvailable()
-        if (!indexFile.exists()) return false
+        if (!metaFile.exists() && !legacyIndexFile.exists()) return false
         return crypto.withUnlockedKey { key ->
-            val index = readIndex(key)
+            val index = loadUnlockedIndex(key)
             val attachment = index.attachments.firstOrNull { it.attachmentId == attachmentId }
                 ?: return@withUnlockedKey false
             val remaining = index.attachments.filterNot { it.attachmentId == attachmentId }
-            writeIndex(key, index.copy(attachments = remaining))
+            writeMetadataIndex(index.copy(attachments = remaining))
             val file = PaperAttachmentPaths.attachmentFile(
                 rootDir,
                 attachment.documentId,
@@ -241,20 +289,20 @@ class PaperAttachmentStore(
     /**
      * Removes every local attachment of a document: index entries first, then
      * the document directory. Used both for deletes and for a 404 on reading
-     * the document (§2.1.2).
+     * the document (§2.1.2). Legacy-only installs migrate inside the unlock.
      */
     suspend fun deleteDocument(documentId: String): Int {
         PaperAttachmentPaths.requireDocumentId(documentId)
         requireStorageAvailable()
         var removedEntries = 0
-        if (indexFile.exists()) {
+        if (metaFile.exists() || legacyIndexFile.exists()) {
             crypto.withUnlockedKey { key ->
-                val index = readIndex(key)
+                val index = loadUnlockedIndex(key)
                 val removed = index.attachments.filter { it.documentId == documentId }
                 removedEntries = removed.size
                 if (removed.isNotEmpty()) {
                     val remaining = index.attachments.filterNot { it.documentId == documentId }
-                    writeIndex(key, index.copy(attachments = remaining))
+                    writeMetadataIndex(index.copy(attachments = remaining))
                 }
             }
         }
@@ -279,9 +327,9 @@ class PaperAttachmentStore(
      */
     suspend fun readAllForExport(): List<PaperStoredAttachment> {
         requireStorageAvailable()
-        if (!indexFile.exists()) return emptyList()
+        if (!metaFile.exists() && !legacyIndexFile.exists()) return emptyList()
         return crypto.withUnlockedKey { key ->
-            val index = readIndex(key)
+            val index = loadUnlockedIndex(key)
             val result = mutableListOf<PaperStoredAttachment>()
             try {
                 val ordered = index.attachments.sortedWith(
@@ -356,7 +404,7 @@ class PaperAttachmentStore(
             ValidatedRestored(attachment.copy(mime = mime, originalName = originalName), entry.bytes)
         }
         return crypto.withUnlockedKey { key ->
-            val index = readIndex(key)
+            val index = loadUnlockedIndex(key)
             val existingIds = index.attachments.mapTo(mutableSetOf()) { it.attachmentId }
             val counts = index.attachments.groupingBy { it.documentId }.eachCount().toMutableMap()
             val added = mutableListOf<PaperAttachment>()
@@ -398,7 +446,7 @@ class PaperAttachmentStore(
                     counts[attachment.documentId] = count + 1
                 }
                 if (added.isNotEmpty()) {
-                    writeIndex(key, index.copy(attachments = index.attachments + added))
+                    writeMetadataIndex(index.copy(attachments = index.attachments + added))
                 }
                 PaperRestoreResult(restored = added.size, skipped = skipped)
             } catch (error: PaperAttachmentException) {
@@ -413,15 +461,17 @@ class PaperAttachmentStore(
 
     /**
      * Cleans local documents no longer in the visible list and any file or
-     * index entry that no longer has a matching pair. Called on sync; the
-     * screen lock is required because the index has to be decrypted.
+     * index entry that no longer has a matching pair. Runs on sync from the
+     * metadata index without asking for authentication; legacy-only installs
+     * are left untouched until migrated so no old file can be mistaken for an
+     * orphan.
      */
     suspend fun pruneOrphans(visibleDocumentIds: Set<String>): Int {
-        requireStorageAvailable()
         if (!rootDir.exists()) return 0
+        if (!metaFile.exists() && legacyIndexFile.exists()) return 0
         var removedEntries = 0
         var orphanFiles = 0
-        if (!indexFile.exists()) {
+        if (!metaFile.exists()) {
             val dirs = rootDir.listFiles()?.filter { it.isDirectory } ?: return 0
             for (dir in dirs) {
                 if (dir.name !in visibleDocumentIds) {
@@ -436,52 +486,50 @@ class PaperAttachmentStore(
             }
             return orphanFiles
         }
-        crypto.withUnlockedKey { key ->
-            val index = readIndex(key)
-            val removedPaths = mutableSetOf<String>()
-            val kept = mutableListOf<PaperAttachment>()
-            for (attachment in index.attachments) {
-                val file = PaperAttachmentPaths.attachmentFile(
-                    rootDir,
-                    attachment.documentId,
-                    attachment.attachmentId,
-                )
-                if (attachment.documentId !in visibleDocumentIds || !file.exists()) {
-                    removedEntries++
-                    removedPaths += file.absolutePath
-                } else {
-                    kept += attachment
+        val index = readMetadataIndex()
+        val removedPaths = mutableSetOf<String>()
+        val kept = mutableListOf<PaperAttachment>()
+        for (attachment in index.attachments) {
+            val file = PaperAttachmentPaths.attachmentFile(
+                rootDir,
+                attachment.documentId,
+                attachment.attachmentId,
+            )
+            if (attachment.documentId !in visibleDocumentIds || !file.exists()) {
+                removedEntries++
+                removedPaths += file.absolutePath
+            } else {
+                kept += attachment
+            }
+        }
+        val keptPaths = kept.map {
+            PaperAttachmentPaths.attachmentFile(rootDir, it.documentId, it.attachmentId).absolutePath
+        }.toSet()
+        val dirs = rootDir.listFiles()?.filter { it.isDirectory } ?: emptyList()
+        for (dir in dirs) {
+            if (dir.name !in visibleDocumentIds) {
+                for (file in filesUnder(dir)) {
+                    if (file.absolutePath !in removedPaths) orphanFiles++
                 }
-            }
-            val keptPaths = kept.map {
-                PaperAttachmentPaths.attachmentFile(rootDir, it.documentId, it.attachmentId).absolutePath
-            }.toSet()
-            val dirs = rootDir.listFiles()?.filter { it.isDirectory } ?: emptyList()
-            for (dir in dirs) {
-                if (dir.name !in visibleDocumentIds) {
-                    for (file in filesUnder(dir)) {
-                        if (file.absolutePath !in removedPaths) orphanFiles++
+                deleteDirectory(dir)
+            } else {
+                for (file in dir.listFiles()?.filter { it.isFile } ?: emptyList()) {
+                    if (file.absolutePath !in keptPaths) {
+                        if (file.delete() && file.absolutePath !in removedPaths) orphanFiles++
                     }
-                    deleteDirectory(dir)
-                } else {
-                    for (file in dir.listFiles()?.filter { it.isFile } ?: emptyList()) {
-                        if (file.absolutePath !in keptPaths) {
-                            if (file.delete() && file.absolutePath !in removedPaths) orphanFiles++
-                        }
-                    }
-                    if (dir.list()?.isEmpty() == true) dir.delete()
                 }
+                if (dir.list()?.isEmpty() == true) dir.delete()
             }
-            if (kept.size != index.attachments.size) {
-                writeIndex(key, index.copy(attachments = kept))
-            }
+        }
+        if (kept.size != index.attachments.size) {
+            writeMetadataIndex(index.copy(attachments = kept))
         }
         return removedEntries + orphanFiles
     }
 
     /**
      * Runs inside the unlocked block after BiometricPrompt: a QR image only
-     * stores the boolean flag in the encrypted index, never its payload. PDFs
+     * stores the boolean flag in the metadata index, never its payload. PDFs
      * and images without a QR stay unflagged.
      */
     private fun qrFlagFor(mime: String, bytes: ByteArray, markedQrType: Boolean): Boolean {
@@ -499,8 +547,54 @@ class PaperAttachmentStore(
         }
     }
 
-    private fun readIndex(key: javax.crypto.SecretKey): PaperAttachmentIndex {
-        val file = indexFile
+    /**
+     * Called inside an unlocked block: reads the metadata index, or migrates
+     * the legacy encrypted index into it on the first unlock.
+     */
+    private fun loadUnlockedIndex(key: SecretKey): PaperAttachmentIndex {
+        if (metaFile.exists()) return readMetadataIndex()
+        if (legacyIndexFile.exists()) {
+            val legacy = readLegacyIndex(key)
+            writeMetadataIndex(legacy)
+            if (legacyIndexFile.exists()) runCatching { legacyIndexFile.delete() }
+            return legacy
+        }
+        return PaperAttachmentIndex()
+    }
+
+    private fun readMetadataIndex(): PaperAttachmentIndex {
+        val file = metaFile
+        if (!file.exists()) return PaperAttachmentIndex()
+        val encoded = try {
+            file.readBytes()
+        } catch (error: IOException) {
+            throw PaperAttachmentException(PaperAttachmentError.READ_FAILED, error)
+        }
+        return try {
+            json.decodeFromString(PaperAttachmentIndex.serializer(), encoded.decodeToString())
+        } catch (error: Exception) {
+            throw PaperAttachmentException(PaperAttachmentError.INDEX_CORRUPT, error)
+        }
+    }
+
+    private fun writeMetadataIndex(index: PaperAttachmentIndex) {
+        val file = metaFile
+        if (index.attachments.isEmpty()) {
+            if (file.exists() && !file.delete()) {
+                throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED)
+            }
+            return
+        }
+        val encoded = json.encodeToString(PaperAttachmentIndex.serializer(), index).encodeToByteArray()
+        try {
+            writeFileAtomically(file, encoded)
+        } catch (error: IOException) {
+            throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED, error)
+        }
+    }
+
+    private fun readLegacyIndex(key: SecretKey): PaperAttachmentIndex {
+        val file = legacyIndexFile
         if (!file.exists()) return PaperAttachmentIndex()
         val encrypted = try {
             file.readBytes()
@@ -516,23 +610,6 @@ class PaperAttachmentStore(
             json.decodeFromString(PaperAttachmentIndex.serializer(), plain.decodeToString())
         } catch (error: Exception) {
             throw PaperAttachmentException(PaperAttachmentError.INDEX_CORRUPT, error)
-        }
-    }
-
-    private fun writeIndex(key: javax.crypto.SecretKey, index: PaperAttachmentIndex) {
-        val file = indexFile
-        if (index.attachments.isEmpty()) {
-            if (file.exists() && !file.delete()) {
-                throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED)
-            }
-            return
-        }
-        val encoded = json.encodeToString(PaperAttachmentIndex.serializer(), index).encodeToByteArray()
-        val encrypted = PaperEncryptedBlob.seal(key, encoded)
-        try {
-            writeFileAtomically(file, encrypted)
-        } catch (error: IOException) {
-            throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED, error)
         }
     }
 

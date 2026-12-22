@@ -245,8 +245,9 @@ class PaperQrDialogsTest {
             }
         }
         compose.waitForIdle()
-        awaitText("QR detectado")
+        awaitText("Acciones QR")
         compose.onNodeWithText("ticket.jpg").assertExists()
+        compose.onNodeWithText("QR").assertExists()
         compose.onNodeWithText("Acciones QR").performClick()
         compose.waitForIdle()
         awaitText("Abrir enlace")

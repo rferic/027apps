@@ -469,11 +469,13 @@ class PaperExportImportServiceTest {
         assertTrue(targetStore.readAttachment(second.attachmentId).bytes.contentEquals(pdf))
         assertTrue(targetStore.listAttachments("doc-b").isEmpty())
         assertFalse(File(targetDir, "027apps/papers/doc-b").exists())
-        // Only ciphertext files plus the wrapped key and index are on disk.
+        // Only ciphertext files plus the metadata index (names and sizes only).
         for (file in targetDir.walkTopDown().filter { it.isFile }) {
             val text = file.readBytes().toString(Charsets.ISO_8859_1)
             assertFalse("${file.name} leaked plaintext", text.contains("restored"))
-            assertFalse("${file.name} leaked photo bytes", text.contains("foto.jpg"))
+            if (file.name != "index.meta.json") {
+                assertFalse("${file.name} leaked photo bytes", text.contains("foto.jpg"))
+            }
         }
     }
 

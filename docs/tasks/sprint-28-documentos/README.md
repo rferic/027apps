@@ -257,3 +257,19 @@ diseño.
   leer en memoria, también en capturas añadidas con «Hacer foto»/galería o «Elegir archivo».
   El control «Es tipo QR» deja el `Checkbox` plano y pasa a ser una pastilla-interruptor
   accesible con icono QR, estado encendido/apagado claro y objetivo táctil de 44 dp.
+- **Adjuntos visibles sin desbloquear (2026-12-22, 0.27.10).** El propietario pedía que la lista de
+  archivos no pidiera el bloqueo al abrir el documento y que los adjuntos se vieran y fueran más
+  bonitos. El almacén separa ahora los **metadatos no sensibles** (`index.meta.json`: documento, id,
+  tipo, MIME, tamaño, fecha, nombre original y marca QR; escrito de forma atómica) del **contenido**,
+  que sigue cifrado AES-256-GCM en `<id>.bin`. Listar y contar archivos lee solo el índice de
+  metadatos: no llama a `withUnlockedKey` ni muestra `BiometricPrompt`, y funciona aunque el móvil no
+  tenga bloqueo. Siguen pidiendo autenticación abrir, añadir, borrar, compartir/enviar, exportar,
+  importar y decodificar un QR. Las instalaciones antiguas solo tienen `index.enc`: la sección
+  muestra un aviso con un botón único **«Actualizar lista de archivos»** que desbloquea una vez,
+  migra a metadatos y borra el índice cifrado; cualquier primera operación que desbloquee (abrir,
+  añadir, borrar) migra igualmente. Mientras no se migre, `pruneOrphans` no toca los archivos
+  antiguos para no confundirlos con huérfanos. La lista de documentos muestra un clip con el número
+  de archivos (desde metadatos, sin desbloquear), el detalle enseña un chip con el recuento y la
+  tarjeta «Archivos (n)» queda arriba, tras los datos del documento, con tarjetas por archivo
+  (icono, nombre o tipo, tamaño, fecha, chip QR, abrir/enviar/borrar). El cambio llega en 0.27.10 con
+  cadenas en los nueve idiomas y entrada en `Changelog.kt`.

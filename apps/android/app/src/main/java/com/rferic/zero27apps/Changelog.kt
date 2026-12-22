@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.10",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: files are more visible and prettier: the document list shows a paperclip badge with the file count, the files card sits at the top of the detail with icon cards, size, date and a QR chip, and opening a document no longer asks for the screen lock just to list its files; files saved with an older version update the list with one unlock."),
+                "es" to listOf("Papeles: los archivos se ven más y son más bonitos: la lista de documentos muestra un clip con el número de archivos, la tarjeta de archivos está arriba del detalle con iconos, tamaño, fecha y chip QR, y abrir un documento ya no pide el bloqueo solo para mostrar sus archivos; los archivos guardados con una versión anterior actualizan la lista con un solo desbloqueo."),
+                "ca" to listOf("Papers: els fitxers es veuen més i són més bonics: la llista de documents mostra un clip amb el nombre de fitxers, la targeta de fitxers és a dalt del detall amb icones, mida, data i xip QR, i obrir un document ja no demana el bloqueig només per mostrar els fitxers; els fitxers desats amb una versió anterior actualitzen la llista amb un sol desbloqueig."),
+                "gl" to listOf("Papeis: os ficheiros vense máis e son máis bonitos: a lista de documentos mostra un clip co número de ficheiros, a tarxeta de ficheiros está arriba do detalle con iconas, tamaño, data e chip QR, e abrir un documento xa non pide o bloqueo só para mostrar os ficheiros; os ficheiros gardados cunha versión anterior actualizan a lista cun só desbloqueo."),
+                "eu" to listOf("Paperak: fitxategiak gehiago ikusten dira eta politagoak dira: dokumentuen zerrendak klip bat erakusten du fitxategi-kopuruarekin, fitxategi-txartela xehetasunaren goialdean dago ikonoekin, tamainarekin, datarekin eta QR txiparekin, eta dokumentu bat irekitzeak ez du blokeoa eskatzen fitxategiak erakusteko bakarrik; bertsio zahar batean gordetako fitxategiek zerrenda desblokeo bakarrekin eguneratzen dute."),
+                "pt" to listOf("Papéis: os ficheiros ficam mais visíveis e mais bonitos: a lista de documentos mostra um clipe com o número de ficheiros, o cartão de ficheiros está no topo do detalhe com ícones, tamanho, data e chip QR, e abrir um documento já não pede o bloqueio só para mostrar os ficheiros; os ficheiros guardados numa versão anterior atualizam a lista com um único desbloqueio."),
+                "fr" to listOf("Papiers : les fichiers sont plus visibles et plus jolis : la liste des documents affiche un trombone avec le nombre de fichiers, la carte des fichiers est en haut du détail avec des icônes, la taille, la date et une puce QR, et ouvrir un document ne demande plus le déverrouillage juste pour lister ses fichiers ; les fichiers enregistrés avec une ancienne version mettent la liste à jour en un seul déverrouillage."),
+                "it" to listOf("Carte: i file sono più visibili e più belli: l'elenco dei documenti mostra una graffetta con il numero di file, la scheda dei file è in cima al dettaglio con icone, dimensione, data e chip QR, e aprire un documento non chiede più lo sblocco solo per elencare i file; i file salvati con una versione precedente aggiornano l'elenco con un solo sblocco."),
+                "de" to listOf("Papiere: Dateien sind sichtbarer und schöner: Die Dokumentliste zeigt eine Büroklammer mit der Dateianzahl, die Dateikarte steht oben im Detail mit Symbolen, Größe, Datum und QR-Chip, und beim Öffnen eines Dokuments wird das Entsperren nicht mehr nur für die Dateiliste verlangt; mit einer älteren Version gespeicherte Dateien aktualisieren die Liste mit einmaligem Entsperren."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.9",
             date = "2026-12-22",
             notes = mapOf(

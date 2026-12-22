@@ -7,12 +7,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,7 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,17 +46,20 @@ import com.rferic.zero27apps.papers.local.PaperFilePicker
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.screens.formatPaperSize
+import com.rferic.zero27apps.ui.screens.paperAttachmentKindIcon
 import com.rferic.zero27apps.ui.screens.paperAttachmentKindLabel
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Local files of one document: list, open, delete and the two add actions
- * («Hacer foto», «Elegir archivo»). Everything comes from the encrypted T13
- * store after its auth prompt; nothing here talks to the network or sends any
- * file metadata to the server. With no screen lock the actions stay disabled
- * with the warning and no file is added.
+ * Local files of one document: a card with the file count, nicer attachment
+ * rows (open, send, delete, QR actions) and the two add actions. Listing comes
+ * from the unencrypted metadata index, so showing the section never asks for
+ * the screen lock; opening, adding, deleting, sharing, decoding a QR or
+ * updating a legacy list authenticates once through the store. With no screen
+ * lock the metadata still renders and unlock actions stay disabled with the
+ * warning. Nothing here talks to the network or sends file metadata anywhere.
  */
 @Composable
 fun PaperAttachmentSection(
@@ -66,13 +74,20 @@ fun PaperAttachmentSection(
     onPendingErrorConsumed: () -> Unit = {},
     documentSubject: String? = null,
     documentCategoryLabel: String? = null,
+    locale: String = "",
+    onAttachmentsChanged: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val effectiveLocale = locale.ifBlank {
+        LocalConfiguration.current.locales[0].toLanguageTag()
+    }
     var attachments by remember(documentId) { mutableStateOf<List<PaperAttachment>>(emptyList()) }
-    var loading by remember(documentId) { mutableStateOf(store != null && store.attachmentsAvailable()) }
+    var loading by remember(documentId) { mutableStateOf(store != null) }
+    var needsMigration by remember(documentId) { mutableStateOf(store?.needsMetadataMigration() == true) }
+    var migrating by remember(documentId) { mutableStateOf(false) }
     var error by remember(documentId) { mutableStateOf<PaperAttachmentError?>(null) }
     var viewing by remember(documentId) { mutableStateOf<PaperAttachment?>(null) }
     var qrType by remember(documentId) { mutableStateOf(false) }
@@ -80,11 +95,13 @@ fun PaperAttachmentSection(
     var sharing by remember(documentId) { mutableStateOf(false) }
     val available = store?.attachmentsAvailable() == true
 
-    LaunchedEffect(documentId, store, available) {
+    LaunchedEffect(documentId, store) {
         val currentStore = store
-        if (currentStore == null || !available) {
+        needsMigration = currentStore?.needsMetadataMigration() == true
+        if (currentStore == null) {
             attachments = emptyList()
             loading = false
+            error = null
             return@LaunchedEffect
         }
         loading = true
@@ -108,9 +125,15 @@ fun PaperAttachmentSection(
         val added = pendingAdded ?: return@LaunchedEffect
         if (added.isNotEmpty()) {
             error = null
-            attachments = (attachments + added)
+            val currentStore = store
+            val listed = currentStore?.let {
+                runCatching { it.listAttachments(documentId) }.getOrNull()
+            }
+            attachments = listed ?: (attachments + added)
                 .distinctBy { it.attachmentId }
                 .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+            needsMigration = currentStore?.needsMetadataMigration() == true
+            onAttachmentsChanged()
             if (pendingQrRequested) {
                 added.firstOrNull { it.qr }?.let { qrToOpen = it }
             }
@@ -138,8 +161,12 @@ fun PaperAttachmentSection(
             try {
                 val picked = PaperFilePicker.readSelection(context, uri)
                 val added = currentStore.add(documentId, picked.toInput(markedQr))
-                attachments = (attachments + added)
+                val listed = runCatching { currentStore.listAttachments(documentId) }.getOrNull()
+                attachments = listed ?: (attachments + added)
+                    .distinctBy { it.attachmentId }
                     .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+                needsMigration = currentStore.needsMetadataMigration()
+                onAttachmentsChanged()
                 if (markedQr && added.qr) qrToOpen = added
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -158,6 +185,7 @@ fun PaperAttachmentSection(
             try {
                 currentStore.deleteAttachment(attachment.attachmentId)
                 attachments = attachments.filterNot { it.attachmentId == attachment.attachmentId }
+                onAttachmentsChanged()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: PaperAttachmentException) {
@@ -168,10 +196,33 @@ fun PaperAttachmentSection(
         }
     }
 
-    fun shareDocument() {
+    fun updateListFromLegacy() {
+        val currentStore = store ?: return
+        if (migrating) return
+        scope.launch {
+            migrating = true
+            error = null
+            try {
+                currentStore.migrateMetadata()
+                needsMigration = currentStore.needsMetadataMigration()
+                attachments = currentStore.listAttachments(documentId)
+                onAttachmentsChanged()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: PaperAttachmentException) {
+                error = failure.error
+            } catch (_: Exception) {
+                error = PaperAttachmentError.READ_FAILED
+            } finally {
+                migrating = false
+            }
+        }
+    }
+
+    fun shareFiles(files: List<PaperAttachment>) {
         val currentStore = store ?: return
         if (sharing) return
-        if (attachments.isEmpty()) {
+        if (files.isEmpty()) {
             error = PaperAttachmentError.NO_ATTACHMENTS
             return
         }
@@ -182,7 +233,7 @@ fun PaperAttachmentSection(
                 PaperAttachmentSharer.share(
                     context = context,
                     store = currentStore,
-                    attachments = attachments,
+                    attachments = files,
                     subject = documentSubject,
                     categoryLabel = documentCategoryLabel,
                     chooserTitle = strings.paperAttachmentShare,
@@ -199,79 +250,221 @@ fun PaperAttachmentSection(
         }
     }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            strings.paperFiles,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = palette.foreground,
-        )
-        Text(
-            strings.paperFilesNotice,
-            fontSize = 12.sp,
-            color = palette.mutedForeground,
-        )
-        if (loading) {
-            LoadingIndicator()
-        } else if (attachments.isEmpty() && available) {
-            Text(
-                strings.paperAttachmentsEmpty,
-                fontSize = 12.sp,
-                color = palette.mutedForeground,
-            )
+    val cardShape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(palette.surface, cardShape)
+            .border(1.dp, palette.border, cardShape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .background(palette.accent.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = paperAttachmentIcon("paperclip"),
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    if (attachments.isNotEmpty()) {
+                        strings.paperFilesCount.replace("{count}", attachments.size.toString())
+                    } else {
+                        strings.paperFiles
+                    },
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.foreground,
+                )
+                Text(
+                    strings.paperFilesNotice,
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
+            }
         }
-        attachments.forEach { attachment ->
-            Row(
+        if (needsMigration) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(palette.surface, RoundedCornerShape(12.dp))
-                    .border(1.dp, palette.border, RoundedCornerShape(12.dp))
-                    .clickable { viewing = attachment }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .background(palette.muted, RoundedCornerShape(14.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        paperAttachmentKindLabel(attachment.mime, strings),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.foreground,
+                Text(
+                    strings.paperAttachmentsLegacyTitle,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.foreground,
+                )
+                Text(
+                    strings.paperAttachmentsLegacyHint,
+                    fontSize = 12.sp,
+                    color = palette.mutedForeground,
+                )
+                if (migrating) {
+                    LoadingIndicator()
+                } else {
+                    OutlinedButton(
+                        onClick = { updateListFromLegacy() },
+                        enabled = available,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ) { Text(strings.paperAttachmentsUpdateList, fontSize = 13.sp) }
+                }
+            }
+        }
+        if (loading) {
+            LoadingIndicator()
+        } else if (attachments.isEmpty() && !needsMigration) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.background, RoundedCornerShape(14.dp))
+                    .padding(vertical = 16.dp, horizontal = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(palette.accent.copy(alpha = 0.10f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = paperAttachmentIcon("paperclip"),
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(22.dp),
                     )
-                    attachment.originalName?.takeIf { it.isNotBlank() }?.let { name ->
-                        Text(
-                            name,
-                            fontSize = 11.sp,
-                            color = palette.mutedForeground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                }
+                Text(
+                    strings.paperAttachmentsEmpty,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.foreground,
+                )
+                Text(
+                    strings.paperAttachmentsEmptyHint,
+                    fontSize = 12.sp,
+                    color = palette.mutedForeground,
+                )
+            }
+        }
+        attachments.forEach { attachment ->
+            val kindLabel = paperAttachmentKindLabel(attachment.mime, strings)
+            val name = attachment.originalName?.takeIf { it.isNotBlank() }
+            val date = paperAttachmentDate(attachment.createdAt, effectiveLocale)
+            val details = listOfNotNull(
+                name?.let { kindLabel },
+                formatPaperSize(attachment.size),
+                date.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.background, RoundedCornerShape(14.dp))
+                    .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+                    .clickable { viewing = attachment }
+                    .testTag("paper-attachment-${attachment.attachmentId}")
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(palette.accent.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = paperAttachmentIcon(
+                                paperAttachmentKindIcon(attachment.mime),
+                            ),
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
-                    Text(
-                        formatPaperSize(attachment.size),
-                        fontSize = 11.sp,
-                        color = palette.mutedForeground,
-                    )
-                    if (attachment.qr) {
-                        Text(
-                            strings.paperQrDetected,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.accent,
-                        )
-                        TextButton(
-                            onClick = { qrToOpen = attachment },
-                            contentPadding = PaddingValues(0.dp),
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(strings.paperQrActions, fontSize = 11.sp)
+                            Text(
+                                name ?: kindLabel,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.foreground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (attachment.qr) PaperQrBadge()
+                        }
+                        if (details.isNotEmpty()) {
+                            Text(
+                                details,
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (attachment.qr) {
+                            TextButton(
+                                onClick = { qrToOpen = attachment },
+                                contentPadding = PaddingValues(0.dp),
+                            ) {
+                                Text(strings.paperQrActions, fontSize = 11.sp)
+                            }
                         }
                     }
                 }
-                TextButton(onClick = { viewing = attachment }) {
-                    Text(strings.paperAttachmentOpen)
-                }
-                TextButton(onClick = { deleteAttachment(attachment) }) {
-                    Text(strings.paperAttachmentDelete, color = palette.destructive)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { shareFiles(listOf(attachment)) },
+                        enabled = !sharing,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            strings.paperAttachmentSend,
+                            fontSize = 12.sp,
+                            color = if (sharing) palette.mutedForeground else palette.accent,
+                        )
+                    }
+                    TextButton(
+                        onClick = { viewing = attachment },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) { Text(strings.paperAttachmentOpen, fontSize = 12.sp) }
+                    TextButton(
+                        onClick = { deleteAttachment(attachment) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            strings.paperAttachmentDelete,
+                            fontSize = 12.sp,
+                            color = palette.destructive,
+                        )
+                    }
                 }
             }
         }
@@ -283,9 +476,10 @@ fun PaperAttachmentSection(
             )
         }
         OutlinedButton(
-            onClick = { shareDocument() },
+            onClick = { shareFiles(attachments) },
             enabled = available && attachments.isNotEmpty() && !sharing,
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
         ) { Text(strings.paperAttachmentShare) }
         if (sharing) {
             LoadingIndicator()
@@ -321,6 +515,29 @@ fun PaperAttachmentSection(
             attachment = qrShown,
             onDismiss = { qrToOpen = null },
             onError = { error = it },
+        )
+    }
+}
+
+@Composable
+private fun PaperQrBadge() {
+    val strings = LocalStrings.current
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(999.dp)
+    Row(
+        modifier = Modifier
+            .background(palette.accent.copy(alpha = 0.14f), shape)
+            .border(1.dp, palette.accent.copy(alpha = 0.35f), shape)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        PaperQrGlyph(tint = palette.accent, modifier = Modifier.size(11.dp))
+        Text(
+            strings.paperQrBadge,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.accent,
         )
     }
 }

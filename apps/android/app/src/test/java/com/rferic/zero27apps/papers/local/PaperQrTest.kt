@@ -136,10 +136,11 @@ class PaperQrTest {
         assertTrue(added.qr)
         assertTrue(store.listAttachments("doc-1").single().qr)
 
-        val indexFile = File(filesDir, "027apps/papers/index.enc")
-        val rawIndex = indexFile.readBytes().toString(Charsets.ISO_8859_1)
-        assertFalse(rawIndex.contains("secret-ticket"))
-        assertFalse(rawIndex.contains("\"qr\""))
+        val metaFile = File(filesDir, "027apps/papers/index.meta.json")
+        val rawMeta = metaFile.readBytes().toString(Charsets.ISO_8859_1)
+        assertFalse(rawMeta.contains("secret-ticket"))
+        val blobFile = File(filesDir, "027apps/papers/doc-1/${added.attachmentId}.bin")
+        assertFalse(blobFile.readBytes().toString(Charsets.ISO_8859_1).contains("secret-ticket"))
 
         val stored = store.readAttachment(added.attachmentId)
         val decoded = PaperQrDecoder.decode(stored.bytes)

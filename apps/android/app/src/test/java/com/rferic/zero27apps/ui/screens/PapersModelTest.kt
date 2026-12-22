@@ -12,6 +12,7 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentException
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.ui.i18n.AppStrings
+import com.rferic.zero27apps.ui.papers.paperAttachmentDate
 import com.rferic.zero27apps.ui.papers.paperDateFromPickerMillis
 import com.rferic.zero27apps.ui.papers.paperDateFormat
 import com.rferic.zero27apps.ui.papers.paperDateToPickerMillis
@@ -478,6 +479,14 @@ class PapersModelTest {
         assertEquals("PDF", paperAttachmentKindLabel("application/pdf", es))
         assertEquals("Foto", paperAttachmentKindLabel("image/jpeg", es))
         assertEquals("Photo", paperAttachmentKindLabel("image/png", en))
+        assertEquals("file", paperAttachmentKindIcon("application/pdf"))
+        assertEquals("image", paperAttachmentKindIcon("image/png"))
+        assertEquals("1 archivo", paperAttachmentsCountLabel(1, es))
+        assertEquals("2 archivos", paperAttachmentsCountLabel(2, es))
+        assertEquals("1 file", paperAttachmentsCountLabel(1, en))
+        assertEquals("3 files", paperAttachmentsCountLabel(3, en))
+        assertEquals("Archivos (2)", es.paperFilesCount.replace("{count}", "2"))
+        assertTrue(paperAttachmentDate(1_700_000_000_000L, "es").isNotBlank())
     }
 
     @Test

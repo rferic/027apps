@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -87,6 +89,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.papers.PaperAttachmentBadge
 import com.rferic.zero27apps.ui.papers.PaperAttachmentSection
 import com.rferic.zero27apps.ui.papers.PaperCameraCaptureScreen
 import com.rferic.zero27apps.ui.papers.PaperCategoryChip
@@ -206,6 +209,20 @@ fun PapersScreen(
     var importBusy by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
     var importLines by remember { mutableStateOf<List<String>>(emptyList()) }
+    var attachmentCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+
+    fun refreshAttachmentCounts() {
+        val targetStore = store
+        attachmentCounts = if (targetStore == null) {
+            emptyMap()
+        } else {
+            try {
+                targetStore.attachmentCounts()
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
+    }
 
     fun appendPending(inputs: List<PaperAttachmentInput>) {
         if (inputs.isEmpty()) return
@@ -331,6 +348,7 @@ fun PapersScreen(
                     visibleDocumentIds = visible,
                 )
                 importLines = paperImportSummaryLines(summary, strings)
+                refreshAttachmentCounts()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (cause: Throwable) {
@@ -360,6 +378,7 @@ fun PapersScreen(
             holders = holderList
             documents = docs
             listError = null
+            refreshAttachmentCounts()
             val targetStore = store
             if (pruneOrphans && targetStore != null && targetStore.attachmentsAvailable()) {
                 val visible = docs.map { it.id }.toSet()
@@ -381,6 +400,7 @@ fun PapersScreen(
     suspend fun reloadDocuments() {
         try {
             documents = loadAllPaperDocuments(api, locale)
+            refreshAttachmentCounts()
         } catch (_: Exception) {
             // Keep the last list on a transient failure.
         }
@@ -400,6 +420,7 @@ fun PapersScreen(
 
     fun openDetail(id: String) {
         pane = PaperPane.DETAIL
+        refreshAttachmentCounts()
         detail = null
         cycles = emptyList()
         detailError = null
@@ -509,6 +530,7 @@ fun PapersScreen(
                             )
                             pendingQrRequested = pending.any { it.input.qrType }
                             pendingAdded = added
+                            refreshAttachmentCounts()
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: PaperAttachmentException) {
@@ -630,6 +652,7 @@ fun PapersScreen(
                     } catch (_: Exception) {
                         // The next sync prunes local files that could not be removed now.
                     }
+                    refreshAttachmentCounts()
                 }
                 detail = null
                 cycles = emptyList()
@@ -969,6 +992,7 @@ fun PapersScreen(
                                 categoryOptions = categoryOptions,
                                 groupOptions = groupOptions,
                                 eventsAvailable = eventsAvailable,
+                                attachmentCount = attachmentCounts[document.id] ?: 0,
                                 onClick = { openDetail(document.id) },
                             )
                         }
@@ -1140,6 +1164,7 @@ fun PapersScreen(
                                 categoryOptions = categoryOptions,
                                 groupOptions = groupOptions,
                                 eventsAvailable = eventsAvailable,
+                                attachmentCount = attachmentCounts[document.id] ?: 0,
                                 onClick = { openDetail(document.id) },
                             )
                         }
@@ -1150,10 +1175,15 @@ fun PapersScreen(
 
         PaperPane.DETAIL -> {
             val current = detail?.document
+            val detailScroll = rememberScrollState()
+            val attachmentBringIntoView = remember { BringIntoViewRequester() }
+            LaunchedEffect(pendingAdded) {
+                if (pendingAdded != null) attachmentBringIntoView.bringIntoView()
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(detailScroll)
                     .padding(20.dp)
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1233,6 +1263,7 @@ fun PapersScreen(
                         categoryIcon = categoryStyle.icon,
                         groupColor = groupStyle.color,
                         groupIcon = groupStyle.icon,
+                        attachmentsCount = attachmentCounts[current.id] ?: 0,
                         alertsSwitch = {
                             val linkStatus = response.eventLink?.status
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1287,6 +1318,29 @@ fun PapersScreen(
                             color = palette.mutedForeground,
                         )
                     }
+                    PaperAttachmentSection(
+                        documentId = current.id,
+                        store = store,
+                        locale = locale,
+                        onTakePhoto = { slotsAvailable, markQr ->
+                            if (store != null) {
+                                scannerTargetForm = false
+                                launchDocumentScanner(slotsAvailable, markQr)
+                            }
+                        },
+                        modifier = Modifier.bringIntoViewRequester(attachmentBringIntoView),
+                        pendingAdded = pendingAdded,
+                        pendingQrRequested = pendingQrRequested,
+                        onPendingAddedConsumed = {
+                            pendingAdded = null
+                            pendingQrRequested = false
+                        },
+                        pendingError = pendingAttachmentError,
+                        onPendingErrorConsumed = { pendingAttachmentError = null },
+                        documentSubject = current.subject,
+                        documentCategoryLabel = current.categoryLabel,
+                        onAttachmentsChanged = { refreshAttachmentCounts() },
+                    )
                     DocumentNumberReveal(
                         documentId = current.id,
                         numberLast4 = current.numberLast4,
@@ -1361,26 +1415,6 @@ fun PapersScreen(
                             }
                         }
                     }
-                    PaperAttachmentSection(
-                        documentId = current.id,
-                        store = store,
-                        onTakePhoto = { slotsAvailable, markQr ->
-                            if (store != null) {
-                                scannerTargetForm = false
-                                launchDocumentScanner(slotsAvailable, markQr)
-                            }
-                        },
-                        pendingAdded = pendingAdded,
-                        pendingQrRequested = pendingQrRequested,
-                        onPendingAddedConsumed = {
-                            pendingAdded = null
-                            pendingQrRequested = false
-                        },
-                        pendingError = pendingAttachmentError,
-                        onPendingErrorConsumed = { pendingAttachmentError = null },
-                        documentSubject = current.subject,
-                        documentCategoryLabel = current.categoryLabel,
-                    )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1718,6 +1752,7 @@ fun PapersScreen(
                         val added = targetStore.addAll(document.document.id, inputs)
                         pendingQrRequested = cameraQrType
                         pendingAdded = added
+                        refreshAttachmentCounts()
                     }
                 },
                 onClose = { cameraSlots = null },
@@ -1928,6 +1963,7 @@ private fun PaperDocumentRow(
     groupOptions: List<DocumentGroupOption>,
     eventsAvailable: Boolean,
     onClick: () -> Unit,
+    attachmentCount: Int = 0,
 ) {
     val categoryStyle = paperCategoryStyle(
         document.categoryKey,
@@ -1946,6 +1982,7 @@ private fun PaperDocumentRow(
         categoryStyle = categoryStyle,
         groupStyle = groupStyle,
         eventsAvailable = eventsAvailable,
+        attachmentCount = attachmentCount,
         onClick = onClick,
     )
 }
@@ -1957,6 +1994,7 @@ private fun PaperListRowCard(
     groupStyle: PaperStyle = PaperStyle(),
     eventsAvailable: Boolean,
     onClick: () -> Unit,
+    attachmentCount: Int = 0,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -2015,6 +2053,17 @@ private fun PaperListRowCard(
                 )
             }
         }
-        DocumentExpiryBadge(paperExpiryProjection(document))
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            DocumentExpiryBadge(paperExpiryProjection(document))
+            if (attachmentCount > 0) {
+                PaperAttachmentBadge(
+                    count = attachmentCount,
+                    modifier = Modifier.testTag("paper-attachment-badge-${document.id}"),
+                )
+            }
+        }
     }
 }
