@@ -149,11 +149,11 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <h2 className="display">{t("The app,")}{" "}<br />
               <span className="dim">{t("inside.")}</span>
             </h2>
-            <span className="index">{t("01–06 / WHAT'S INSIDE")}</span>
+            <span className="index">{t("01–08 / WHAT'S INSIDE")}</span>
           </div>
           <p>
             <span className="note-pill">
-              <b>●</b>{" "}{t("Three modules today: OweNo, NotNow and Finances. Categories, members and module management are core.")}</span>
+              <b>●</b>{" "}{t("Five modules today: OweNo, NotNow, Finances, Dates and Papers. Categories, members and module management are core.")}</span>
           </p>
 
           <div className="feature-rows">
@@ -292,8 +292,64 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
 
             <article className="feature-row flip">
               <div className="copy">
+                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
+                  <ModuleLogo moduleKey="dates" size={16} />
+                  <strong>04</strong>{" / "}{t("Dates").toUpperCase()}
+                </p>
+                <h3>{t("Never forget a family date.")}</h3>
+                <p>{t("The family calendar: birthdays, anniversaries and one-off events with push reminders before they happen. Shared only with the people you add who have access to the module.")}</p>
+                <ul className="check-list">
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("All-day, timed or ranged events with optional yearly recurrence")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Push reminders hours or days before, once per reminder")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Any audience member edits, deletes and leaves; the creator manages participants")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Panel, PWA, Android app, dashboard widgets and MCP tools")}</li>
+                </ul>
+              </div>
+              <div className="visual">
+                <div
+                  style={s(
+                    "display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 340px; padding: 30px 24px; border: 1px solid var(--border); border-radius: 28px; background: var(--surface); box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.65); text-align: center",
+                  )}
+                >
+                  <ModuleLogo moduleKey="dates" size={72} />
+                  <strong style={s("font-size: 14px; letter-spacing: -0.01em")}>{t("Dates")}</strong>
+                  <span style={s("font-size: 11px; color: var(--muted)")}>{t("Birthdays, anniversaries and push reminders.")}</span>
+                </div>
+              </div>
+            </article>
+
+            <article className="feature-row">
+              <div className="copy">
+                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
+                  <ModuleLogo moduleKey="papers" size={16} />
+                  <strong>05</strong>{" / "}{t("Papers").toUpperCase()}
+                </p>
+                <h3>{t("Every paper, and when it expires.")}</h3>
+                <p>{t("Family papers, their holders and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.")}</p>
+                <ul className="check-list">
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Closed catalogue of 10 groups and 38 categories, holders and visibility")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Optional expiry date with 60/30/7-day bands, due-soon list and renewal history")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Opt-in alerts through Dates; reminders belong to the linked event")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata")}</li>
+                </ul>
+              </div>
+              <div className="visual">
+                <div
+                  style={s(
+                    "display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 340px; padding: 30px 24px; border: 1px solid var(--border); border-radius: 28px; background: var(--surface); box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.65); text-align: center",
+                  )}
+                >
+                  <ModuleLogo moduleKey="papers" size={72} />
+                  <strong style={s("font-size: 14px; letter-spacing: -0.01em")}>{t("Papers")}</strong>
+                  <span style={s("font-size: 11px; color: var(--muted)")}>{t("Family papers, their holders and when each one expires.")}</span>
+                </div>
+              </div>
+            </article>
+
+            <article className="feature-row flip">
+              <div className="copy">
                 <p className="eyebrow">
-                  <strong>04</strong>{" / "}{t("CATEGORIES")}
+                  <strong>06</strong>{" / "}{t("CATEGORIES")}
                 </p>
                 <h3>{t("Every group, with its permissions.")}</h3>
                 <p>{t("Home, school, leisure — whatever you need. Each category groups its members and decides what each one sees.")}{" "}</p>
@@ -314,7 +370,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <article className="feature-row">
               <div className="copy">
                 <p className="eyebrow">
-                  <strong>05</strong>{" / "}{t("MEMBERS")}
+                  <strong>07</strong>{" / "}{t("MEMBERS")}
                 </p>
                 <h3>{t("A private club, not an open signup.")}</h3>
                 <p>{t("The admin invites the first people; each member can bring a few more, with a level and a live quota. Access is a rotating QR or a shareable link.")}{" "}</p>
@@ -335,10 +391,10 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <article className="feature-row flip">
               <div className="copy">
                 <p className="eyebrow">
-                  <strong>06</strong>{" / "}{t("MODULES")}
+                  <strong>08</strong>{" / "}{t("MODULES")}
                 </p>
                 <h3>{t("Turn on only what you use.")}</h3>
-                <p>{t("OweNo, NotNow, Finances, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.")}{" "}</p>
+                <p>{t("OweNo, NotNow, Finances, Dates, Papers, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.")}{" "}</p>
               <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Turn modules on and off")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Only active modules in the app")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Access per member")}</li></ul>
               </div>
               <div className="visual">

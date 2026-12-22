@@ -1,8 +1,8 @@
 ---
 id: sprint-28-documentos
-titulo: Documentos y renovaciones: DNI, pasaporte, carnet, ITV, seguros y visados, con el recordatorio en Eventos
+titulo: Documentos y renovaciones: DNI, pasaporte, carnet, ITV, seguros y visados, con el recordatorio en Eventos y archivos locales cifrados en Android
 area: core + web + app
-estado: planificado 2026-12-14 · spec escrita, pendiente de aprobación del propietario
+estado: en cierre 2026-12-21 · T01–T14 en `sprint/28-documentos-impl` · T15 (branding, landing, docs, demo y auditoría) en su PR de cierre
 spec: docs/tasks/sprint-28-documentos/spec.md
 plan: docs/tasks/sprint-28-documentos/spec.md
 ---
@@ -16,7 +16,14 @@ sus fechas, y que enseña **qué caduca y cuánto falta** con los umbrales de 60
 etiquetas. **Quien recuerda es el módulo de eventos**: documentos puede tener asociado un evento
 (creado desde el documento) y ese evento es el que notifica.
 
-Las dos decisiones del propietario, literales:
+En la revisión del 2026-12-20 el propietario cambia el enfoque: **la caducidad es opcional**, hay un
+**interruptor de alertas por documento** (solo visible y activable si hay caducidad y Eventos está
+disponible; las alertas siguen siendo el evento enlazado) y **se pueden guardar archivos del
+documento (fotos o ficheros), pero siempre cifrados solo en el móvil Android, nunca en el
+servidor**, con desbloqueo del móvil para acceder y exportación/importación cifrada para migrar de
+teléfono. Queda derogado el «solo metadatos en v1» y la dependencia de storage del servidor.
+
+Las tres decisiones del propietario, literales:
 
 > «mi idea es que el modulo de documentos te pregunte si quieres generar un evento en el modulo de
 > eventos y los eventos podrán tener recordatorios X horas o días antes»
@@ -25,11 +32,16 @@ Las dos decisiones del propietario, literales:
 > asociado un evento (y generar un evento asociado) y este tendrá notificaciones. Estaría bien que
 > los eventos sea de la persona que lo crea y luego puedas añadir personas tambien»
 
-**Este sprint es de diseño.** No hay código, ni migraciones aplicadas, ni pantallas: el entregable es
-la [spec](spec.md) aprobable y el desglose de tareas. El número 28 se asigna con este directorio
-(regla de [`docs/tasks/README.md`](../README.md)); la rama es `sprint/28-documentos`, creada desde
-`origin/sprint/26-finanzas`. **El sprint 26 no está mergeado** (PR #381, draft): esta rama lo toma
-como base documental y no toca sus ficheros.
+> «Mi idea es crear documentos que puedan tener o no fecha de caducidad y en ese caso pueda activar
+> o no las alertas. Además quiero poder subir (o no) el archivo o archivos del documento pero se
+> guarda en el móvil nunca en el servidor y para acceder requiere del desbloqueo del movil. Se deberá
+> tener en cuenta como se migra con la acción de migrar a otro teléfono. Además a la hora de subir
+> los archivos debe dar la opción de hacer una o n fotos»
+
+**El entregable de este rediseño es documental.** La spec y este README son el contrato de diseño;
+la [spec](spec.md) aprobable y el desglose de tareas viven en este directorio, y la implementación
+en curso está en la rama `sprint/28-documentos-impl` (tareas 02, 03, 04, 05, 06, 07, 08 y 09 ya implementadas). El número 28
+se asigna con este directorio (regla de [`docs/tasks/README.md`](../README.md)).
 
 ## Lo que ya existe (no se reinventa)
 
@@ -44,6 +56,12 @@ como base documental y no toca sus ficheros.
   completo; aquí el número se guarda aparte y se revela solo por su ruta.
 - La **puerta de errores** (ADR 0007), las **fechas de calendario** (ADR 0008) y el contrato de API
   con su check de OpenAPI.
+- **Android ya tiene CameraX 1.5.0** para leer QR, y un cifrado de sesión con Android Keystore AES-GCM
+  **sin autenticación de usuario**; los archivos usan una clave nueva ligada al desbloqueo del móvil
+  y `BiometricPrompt` (la clave de sesión no vale para archivos).
+- La **migración a otro teléfono** actual mueve **solo la sesión** (QR con token de 60 s y un solo
+  uso, OTP y `signOutAndMigrate`): no hay canal directo entre teléfonos, así que los archivos locales
+  se exportan e importan cifrados del lado del usuario.
 
 ## Lotes y tareas
 
@@ -57,49 +75,88 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 |---|---|---|---|
 | 01 | Puerto `EventLinkPort` y `EventLinkError` en `packages/core` | `available()`, `create`, `update`, `get`, `remove` sobre `source`; tipos `EventLinkInput`, `EventLinkSource` y `EventLinkView`; códigos `unavailable`, `no_access`, `invalid_input`, `source_mismatch`; registro con implementación nula que **rechaza**; doble en memoria | Sin implementación registrada, `available()` es `false`, `get` es `null` y las tres escrituras rechazan con `EventLinkError("unavailable")`, nunca no-op; el puerto autoriza por acceso al módulo y **no devuelve `no_access` en v1**; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; el doble pasa la suite del contrato; ningún módulo importa otro módulo |
 
-### Lote 1 — Módulo: documentos, números y caducidad visible
+### Lote 1 — Módulo: documentos, números, caducidad visible y alertas
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 02 | Manifest, paquete y migración 1.0.0 | Titulares, **catálogo cerrado de categorías sembrado (5 grupos × 17 categorías)**, documentos con categoría obligatoria, sujeto opcional, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`** | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 5 grupos y 17 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; una categoría desconocida se rechaza; el manifest no declara eventos |
+| 02 | Manifest, paquete y migración 1.0.0 | Titulares, **catálogo cerrado de categorías sembrado (ampliado en 1.5.0 a 10 grupos × 38 categorías)**, documentos con categoría obligatoria, sujeto opcional, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`**; `expires_on` nullable | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 10 grupos y 38 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; una categoría desconocida se rechaza; el manifest no declara eventos; sin caducidad es un documento válido |
 | 03 | Números de documento en tabla aparte | `document_numbers`, `number_last4`, ruta de revelado `no-store`, sin números en listados, logs ni en el título del evento | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado se limita a 60/hora |
 | 04 | Máquina de estados e historial (1.1.0) | `pending` / `in_progress` / `renewed`, `document_renewals`, archivar sin cambiar estado, ninguna transición automática | Tabla de transiciones en verde, válidas e inválidas; renovar conserva el ciclo; una caducidad que no avanza se rechaza |
-| 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista y por categoría, búsqueda por nombre de categoría, bloque en panel y detalle | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; filtros y orden por categoría en verde; sin el puerto ninguna cadena nombra eventos ni promete avisos |
-| 06 | Enganche con eventos (1.2.0) | `document_event_links`, `create`/`update`/`get`/`remove`, fecha sin hora → evento de todo el día (`all_day = true` + `starts_on`), empuje con `SAVEPOINT`, reconciliación al leer, sonda `available()`, evento del creador con participantes | La matriz completa: caducidad como fecha sin hora → evento de todo el día con ancla derivada, cambiar caducidad→`update` (solo la fecha sin hora), borrar→`remove`, desinstalar→no llama a nadie, desactivar→no se ofrece ni se menciona, sin acceso→nada, `get` `null`→un `create` y si sigue `null` vínculo descartado sin reintentos hasta «volver a generar», recordatorios vencidos→se omiten; el evento queda del creador |
-| 07 | Retención, borrado y desinstalación limpia | Purga del número de un archivado a 30 días, borrado con `remove` previo, baja pendiente drenada al volver el puente, `down` limpio de cinco tablas y desinstalación que no llama a nadie | Archivado conserva `last4` y pierde el número; borrar con el puente caído deja la baja pendiente y un `remove` al volver; `down` no deja restos y no borra eventos de otro módulo |
+| 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista y por categoría, búsqueda por nombre de categoría, bloque en panel y detalle | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; filtros y orden por categoría en verde; sin el puerto ninguna cadena nombra eventos ni promete avisos; un documento sin caducidad no muestra interruptor |
+| 06 | Enganche con eventos (1.2.0) e **interruptor de alertas** | `document_event_links`, **`documents.alerts_enabled` con check `alerts_enabled => expires_on is not null`**, `create`/`update`/`get`/`remove`, fecha sin hora → evento de todo el día (`all_day = true` + `starts_on`), empuje con `SAVEPOINT`, reconciliación al leer, sonda `available()`, evento del creador con participantes | La matriz completa: caducidad como fecha sin hora → evento de todo el día con ancla derivada, cambiar caducidad→`update` (solo la fecha sin hora), borrar→`remove`, desinstalar→no llama a nadie, desactivar→no se ofrece ni se menciona, sin acceso→nada, `get` `null`→un `create` y si sigue `null` vínculo descartado sin reintentos hasta «volver a generar», recordatorios vencidos→se omiten; el evento queda del creador. **Interruptor:** nace `false`; encender exige caducidad y `available()` y crea/actualiza el evento; apagar o quitar la caducidad llama `remove(source)`; fallo conserva vínculo e interruptor; sin Eventos no se pinta ni se menciona |
+| 07 | Retención, borrado y desinstalación limpia | Purga del número de un archivado a 30 días, borrado con `remove` previo, baja pendiente drenada al volver el puente, `down` limpio de seis tablas y desinstalación que no llama a nadie | Archivado conserva `last4` y pierde el número; borrar con el puente caído deja la baja pendiente y un `remove` al volver; `down` no deja restos y no borra eventos de otro módulo |
 
 ### Lote 2 — Superficies
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 08 | API `/api/v1/documents` + OpenAPI | Documentos, categorías, titulares, renovación, archivado, revelado del número, enlace de evento, dos scopes, idempotencia | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; filtros por categoría y grupo; el número solo sale por su ruta; `event_link: null` cuando no hay eventos |
-| 09 | Panel: documentos, detalle, titulares, ajustes y widget | Lista con filtros por categoría y grupo, orden por categoría, `days_left`, bloque «por vencer», ficha con categoría y sujeto, alta con categoría obligatoria, pregunta del evento, ajustes del módulo, widget de ventana | Cada ruta abre con sesión; el alta pregunta por el evento solo con `available()`; el bloque «por vencer» se pinta sin nombrar eventos cuando no está |
-| 10 | App Android | Lista con filtros por categoría y grupo, detalle, alta con categoría, renovación, bloque «por vencer» y enlace de evento | APK con `versionName`/`versionCode` y `Changelog.kt`; sin acceso a eventos no aparece la opción; sin etiqueta de notificación nueva |
-| 11 | PWA (`/app`) | Lista con filtros por categoría y grupo, detalle, alta con categoría, bloque «por vencer» y enlace de evento | Mismo flujo que la app sin widgets ni FCM |
+| 08 | API `/api/v1/documents` + OpenAPI | Documentos, categorías, titulares, renovación, archivado, revelado del número, enlace de evento, **campo `alerts_enabled`** e idempotencia; **sin rutas de archivos** (ninguna acepta `multipart`/bytes ni existe `GET /documents/{id}/file`) | `check:openapi` en verde; escritura repetida no duplica; envelope ADR 0007; filtros por categoría y grupo; el número solo sale por su ruta; `event_link: null` cuando no hay eventos; `alerts_enabled` en listado/detalle/alta/edición con `alerts_require_expiry` y `event_link_unavailable`; ninguna ruta de archivos |
+| 09 | Panel: documentos, detalle, titulares, ajustes y widget; **sin archivos** | Lista con filtros por categoría y grupo, orden por categoría, `days_left`, bloque «por vencer», ficha con categoría y sujeto, alta con categoría obligatoria, **interruptor de alertas** cuando hay caducidad y `available()`, ajustes del módulo, widget de ventana; **solo metadatos** | Cada ruta abre con sesión; el interruptor se ve solo con caducidad y `available()` y sin nombrar eventos si no está; el bloque «por vencer» se pinta sin nombrar eventos; ninguna pantalla guarda, sube ni enseña archivos y dice que solo se guardan en la app Android |
+| 10 | App Android: módulo, detalle, alta, renovación, interruptor y **adjuntos locales** | Lista con filtros por categoría y grupo, detalle, alta con categoría, renovación, bloque «por vencer», interruptor de alertas, enlace de evento y **sección de archivos locales** («Hacer foto», «Elegir archivo», ver, borrar, «Importar archivos») | APK con `versionName`/`versionCode` y `Changelog.kt`; sin acceso a eventos no aparece interruptor ni opción; sin etiqueta de notificación nueva; adjuntos cifrados con `BiometricPrompt`, bloqueo obligatorio, límites 20/20 MB, sin subir nada al servidor |
+| 11 | PWA (`/app`); **sin archivos** | Lista con filtros por categoría y grupo, detalle, alta con categoría, bloque «por vencer», interruptor de alertas y enlace de evento; **solo metadatos** | Mismo flujo que la app sin widgets ni FCM; interruptor solo con caducidad y `available()`; no guarda, sube ni enseña archivos y dice que solo se guardan en la app Android |
 
-### Lote 3 — Cierre
+### Lote 3 — MCP
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 12 | MCP de lectura y escritura (D2 cerrada) | `documents_list` y `documents_get` (`read`, `documents:read`); `documents_create`, `documents_update` y `documents_delete` (`write`, `documents:read_write`, esta última `exposure: optional`); `docs/mcp.md` y catálogo | El registry cubre las cinco; las `write` se ocultan con la instancia en `read` y pasan por los mismos casos de uso, con validación, traza, idempotencia y el mismo puente; `documents_list` filtra por categoría y grupo, `create`/`update` reciben la categoría y `get` la devuelve; `documents_get` no devuelve el número; el snapshot del catálogo pasa |
-| 13 | Branding, landing, docs del paquete, demo y auditoría | Nombre público, color e icono definitivos; catálogo de `docs/ai/landing.md` en su PR; docs del paquete, demo y auditoría de seguridad | El branding sustituye el `name`, el color y el icono provisionales del manifest y de la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, recordatorios en Eventos); auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
+| 12 | MCP de lectura y escritura (D2 cerrada), **sin archivos** | `documents_list` y `documents_get` (`read`, `documents:read`); `documents_create`, `documents_update` y `documents_delete` (`write`, `documents:read_write`, esta última `exposure: optional`); `docs/mcp.md` y catálogo | El registry cubre las cinco; las `write` se ocultan con la instancia en `read` y pasan por los mismos casos de uso, con validación, traza, idempotencia y el mismo puente; `documents_list` filtra por categoría y grupo, `create`/`update` reciben la categoría y `alerts_enabled`, y `get` las devuelve; `documents_get` no devuelve el número; ninguna tool acepta ni devuelve archivos; el snapshot del catálogo pasa |
+
+### Lote 4 — Archivos locales y migración
+
+| # | Tarea | Entregable | Aceptación |
+|---|---|---|---|
+| 13 | Adjuntos locales Android: almacén cifrado y pruebas | Archivos en `filesDir` (nunca externo ni compartido) cifrados con AES-256-GCM por archivo y clave de Android Keystore ligada a autenticación (`setUserAuthenticationRequired`, `setUserAuthenticationParameters` con timeout 0 y `AUTH_BIOMETRIC_STRONG or AUTH_DEVICE_CREDENTIAL`); `BiometricPrompt` en cada alta y apertura; índice local cifrado; CameraX multi-foto (contador y descarte, JPEG razonable); `ACTION_OPEN_DOCUMENT`; `ContentProvider` para PDF sin claro en disco; límites 20 adjuntos/20 MB; limpieza de huérfanos | Sin bloqueo de pantalla no se añaden archivos y se avisa; `BiometricPrompt` obligatorio; AES-256-GCM por archivo e índice; solo `filesDir` y sin permisos externos; tope 20/20 MB; foto en memoria; PDF por `ContentProvider` `exported=false` con permiso temporal y sin archivo en claro; borrar adjunto/documento borra lo local; huérfanos limpiados al sincronizar y por 404; sin `ACTION_SEND`; el servidor no recibe bytes ni metadatos |
+| 14 | Exportar/importar archivos y migración a otro teléfono | Antes del QR de migración, aviso de que los adjuntos locales no se migran y **«Exportar archivos»** (contenedor cifrado con frase de paso, mínimo 12 con confirmación, `ACTION_CREATE_DOCUMENT`, nunca por el servidor); en el teléfono nuevo Documentos → **«Importar archivos»** (`ACTION_OPEN_DOCUMENT`, frase de paso, descifrado y restauración casando por `documentId`, informe de los que no casan); el flujo de migración actual no cambia | El aviso aparece antes del QR cuando hay adjuntos locales; la exportación cifrada no toca el servidor; la importación restaura por `documentId` tras `BiometricPrompt` e informa de restaurados y no casados; token QR de 60 s y un solo uso, OTP y `signOutAndMigrate` intactos; transferencia directa fuera de v1 |
+
+### Lote 5 — Cierre
+
+| # | Tarea | Entregable | Aceptación |
+|---|---|---|---|
+| 15 | Branding, landing, docs del paquete, demo y auditoría | Nombre público, color e icono definitivos; catálogo de `docs/ai/landing.md` en su PR; docs del paquete, demo y auditoría de seguridad | El branding sustituye el `name`, el color y el icono provisionales del manifest y de la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, alertas opt-in en Eventos y archivos cifrados solo en la app Android); auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
 
 ## Reglas del sprint
 
 - **El recordatorio es del módulo de eventos, no de documentos.** Documentos guarda y muestra;
   eventos avisa. No hay motor de avisos, tabla de avisos, push propio ni job de notificaciones.
 - **Sin el módulo de eventos no se ofrece ni se menciona la acción de generar un evento, ni el
-  módulo.** Ni botón, ni ayuda, ni una línea informativa que invite a instalarlo. Sin eventos,
-  documentos **no avisa de nada**: solo enseña la caducidad con sus bandas y su bloque «por vencer».
+  interruptor de alertas, ni el módulo.** Ni botón, ni ayuda, ni una línea informativa que invite a
+  instalarlo. Sin eventos, documentos **no avisa de nada**: solo enseña la caducidad con sus bandas y
+  su bloque «por vencer». Sin eventos no hay alertas posibles: no se inventa motor propio.
+- **Caducidad opcional e interruptor de alertas opt-in.** `expires_on` es nullable; `alerts_enabled`
+  nace en `false` con check `alerts_enabled => expires_on is not null`, y solo se ve y se activa con
+  caducidad y `available()`. Encenderlo crea o actualiza el evento enlazado; apagarlo o quitar la
+  caducidad llama a `remove(source)`. Las alertas son el evento enlazado con sus recordatorios
+  60/30/7 filtrados a futuros.
+- **Archivos solo en el móvil Android, nunca en el servidor.** La app los guarda cifrados en
+  `filesDir` con AES-256-GCM por archivo y clave de Android Keystore ligada a la autenticación del
+  usuario (`setUserAuthenticationRequired`, timeout 0, `BiometricPrompt` en cada alta y acceso); sin
+  bloqueo de pantalla no se guardan. Índice local cifrado con el mismo esquema. **Ningún metadato de
+  archivos viaja al servidor**, ninguna ruta acepta bytes, no hay bucket ni tabla `document_files`,
+  y los MCP no tocan archivos. Panel y PWA solo manejan metadatos y dicen «sin archivos».
+- **Alta de archivos: fotos o ficheros.** En el detalle Android, «Hacer foto» (CameraX, una o varias
+  seguidas con contador y descarte antes de guardar, JPEG razonable) y «Elegir archivo» (selector
+  del sistema `ACTION_OPEN_DOCUMENT`). Tope propuesto: 20 adjuntos por documento y 20 MB por archivo.
+- **Ver y borrar sin dejar claros.** La foto se descifra en memoria; el PDF se sirve por un
+  `ContentProvider` propio con el flujo descifrado (`exported=false`, permiso temporal) sin archivo
+  en claro en disco. Borrar un adjunto borra su archivo cifrado; borrar un documento borra sus
+  adjuntos locales; los huérfanos se limpian en el siguiente pase de sincronización. Sin compartir
+  con otras apps en v1.
+- **Migración de teléfono sin canal directo.** La migración actual mueve solo la sesión y no cambia
+  su flujo. Antes del QR, si hay adjuntos locales se avisa de que no se migran y se ofrece «Exportar
+  archivos» (contenedor cifrado con frase de paso elegida por el usuario, mínimo 12 con confirmación,
+  guardado con `ACTION_CREATE_DOCUMENT` donde decida el usuario, nunca por el servidor). En el
+  teléfono nuevo «Importar archivos» pide la frase, descifra y restaura casando por `documentId`
+  informando de los que no casan. Transferencia directa entre teléfonos: fuera de v1.
 - **Sin `requires`, en ningún caso.** La dependencia es el puerto del Core, se degrada a «sin
   puente» y el documento se registra y se consulta igual.
 - **Un solo escritor de la fecha: documentos.** El evento guarda una proyección y la referencia de
   origen; documentos empuja crear, actualizar y borrar.
 - **El evento generado desde un documento pertenece a quien lo genera** y admite participantes; el
   titular del documento no se convierte en participante por estar vinculado.
-- **Solo metadatos.** Sin fichero adjunto: la plataforma no tiene storage hoy y el 26 solo lo estrena
-  si el propietario lo enciende. La dependencia se declara, el bucket no se diseña.
-- **Categorías cerradas, no un tipo único.** El catálogo se siembra por migración (5 grupos × 17
+- **Fuera de alcance de v1:** transferencia directa entre teléfonos, compartir adjuntos con otras
+  apps, adjuntos en PWA o panel, adjuntos por MCP, OCR o edición de archivos y almacenamiento de
+  archivos en el servidor (derogada la dependencia de storage y el «solo metadatos en v1»).
+- **Categorías cerradas, no un tipo único.** El catálogo se siembra por migración (10 grupos × 38
   categorías, 9 idiomas), la categoría es obligatoria y `other.other` siempre existe y no se borra;
   el usuario no inventa categorías y el documento tiene titular más un sujeto opcional.
 - **El número no se pinta donde se lista.** Tabla aparte, **sin política de `select` para
@@ -110,16 +167,16 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 - **La RLS no conoce concesiones de módulo y no debe:** aísla por visibilidad y titularidad; el
   acceso al módulo lo controla la puerta de la API, como en OweNo y NotNow.
 - **Desinstalar documentos no llama a nadie.** No hay hook tras el commit; las proyecciones del
-  evento se ocultan en lectura, no se borran.
+  evento se ocultan en lectura, no se borran. Los archivos locales no se tocan desde el servidor:
+  quedan huérfanos hasta que el usuario los borra, los limpia la pasada de huérfanos o desinstala la
+  app.
 - **Cada tarea declara panel, app Android y PWA**, y sus cadenas en los nueve idiomas. Olvidar un
   cliente es un defecto, no una decisión.
 - **La `key` es `documents`; el branding es una tarea del sprint.** Nombre público, color e icono
-  se deciden en la tarea 13 y sustituyen los valores provisionales del manifest en el mismo PR que
+  se deciden en la tarea 15 y sustituyen los valores provisionales del manifest en el mismo PR que
   la landing. La URL `/api/v1/documents` es técnica y no espera al branding.
-- Rama por tarea desde la rama del sprint. El PR del sprint va **en draft contra
-  `sprint/26-finanzas`** mientras el 26 no esté mergeado, y contra `staging` en cuanto lo esté; la
-  promoción a `main` sigue siendo un PR con orden explícita del propietario, como el resto de
-  sprints.
+- Rama por tarea desde la rama del sprint (`sprint/28-documentos-impl`). La promoción a `main` sigue
+  siendo un PR con orden explícita del propietario, como el resto de sprints.
 - Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
 
 ## Antes de arrancar
@@ -128,8 +185,51 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 **No queda ninguna decisión de contrato abierta.** **D1** está cerrada (la `key` es `documents`),
 **D2** también: el propietario respondió que el módulo expone tools de los dos tipos —dos `read` y
-tres `write`—, y el manifest las declara (§10.2 de la spec). El nombre público, el color y el icono
-los fija el **branding** del sprint, que es la tarea 13 junto con la landing. El reparto de
-responsabilidades (documentos muestra, eventos recuerda), la ausencia de avisos propios, la zona
-horaria y las proyecciones ocultas en lectura son **decisiones tomadas y reversibles**; las
-recomendaciones D3, D4 y D7 se confirman con la aprobación del diseño.
+tres `write`—, y el manifest las declara (§10.2 de la spec). **D4** queda **cerrada por el
+propietario** en la revisión del 2026-12-20: archivos solo en el móvil Android, cifrados y con
+desbloqueo del móvil, nunca en el servidor, y exportación/importación cifrada para migrar de
+teléfono (§2.1 de la spec). El nombre público, el color y el icono los fija el **branding** del
+sprint, que es la tarea 15 junto con la landing. El reparto de responsabilidades (documentos
+muestra, eventos recuerda), la ausencia de avisos propios, el interruptor de alertas opt-in, la
+zona horaria, las proyecciones ocultas en lectura y el alcance local de los archivos son
+**decisiones tomadas y reversibles**; las recomendaciones D3 y D7 se confirman con la aprobación del
+diseño.
+
+## Cierre (2026-12-21)
+
+- **Branding aplicado (tarea 15).** Clave técnica `papers`, nombre público Papers (es Papeles) en
+  los nueve idiomas, color `cyan` (`#0E7490` / `#22D3EE`) e icono P de carpeta; API
+  `/api/v1/papers`, panel y PWA `/panel/papers` y `/app/papers`, Android Papers, MCP
+  `/mcp/papers` y widgets `papers.metric` (panel, icono `file`) y `papers.summary` (app, icono
+  `file`). Papers no declara notificación ni evento propios: las alertas son el evento enlazado
+  de Dates. La spec histórica habla de `documents`; el código vigente
+  usa `papers`.
+- **Landing y docs.** `docs/ai/landing.md`, `/` y `/self-host` presentan Papers con lo entregado
+  (catálogo cerrado de 10 grupos × 38 categorías, titulares, visibilidad `household`/`private`,
+  caducidad opcional con bandas 60/30/7 y bloque «por vencer», renovación, alertas opt-in a través
+  de Dates y archivos cifrados solo en la app Android mientras panel y PWA conservan metadatos) en
+  los nueve idiomas; la ficha usa el icono P en `cyan` con fallback a `assets/icon.svg` y texto,
+  sin capturas falsas. `packages/papers/README.md`, `docs/api.md`, `docs/mcp.md` y
+  `docs/settings.md` reflejan el manifest (1.5.0 con el catálogo ampliado) y las superficies
+  reales.
+- **Demo.** Migración 1.4.0 (`sql/005-demo.sql`) con `seed_demo(ids)` y `clear_demo()`,
+  registrados en el manifest `demo`: tres documentos ficticios neutros en inglés (`Demo · Identity
+  card`, `Demo · Vehicle inspection`, `Demo · Travel insurance`), tres titulares de demo (`Ana
+  Demo`, `Luis Demo`, `Marta Demo`) y un ciclo de renovación cerrado, sin archivos ni números;
+  idempotente y borra solo sus filas fijas. La misma migración sustituye `widget_metric` para
+  contar solo documentos visibles (household o `private` propio), alineado con B5; el `down`
+  restaura el cuerpo 1.3.0 y elimina los hooks. Pruebas en `packages/db-tests/src/demo/service.test.ts`
+  y `packages/db-tests/src/modules/papers-widgets.test.ts`.
+- **Catálogo ampliado (extra).** La migración 1.5.0 (`sql/006-catalogue-expand.sql`) amplía el
+  catálogo cerrado a 10 grupos y 38 categorías, conserva las claves equivalentes, migra las cinco
+  categorías que cambian de grupo y mantiene `other.other` como único respaldo; su `down` vuelve al
+  catálogo 1.4.0 (5 × 17), reasigna a `other.other` los documentos de categorías nuevas sin
+  equivalente para no romper la FK `on delete restrict`, y restaura `seed_demo`.
+- **Auditoría.** Informe en [`security-audit.md`](security-audit.md): sin hallazgos críticos,
+  altos ni medios abiertos. Se cerraron el relink de titular con documentos `private` (permitía
+  transferir la propiedad y leer documentos ajenos con `papers:read_write`), el `widget_metric`
+  que contaba documentos `private` ajenos en el panel, y la ruta Android de archivos locales
+  `filesDir/papers` → `filesDir/027apps/papers`; con pruebas nuevas.
+- **Verificación local.** `scripts/verify-local.sh` no puede ejecutarse en este worktree porque
+  falta `apps/admin/.env.local` (y no hay servidor local arrancado); se documenta el bloqueo y se
+  ejecutan las comprobaciones equivalentes que sí corren (ver auditoría).

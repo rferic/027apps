@@ -2,13 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { modulesRoot } from "@/lib/modules";
 
-export type LandingModuleKey = "owe-no" | "todo" | "finances";
+export type LandingModuleKey = "owe-no" | "todo" | "finances" | "dates" | "papers";
 
 /** The manifest's branding colour slot, one per module. */
 const COLORS: Record<LandingModuleKey, string> = {
   "owe-no": "var(--module-emerald)",
   todo: "var(--module-indigo)",
   finances: "var(--module-graphite)",
+  dates: "var(--module-fuchsia)",
+  papers: "var(--module-cyan)",
 };
 
 const art = new Map<LandingModuleKey, string>();
@@ -34,6 +36,7 @@ export function moduleLogoMarkup(moduleKey: LandingModuleKey): ModuleLogoMarkup 
         .replace(/<\/svg>\s*$/, "");
     } catch {
       try {
+        // A package that ships only its branding icon falls back to it.
         paths = readFileSync(join(modulesRoot(), moduleKey, "assets/icon.svg"), "utf8")
           .replace(/^[\s\S]*?<svg[^>]*>/, "")
           .replace(/<\/svg>\s*$/, "");

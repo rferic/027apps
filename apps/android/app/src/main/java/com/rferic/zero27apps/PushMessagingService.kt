@@ -28,24 +28,18 @@ class PushMessagingService : FirebaseMessagingService() {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "027Apps events", NotificationManager.IMPORTANCE_DEFAULT),
         )
-        // An invitation push opens the invitation screen; every other push still
-        // opens the group it names. The server only sends the request push to
-        // administrators, so no role check is needed here.
-        val isInvitation = data["key"] == "push.invitation_requested" ||
-            data["key"] == "push.invitation_request_resolved"
-        val isTodo = data["key"]?.startsWith(TODO_PREFIX) == true
-        val isFinances = data["key"]?.startsWith(FINANCES_PREFIX) == true
+        // An invitation push opens the invitation screen, a date reminder its
+        // event and every other push still opens the group it names. The server
+        // only sends the request push to administrators, so no role check is
+        // needed here. The decision lives in StartAction so it is unit-tested.
+        val launch = StartAction.pushLaunch(data)
         val open = Intent(this, MainActivity::class.java)
-            .putExtra("start", when {
-                isInvitation -> "invite"
-                isTodo -> "todo_group"
-                isFinances -> "finances_group"
-                else -> "owe_group"
-            })
-        data["target"]?.let { open.putExtra("group", it) }
-        // One PendingIntent per group: with a fixed request code every
-        // notification reused the first group's intent and opened the wrong one.
-        val requestCode = data["target"]?.hashCode() ?: 0
+            .putExtra("start", launch.start)
+        launch.group?.let { open.putExtra("group", it) }
+        launch.event?.let { open.putExtra("event", it) }
+        // One PendingIntent per group or event: with a fixed request code every
+        // notification reused the first intent and opened the wrong one.
+        val requestCode = (launch.event ?: launch.group)?.hashCode() ?: 0
         val intent = PendingIntent.getActivity(
             this,
             requestCode,
@@ -70,8 +64,6 @@ class PushMessagingService : FirebaseMessagingService() {
 
     private companion object {
         const val CHANNEL_ID = "027apps.events"
-        /** Every NotNow event starts here; the app localizes by its full key. */
-        const val TODO_PREFIX = "push.todo_"
         const val TODO_REQUEST = "push.todo_request_created"
         /** Every Finances event starts here; a tap opens the named group. */
         const val FINANCES_PREFIX = "push.finances_"

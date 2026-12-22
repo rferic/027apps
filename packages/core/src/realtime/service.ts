@@ -147,6 +147,13 @@ async function membersSchema(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** A push data scalar: finite numbers become their decimal string. */
+function scalar(value: unknown): string | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value === "string" && value.trim() !== "") return value.slice(0, 80);
+  return undefined;
+}
+
 /**
  * The seat count an invitation push may name: `places` when the event has it
  * (the request's seats, the granted amount when resolved) and a sane 1..100
@@ -198,12 +205,28 @@ async function recipients(deps: RealtimeDeps, event: OutboxEvent): Promise<strin
       [kind],
     ));
   } else if (event.target === "user") {
+    // A module notice is useless to a recipient who cannot open the module:
+    // access mirrors the rest of the platform (active module and admin,
+    // public module or an active grant). A null module key is a Core notice.
     ({ rows } = await db.query(
       `select distinct d.push_token from public.devices d
          join public.profiles p on p.id = d.user_id
         where d.user_id = $1 and p.deactivated_at is null
+          and ($3::text is null or exists (
+            select 1 from public.module_registry m
+             where m.key = $3
+               and m.state = 'active'
+               and (p.role in ('admin', 'super_admin')
+                    or m.is_public
+                    or exists (
+                      select 1 from public.user_modules u
+                       where u.user_id = d.user_id
+                         and u.module_key = m.key
+                         and u.revoked_at is null
+                    ))
+          ))
           ${reachable(2)}`,
-      [event.subject_id, kind],
+      [event.subject_id, kind, event.module_key ?? null],
     ));
   } else {
     const topic = event.target.slice("channel:".length);
@@ -362,6 +385,23 @@ export async function publishPending(
               module,
               ...(state ? { state } : {}),
               ...(seats ? { seats } : {}),
+            };
+          } else if (event.type.startsWith("dates.")) {
+            // Sprint 27 §7.6: the reminder push opens the event and renders
+            // its title and offset locally; `resource_id` names the event.
+            const eventId = text(resource.event_id);
+            const title = text(resource.title);
+            const value = scalar(resource.value);
+            const unit = text(resource.unit);
+            const startsAt = text(resource.starts_at);
+            data = {
+              key,
+              module,
+              ...(eventId ? { resource_id: eventId } : {}),
+              ...(title ? { title } : {}),
+              ...(value ? { value } : {}),
+              ...(unit ? { unit } : {}),
+              ...(startsAt ? { starts_at: startsAt } : {}),
             };
           } else {
             const amount = typeof resource.amount_minor === "number" ? resource.amount_minor : undefined;

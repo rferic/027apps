@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -24,5 +25,11 @@ class ModuleThemeTest {
         assertEquals(moduleAccentSoft("indigo"), moduleAccentFor("indigo", dark = true))
         assertEquals(moduleAccent("graphite"), moduleAccentFor("graphite", dark = false))
         assertEquals(moduleAccentSoft("graphite"), moduleAccentFor("graphite", dark = true))
+    }
+
+    @Test
+    fun `fuchsia uses the shared light and dark tones`() {
+        assertEquals(Color(0xFFA21CAF), moduleAccent("fuchsia"))
+        assertEquals(Color(0xFFE879F9), moduleAccentSoft("fuchsia"))
     }
 }

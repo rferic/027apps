@@ -160,4 +160,13 @@ describe("app shell CSS", () => {
     // The control never pushes the 390 px frame sideways.
     expect(select).toContain("max-width: 160px");
   });
+
+  it("keeps Papers' cards and rows on semantic tokens with 44 px targets", () => {
+    const card = CSS.match(rule(".app-doc-card"))?.[0] ?? "";
+    expect(card).toContain("border-radius: 14px");
+    expect(card).toContain("background: var(--surface)");
+    expect(CSS.match(rule(".app-doc-row-link"))?.[0]).toContain("min-height: 44px");
+    const papers = CSS.slice(CSS.indexOf("/* ===== Papers: screens ===== */"));
+    expect(papers).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+  });
 });

@@ -9,8 +9,10 @@ vi.mock("@/lib/app/session", () => ({
   requireAppSession: () => requireAppSessionMock(),
 }));
 
+const requestLocaleMock = vi.fn(async () => "en");
+
 vi.mock("@/lib/request-locale", () => ({
-  requestLocale: async () => "en",
+  requestLocale: () => requestLocaleMock(),
 }));
 
 vi.mock("@/lib/app/modules", () => ({
@@ -64,6 +66,8 @@ beforeEach(() => {
   loadAppHomeMock.mockResolvedValue({ modules: [], widgets: [] });
   loadOweHomeSummaryMock.mockReset();
   loadOweHomeSummaryMock.mockResolvedValue({ totals: [], groups: [], last: null });
+  requestLocaleMock.mockReset();
+  requestLocaleMock.mockResolvedValue("en");
 });
 
 describe("/app home", () => {
@@ -191,6 +195,37 @@ describe("/app home", () => {
     expect(html).toContain("app-mod-grid");
     expect(html).toContain('class="app-fab"');
     expect(html).toContain('aria-label="Add"');
+  });
+
+  it("translates the dates widget with the module locales and its params", async () => {
+    requestLocaleMock.mockResolvedValue("es");
+    loadAppHomeMock.mockResolvedValue({
+      modules: [module({ key: "dates", name: "Fechas", version: "1.2.0" })],
+      widgets: [
+        {
+          key: "dates.next",
+          type: "summary",
+          title: "Days to next event",
+          icon: "calendar",
+          order: 20,
+          moduleKey: "dates",
+          data: {
+            value: "3",
+            label: "Days to next event",
+            detail: "{title}",
+            params: { title: "Dentista" },
+          },
+        },
+      ],
+    });
+
+    const html = await render();
+
+    expect(html).toContain("Fechas");
+    expect(html).toContain("Días hasta el próximo evento");
+    expect(html).toContain("Dentista");
+    expect(html).not.toContain("{title}");
+    expect(html).toContain('href="/app/dates"');
   });
 
   it("does not render a widget of a module that is not active", async () => {

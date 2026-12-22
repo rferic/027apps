@@ -31,6 +31,14 @@ describe("notification catalog", () => {
     ).toEqual(["todo.task", "todo.overdue", "todo.request", "todo.season"]);
   });
 
+  it("exposes dates.reminder as its own switch for the dates module", () => {
+    expect(notificationKind("dates.reminder")).toBe("dates.reminder");
+    expect(isNotificationKind("dates.reminder")).toBe(true);
+    expect(
+      NOTIFICATION_TYPES.filter((type) => type.module === "dates").map((type) => type.key),
+    ).toEqual(["dates.reminder"]);
+  });
+
   it("leaves an unknown event unsilenceable", () => {
     expect(notificationKind("fixture.created")).toBeNull();
     expect(isNotificationKind("fixture.created")).toBe(false);

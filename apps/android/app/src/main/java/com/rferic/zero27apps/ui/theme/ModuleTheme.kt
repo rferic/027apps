@@ -18,11 +18,13 @@ fun moduleAccent(name: String?): Color = when (name?.lowercase()) {
     "indigo" -> Color(0xFF4338CA)
     "violet" -> Color(0xFF6D28D9)
     "rose" -> Color(0xFFBE123C)
+    "fuchsia" -> Color(0xFFA21CAF)
     "amber" -> Color(0xFFB45309)
     "orange" -> Color(0xFFC2410C)
     "slate" -> Color(0xFF334155)
     "graphite" -> Color(0xFF334155)
     "green" -> Color(0xFF15803D)
+    "cyan" -> Color(0xFF0E7490)
     else -> Color(0xFF0F7A63)
 }
 
@@ -33,11 +35,13 @@ fun moduleAccentSoft(name: String?): Color = when (name?.lowercase()) {
     "indigo" -> Color(0xFF818CF8)
     "violet" -> Color(0xFFA78BFA)
     "rose" -> Color(0xFFFB7185)
+    "fuchsia" -> Color(0xFFE879F9)
     "amber" -> Color(0xFFFBBF24)
     "orange" -> Color(0xFFFB923C)
     "slate" -> Color(0xFF94A3B8)
     "graphite" -> Color(0xFF94A3B8)
     "green" -> Color(0xFF4ADE80)
+    "cyan" -> Color(0xFF22D3EE)
     else -> Color(0xFF2DD4BF)
 }
 

@@ -172,6 +172,114 @@ describe("push data map", () => {
     });
   });
 
+  it("filters dates.reminder pushes by the dates.reminder kind", async () => {
+    const queries: ReturnType<typeof fakeDb>["queries"] = [];
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        if (sql.includes("set claimed_until = now()")) {
+          return {
+            rows: [
+              claimedEvent({
+                type: "dates.reminder",
+                module_key: "dates",
+                target: "user",
+                subject_id: "u-1",
+                resource: { event_id: "ev-1", title: "Birthday" },
+              }),
+            ],
+          };
+        }
+        if (sql.includes("select distinct d.push_token")) return { rows: [{ push_token: "tok-1" }] };
+        return { rows: [] };
+      },
+    };
+
+    await publishPending({ db, realtime: realtimePort(), push: pushPort() }, 20);
+
+    const recipients = queries.find((query) => query.sql.includes("device_notification_mutes"));
+    expect(recipients?.params).toContain("dates.reminder");
+  });
+
+  it("dates.reminder sends the event id, title, offset and start", async () => {
+    const { data } = await pushDataFor(
+      claimedEvent({
+        type: "dates.reminder",
+        module_key: "dates",
+        target: "user",
+        subject_id: "u-1",
+        resource: {
+          event_id: "ev-123",
+          title: "Dentist",
+          value: 2,
+          unit: "hours",
+          starts_at: "2026-12-25T09:00:00.000Z",
+        },
+      }),
+    );
+
+    expect(data).toEqual({
+      key: "push.dates_reminder",
+      module: "dates",
+      resource_id: "ev-123",
+      title: "Dentist",
+      value: "2",
+      unit: "hours",
+      starts_at: "2026-12-25T09:00:00.000Z",
+    });
+  });
+
+  it("drops target:user recipients without active access to the dates module", async () => {
+    const queries: ReturnType<typeof fakeDb>["queries"] = [];
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        if (sql.includes("set claimed_until = now()")) {
+          return {
+            rows: [
+              claimedEvent({
+                type: "dates.reminder",
+                module_key: "dates",
+                target: "user",
+                subject_id: "u-revoked",
+                resource: { event_id: "ev-1", title: "Birthday", value: 1, unit: "days", starts_at: "2026-12-25T09:00:00.000Z" },
+              }),
+            ],
+          };
+        }
+        if (sql.includes("select distinct d.push_token")) {
+          // Emulates the database: only a recipient holding an active grant
+          // passes the module access filter.
+          const filtersAccess = sql.includes("public.user_modules") && sql.includes("revoked_at is null");
+          return { rows: filtersAccess ? [] : [{ push_token: "tok-revoked" }] };
+        }
+        return { rows: [] };
+      },
+    };
+    const push = pushPort();
+
+    const result = await publishPending({ db, realtime: realtimePort(), push }, 20);
+
+    expect(result.published).toBe(1);
+    expect(push.send).not.toHaveBeenCalled();
+    const recipients = queries.find((query) => query.sql.includes("select distinct d.push_token"));
+    expect(recipients?.sql).toContain("public.module_registry");
+    expect(recipients?.sql).toContain("public.user_modules");
+    expect(recipients?.params).toContain("dates");
+  });
+
+  it("keeps core user notices independent of module grants", async () => {
+    await pushDataFor(
+      claimedEvent({
+        type: "user.deactivated",
+        module_key: null,
+        target: "user",
+        subject_id: "u-1",
+        resource: { id: "u-1", display_name: "User" },
+      }),
+    );
+  });
+
   it("carries the request id an actionable notification answers against", async () => {
     const { data } = await pushDataFor(
       claimedEvent({

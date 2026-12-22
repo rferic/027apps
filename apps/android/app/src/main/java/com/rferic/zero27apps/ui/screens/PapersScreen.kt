@@ -1,0 +1,1783 @@
+package com.rferic.zero27apps.ui.screens
+
+import android.app.Activity
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.data.DocumentCategoryDto
+import com.rferic.zero27apps.data.DocumentDto
+import com.rferic.zero27apps.data.DocumentGroupDto
+import com.rferic.zero27apps.data.DocumentHolderDto
+import com.rferic.zero27apps.data.DocumentRenewalCycleDto
+import com.rferic.zero27apps.data.DocumentResponse
+import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
+import com.rferic.zero27apps.papers.local.PaperAttachment
+import com.rferic.zero27apps.papers.local.PaperAttachmentException
+import com.rferic.zero27apps.papers.local.PaperAttachmentInput
+import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
+import com.rferic.zero27apps.papers.local.PaperAttachmentStore
+import com.rferic.zero27apps.papers.local.PaperExportFilePicker
+import com.rferic.zero27apps.papers.local.PaperExportImport
+import com.rferic.zero27apps.papers.local.PaperExportImportException
+import com.rferic.zero27apps.papers.local.PaperLocalAttachments
+import com.rferic.zero27apps.papers.local.findFragmentActivity
+import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.papers.PaperAttachmentSection
+import com.rferic.zero27apps.ui.papers.PaperCameraCaptureScreen
+import com.rferic.zero27apps.ui.papers.PaperCategoryChip
+import com.rferic.zero27apps.ui.papers.PaperPassphraseDialog
+import com.rferic.zero27apps.ui.papers.paperImportSummaryLines
+import com.rferic.zero27apps.ui.papers.userMessage
+import com.rferic.zero27apps.ui.theme.LocalPalette
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+private enum class PaperPane { LIST, DETAIL, FORM }
+
+private suspend fun loadAllPaperDocuments(api: ApiClient, locale: String): List<DocumentDto> {
+    val documents = mutableListOf<DocumentDto>()
+    var cursor: String? = null
+    var pages = 0
+    do {
+        val page = api.paperList(locale = locale, limit = 100, cursor = cursor)
+        documents += page.documents
+        cursor = page.nextCursor
+        pages++
+    } while (cursor != null && pages < 50)
+    return documents
+}
+
+/**
+ * Papers in the Android app: list with category/group filters, category or
+ * expiry order, expiry bands and the due-soon block; detail with category,
+ * holder, subject, masked number reveal, renewal and history, archive/delete,
+ * the opt-in alerts switch and event link; create/edit with mandatory category;
+ * and the local encrypted files section from T13. With the events module
+ * unavailable the detail renders no switch and no event copy at all, and no
+ * file ever travels to the server.
+ */
+@Composable
+fun PapersScreen(
+    api: ApiClient,
+    locale: String,
+    eventsAvailable: Boolean,
+    moduleName: String = "Papers",
+    moduleIconUrl: String? = null,
+    moduleIconHeaders: Map<String, String> = emptyMap(),
+    onBack: () -> Unit,
+    attachmentStore: PaperAttachmentStore? = null,
+    initialViewPreference: PaperViewPreference = PaperViewPreference(),
+    onViewPreferenceChange: (PaperViewPreference) -> Unit = {},
+) {
+    val strings = LocalStrings.current
+    val palette = LocalPalette.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val createdStore = remember(context, strings) {
+        context.findFragmentActivity()?.let { activity ->
+            PaperLocalAttachments.createStore(
+                activity = activity,
+                title = { strings.paperAttachmentAuthTitle },
+                subtitle = { strings.paperAttachmentAuthSubtitle },
+            )
+        }
+    }
+    val store = attachmentStore ?: createdStore
+
+    var pane by remember { mutableStateOf(PaperPane.LIST) }
+    var categories by remember { mutableStateOf<List<DocumentCategoryDto>>(emptyList()) }
+    var groups by remember { mutableStateOf<List<DocumentGroupDto>>(emptyList()) }
+    var holders by remember { mutableStateOf<List<DocumentHolderDto>>(emptyList()) }
+    var documents by remember { mutableStateOf<List<DocumentDto>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var listError by remember { mutableStateOf<String?>(null) }
+    var groupFilter by remember { mutableStateOf<String?>(null) }
+    var categoryFilter by remember { mutableStateOf<String?>(null) }
+    var sort by remember { mutableStateOf(DocumentSort.EXPIRY) }
+    var viewMode by remember { mutableStateOf(initialViewPreference.view) }
+    var folderGroupKey by remember { mutableStateOf(initialViewPreference.groupKey) }
+    var folderCategoryKey by remember { mutableStateOf(initialViewPreference.categoryKey) }
+    var preferenceChecked by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<DocumentResponse?>(null) }
+    var detailLoading by remember { mutableStateOf(false) }
+    var detailError by remember { mutableStateOf<String?>(null) }
+    var cycles by remember { mutableStateOf<List<DocumentRenewalCycleDto>>(emptyList()) }
+    var editing by remember { mutableStateOf<DocumentDto?>(null) }
+    var form by remember { mutableStateOf(PaperFormState()) }
+    var formError by remember { mutableStateOf<String?>(null) }
+    var formAttempted by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var renewalDate by remember { mutableStateOf("") }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var addingHolder by remember { mutableStateOf(false) }
+    var newHolderName by remember { mutableStateOf("") }
+    var groupMenu by remember { mutableStateOf(false) }
+    var categoryMenu by remember { mutableStateOf(false) }
+    var formCategoryMenu by remember { mutableStateOf(false) }
+    var formHolderMenu by remember { mutableStateOf(false) }
+    var cameraSlots by remember { mutableStateOf<Int?>(null) }
+    var cameraQrType by remember { mutableStateOf(false) }
+    var pendingAdded by remember { mutableStateOf<List<PaperAttachment>?>(null) }
+    var pendingQrRequested by remember { mutableStateOf(false) }
+    var importUri by remember { mutableStateOf<Uri?>(null) }
+    var importBusy by remember { mutableStateOf(false) }
+    var importError by remember { mutableStateOf<String?>(null) }
+    var importLines by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    fun selectPreference(
+        view: PaperViewMode,
+        groupKey: String? = null,
+        categoryKey: String? = null,
+    ) {
+        val next = PaperViewPreference(
+            view = view,
+            groupKey = if (view == PaperViewMode.FOLDERS) groupKey else null,
+            categoryKey = if (view == PaperViewMode.FOLDERS) categoryKey else null,
+        )
+        viewMode = next.view
+        folderGroupKey = next.groupKey
+        folderCategoryKey = next.categoryKey
+        onViewPreferenceChange(next)
+    }
+
+    val importPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && uri != null) {
+            importError = null
+            importLines = emptyList()
+            importUri = uri
+        }
+    }
+
+    fun importErrorMessage(cause: Throwable): String = when (cause) {
+        is PaperAttachmentException -> cause.error.userMessage(strings)
+        is PaperExportImportException -> cause.error.userMessage(strings)
+        else -> strings.paperExportErrorIo
+    }
+
+    fun startImport(uri: Uri, passphrase: String) {
+        val targetStore = store
+        if (targetStore == null) {
+            importUri = null
+            importError = strings.paperAttachmentSaveFailed
+            return
+        }
+        importUri = null
+        scope.launch {
+            importBusy = true
+            importError = null
+            importLines = emptyList()
+            try {
+                // Match against the list the server shows right now; a stale
+                // list would wrongly skip a document created on another client.
+                val visible = try {
+                    val fresh = loadAllPaperDocuments(api, locale)
+                    documents = fresh
+                    fresh.map { it.id }.toSet()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    documents.map { it.id }.toSet()
+                }
+                val summary = PaperExportImport(targetStore).import(
+                    passphrase = passphrase,
+                    openInput = { context.contentResolver.openInputStream(uri) },
+                    visibleDocumentIds = visible,
+                )
+                importLines = paperImportSummaryLines(summary, strings)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                importError = importErrorMessage(cause)
+            } finally {
+                importBusy = false
+            }
+        }
+    }
+
+    fun upsertDocument(document: DocumentDto) {
+        documents = if (documents.any { it.id == document.id }) {
+            documents.map { if (it.id == document.id) document else it }
+        } else {
+            documents + document
+        }
+    }
+
+    suspend fun loadEverything(pruneOrphans: Boolean) {
+        loading = documents.isEmpty()
+        try {
+            val catalogue = api.paperCategories(locale)
+            val holderList = api.paperHolders(locale)
+            val docs = loadAllPaperDocuments(api, locale)
+            categories = catalogue.categories
+            groups = catalogue.groups
+            holders = holderList
+            documents = docs
+            listError = null
+            val targetStore = store
+            if (pruneOrphans && targetStore != null && targetStore.attachmentsAvailable()) {
+                val visible = docs.map { it.id }.toSet()
+                try {
+                    targetStore.pruneOrphans(visible)
+                } catch (_: Exception) {
+                    // A cancelled unlock leaves the local files for the next sync.
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (cause: Throwable) {
+            listError = paperErrorLabel(cause, strings)
+        } finally {
+            loading = false
+        }
+    }
+
+    suspend fun reloadDocuments() {
+        try {
+            documents = loadAllPaperDocuments(api, locale)
+        } catch (_: Exception) {
+            // Keep the last list on a transient failure.
+        }
+    }
+
+    suspend fun refreshDetail(documentId: String) {
+        try {
+            val response = api.paper(documentId)
+            detail = response
+            upsertDocument(response.document)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (cause: Throwable) {
+            detailError = paperErrorLabel(cause, strings)
+        }
+    }
+
+    fun openDetail(id: String) {
+        pane = PaperPane.DETAIL
+        detail = null
+        cycles = emptyList()
+        detailError = null
+        renewalDate = ""
+        detailLoading = true
+        scope.launch {
+            try {
+                val response = api.paper(id)
+                detail = response
+                upsertDocument(response.document)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                if (cause is ApiException && cause.code == "not_found") {
+                    val targetStore = store
+                    if (targetStore != null) {
+                        try {
+                            targetStore.deleteForMissingDocument(id)
+                        } catch (_: Exception) {
+                            // Best-effort local cleanup after the server 404.
+                        }
+                    }
+                }
+                detailError = paperErrorLabel(cause, strings)
+            } finally {
+                detailLoading = false
+            }
+        }
+    }
+
+    fun openCreate() {
+        editing = null
+        form = PaperFormState()
+        formError = null
+        formAttempted = false
+        addingHolder = false
+        newHolderName = ""
+        pane = PaperPane.FORM
+    }
+
+    fun openEdit(document: DocumentDto) {
+        editing = document
+        form = paperFormFromDocument(document)
+        formError = null
+        formAttempted = false
+        addingHolder = false
+        newHolderName = ""
+        pane = PaperPane.FORM
+    }
+
+    fun submitForm() {
+        formAttempted = true
+        if (paperFormIssue(form) != null) return
+        val original = editing
+        scope.launch {
+            busy = true
+            formError = null
+            try {
+                val response = if (original == null) {
+                    api.paperCreate(paperCreateBody(form, eventsAvailable))
+                } else {
+                    api.paperUpdate(
+                        original.id,
+                        paperUpdateBody(original, form, eventsAvailable),
+                    )
+                }
+                detail = response
+                upsertDocument(response.document)
+                if (original == null) cycles = emptyList()
+                editing = null
+                pane = PaperPane.DETAIL
+                reloadDocuments()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                formError = paperErrorLabel(cause, strings)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun createHolder() {
+        val name = newHolderName.trim()
+        if (name.isEmpty() || busy) return
+        scope.launch {
+            busy = true
+            formError = null
+            try {
+                val created = api.paperHolderCreate(name)
+                holders = holders + created
+                form = form.copy(holderId = created.id)
+                newHolderName = ""
+                addingHolder = false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                formError = paperErrorLabel(cause, strings)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun runRenewal(action: String, expiresOn: String? = null) {
+        val current = detail?.document ?: return
+        scope.launch {
+            busy = true
+            detailError = null
+            try {
+                val result = api.paperRenewal(current.id, action, expiresOn)
+                if (result.cycle.id.isNotBlank()) {
+                    cycles = listOf(result.cycle) + cycles.filterNot { it.id == result.cycle.id }
+                }
+                if (action == "finish") renewalDate = ""
+                refreshDetail(current.id)
+                reloadDocuments()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                detailError = paperErrorLabel(cause, strings)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun setAlerts(enabled: Boolean) {
+        val current = detail?.document ?: return
+        scope.launch {
+            busy = true
+            detailError = null
+            try {
+                val response = if (enabled) {
+                    api.paperEnableAlerts(current.id)
+                } else {
+                    api.paperDisableAlerts(current.id)
+                }
+                detail = response
+                upsertDocument(response.document)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                detailError = paperErrorLabel(cause, strings)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun archiveDocument() {
+        val current = detail?.document ?: return
+        scope.launch {
+            busy = true
+            detailError = null
+            try {
+                api.paperArchive(current.id, !current.archived)
+                refreshDetail(current.id)
+                reloadDocuments()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                detailError = paperErrorLabel(cause, strings)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun deleteDocument() {
+        val current = detail?.document ?: return
+        scope.launch {
+            busy = true
+            detailError = null
+            try {
+                api.paperDelete(current.id)
+                val targetStore = store
+                if (targetStore != null) {
+                    try {
+                        targetStore.deleteDocument(current.id)
+                    } catch (_: Exception) {
+                        // The next sync prunes local files that could not be removed now.
+                    }
+                }
+                detail = null
+                cycles = emptyList()
+                pane = PaperPane.LIST
+                reloadDocuments()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                detailError = paperErrorLabel(cause, strings)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    LaunchedEffect(api, locale) { loadEverything(pruneOrphans = true) }
+
+    LaunchedEffect(categories, groups) {
+        if (preferenceChecked || categories.isEmpty() || groups.isEmpty()) return@LaunchedEffect
+        preferenceChecked = true
+        val current = PaperViewPreference(viewMode, folderGroupKey, folderCategoryKey)
+        val sanitized = sanitizePaperViewPreference(
+            current,
+            toCategoryOptions(categories),
+            toGroupOptions(groups),
+        )
+        if (sanitized != current) {
+            viewMode = sanitized.view
+            folderGroupKey = sanitized.groupKey
+            folderCategoryKey = sanitized.categoryKey
+            onViewPreferenceChange(sanitized)
+        }
+    }
+
+    BackHandler(enabled = cameraSlots != null) { cameraSlots = null }
+    BackHandler(
+        enabled = cameraSlots == null &&
+            pane == PaperPane.LIST &&
+            viewMode == PaperViewMode.FOLDERS &&
+            (folderGroupKey != null || folderCategoryKey != null),
+    ) {
+        if (folderCategoryKey != null) {
+            selectPreference(PaperViewMode.FOLDERS, folderGroupKey, null)
+        } else {
+            selectPreference(PaperViewMode.FOLDERS)
+        }
+    }
+    BackHandler(enabled = cameraSlots == null && pane != PaperPane.LIST) {
+        when (pane) {
+            PaperPane.DETAIL -> {
+                pane = PaperPane.LIST
+                scope.launch { reloadDocuments() }
+            }
+            PaperPane.FORM -> {
+                pane = if (editing != null && detail != null) PaperPane.DETAIL else PaperPane.LIST
+                if (pane == PaperPane.LIST) scope.launch { reloadDocuments() }
+            }
+            else -> Unit
+        }
+    }
+
+    val categoryOptions = remember(categories) { toCategoryOptions(categories) }
+    val groupOptions = remember(groups) { toGroupOptions(groups) }
+
+    Box(Modifier.fillMaxSize()) {
+    when (pane) {
+        PaperPane.LIST -> {
+            val today = remember { LocalDate.now().toString() }
+            val filtered = remember(
+                documents,
+                groupFilter,
+                categoryFilter,
+                sort,
+                categoryOptions,
+                groupOptions,
+                today,
+            ) {
+                filterPapers(
+                    documents,
+                    DocumentListQuery(
+                        categoryKey = categoryFilter,
+                        groupKey = groupFilter,
+                        sort = sort,
+                    ),
+                    categoryOptions,
+                    groupOptions,
+                    today,
+                )
+            }
+            val dueSoon = remember(documents, categoryOptions) {
+                dueSoonPapers(documents, categories = categoryOptions)
+            }
+            val folders = remember(documents, categoryOptions, groupOptions, sort, today) {
+                paperFolders(
+                    documents,
+                    categoryOptions,
+                    groupOptions,
+                    DocumentListQuery(sort = sort),
+                    today,
+                )
+            }
+            val folderGroup = folders.firstOrNull { it.key == folderGroupKey }
+            val folderCategory = folderGroup?.categories?.firstOrNull { it.key == folderCategoryKey }
+            val folderRows = remember(
+                documents,
+                folderCategoryKey,
+                sort,
+                categoryOptions,
+                groupOptions,
+                today,
+            ) {
+                if (folderCategoryKey == null) {
+                    emptyList()
+                } else {
+                    filterPapers(
+                        documents,
+                        DocumentListQuery(categoryKey = folderCategoryKey, sort = sort),
+                        categoryOptions,
+                        groupOptions,
+                        today,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.back,
+                            tint = palette.foreground,
+                        )
+                    }
+                    ModuleLogo(moduleIconUrl, moduleIconHeaders, 28.dp, moduleName)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            moduleName,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.foreground,
+                        )
+                        Text(
+                            strings.paperFilesNotice,
+                            fontSize = 11.sp,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(
+                        onClick = { openCreate() },
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text(strings.paperNewDocument) }
+                    OutlinedButton(
+                        onClick = {
+                            val targetStore = store
+                            if (targetStore == null) {
+                                importError = strings.paperAttachmentSaveFailed
+                            } else if (!targetStore.attachmentsAvailable()) {
+                                importError = strings.paperAttachmentScreenLockRequired
+                            } else {
+                                importPicker.launch(PaperExportFilePicker.openDocumentIntent())
+                            }
+                        },
+                        enabled = !importBusy,
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text(strings.paperImportFiles) }
+                }
+                listError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                    )
+                }
+                if (importBusy) {
+                    Text(
+                        strings.paperImportInProgress,
+                        fontSize = 12.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
+                importError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                    )
+                }
+                if (importLines.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        importLines.forEach { line ->
+                            Text(
+                                line,
+                                fontSize = 12.sp,
+                                color = palette.foreground,
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup()
+                        .background(palette.surface, RoundedCornerShape(14.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(14.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    PaperViewTab(
+                        label = strings.paperViewAll,
+                        selected = viewMode == PaperViewMode.ALL,
+                        onClick = { selectPreference(PaperViewMode.ALL) },
+                    )
+                    PaperViewTab(
+                        label = strings.paperViewByCategory,
+                        selected = viewMode == PaperViewMode.FOLDERS,
+                        onClick = { selectPreference(PaperViewMode.FOLDERS) },
+                    )
+                }
+                if (viewMode == PaperViewMode.FOLDERS) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (folderGroup == null) {
+                            Text(
+                                strings.paperViewByCategory,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.foreground,
+                            )
+                        } else {
+                            PaperBreadcrumbButton(
+                                label = strings.paperViewByCategory,
+                                onClick = { selectPreference(PaperViewMode.FOLDERS) },
+                            )
+                            if (folderCategory != null) {
+                                PaperBreadcrumbButton(
+                                    label = folderGroup.label,
+                                    onClick = {
+                                        selectPreference(PaperViewMode.FOLDERS, folderGroup.key)
+                                    },
+                                )
+                                Text(
+                                    folderCategory.label,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.foreground,
+                                )
+                            } else {
+                                Text(
+                                    folderGroup.label,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.foreground,
+                                )
+                            }
+                        }
+                    }
+                    if (loading && documents.isEmpty()) {
+                        LoadingState(loading = true, empty = "")
+                    } else if (folderGroup == null) {
+                        if (folders.isEmpty()) {
+                            Text(
+                                strings.paperFolderEmpty,
+                                fontSize = 13.sp,
+                                color = palette.mutedForeground,
+                            )
+                        } else {
+                            folders.forEach { group ->
+                                PaperFolderCard(
+                                    label = group.label,
+                                    color = group.color,
+                                    icon = group.icon,
+                                    count = group.count,
+                                    group = true,
+                                    onClick = {
+                                        selectPreference(PaperViewMode.FOLDERS, group.key)
+                                    },
+                                )
+                            }
+                        }
+                    } else if (folderCategory == null) {
+                        folderGroup.categories.forEach { category ->
+                            PaperFolderCard(
+                                label = category.label,
+                                color = category.color,
+                                icon = category.icon,
+                                count = category.count,
+                                group = false,
+                                onClick = {
+                                    selectPreference(
+                                        PaperViewMode.FOLDERS,
+                                        folderGroup.key,
+                                        category.key,
+                                    )
+                                },
+                            )
+                        }
+                    } else if (folderRows.isEmpty()) {
+                        Text(
+                            strings.paperFolderEmpty,
+                            fontSize = 13.sp,
+                            color = palette.mutedForeground,
+                        )
+                    } else {
+                        folderRows.forEach { document ->
+                            PaperDocumentRow(
+                                document = document,
+                                categoryOptions = categoryOptions,
+                                groupOptions = groupOptions,
+                                eventsAvailable = eventsAvailable,
+                                onClick = { openDetail(document.id) },
+                            )
+                        }
+                    }
+                } else {
+                    DocumentDueSoonBlock(
+                        items = dueSoon,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface, RoundedCornerShape(16.dp))
+                            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                            .padding(14.dp),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            strings.documentSortBy,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.mutedForeground,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TodoPill(
+                                label = strings.documentSortExpiry,
+                                selected = sort == DocumentSort.EXPIRY,
+                                onClick = { sort = DocumentSort.EXPIRY },
+                            )
+                            TodoPill(
+                                label = strings.documentSortCategory,
+                                selected = sort == DocumentSort.CATEGORY,
+                                onClick = { sort = DocumentSort.CATEGORY },
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box {
+                                OutlinedButton(
+                                    onClick = { groupMenu = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    val selectedGroup = groups.firstOrNull { it.key == groupFilter }
+                                    if (selectedGroup == null) {
+                                        Text(strings.documentAllGroups)
+                                    } else {
+                                        PaperCategoryChip(
+                                            label = selectedGroup.label,
+                                            color = selectedGroup.color,
+                                            icon = selectedGroup.icon,
+                                            group = true,
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = groupMenu,
+                                    onDismissRequest = { groupMenu = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(strings.documentAllGroups) },
+                                        onClick = {
+                                            groupFilter = null
+                                            categoryFilter = null
+                                            groupMenu = false
+                                        },
+                                    )
+                                    groups.sortedBy { it.sortOrder }.forEach { group ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                PaperCategoryChip(
+                                                    label = group.label,
+                                                    color = group.color,
+                                                    icon = group.icon,
+                                                    group = true,
+                                                )
+                                            },
+                                            onClick = {
+                                                groupFilter = group.key
+                                                categoryFilter = null
+                                                groupMenu = false
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                            Box {
+                                OutlinedButton(
+                                    onClick = { categoryMenu = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    val selectedCategory =
+                                        categories.firstOrNull { it.key == categoryFilter }
+                                    if (selectedCategory == null) {
+                                        Text(strings.documentAllCategories)
+                                    } else {
+                                        PaperCategoryChip(
+                                            label = selectedCategory.label,
+                                            color = selectedCategory.color,
+                                            icon = selectedCategory.icon,
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = categoryMenu,
+                                    onDismissRequest = { categoryMenu = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(strings.documentAllCategories) },
+                                        onClick = {
+                                            categoryFilter = null
+                                            categoryMenu = false
+                                        },
+                                    )
+                                    categories
+                                        .filter { groupFilter == null || it.groupKey == groupFilter }
+                                        .sortedBy { it.sortOrder }
+                                        .forEach { category ->
+                                            DropdownMenuItem(
+                                                text = {
+                                                    PaperCategoryChip(
+                                                        label = category.label,
+                                                        color = category.color,
+                                                        icon = category.icon,
+                                                    )
+                                                },
+                                                onClick = {
+                                                    categoryFilter = category.key
+                                                    categoryMenu = false
+                                                },
+                                            )
+                                        }
+                                }
+                            }
+                        }
+                    }
+                    if (loading && documents.isEmpty()) {
+                        LoadingState(loading = true, empty = "")
+                    } else if (filtered.isEmpty()) {
+                        Text(
+                            strings.paperListEmpty,
+                            fontSize = 13.sp,
+                            color = palette.mutedForeground,
+                        )
+                    } else {
+                        filtered.forEach { document ->
+                            PaperDocumentRow(
+                                document = document,
+                                categoryOptions = categoryOptions,
+                                groupOptions = groupOptions,
+                                eventsAvailable = eventsAvailable,
+                                onClick = { openDetail(document.id) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        PaperPane.DETAIL -> {
+            val current = detail?.document
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = {
+                            pane = PaperPane.LIST
+                            scope.launch { reloadDocuments() }
+                        },
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.back,
+                            tint = palette.foreground,
+                        )
+                    }
+                    ModuleLogo(moduleIconUrl, moduleIconHeaders, 28.dp, moduleName)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            current?.categoryLabel ?: moduleName,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.foreground,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        current?.let {
+                            Text(
+                                it.groupLabel,
+                                fontSize = 12.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                    }
+                    current?.let { document ->
+                        TextButton(
+                            onClick = { openEdit(document) },
+                            enabled = !busy,
+                        ) { Text(strings.edit) }
+                    }
+                }
+                detailError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 13.sp,
+                    )
+                }
+                if (detailLoading && detail == null) {
+                    LoadingState(loading = true, empty = "")
+                } else if (current != null) {
+                    val response = detail!!
+                    val projection = paperExpiryProjection(current)
+                    val categoryStyle = paperCategoryStyle(
+                        current.categoryKey,
+                        current.categoryColor,
+                        current.categoryIcon,
+                        categoryOptions,
+                    )
+                    val groupStyle = paperGroupStyle(
+                        current.groupKey,
+                        current.groupColor,
+                        current.groupIcon,
+                        groupOptions,
+                    )
+                    DocumentDetailFacts(
+                        categoryLabel = current.categoryLabel,
+                        groupLabel = current.groupLabel,
+                        projection = projection,
+                        subject = current.subject,
+                        holderLabel = current.holderName,
+                        eventLinkAvailable = eventsAvailable && response.eventLink != null,
+                        archived = current.archived,
+                        categoryColor = categoryStyle.color,
+                        categoryIcon = categoryStyle.icon,
+                        groupColor = groupStyle.color,
+                        groupIcon = groupStyle.icon,
+                        alertsSwitch = {
+                            val linkStatus = response.eventLink?.status
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        strings.paperAlerts,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.foreground,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Switch(
+                                        checked = current.alertsEnabled,
+                                        onCheckedChange = { setAlerts(it) },
+                                        enabled = !busy,
+                                    )
+                                }
+                                paperLinkStatusLabel(linkStatus, strings)?.let { status ->
+                                    Text(
+                                        status,
+                                        fontSize = 11.sp,
+                                        color = palette.mutedForeground,
+                                    )
+                                }
+                                if (linkStatus == "dismissed") {
+                                    TextButton(
+                                        onClick = { setAlerts(true) },
+                                        enabled = !busy,
+                                    ) { Text(strings.paperRegenerate) }
+                                }
+                            }
+                        },
+                    )
+                    PaperFactRow(strings.paperState, paperStateLabel(current.state, strings))
+                    current.issuer?.takeIf { it.isNotBlank() }?.let { issuer ->
+                        PaperFactRow(strings.paperIssuer, issuer)
+                    }
+                    current.issuedOn?.let { issued ->
+                        PaperFactRow(strings.paperIssuedOn, issued)
+                    }
+                    current.expiresOn?.let { expires ->
+                        PaperFactRow(strings.paperExpiresOn, expires)
+                    }
+                    if (current.archived) {
+                        Text(
+                            strings.paperArchived,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.mutedForeground,
+                        )
+                    }
+                    DocumentNumberReveal(
+                        documentId = current.id,
+                        numberLast4 = current.numberLast4,
+                        label = strings.documentNumber,
+                        revealLabel = strings.revealNumber,
+                        hideLabel = strings.hideNumber,
+                        failedLabel = strings.documentNumberRevealFailed,
+                        emptyLabel = strings.documentNumberEmpty,
+                        reveal = { id -> api.documentNumber(id) },
+                    )
+                    if (!current.archived) {
+                        when (current.state) {
+                            "in_progress" -> Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedTextField(
+                                    value = renewalDate,
+                                    onValueChange = { renewalDate = it },
+                                    label = { Text(strings.paperNewExpiry) },
+                                    placeholder = { Text("YYYY-MM-DD") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Button(
+                                        onClick = { runRenewal("finish", renewalDate.trim()) },
+                                        enabled = !busy &&
+                                            renewalDate.isNotBlank() &&
+                                            isPaperDateOrBlank(renewalDate),
+                                        shape = RoundedCornerShape(14.dp),
+                                    ) { Text(strings.paperFinishRenewal) }
+                                    TextButton(
+                                        onClick = { runRenewal("cancel") },
+                                        enabled = !busy,
+                                    ) { Text(strings.paperCancelRenewal) }
+                                }
+                            }
+                            else -> if (current.expiresOn != null) {
+                                OutlinedButton(
+                                    onClick = { runRenewal("start") },
+                                    enabled = !busy,
+                                    shape = RoundedCornerShape(14.dp),
+                                ) { Text(strings.paperStartRenewal) }
+                            }
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            strings.paperRenewalHistory,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.foreground,
+                        )
+                        if (cycles.isEmpty()) {
+                            Text(
+                                strings.paperNoRenewals,
+                                fontSize = 12.sp,
+                                color = palette.mutedForeground,
+                            )
+                        } else {
+                            cycles.forEach { cycle ->
+                                val before = cycle.expiresBefore ?: "—"
+                                val after = cycle.expiresAfter ?: strings.paperInProgress
+                                val finished = cycle.finishedOn?.let { " · $it" }.orEmpty()
+                                Text(
+                                    "$before → $after$finished",
+                                    fontSize = 12.sp,
+                                    color = palette.mutedForeground,
+                                )
+                            }
+                        }
+                    }
+                    PaperAttachmentSection(
+                        documentId = current.id,
+                        store = store,
+                        onTakePhoto = { slotsAvailable, markQr ->
+                            if (store != null) {
+                                val capped = slotsAvailable
+                                    .coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
+                                cameraSlots = capped
+                                cameraQrType = markQr
+                            }
+                        },
+                        pendingAdded = pendingAdded,
+                        pendingQrRequested = pendingQrRequested,
+                        onPendingAddedConsumed = {
+                            pendingAdded = null
+                            pendingQrRequested = false
+                        },
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedButton(
+                            onClick = { archiveDocument() },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Text(
+                                if (current.archived) strings.paperUnarchive else strings.paperArchive,
+                            )
+                        }
+                        TextButton(
+                            onClick = { showDeleteConfirm = true },
+                            enabled = !busy,
+                        ) {
+                            Text(strings.paperDelete, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+        }
+
+        PaperPane.FORM -> {
+            val issue = paperFormIssue(form)
+            val original = editing
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = {
+                            pane = if (original != null && detail != null) {
+                                PaperPane.DETAIL
+                            } else {
+                                PaperPane.LIST
+                            }
+                        },
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.back,
+                            tint = palette.foreground,
+                        )
+                    }
+                    Text(
+                        if (original == null) strings.paperNewDocument else strings.paperEditDocument,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.foreground,
+                    )
+                }
+                formError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 13.sp,
+                    )
+                }
+                Text(
+                    strings.paperCategory,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                )
+                Box {
+                    OutlinedButton(
+                        onClick = { formCategoryMenu = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        val selectedCategory =
+                            categories.firstOrNull { it.key == form.categoryKey }
+                        if (selectedCategory == null) {
+                            Text(
+                                strings.paperSelectCategory,
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            PaperCategoryChip(
+                                label = selectedCategory.label,
+                                color = selectedCategory.color,
+                                icon = selectedCategory.icon,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = formCategoryMenu,
+                        onDismissRequest = { formCategoryMenu = false },
+                    ) {
+                        groups.sortedBy { it.sortOrder }.forEach { group ->
+                            val inGroup = categories
+                                .filter { it.groupKey == group.key }
+                                .sortedBy { it.sortOrder }
+                            if (inGroup.isNotEmpty()) {
+                                PaperCategoryChip(
+                                    label = group.label,
+                                    color = group.color,
+                                    icon = group.icon,
+                                    group = true,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                )
+                                inGroup.forEach { category ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            PaperCategoryChip(
+                                                label = category.label,
+                                                color = category.color,
+                                                icon = category.icon,
+                                            )
+                                        },
+                                        onClick = {
+                                            form = form.copy(categoryKey = category.key)
+                                            formCategoryMenu = false
+                                            formError = null
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    strings.paperHolder,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                )
+                val activeHolders = holders.filter { it.archivedAt == null }
+                Box {
+                    OutlinedButton(
+                        onClick = { formHolderMenu = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(
+                            activeHolders.firstOrNull { it.id == form.holderId }?.displayName
+                                ?: strings.paperChooseHolder,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = formHolderMenu,
+                        onDismissRequest = { formHolderMenu = false },
+                    ) {
+                        activeHolders.forEach { holder ->
+                            DropdownMenuItem(
+                                text = { Text(holder.displayName) },
+                                onClick = {
+                                    form = form.copy(holderId = holder.id)
+                                    formHolderMenu = false
+                                    formError = null
+                                },
+                            )
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = { addingHolder = !addingHolder },
+                    shape = RoundedCornerShape(12.dp),
+                ) { Text(strings.paperAddHolder) }
+                if (addingHolder) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = newHolderName,
+                            onValueChange = { newHolderName = it },
+                            label = { Text(strings.paperHolderName) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = { createHolder() },
+                            enabled = newHolderName.isNotBlank() && !busy,
+                        ) { Text(strings.save) }
+                    }
+                }
+                OutlinedTextField(
+                    value = form.subject,
+                    onValueChange = { form = form.copy(subject = it) },
+                    label = { Text(strings.paperSubject) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = form.issuer,
+                    onValueChange = { form = form.copy(issuer = it) },
+                    label = { Text(strings.paperIssuer) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DocumentNumberField(
+                    value = form.number,
+                    onValueChange = { form = form.copy(number = it) },
+                    label = strings.documentNumber,
+                    hint = strings.documentNumberHint,
+                )
+                OutlinedTextField(
+                    value = form.issuedOn,
+                    onValueChange = { form = form.copy(issuedOn = it) },
+                    label = { Text(strings.paperIssuedOn) },
+                    placeholder = { Text("YYYY-MM-DD") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = form.expiresOn,
+                    onValueChange = { value ->
+                        form = form.copy(
+                            expiresOn = value,
+                            alertsEnabled = if (canOfferAlertsOnForm(value, eventsAvailable)) {
+                                form.alertsEnabled
+                            } else {
+                                false
+                            },
+                        )
+                    },
+                    label = { Text(strings.paperExpiresOn) },
+                    placeholder = { Text("YYYY-MM-DD") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (canOfferAlertsOnForm(form.expiresOn, eventsAvailable)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                strings.paperAlerts,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.foreground,
+                            )
+                            Text(
+                                strings.paperCreateEventHelp,
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                        Switch(
+                            checked = form.alertsEnabled,
+                            onCheckedChange = { form = form.copy(alertsEnabled = it) },
+                        )
+                    }
+                }
+                if (formAttempted || issue == PaperFormIssue.CATEGORY_REQUIRED) {
+                    issue?.let { pending ->
+                        Text(
+                            paperFormIssueLabel(pending, strings),
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(
+                        onClick = { submitForm() },
+                        enabled = issue == null && !busy,
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Text(
+                            if (original == null) strings.paperCreateDocument else strings.paperSaveChanges,
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            pane = if (original != null && detail != null) {
+                                PaperPane.DETAIL
+                            } else {
+                                PaperPane.LIST
+                            }
+                        },
+                    ) { Text(strings.cancel) }
+                }
+            }
+        }
+    }
+
+    val slots = cameraSlots
+    val currentDetail = detail
+    if (slots != null && currentDetail != null) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember {
+                        androidx.compose.foundation.interaction.MutableInteractionSource()
+                    },
+                    indication = null,
+                    onClick = {},
+                ),
+        ) {
+            PaperCameraCaptureScreen(
+                remainingSlots = slots,
+                onSavePhotos = { photos ->
+                    val targetStore = store
+                        ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
+                            com.rferic.zero27apps.papers.local.PaperAttachmentError.SCREEN_LOCK_REQUIRED,
+                        )
+                    val inputs = photos.map { photo ->
+                        PaperAttachmentInput(
+                            PaperAttachmentMimes.JPEG,
+                            photo.jpeg,
+                            qrType = cameraQrType,
+                        )
+                    }
+                    val added = targetStore.addAll(currentDetail.document.id, inputs)
+                    pendingQrRequested = cameraQrType
+                    pendingAdded = added
+                },
+                onClose = { cameraSlots = null },
+            )
+        }
+    }
+
+    importUri?.let { uri ->
+        PaperPassphraseDialog(
+            title = strings.paperImportPassphraseTitle,
+            lead = strings.paperImportPassphraseLead,
+            confirmLabel = strings.paperImportFiles,
+            askConfirmation = false,
+            onDismiss = { importUri = null },
+            onConfirm = { passphrase -> startImport(uri, passphrase) },
+        )
+    }
+    }
+
+    if (showDeleteConfirm && detail?.document != null) {
+        AppAlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(strings.paperDeleteTitle) },
+            text = { Text(strings.paperDeleteBody) },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        showDeleteConfirm = false
+                        deleteDocument()
+                    },
+                ) { Text(strings.paperDelete, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(strings.cancel) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PaperFactRow(label: String, value: String) {
+    val palette = LocalPalette.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = palette.foreground)
+    }
+}
+
+@Composable
+private fun RowScope.PaperViewTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .background(
+                if (selected) palette.accent.copy(alpha = 0.12f) else Color.Transparent,
+                shape,
+            )
+            .border(1.dp, if (selected) palette.accent else Color.Transparent, shape)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) palette.accent else palette.mutedForeground,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun PaperBreadcrumbButton(label: String, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 44.dp),
+    ) {
+        Icon(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = null,
+            tint = palette.accent,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            label,
+            color = palette.accent,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun PaperFolderCard(
+    label: String,
+    color: String,
+    icon: String,
+    count: Int,
+    group: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .background(palette.surface, shape)
+            .border(1.dp, palette.border, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.weight(1f)) {
+            PaperCategoryChip(
+                label = label,
+                color = color,
+                icon = icon,
+                group = group,
+            )
+        }
+        Text(
+            text = strings.paperDocumentsCount.replace("{count}", count.toString()),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.mutedForeground,
+            maxLines = 1,
+        )
+        Text(
+            text = "›",
+            fontSize = 18.sp,
+            color = palette.mutedForeground,
+        )
+    }
+}
+
+@Composable
+private fun PaperDocumentRow(
+    document: DocumentDto,
+    categoryOptions: List<DocumentCategoryOption>,
+    groupOptions: List<DocumentGroupOption>,
+    eventsAvailable: Boolean,
+    onClick: () -> Unit,
+) {
+    val categoryStyle = paperCategoryStyle(
+        document.categoryKey,
+        document.categoryColor,
+        document.categoryIcon,
+        categoryOptions,
+    )
+    val groupStyle = paperGroupStyle(
+        document.groupKey,
+        document.groupColor,
+        document.groupIcon,
+        groupOptions,
+    )
+    PaperListRowCard(
+        document = document,
+        categoryStyle = categoryStyle,
+        groupStyle = groupStyle,
+        eventsAvailable = eventsAvailable,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun PaperListRowCard(
+    document: DocumentDto,
+    categoryStyle: PaperStyle = PaperStyle(),
+    groupStyle: PaperStyle = PaperStyle(),
+    eventsAvailable: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            PaperCategoryChip(
+                label = document.categoryLabel,
+                color = categoryStyle.color,
+                icon = categoryStyle.icon,
+            )
+            PaperCategoryChip(
+                label = document.groupLabel,
+                color = groupStyle.color,
+                icon = groupStyle.icon,
+                group = true,
+            )
+            document.subject?.takeIf { it.isNotBlank() }?.let { subject ->
+                Text(
+                    subject,
+                    fontSize = 12.sp,
+                    color = palette.mutedForeground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            document.holderName?.takeIf { it.isNotBlank() }?.let { holder ->
+                Text(
+                    holder,
+                    fontSize = 12.sp,
+                    color = palette.mutedForeground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                paperStateLabel(document.state, strings),
+                fontSize = 11.sp,
+                color = palette.mutedForeground,
+            )
+            if (eventsAvailable && document.alertsEnabled) {
+                Text(
+                    strings.paperAlertsOn,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.accent,
+                )
+            }
+        }
+        DocumentExpiryBadge(paperExpiryProjection(document))
+    }
+}
