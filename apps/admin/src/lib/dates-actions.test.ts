@@ -187,6 +187,33 @@ describe("createEventAction", () => {
     expect(revalidatePathMock).toHaveBeenCalledWith("/panel/dates");
   });
 
+  it("accepts a create with no reminders and pairs multiple reminder rows in order", async () => {
+    await redirected(() =>
+      createEventAction(
+        form({ title: "Cumple", kind: "reminder", timeShape: "all_day", startsOn: "2026-04-12" }),
+      ),
+    );
+    expect(vi.mocked(cases.createEventCase).mock.calls[0]![1].body.reminders).toEqual([]);
+    vi.mocked(cases.createEventCase).mockClear();
+
+    await redirected(() =>
+      createEventAction(
+        form({
+          title: "Cumple",
+          kind: "reminder",
+          timeShape: "all_day",
+          startsOn: "2026-04-12",
+          reminder_value: ["1", "3"],
+          reminder_unit: ["hours", "days"],
+        }),
+      ),
+    );
+    expect(vi.mocked(cases.createEventCase).mock.calls[0]![1].body.reminders).toEqual([
+      { value: 1, unit: "hours" },
+      { value: 3, unit: "days" },
+    ]);
+  });
+
   it("redirects back to the form with the validation code and creates nothing", async () => {
     const url = await redirected(() =>
       createEventAction(

@@ -559,20 +559,88 @@ describe("Events panel create and edit form", () => {
     expect(html).toContain('value="all_day"');
     expect(html).toContain('value="timed"');
     expect(html).toContain('value="range"');
+    // The time select uses the shared select shape with a decorative chevron.
+    expect(html).toContain("appearance-none");
+    expect(html).toContain('class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground"');
+    // Only the selected time shape's fields are mounted: all-day by default.
     expect(html).toContain('name="startsOn"');
     expect(html).toContain('name="endsOn"');
-    expect(html).toContain('name="startsDate"');
-    expect(html).toContain('name="startsTime"');
-    expect(html).toContain('name="endsDate"');
-    expect(html).toContain('name="endsTime"');
-    expect(html).toContain('name="reminder_value"');
-    expect(html).toContain('name="reminder_unit"');
+    expect(html).not.toContain('name="startsDate"');
+    expect(html).not.toContain('name="startsTime"');
+    expect(html).not.toContain('name="endsDate"');
+    expect(html).not.toContain('name="endsTime"');
+    // No empty placeholder reminder rows: a new event starts with none and
+    // offers an add button.
+    expect(html).not.toContain('name="reminder_value"');
+    expect(html).not.toContain('name="reminder_unit"');
+    expect(html).toContain("No reminders.");
+    expect(html).toContain("Add reminder");
+    expect(html).toContain("At most 5 reminders.");
+    expect(html).not.toContain("Leave a value empty");
     expect(html).toContain('name="participant_user"');
     expect(html).toContain('value="44444444-4444-4444-8444-444444444444"');
     expect(html).toContain("Luis");
     expect(html).not.toContain("Marta");
     expect(html).not.toContain(NO_ACCESS);
+    expect(html).toContain("Guests");
+    expect(html).toContain("Names without an account, separated by commas.");
+    expect(html).not.toContain("Free-text participants");
     expect(html).toContain("Create event");
+  });
+
+  it("renders only the timed fields for a timed event and the end fields for a range", async () => {
+    const db = new FakeDb([
+      event({
+        id: "10000000-0000-4000-8000-000000000030",
+        title: "Dinner",
+        allDay: false,
+        startsOn: null,
+        startsAt: "2026-04-12T17:30:00.000Z",
+        endsAt: null,
+        reminders: [{ value: 2, unit: "hours" }],
+      }),
+      event({
+        id: "10000000-0000-4000-8000-000000000031",
+        title: "Shift",
+        allDay: false,
+        startsOn: null,
+        startsAt: "2026-04-12T17:30:00.000Z",
+        endsAt: "2026-04-12T20:00:00.000Z",
+      }),
+    ]);
+    const timed = renderToStaticMarkup(
+      await EventsOverviewPage({
+        context: context(db, { edit: "10000000-0000-4000-8000-000000000030" }),
+        actions,
+      }),
+    );
+    expect(timed).toContain('name="startsDate"');
+    expect(timed).toContain('value="2026-04-12"');
+    expect(timed).toContain('name="startsTime"');
+    expect(timed).toContain('value="19:30"');
+    expect(timed).not.toContain('name="endsDate"');
+    expect(timed).not.toContain('name="endsTime"');
+    expect(timed).not.toContain('name="startsOn"');
+    expect(timed).not.toContain('name="endsOn"');
+    // The existing reminder is shown with its value and unit.
+    expect(timed).toContain('name="reminder_value"');
+    expect(timed).toContain('name="reminder_unit"');
+    expect(timed).toContain('value="2"');
+
+    const range = renderToStaticMarkup(
+      await EventsOverviewPage({
+        context: context(db, { edit: "10000000-0000-4000-8000-000000000031" }),
+        actions,
+      }),
+    );
+    expect(range).toContain('name="startsDate"');
+    expect(range).toContain('name="startsTime"');
+    expect(range).toContain('name="endsDate"');
+    expect(range).toContain('value="2026-04-12"');
+    expect(range).toContain('name="endsTime"');
+    expect(range).toContain('value="22:00"');
+    expect(range).not.toContain('name="startsOn"');
+    expect(range).not.toContain('name="endsOn"');
   });
 
   it("prefills the edit form and hides date controls for a linked source event", async () => {
@@ -592,6 +660,7 @@ describe("Events panel create and edit form", () => {
         kind: "source",
         source: { moduleKey: "papers", recordId: "doc-42", field: "expires_on" },
         notes: "Linked",
+        reminders: [{ value: 1, unit: "days" }],
       }),
     ]);
     const local = renderToStaticMarkup(
@@ -630,6 +699,8 @@ describe("Events panel create and edit form", () => {
     expect(source).not.toContain('name="kind"');
     expect(source).toContain('name="title"');
     expect(source).toContain('name="reminder_value"');
+    expect(source).toContain('value="1"');
+    expect(source).toContain('name="reminder_unit"');
     expect(source).toContain("Save event");
   });
 

@@ -14,6 +14,7 @@ import {
   type Translate,
 } from "../shared";
 import { localizedCatalogue } from "../../src/catalogue";
+import { Select } from "../components/select";
 
 function param(
   searchParams: Record<string, string | string[] | undefined>,
@@ -137,11 +138,7 @@ export default async function EventsUpcomingPage({ context, actions }: EventsUpc
           <form method="get" className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
               {tr("Type")}
-              <select
-                name="kind"
-                defaultValue={kind ?? ""}
-                className="min-h-11 rounded-control border border-border bg-background px-2 text-sm text-foreground"
-              >
+              <Select name="kind" defaultValue={kind ?? ""}>
                 <option value="">{tr("All")}</option>
                 {catalogue.groups.map((group) => (
                   <optgroup key={group.key} label={group.label}>
@@ -155,7 +152,7 @@ export default async function EventsUpcomingPage({ context, actions }: EventsUpc
                   </optgroup>
                 ))}
                 <option value="source">{catalogue.source.label}</option>
-              </select>
+              </Select>
             </label>
             <button
               type="submit"
