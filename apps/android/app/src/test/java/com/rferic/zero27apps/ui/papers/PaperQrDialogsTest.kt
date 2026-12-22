@@ -3,6 +3,8 @@ package com.rferic.zero27apps.ui.papers
 import android.app.Application
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,6 +14,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.aztec.AztecWriter
 import com.rferic.zero27apps.papers.local.FakeAuthenticator
 import com.rferic.zero27apps.papers.local.FakeUnlockableCrypto
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
@@ -227,6 +232,63 @@ class PaperQrDialogsTest {
         compose.onNodeWithText("Abrir enlace").assertExists()
         compose.onNodeWithText("Copiar contenido").assertExists()
         compose.onNodeWithText("Ver QR ampliado").assertExists()
+    }
+
+    @Test
+    fun `attachment dialog decodes an Aztec boarding pass screenshot as copyable text`() {
+        val content = "M1TEST/PASSENGER E1BCN0137MAD1000"
+        val matrix = AztecWriter().encode(
+            content,
+            BarcodeFormat.AZTEC,
+            220,
+            220,
+            mapOf(
+                EncodeHintType.CHARACTER_SET to "UTF-8",
+                EncodeHintType.MARGIN to 2,
+            ),
+        )
+        val pixels = IntArray(matrix.width * matrix.height)
+        for (y in 0 until matrix.height) {
+            for (x in 0 until matrix.width) {
+                pixels[y * matrix.width + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
+            }
+        }
+        val aztec = Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+        val jpeg = ByteArrayOutputStream().also {
+            assertTrue(aztec.compress(Bitmap.CompressFormat.JPEG, 95, it))
+        }.toByteArray()
+        aztec.recycle()
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-${System.nanoTime()}"),
+            crypto = FakeUnlockableCrypto(),
+            authenticator = FakeAuthenticator(),
+        )
+        val attachment = runBlocking {
+            store.add(
+                "doc-1",
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, jpeg, "boarding-pass.jpg"),
+            )
+        }
+        assertTrue(attachment.qr)
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperQrAttachmentDialog(
+                        store = store,
+                        attachment = attachment,
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Copiar contenido")
+        compose.onNodeWithText("QR detectado").assertExists()
+        compose.onNodeWithText("Tarjeta de embarque (BCBP)").assertExists()
+        compose.onNodeWithText(content).assertExists()
+        compose.onNodeWithText("Abrir enlace").assertDoesNotExist()
+        compose.onNodeWithText("Añadir a Google Wallet").assertDoesNotExist()
     }
 
     @Test

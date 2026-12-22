@@ -273,3 +273,16 @@ diseño.
   tarjeta «Archivos (n)» queda arriba, tras los datos del documento, con tarjetas por archivo
   (icono, nombre o tipo, tamaño, fecha, chip QR, abrir/enviar/borrar). El cambio llega en 0.27.10 con
   cadenas en los nueve idiomas y entrada en `Changelog.kt`.
+- **QR Aztec en capturas (2026-12-22, 0.27.12).** Las tarjetas de embarque de Vueling
+  (y otras aerolíneas) usan códigos **Aztec**, no QR: el decodificador solo buscaba
+  `QR_CODE` en la imagen completa y la app respondía «No se encontró ningún QR» aunque se
+  marcara «Es tipo QR». `PaperQrDecoder` admite ahora `QR_CODE`, `AZTEC`, `PDF_417` y
+  `DATA_MATRIX` (QR primero), conserva las cuatro orientaciones, luminancia normal e
+  invertida, binarizadores híbrido y de histograma global, el reintento a mayor resolución,
+  el 2× acotado y el pase reducido, y añade un pase acotado de recortes solapados 2×2 (70 %
+  de cada eje, más mitades derecha e inferior) a resolución nativa con zona de silencio
+  blanca y un presupuesto máximo de intentos. La detección al añadir marca el adjunto como
+  QR automáticamente y el diálogo de acciones lo vuelve a decodificar y trata el BCBP como
+  texto copiable (sin abrir enlace ni Wallet). Pruebas sintéticas con `AztecWriter` en una
+  captura JPEG de 816×1600, más QR y ruido; nunca se guarda la captura real del propietario.
+  Cambio en 0.27.12 con entrada en `Changelog.kt` en los nueve idiomas.
