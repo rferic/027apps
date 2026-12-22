@@ -8,7 +8,6 @@ import { buildPaperFolders, resolvePaperFolderPath, type PaperFolderGroup } from
 import type { PaperViewMode } from "@027apps/papers/preferences.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 import { dueSoon, type ExpiryProjection } from "@027apps/papers/expiry.js";
-import { listHolders, type DocumentHolderListItem } from "@027apps/papers/holders.js";
 import { listDocuments } from "@027apps/papers/list.js";
 import {
   applyRenewalAction,
@@ -84,17 +83,6 @@ async function requireWrite(
   return access;
 }
 
-async function safeHolders(
-  deps: DocumentsDeps,
-  userId: string,
-): Promise<DocumentHolderListItem[]> {
-  try {
-    return await listHolders(deps, userId);
-  } catch {
-    return [];
-  }
-}
-
 async function safeAvailability(deps: DocumentsDeps, userId: string): Promise<boolean> {
   try {
     return await isDocumentEventLinkAvailable(deps, userId);
@@ -125,7 +113,6 @@ export interface PaperListRow {
   groupColor: DocumentCategoryColor;
   groupIcon: DocumentCategoryIcon;
   subject: string | null;
-  holderName: string | null;
   state: DocumentView["state"];
   numberLast4: string | null;
   archived: boolean;
@@ -139,7 +126,6 @@ export interface PaperDueSoonItem {
   categoryColor: DocumentCategoryColor;
   categoryIcon: DocumentCategoryIcon;
   subject: string | null;
-  holderLabel: string | null;
   expiry: ExpiryProjection;
 }
 
@@ -147,7 +133,6 @@ export interface PaperListData {
   today: string;
   rows: PaperListRow[];
   dueSoon: PaperDueSoonItem[];
-  holders: DocumentHolderListItem[];
   available: boolean;
   filterError: string | null;
   view: PaperViewMode;
@@ -178,7 +163,6 @@ function dueSoonItems(
       categoryColor: category.color,
       categoryIcon: category.icon,
       subject: document.subject,
-      holderLabel: document.holder_name,
       expiry,
     };
   });
@@ -218,7 +202,6 @@ function listRowOf(
     groupColor: item.group.color,
     groupIcon: item.group.icon,
     subject: item.document.subject,
-    holderName: item.document.holder_name,
     state: item.document.state,
     numberLast4: item.document.number_last4,
     archived: item.document.archived_at !== null,
@@ -274,7 +257,6 @@ function folderPathKeys(folderPath: ReturnType<typeof resolvePaperFolderPath> | 
 
 interface ListInputs {
   summaries: Awaited<ReturnType<typeof listDocumentSummaries>>;
-  holders: DocumentHolderListItem[];
   available: boolean;
   today: string;
 }
@@ -288,7 +270,6 @@ function emptyListData(
     today: inputs.today,
     rows: [],
     dueSoon: [],
-    holders: inputs.holders,
     available: inputs.available,
     filterError,
     view,
@@ -327,7 +308,6 @@ function folderListData({
     today: inputs.today,
     rows: rows.map(listRowOf),
     dueSoon: dueSoonItems(inputs.summaries, locale, inputs.today),
-    holders: inputs.holders,
     available: inputs.available,
     filterError: null,
     view: "folders",
@@ -352,7 +332,6 @@ function allListData(
     today: inputs.today,
     rows: projected.map(listRowOf),
     dueSoon: dueSoonItems(inputs.summaries, locale, inputs.today),
-    holders: inputs.holders,
     available: inputs.available,
     filterError: null,
     view: "all",
@@ -380,13 +359,12 @@ export async function loadPaperList(
   const { deps } = access;
   const catalogue = localizedCatalogue(locale);
   const state = listViewState(query, catalogue);
-  const [summaries, holders, available, today] = await Promise.all([
+  const [summaries, available, today] = await Promise.all([
     listDocumentSummaries(deps, user.id),
-    safeHolders(deps, user.id),
     safeAvailability(deps, user.id),
     instanceToday(deps, deps.db),
   ]);
-  const inputs: ListInputs = { summaries, holders, available, today };
+  const inputs: ListInputs = { summaries, available, today };
   if (state.filterError) return emptyListData(state.view, inputs, state.filterError);
   if (state.view === "folders" && state.folderPath && state.folderPath.ok) {
     return folderListData({ inputs, locale, query, catalogue, folderPath: state.folderPath });
@@ -430,23 +408,17 @@ export async function loadPaperDetail(
 }
 
 export interface PaperCreateFormData {
-  holders: DocumentHolderListItem[];
   available: boolean;
 }
 
-/** The caller's holders and event availability for the create form. */
+/** Event availability for the create form. */
 export async function loadPaperCreateForm(
   user: PanelUser,
   locale: string,
 ): Promise<PaperCreateFormData | null> {
   const access = await paperAccess(user, locale, "read");
   if (!access) return null;
-  const { deps } = access;
-  const [holders, available] = await Promise.all([
-    safeHolders(deps, user.id),
-    safeAvailability(deps, user.id),
-  ]);
-  return { holders, available };
+  return { available: await safeAvailability(access.deps, user.id) };
 }
 
 export interface PaperEditFormData {

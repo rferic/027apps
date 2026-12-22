@@ -27,7 +27,6 @@ interface OverviewItem {
   categoryColor: DocumentCategoryColor;
   categoryIcon: DocumentCategoryIcon;
   subject: string | null;
-  holderName: string | null;
   expiresOn: string | null;
   state: string;
 }
@@ -68,9 +67,6 @@ function DocumentRows({
             </a>
             {item.subject ? (
               <span className="truncate text-xs text-muted-foreground">{item.subject}</span>
-            ) : null}
-            {item.holderName ? (
-              <span className="truncate text-xs text-muted-foreground">{item.holderName}</span>
             ) : null}
             <span className="text-[11px] text-muted-foreground">{stateLabel(item.state, tr)}</span>
           </span>
@@ -113,7 +109,6 @@ export default async function DocumentsOverview({
       categoryColor: category?.color ?? "slate",
       categoryIcon: category?.icon ?? "file",
       subject: summary.subject,
-      holderName: summary.holder_name,
       expiresOn: summary.expires_on,
       state: summary.state,
     };
@@ -134,9 +129,6 @@ export default async function DocumentsOverview({
         <div className="flex flex-wrap gap-2">
           <a href={PAPERS_PATH} className={CONTROL}>
             {tr("Papers")}
-          </a>
-          <a href="/panel/papers/holders" className={CONTROL}>
-            {tr("Holders")}
           </a>
         </div>
       </header>
@@ -193,11 +185,6 @@ export default async function DocumentsOverview({
                       {document.subject ? (
                         <span className="truncate text-xs text-muted-foreground">
                           {document.subject}
-                        </span>
-                      ) : null}
-                      {document.holder_name ? (
-                        <span className="truncate text-xs text-muted-foreground">
-                          {document.holder_name}
                         </span>
                       ) : null}
                     </span>

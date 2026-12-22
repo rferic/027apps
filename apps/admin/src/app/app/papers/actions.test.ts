@@ -45,7 +45,6 @@ import {
 } from "./actions";
 
 const DOCUMENT = "11111111-1111-4111-8111-111111111111";
-const HOLDER = "44444444-4444-4444-8444-444444444444";
 const USER = { id: "33333333-3333-4333-8333-333333333333" };
 const INITIAL: PaperActionState = { status: "idle" };
 
@@ -59,7 +58,6 @@ function form(fields: Record<string, string>, checks: string[] = []): FormData {
 function createForm(overrides: Record<string, string> = {}, checks: string[] = []): FormData {
   return form(
     {
-      holder_id: HOLDER,
       category_key: "personal.dni",
       subject: "",
       issuer: "",
@@ -141,11 +139,7 @@ describe("createDocumentAction", () => {
     expect(mocks.createPaper).not.toHaveBeenCalled();
   });
 
-  it("requires a valid holder, category and calendar dates before calling the service", async () => {
-    await expect(createDocumentAction(INITIAL, createForm({ holder_id: "" }))).resolves.toEqual({
-      status: "error",
-      failure: "validation_failed",
-    });
+  it("requires a category and calendar dates before calling the service", async () => {
     await expect(
       createDocumentAction(INITIAL, createForm({ category_key: "" })),
     ).resolves.toEqual({ status: "error", failure: "validation_failed" });
@@ -161,7 +155,6 @@ describe("createDocumentAction", () => {
         INITIAL,
         form(
           {
-            holder_id: HOLDER,
             category_key: "personal.passport",
             subject: "Pasaporte",
             issuer: " ",
@@ -176,7 +169,6 @@ describe("createDocumentAction", () => {
     ).rejects.toThrow(`NEXT_REDIRECT:/app/papers/${DOCUMENT}`);
 
     expect(mocks.createPaper).toHaveBeenCalledWith(USER, "es", {
-      holder_id: HOLDER,
       category_key: "personal.passport",
       subject: "Pasaporte",
       issuer: null,
@@ -212,7 +204,6 @@ describe("createDocumentAction", () => {
 
 function createFormBody(): Record<string, string> {
   return {
-    holder_id: HOLDER,
     category_key: "personal.dni",
     subject: "",
     issuer: "",

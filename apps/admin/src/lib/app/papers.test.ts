@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   documentsDeps: vi.fn(),
   moduleScopes: vi.fn(),
   listDocumentSummaries: vi.fn(),
-  listHolders: vi.fn(),
   isDocumentEventLinkAvailable: vi.fn(),
   instanceToday: vi.fn(),
   getDocumentDetail: vi.fn(),
@@ -44,11 +43,6 @@ vi.mock("@027apps/papers/service.js", async (importOriginal) => ({
   disableDocumentAlerts: mocks.disableDocumentAlerts,
 }));
 
-vi.mock("@027apps/papers/holders.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@027apps/papers/holders.js")>()),
-  listHolders: mocks.listHolders,
-}));
-
 import {
   archivePaper,
   createPaper,
@@ -78,8 +72,6 @@ const SCOPES = ["papers:read", "papers:read_write"];
 
 function summary(overrides: Partial<DocumentSummary> & { id: string }): DocumentSummary {
   return {
-    holder_id: "44444444-4444-4444-8444-444444444444",
-    holder_name: "Ana",
     category_key: "personal.dni",
     subject: null,
     issuer: null,
@@ -125,15 +117,6 @@ beforeEach(() => {
     userId: vi.fn(),
   });
   mocks.listDocumentSummaries.mockResolvedValue([DUE_SOON, PERSONAL, NO_EXPIRY]);
-  mocks.listHolders.mockResolvedValue([
-    {
-      id: "44444444-4444-4444-8444-444444444444",
-      display_name: "Ana",
-      user_id: USER.id,
-      archived_at: null,
-      document_count: 2,
-    },
-  ]);
   mocks.isDocumentEventLinkAvailable.mockResolvedValue(false);
   mocks.instanceToday.mockResolvedValue(TODAY);
   mocks.listRenewalHistory.mockResolvedValue([]);
@@ -150,7 +133,7 @@ describe("papers module gate in the PWA", () => {
     await expect(loadPaperDetail(USER, "es", DOCUMENT)).resolves.toBeNull();
     await expect(loadPaperCreateForm(USER, "es")).resolves.toBeNull();
     await expect(loadPaperEditForm(USER, "es", DOCUMENT)).resolves.toBeNull();
-    await expect(createPaper(USER, "es", { holder_id: "h", category_key: "personal.dni" })).rejects.toMatchObject({
+    await expect(createPaper(USER, "es", { category_key: "personal.dni" })).rejects.toMatchObject({
       code: "forbidden",
     });
     expect(mocks.listDocumentSummaries).not.toHaveBeenCalled();
@@ -160,7 +143,7 @@ describe("papers module gate in the PWA", () => {
   it("denies writes with a read-only scope", async () => {
     mocks.moduleScopes.mockResolvedValue(["papers:read"]);
     await expect(
-      createPaper(USER, "es", { holder_id: "h", category_key: "personal.dni" }),
+      createPaper(USER, "es", { category_key: "personal.dni" }),
     ).rejects.toMatchObject({ code: "forbidden" });
     await expect(updatePaper(USER, "es", DOCUMENT, { subject: "x" })).rejects.toMatchObject({
       code: "forbidden",
@@ -196,7 +179,6 @@ describe("loadPaperList", () => {
       groupColor: "indigo",
       groupIcon: "car",
       subject: "Coche",
-      holderName: "Ana",
       state: "in_progress",
       numberLast4: "1234",
       alertsEnabled: true,
@@ -379,11 +361,9 @@ describe("loadPaperList", () => {
     });
   });
 
-  it("falls back to no holders and no event port when those probes fail", async () => {
-    mocks.listHolders.mockRejectedValue(new Error("no holders"));
+  it("falls back to no event port when that probe fails", async () => {
     mocks.isDocumentEventLinkAvailable.mockRejectedValue(new Error("no bridge"));
     const data = await loadPaperList(USER, "es", { sort: "expiry", include_archived: false });
-    expect(data!.holders).toEqual([]);
     expect(data!.available).toBe(false);
   });
 });
@@ -444,13 +424,10 @@ describe("loadPaperDetail", () => {
 });
 
 describe("loadPaperCreateForm and loadPaperEditForm", () => {
-  it("returns the caller's holders and event availability for the create form", async () => {
+  it("returns event availability for the create form", async () => {
     mocks.isDocumentEventLinkAvailable.mockResolvedValue(true);
     const data = await loadPaperCreateForm(USER, "es");
-    expect(data).toEqual({
-      holders: [expect.objectContaining({ display_name: "Ana" })],
-      available: true,
-    });
+    expect(data).toEqual({ available: true });
   });
 
   it("passes the caller to the renewal history use case", async () => {
@@ -483,7 +460,6 @@ describe("loadPaperCreateForm and loadPaperEditForm", () => {
 describe("paper writes in the PWA", () => {
   it("forwards the caller and locale to the same module use cases", async () => {
     const created = await createPaper(USER, "es", {
-      holder_id: "44444444-4444-4444-8444-444444444444",
       category_key: "personal.dni",
       alerts_enabled: true,
     });

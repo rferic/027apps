@@ -3,7 +3,6 @@ import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import FixtureOverview from "@027apps/fixture/admin/overview/page";
 import DatesOverview from "@/components/dates/overview-page";
 import DatesUpcoming from "@/components/dates/upcoming-page";
-import PapersHoldersPanelPage from "@/components/papers/holders-page";
 import PapersOverviewPage from "@/components/papers/overview-page";
 import PapersPage from "@/components/papers/documents-page";
 import FinancesCategoriesPage from "@/components/finances/categories-page";
@@ -35,7 +34,6 @@ export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageCon
   "dates/upcoming": DatesUpcoming,
   "papers/overview": PapersOverviewPage,
   "papers/papers": PapersPage,
-  "papers/holders": PapersHoldersPanelPage,
   "fixture/overview": FixtureOverview,
   "finances/overview": FinancesOverviewPage,
   "finances/bank-accounts": FinancesBankAccountsPage,

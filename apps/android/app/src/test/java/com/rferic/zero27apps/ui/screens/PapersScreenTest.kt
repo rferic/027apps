@@ -32,9 +32,6 @@ import com.rferic.zero27apps.data.DocumentCategoryDto
 import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.DocumentEventLinkDto
 import com.rferic.zero27apps.data.DocumentGroupDto
-import com.rferic.zero27apps.data.DocumentHolderDto
-import com.rferic.zero27apps.data.DocumentHolderResponse
-import com.rferic.zero27apps.data.DocumentHoldersResponse
 import com.rferic.zero27apps.data.DocumentListResponse
 import com.rferic.zero27apps.data.DocumentRenewalResponse
 import com.rferic.zero27apps.data.DocumentResponse
@@ -117,7 +114,6 @@ class PapersScreenTest {
         DocumentGroupDto("personal", "Personal", 1, color = "sky", icon = "user"),
         DocumentGroupDto("vehicle", "Vehículo", 2, color = "indigo", icon = "car"),
     )
-    private val holder = DocumentHolderDto("h1", "Ana", documentCount = 1)
 
     @Before
     fun setUp() {
@@ -137,8 +133,6 @@ class PapersScreenTest {
         numberLast4: String? = "678Z",
     ) = DocumentDto(
         id = id,
-        holderId = "h1",
-        holderName = "Ana",
         categoryKey = category.key,
         categoryLabel = category.label,
         categoryColor = category.color,
@@ -160,11 +154,9 @@ class PapersScreenTest {
     private inner class FakePapersApi(
         initialDocuments: List<DocumentDto> = emptyList(),
         initialLinks: Map<String, DocumentEventLinkDto?> = emptyMap(),
-        initialHolders: List<DocumentHolderDto> = listOf(holder),
     ) {
         val documents = initialDocuments.toMutableList()
         val links = initialLinks.toMutableMap()
-        val holderList = initialHolders.toMutableList()
         var failCreate = false
         val requests = mutableListOf<Pair<HttpMethod, String>>()
         val bodies = mutableListOf<Pair<String, String>>()
@@ -207,22 +199,6 @@ class PapersScreenTest {
                         DocumentCatalogueResponse(listOf(dni, insurance), groups, "es"),
                     ),
                 )
-                req.method == HttpMethod.Get && node == "holders" -> respondJson(
-                    json.encodeToString(
-                        DocumentHoldersResponse.serializer(),
-                        DocumentHoldersResponse(holderList),
-                    ),
-                )
-                req.method == HttpMethod.Post && node == "holders" -> {
-                    val created = DocumentHolderDto("h2", "Luis")
-                    respondJson(
-                        json.encodeToString(
-                            DocumentHolderResponse.serializer(),
-                            DocumentHolderResponse(created),
-                        ),
-                        HttpStatusCode.Created,
-                    )
-                }
                 req.method == HttpMethod.Get && node == null -> {
                     val visible = listResponseIds?.let { ids ->
                         documents.filter { it.id in ids }
@@ -495,7 +471,6 @@ class PapersScreenTest {
         awaitText("Número de documento")
 
         assertTrue(compose.onAllNodesWithText("Coche de Ana").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(compose.onAllNodesWithText("Ana").fetchSemanticsNodes().isNotEmpty())
         assertTrue(compose.onAllNodesWithText("•••• 678Z").fetchSemanticsNodes().isNotEmpty())
         assertTrue(compose.onAllNodesWithText("12345678Z").fetchSemanticsNodes().isEmpty())
 
@@ -562,13 +537,6 @@ class PapersScreenTest {
 
         compose.onNodeWithText("Crear documento").assertIsNotEnabled()
         assertTrue(compose.onAllNodesWithText("Elige una categoría.").fetchSemanticsNodes().isNotEmpty())
-        // The only active holder is preselected and explained.
-        awaitText("Ana")
-        assertTrue(
-            compose.onAllNodesWithText("Es la persona o bien al que pertenece el documento", substring = true)
-                .fetchSemanticsNodes().isNotEmpty(),
-        )
-
         compose.onNodeWithText("Elegir una categoría").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("paper-category-search").performTextInput("dni")
@@ -636,43 +604,6 @@ class PapersScreenTest {
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithText("DNI").fetchSemanticsNodes().isNotEmpty())
         assertTrue(compose.onAllNodesWithText("Seguro de vehículo").fetchSemanticsNodes().isEmpty())
-    }
-
-    @Test
-    fun `empty holder list explains the holder and offers creating one`() {
-        val api = FakePapersApi(initialHolders = emptyList())
-        render(api, eventsAvailable = false)
-
-        awaitText("Nuevo documento")
-        compose.onNodeWithText("Nuevo documento").performClick()
-        awaitText("Crear documento")
-        awaitText("Aún no tienes titulares. Crea uno para asociar el documento", substring = true)
-        compose.onNodeWithText("Crear titular").performClick()
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Luis")
-        compose.onNodeWithText("Guardar").performClick()
-        awaitText("Luis")
-        compose.waitUntil(10_000) {
-            api.bodies.any { it.first == "POST" && it.second.contains("Luis") }
-        }
-    }
-
-    @Test
-    fun `quick holder creation selects the new holder on the create form`() {
-        val api = FakePapersApi()
-        render(api, eventsAvailable = false)
-
-        awaitText("Nuevo documento")
-        compose.onNodeWithText("Nuevo documento").performClick()
-        awaitText("Crear documento")
-        compose.onNodeWithText("Añadir titular").performClick()
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Luis")
-        compose.onNodeWithText("Guardar").performClick()
-
-        awaitText("Luis")
-        compose.waitUntil(10_000) {
-            api.bodies.any { it.first == "POST" && it.second.contains("Luis") }
-        }
-        assertTrue(compose.onAllNodesWithText("Luis").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
@@ -1186,7 +1117,6 @@ class PapersScreenTest {
         awaitText("Nuevo documento")
         compose.onNodeWithText("Nuevo documento").performClick()
         awaitText("Crear documento")
-        awaitText("Ana")
         compose.onNodeWithText("Elegir una categoría").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("paper-category-search").performTextInput("dni")

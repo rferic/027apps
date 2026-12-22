@@ -5,13 +5,6 @@ import { redirect } from "next/navigation";
 import { CategoryNotFoundError } from "@027apps/papers/catalogue.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 import {
-  createHolder,
-  deleteHolder,
-  updateHolder,
-  type CreateHolderInput,
-  type UpdateHolderInput,
-} from "@027apps/papers/holders.js";
-import {
   applyRenewalAction,
   archiveDocument,
   createDocument,
@@ -33,7 +26,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const MODULE_PATH = "/panel/papers";
 const PAPERS_PATH = "/panel/papers/papers";
-const HOLDERS_PATH = "/panel/papers/holders";
 
 /**
  * Panel reveal button action: the admin session and an active module are
@@ -103,17 +95,15 @@ function documentBack(id: string | null): string {
   return id ? `${PAPERS_PATH}?document=${encodeURIComponent(id)}` : PAPERS_PATH;
 }
 
-/** Creates a document from the panel form: category and holder are mandatory. */
+/** Creates a document from the panel form: category is mandatory. */
 export async function createDocumentAction(formData: FormData): Promise<void> {
   const user = await requirePapersPanel(`${PAPERS_PATH}?new=1`);
-  const holderId = text(formData, "holder_id");
   const categoryKey = text(formData, "category_key");
-  if (!holderId || !categoryKey) {
+  if (!categoryKey) {
     fail(`${PAPERS_PATH}?new=1`, "validation_failed");
   }
   const deps = await panelDeps(user);
   const input: CreateDocumentInput = {
-    holder_id: holderId,
     category_key: categoryKey,
     subject: text(formData, "subject"),
     issuer: text(formData, "issuer"),
@@ -259,62 +249,4 @@ export async function setDocumentAlertsAction(formData: FormData): Promise<void>
   revalidatePath(PAPERS_PATH);
   revalidatePath(MODULE_PATH);
   redirect(`${PAPERS_PATH}?document=${id}&ok=${enabled ? "alerts_on" : "alerts_off"}`);
-}
-
-/** Creates a holder from the holders page. */
-export async function createHolderAction(formData: FormData): Promise<void> {
-  const user = await requirePapersPanel(HOLDERS_PATH);
-  const displayName = text(formData, "display_name");
-  const userId = text(formData, "user_id");
-  const input: CreateHolderInput = {
-    display_name: displayName ?? "",
-    user_id: userId,
-  };
-  const deps = await panelDeps(user);
-  try {
-    await createHolder(deps, user.id, input);
-  } catch (error) {
-    fail(HOLDERS_PATH, errorCode(error));
-  }
-  revalidatePath(HOLDERS_PATH);
-  revalidatePath(MODULE_PATH);
-  redirect(`${HOLDERS_PATH}?ok=created`);
-}
-
-/** Renames, links/unlinks a user or archives/unarchives one holder. */
-export async function updateHolderAction(formData: FormData): Promise<void> {
-  const user = await requirePapersPanel(HOLDERS_PATH);
-  const id = requireId(formData, "holder", HOLDERS_PATH);
-  const input: UpdateHolderInput = {};
-  if (formData.has("display_name")) input.display_name = text(formData, "display_name") ?? "";
-  if (formData.has("user_id")) input.user_id = text(formData, "user_id");
-  if (formData.has("archived")) {
-    const archived = text(formData, "archived");
-    if (archived !== "true" && archived !== "false") fail(HOLDERS_PATH, "validation_failed");
-    input.archived = archived === "true";
-  }
-  const deps = await panelDeps(user);
-  try {
-    await updateHolder(deps, user.id, id, input);
-  } catch (error) {
-    fail(HOLDERS_PATH, errorCode(error));
-  }
-  revalidatePath(HOLDERS_PATH);
-  revalidatePath(MODULE_PATH);
-  redirect(`${HOLDERS_PATH}?ok=updated`);
-}
-
-/** Deletes an empty holder; one with documents is refused by the service. */
-export async function deleteHolderAction(formData: FormData): Promise<void> {
-  const user = await requirePapersPanel(HOLDERS_PATH);
-  const id = requireId(formData, "holder", HOLDERS_PATH);
-  const deps = await panelDeps(user);
-  try {
-    await deleteHolder(deps, user.id, id);
-  } catch (error) {
-    fail(HOLDERS_PATH, errorCode(error));
-  }
-  revalidatePath(HOLDERS_PATH);
-  revalidatePath(MODULE_PATH);
-  redirect(`${HOLDERS_PATH}?ok=deleted`);
 }

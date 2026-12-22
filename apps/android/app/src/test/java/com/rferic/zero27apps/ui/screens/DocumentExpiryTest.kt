@@ -122,21 +122,19 @@ class DocumentExpiryTest {
             DocumentGroupOption("other", 4),
         )
         val rows = listOf(
-            DocumentExpiryRow("no-expiry", "other.other", subject = "Papeles", holderName = "Luis"),
-            DocumentExpiryRow("dni-ok", "personal.dni", holderName = "Ana", expiresOn = "2027-06-01"),
+            DocumentExpiryRow("no-expiry", "other.other", subject = "Papeles"),
+            DocumentExpiryRow("dni-ok", "personal.dni", expiresOn = "2027-06-01"),
             DocumentExpiryRow(
                 "car-insurance",
                 "vehicle.insurance",
                 subject = "Coche de Ana",
-                holderName = "Ana",
                 expiresOn = "2027-01-15",
             ),
-            DocumentExpiryRow("car-itv", "vehicle.inspection", holderName = "Luis", expiresOn = "2026-12-05"),
-            DocumentExpiryRow("home", "home.insurance", holderName = "Ana", expiresOn = "2026-12-20"),
+            DocumentExpiryRow("car-itv", "vehicle.inspection", expiresOn = "2026-12-05"),
+            DocumentExpiryRow("home", "home.insurance", expiresOn = "2026-12-20"),
             DocumentExpiryRow(
                 "archived",
                 "personal.dni",
-                holderName = "Ana",
                 expiresOn = "2026-12-25",
                 archived = true,
             ),
@@ -198,14 +196,6 @@ class DocumentExpiryTest {
             groups,
         )
         assertEquals(listOf("car-insurance"), bySubject.map { it.document.id })
-        val byHolder = listDocuments(
-            rows,
-            DocumentListQuery(q = "luis"),
-            today,
-            categories,
-            groups,
-        )
-        assertEquals(listOf("car-itv", "no-expiry"), byHolder.map { it.document.id })
         val band = listDocuments(
             rows,
             DocumentListQuery(expiryStatus = ExpiryStatus.DUE_30),

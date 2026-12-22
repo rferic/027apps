@@ -223,15 +223,7 @@ async function setup(c: ClientBase) {
   const { admin, superAdmin } = await installFull(c, manifest);
   const ana = await session(c, "user", "ana");
   const luis = await session(c, "user", "luis");
-  const { rows: holders } = await query(
-    c,
-    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
-     values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
-     returning id, display_name`,
-    [ana.userId, luis.userId],
-  );
-  const holderId = (name: string) => String(holders.find((row) => row.display_name === name)!.id);
-  return { manifest, admin, superAdmin, ana, luis, holderId };
+  return { manifest, admin, superAdmin, ana, luis };
 }
 
 async function linkRow(c: ClientBase, recordId: string) {
@@ -290,7 +282,7 @@ describe("documents event links migration 1.2.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.6.1");
+      expect(upgraded.version).toBe("1.7.0");
       const { rows: kept } = await query(
         c,
         `select id, alerts_enabled from module_papers.papers where id = $1`,
@@ -332,7 +324,7 @@ describe("documents event links migration 1.2.0", () => {
 
   it("creates paper_event_links with its columns, constraints, RLS read policy and no write policy", async () => {
     await inRollback(async (c) => {
-      const { ana, luis, holderId } = await setup(c);
+      const { ana, luis } = await setup(c);
       const { rows: columns } = await query(
         c,
         `select column_name, is_nullable, column_default
@@ -373,12 +365,12 @@ describe("documents event links migration 1.2.0", () => {
       const { rows: docs } = await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, owner_id, created_by)
+           (category_key, expires_on, owner_id, created_by)
          values
-           ($1, 'personal.dni', '2034-01-02', $3, $3),
-           ($2, 'personal.passport', '2034-01-02', $4, $4)
+           ('personal.dni', '2034-01-02', $1, $1),
+           ('personal.passport', '2034-01-02', $2, $2)
          returning id, owner_id`,
-        [holderId("Ana"), holderId("Luis"), ana.userId, luis.userId],
+        [ana.userId, luis.userId],
       );
       const anaDocId = String(docs.find((row) => row.owner_id === ana.userId)!.id);
       const luisDocId = String(docs.find((row) => row.owner_id === luis.userId)!.id);
@@ -456,7 +448,7 @@ describe("documents event links migration 1.2.0", () => {
 describe("documents event bridge use cases", () => {
   it("creates the all-day event from a date-only expiry, fills title and future reminders, and forwards the creator caller", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const resolverCalls: Caller[] = [];
       const deps = documentsDeps(c, {
@@ -467,7 +459,6 @@ describe("documents event bridge use cases", () => {
       });
 
       const result = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         subject: "Coche de Ana",
         expires_on: EXPIRY_LONG,
@@ -537,12 +528,11 @@ describe("documents event bridge use cases", () => {
 
   it("omits expired reminders and creates an event with no reminders when expiry is near", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
 
       const mid = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.passport",
         expires_on: EXPIRY_MID,
         alerts_enabled: true,
@@ -556,7 +546,6 @@ describe("documents event bridge use cases", () => {
 
       spy.clearCalls();
       const soon = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "vehicle.insurance",
         expires_on: EXPIRY_SOON,
         alerts_enabled: true,
@@ -568,11 +557,10 @@ describe("documents event bridge use cases", () => {
 
   it("updates only the date when expiry changes and never rewrites title or reminders", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port, locale: "es", timezone: "UTC" });
       const created = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "vehicle.inspection",
         subject: "Coche de Ana",
         expires_on: EXPIRY_LONG,
@@ -624,11 +612,10 @@ describe("documents event bridge use cases", () => {
 
   it("keeps the document and switch on a failed expiry push, records last_error, and reconciles on the next read", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
       const created = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "home.insurance",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -678,11 +665,10 @@ describe("documents event bridge use cases", () => {
 
   it("re-recreates an absent event on read without marking the link dismissed, and lists reconcile only changed rows bounded by page", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
       const created = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -716,11 +702,10 @@ describe("documents event bridge use cases", () => {
 
   it("turns the alerts switch off with remove, preserves link and switch when remove fails, and never paints or calls with the port unavailable", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
       const created = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -773,13 +758,12 @@ describe("documents event bridge use cases", () => {
 
   it("enforces enable prerequisites (expiry, availability, archived) and leaves the switch off on rejection", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
 
       // Without expiry the switch cannot be enabled and the default create is off.
       const noExpiry = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "other.other",
         expires_on: null,
       });
@@ -793,7 +777,6 @@ describe("documents event bridge use cases", () => {
       expect(
         await codeOf(() =>
           createDocument(deps, ana.userId, {
-            holder_id: holderId("Ana"),
             category_key: "other.other",
             expires_on: null,
             alerts_enabled: true,
@@ -803,7 +786,6 @@ describe("documents event bridge use cases", () => {
 
       // With an expiry and availability the switch starts off and is offered.
       const ready = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
       });
@@ -869,11 +851,10 @@ describe("documents event bridge use cases", () => {
 
   it("dismisses a link whose event stays absent (one create), stops retrying, and regenerates only on explicit request", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
       const created = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -916,12 +897,11 @@ describe("documents event bridge use cases", () => {
 
   it("turns off and unlinks when the expiry is removed, keeping a pending removal when the bridge is down", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
 
       const created = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -939,7 +919,6 @@ describe("documents event bridge use cases", () => {
       // Bridge down: removing expiry still turns the switch off and leaves a
       // pending removal that drains once the port returns.
       const second = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.passport",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -973,13 +952,12 @@ describe("documents event bridge use cases", () => {
 
   it("deletes with remove first, keeps document on failure, and leaves a pending removal when the bridge is down", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
 
       // Available: remove runs before the delete and the link row disappears.
       const first = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -996,7 +974,6 @@ describe("documents event bridge use cases", () => {
 
       // remove failure keeps the document and the link.
       const second = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.passport",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -1018,7 +995,6 @@ describe("documents event bridge use cases", () => {
       // Bridge down: document disappears, link survives with document_id null
       // and removal_requested_at; the next read with the bridge back removes it once.
       const third = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "vehicle.insurance",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -1056,11 +1032,10 @@ describe("documents event bridge use cases", () => {
 
   it("pushes update on renewal finish when alerts are on, and records last_error without failing the renewal when the port fails", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
       const created = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -1099,14 +1074,7 @@ describe("documents event bridge use cases", () => {
       const ana = await session(c, "user", "uninstall");
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
-      const { rows: holders } = await query(
-        c,
-        `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
-         values ('Ana', $1, $1, $1) returning id`,
-        [ana.userId],
-      );
       const created = await createDocument(deps, ana.userId, {
-        holder_id: String(holders[0]!.id),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
         alerts_enabled: true,
@@ -1134,7 +1102,7 @@ describe("documents event bridge use cases", () => {
 
   it("fails closed when no event port implementation is registered", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const db: QueryClient = {
         query: (sql: string, params: unknown[] = []) => query(c, sql, params),
       };
@@ -1157,7 +1125,6 @@ describe("documents event bridge use cases", () => {
         timezone: "UTC",
       };
       const created = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
         alerts_enabled: false,
@@ -1178,13 +1145,12 @@ describe("documents event bridge use cases", () => {
 
   it("reconciles at most RECONCILE_PER_PAGE changed links per list read", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
       const ids: string[] = [];
       for (let index = 0; index < RECONCILE_PER_PAGE + 1; index += 1) {
         const created = await createDocument(deps, ana.userId, {
-          holder_id: holderId("Ana"),
           category_key: "personal.dni",
           subject: `Documento ${index}`,
           expires_on: EXPIRY_LONG,
@@ -1218,17 +1184,15 @@ describe("documents event bridge use cases", () => {
 
   it("only offers the switch with expiry and available port and reports an unsynced link state without naming events", async () => {
     await inRollback(async (c) => {
-      const { ana, holderId } = await setup(c);
+      const { ana } = await setup(c);
       const spy = createPortSpy();
       const deps = documentsDeps(c, { port: spy.port });
       const withoutExpiry = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "other.other",
         expires_on: null,
       });
       expect(withoutExpiry.event_link).toBeNull();
       const withExpiry = await createDocument(deps, ana.userId, {
-        holder_id: holderId("Ana"),
         category_key: "personal.dni",
         expires_on: EXPIRY_LONG,
       });

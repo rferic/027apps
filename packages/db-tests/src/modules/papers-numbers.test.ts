@@ -18,7 +18,6 @@ import {
   revealDocumentNumber,
   saveDocumentNumber,
 } from "@027apps/papers/service.js";
-import { listHolders, updateHolder } from "@027apps/papers/holders.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 
 /** Documents numbers (task 03): separate table, last4 projection and reveal. */
@@ -113,25 +112,16 @@ async function setup(c: ClientBase) {
   const ana = await session(c, "user", "ana");
   const luis = await session(c, "user", "luis");
   const adminMember = await session(c, "admin", "admin-member");
-  const { rows: holders } = await query(
-    c,
-    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
-     values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
-     returning id, display_name`,
-    [ana.userId, luis.userId],
-  );
-  const holderId = (name: string) =>
-    String(holders.find((row) => row.display_name === name)!.id);
   const { rows: docs } = await query(
     c,
     `insert into module_papers.papers
-       (holder_id, category_key, subject, number_last4, expires_on, owner_id, created_by)
+       (category_key, subject, number_last4, expires_on, owner_id, created_by)
      values
-       ($1, 'personal.dni', null, '678Z', '2034-01-02', $3, $3),
-       ($1, 'personal.passport', null, 'T-42', '2035-03-04', $3, $3),
-       ($2, 'vehicle.insurance', 'Coche de Luis', '9999', '2027-01-01', $4, $4)
+       ('personal.dni', null, '678Z', '2034-01-02', $1, $1),
+       ('personal.passport', null, 'T-42', '2035-03-04', $1, $1),
+       ('vehicle.insurance', 'Coche de Luis', '9999', '2027-01-01', $2, $2)
      returning id, category_key`,
-    [holderId("Ana"), holderId("Luis"), ana.userId, luis.userId],
+    [ana.userId, luis.userId],
   );
   const docId = (category: string) =>
     String(docs.find((row) => row.category_key === category)!.id);
@@ -141,7 +131,7 @@ async function setup(c: ClientBase) {
      values ($1, '12345678Z'), ($2, 'PASSPORT-42'), ($3, 'LUIS-9999')`,
     [docId("personal.dni"), docId("personal.passport"), docId("vehicle.insurance")],
   );
-  return { manifest, admin, superAdmin, ana, luis, adminMember, holderId, docId };
+  return { manifest, admin, superAdmin, ana, luis, adminMember, docId };
 }
 
 const DNI_NUMBER = "12345678Z";
@@ -320,16 +310,11 @@ describe("documents numbers", () => {
 
       // A document without a number has nothing to reveal, and a purged number
       // disappears while its last four characters stay in the listing.
-      const { rows: holderRows } = await query(
-        c,
-        "select holder_id from module_papers.papers where id = $1",
-        [docId("personal.dni")],
-      );
       const { rows: bare } = await query(
         c,
-        `insert into module_papers.papers (holder_id, category_key, owner_id)
-         values ($1, 'other.other', $2) returning id`,
-        [holderRows[0]!.holder_id, ana.userId],
+        `insert into module_papers.papers (category_key, owner_id)
+         values ('other.other', $1) returning id`,
+        [ana.userId],
       );
       const bareId = String(bare[0]!.id);
       expect(await codeOf(() => revealDocumentNumber(deps, ana.userId, bareId))).toBe("not_found");
@@ -346,36 +331,4 @@ describe("documents numbers", () => {
       expect(detail.number_last4).toBe("678Z");
     });
   });
-
-  it("scopes holders by owner and relinking never transfers document access", async () => {
-    await inRollback(async (c) => {
-      const { ana, luis, holderId, docId } = await setup(c);
-      const deps = documentsDeps(c);
-
-      // Luis cannot see or change Ana's holders or documents.
-      const luisHolders = await listHolders(deps, luis.userId);
-      expect(luisHolders.map((holder) => holder.display_name)).toEqual(["Luis"]);
-      expect(await codeOf(() => updateHolder(deps, luis.userId, holderId("Ana"), { user_id: luis.userId }))).toBe(
-        "not_found",
-      );
-      expect(await codeOf(() => updateHolder(deps, luis.userId, holderId("Ana"), { archived: true }))).toBe(
-        "not_found",
-      );
-
-      // Ana may relink her holder to Luis as informational metadata, but the
-      // holder and document stay hers and Luis still cannot reach them.
-      const relinked = await updateHolder(deps, ana.userId, holderId("Ana"), { user_id: luis.userId });
-      expect(relinked.user_id).toBe(luis.userId);
-      expect(
-        (await listHolders(deps, ana.userId)).map((holder) => holder.display_name),
-      ).toEqual(["Ana"]);
-      expect(await codeOf(() => getDocumentSummary(deps, luis.userId, docId("personal.passport")))).toBe(
-        "not_found",
-      );
-      const own = await getDocumentSummary(deps, ana.userId, docId("personal.passport"));
-      expect(own.holder_name).toBe("Ana");
-      expect(own.number_last4).toBe("T-42");
-    });
-  });
-
-});
+})

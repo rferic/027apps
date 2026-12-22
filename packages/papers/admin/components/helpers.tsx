@@ -3,7 +3,6 @@ import { expiryLabel, bandLabel, projectExpiry, expiryText, type ExpiryProjectio
 export type Translate = (text: string, params?: Record<string, string | number>) => string;
 
 export const PAPERS_PATH = "/panel/papers/papers";
-export const HOLDERS_PATH = "/panel/papers/holders";
 export const MODULE_PATH = "/panel/papers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -78,10 +77,8 @@ export function errorLabel(code: string, tr: Translate): string {
       return tr("That renewal step is not allowed right now.");
     case "document_archived":
       return tr("An archived document cannot be changed that way.");
-    case "holder_has_documents":
-      return tr("This holder still has documents.");
     case "conflict":
-      return tr("An active holder with that name already exists.");
+      return tr("That did not work.");
     case "not_found":
       return tr("That item no longer exists.");
     case "forbidden":

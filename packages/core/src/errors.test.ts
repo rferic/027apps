@@ -35,7 +35,6 @@ const CODES: DomainErrorCode[] = [
   'currency_is_default',
   'owner_cannot_leave',
   'source_managed',
-  'holder_has_documents',
   'expiry_not_advanced',
   'category_not_found',
   'invalid_renewal_transition',
@@ -90,7 +89,6 @@ describe('httpStatusFor', () => {
     expect(httpStatusFor('currency_is_default')).toBe(409);
     expect(httpStatusFor('owner_cannot_leave')).toBe(409);
     expect(httpStatusFor('source_managed')).toBe(409);
-    expect(httpStatusFor('holder_has_documents')).toBe(409);
     expect(httpStatusFor('expiry_not_advanced')).toBe(400);
     expect(httpStatusFor('category_not_found')).toBe(400);
     expect(httpStatusFor('invalid_renewal_transition')).toBe(409);

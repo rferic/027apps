@@ -1,7 +1,7 @@
 package com.rferic.zero27apps.ui.i18n
 
 /**
- * Every UI string in one immutable holder. A plain class, not a `data class`:
+ * Every UI string in one immutable container. A plain class, not a `data class`:
  * with ~200 fields the generated `equals`/`hashCode`/`toString` grow past the
  * JVM method size limit and the class fails to load on CI.
  */
@@ -1339,13 +1339,9 @@ class Strings(private val values: Map<String, String>) {
     val paperCategory: String get() = values.getValue("paperCategory")
     val paperGroup: String get() = values.getValue("paperGroup")
     val paperSubject: String get() = values.getValue("paperSubject")
-    val paperHolder: String get() = values.getValue("paperHolder")
     val paperIssuer: String get() = values.getValue("paperIssuer")
     val paperIssuedOn: String get() = values.getValue("paperIssuedOn")
     val paperExpiresOn: String get() = values.getValue("paperExpiresOn")
-    val paperChooseHolder: String get() = values.getValue("paperChooseHolder")
-    val paperAddHolder: String get() = values.getValue("paperAddHolder")
-    val paperHolderName: String get() = values.getValue("paperHolderName")
     val paperSelectCategory: String get() = values.getValue("paperSelectCategory")
     val paperState: String get() = values.getValue("paperState")
     val paperPending: String get() = values.getValue("paperPending")
@@ -1384,7 +1380,6 @@ class Strings(private val values: Map<String, String>) {
     val paperErrorExpiryNotAdvanced: String get() = values.getValue("paperErrorExpiryNotAdvanced")
     val paperErrorRenewal: String get() = values.getValue("paperErrorRenewal")
     val paperErrorArchived: String get() = values.getValue("paperErrorArchived")
-    val paperErrorHolderDocuments: String get() = values.getValue("paperErrorHolderDocuments")
     val paperErrorConflict: String get() = values.getValue("paperErrorConflict")
     val paperErrorNotFound: String get() = values.getValue("paperErrorNotFound")
     val paperErrorForbidden: String get() = values.getValue("paperErrorForbidden")
@@ -1398,9 +1393,6 @@ class Strings(private val values: Map<String, String>) {
     val paperRestoreBackupBody: String get() = values.getValue("paperRestoreBackupBody")
     val paperCategorySearchHint: String get() = values.getValue("paperCategorySearchHint")
     val paperCategoryNoResults: String get() = values.getValue("paperCategoryNoResults")
-    val paperHolderHelp: String get() = values.getValue("paperHolderHelp")
-    val paperNoHolders: String get() = values.getValue("paperNoHolders")
-    val paperCreateHolder: String get() = values.getValue("paperCreateHolder")
     val paperExportConfirm: String get() = values.getValue("paperExportConfirm")
     val paperAttachmentPhoto: String get() = values.getValue("paperAttachmentPhoto")
     val paperAttachmentOpen: String get() = values.getValue("paperAttachmentOpen")
@@ -1419,7 +1411,6 @@ class Strings(private val values: Map<String, String>) {
     val paperDeleteTitle: String get() = values.getValue("paperDeleteTitle")
     val paperDeleteBody: String get() = values.getValue("paperDeleteBody")
     val paperErrorCategoryRequired: String get() = values.getValue("paperErrorCategoryRequired")
-    val paperErrorHolderRequired: String get() = values.getValue("paperErrorHolderRequired")
     val paperErrorDate: String get() = values.getValue("paperErrorDate")
     val paperExportFiles: String get() = values.getValue("paperExportFiles")
     val paperExportPassphraseTitle: String get() = values.getValue("paperExportPassphraseTitle")
@@ -1960,13 +1951,9 @@ object AppStrings {
         "paperCategory" to "Category",
         "paperGroup" to "Group",
         "paperSubject" to "Subject",
-        "paperHolder" to "Holder",
         "paperIssuer" to "Issuer",
         "paperIssuedOn" to "Issued on",
         "paperExpiresOn" to "Expires on",
-        "paperChooseHolder" to "Choose a holder",
-        "paperAddHolder" to "Add holder",
-        "paperHolderName" to "Display name",
         "paperSelectCategory" to "Select a category",
         "paperState" to "State",
         "paperPending" to "Pending",
@@ -2005,8 +1992,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "The new expiry must be later than the current one.",
         "paperErrorRenewal" to "That renewal step is not allowed right now.",
         "paperErrorArchived" to "An archived document cannot be changed that way.",
-        "paperErrorHolderDocuments" to "This holder still has documents.",
-        "paperErrorConflict" to "An active holder with that name already exists.",
+        "paperErrorConflict" to "That item already exists.",
         "paperErrorNotFound" to "That item no longer exists.",
         "paperErrorForbidden" to "You cannot do that.",
         "paperErrorUnavailable" to "The module is not available.",
@@ -2019,9 +2005,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Restores the local files (photos and PDFs) and their details (name, type and size) of your documents from an encrypted backup created with «Export encrypted backup». It will ask for the passphrase you chose when exporting. Only files for documents that already exist on this phone are restored; the rest are skipped and files already present are not duplicated. Nothing is uploaded to the server.",
         "paperCategorySearchHint" to "Search categories",
         "paperCategoryNoResults" to "No categories match your search.",
-        "paperHolderHelp" to "The person or item the document belongs to: for example, «Ana» or «Car».",
-        "paperNoHolders" to "You have no holders yet. Create one to link the document, for example «Ana» or «Car».",
-        "paperCreateHolder" to "Create holder",
         "paperExportConfirm" to "Export",
         "paperAttachmentPhoto" to "Photo",
         "paperAttachmentOpen" to "Open",
@@ -2040,7 +2023,6 @@ object AppStrings {
         "paperDeleteTitle" to "Delete document?",
         "paperDeleteBody" to "The document and its local files on this phone will be deleted.",
         "paperErrorCategoryRequired" to "Choose a category.",
-        "paperErrorHolderRequired" to "Choose a holder.",
         "paperErrorDate" to "Use dates as YYYY-MM-DD.",
         "paperExportFiles" to "Export encrypted backup",
         "paperExportPassphraseTitle" to "Backup passphrase",
@@ -2902,13 +2884,9 @@ object AppStrings {
         "paperCategory" to "Categoría",
         "paperGroup" to "Grupo",
         "paperSubject" to "Sujeto",
-        "paperHolder" to "Titular",
         "paperIssuer" to "Emisor",
         "paperIssuedOn" to "Emitido el",
         "paperExpiresOn" to "Caduca el",
-        "paperChooseHolder" to "Elegir un titular",
-        "paperAddHolder" to "Añadir titular",
-        "paperHolderName" to "Nombre visible",
         "paperSelectCategory" to "Elegir una categoría",
         "paperState" to "Estado",
         "paperPending" to "Pendiente",
@@ -2947,8 +2925,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "La nueva caducidad debe ser posterior a la actual.",
         "paperErrorRenewal" to "Ese paso de renovación no está permitido ahora mismo.",
         "paperErrorArchived" to "Un documento archivado no se puede cambiar así.",
-        "paperErrorHolderDocuments" to "Este titular todavía tiene documentos.",
-        "paperErrorConflict" to "Ya existe un titular activo con ese nombre.",
+        "paperErrorConflict" to "Ese elemento ya existe.",
         "paperErrorNotFound" to "Ese elemento ya no existe.",
         "paperErrorForbidden" to "No puedes hacer eso.",
         "paperErrorUnavailable" to "El módulo no está disponible.",
@@ -2961,9 +2938,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Restaura los archivos locales (fotos y PDF) y sus datos (nombre, tipo y tamaño) de tus documentos a partir de una copia cifrada creada con «Exportar copia cifrada». Te pedirá la frase de paso que elegiste al exportar. Solo se restauran los archivos de documentos que ya existen en este teléfono; el resto se omite y los que ya están no se duplican. Nunca se sube nada al servidor.",
         "paperCategorySearchHint" to "Buscar categorías",
         "paperCategoryNoResults" to "No hay categorías que coincidan.",
-        "paperHolderHelp" to "Es la persona o bien al que pertenece el documento: por ejemplo, «Ana» o «Coche».",
-        "paperNoHolders" to "Aún no tienes titulares. Crea uno para asociar el documento, por ejemplo «Ana» o «Coche».",
-        "paperCreateHolder" to "Crear titular",
         "paperExportConfirm" to "Exportar",
         "paperAttachmentPhoto" to "Foto",
         "paperAttachmentOpen" to "Abrir",
@@ -2982,7 +2956,6 @@ object AppStrings {
         "paperDeleteTitle" to "¿Borrar documento?",
         "paperDeleteBody" to "Se borrarán el documento y sus archivos locales de este teléfono.",
         "paperErrorCategoryRequired" to "Elige una categoría.",
-        "paperErrorHolderRequired" to "Elige un titular.",
         "paperErrorDate" to "Usa fechas con formato AAAA-MM-DD.",
         "paperExportFiles" to "Exportar copia cifrada",
         "paperExportPassphraseTitle" to "Frase de paso de la copia",
@@ -3844,13 +3817,9 @@ object AppStrings {
         "paperCategory" to "Categoria",
         "paperGroup" to "Grup",
         "paperSubject" to "Subjecte",
-        "paperHolder" to "Titular",
         "paperIssuer" to "Emissor",
         "paperIssuedOn" to "Emès el",
         "paperExpiresOn" to "Caduca el",
-        "paperChooseHolder" to "Tria un titular",
-        "paperAddHolder" to "Afegeix titular",
-        "paperHolderName" to "Nom visible",
         "paperSelectCategory" to "Tria una categoria",
         "paperState" to "Estat",
         "paperPending" to "Pendent",
@@ -3889,8 +3858,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "La nova caducitat ha de ser posterior a l'actual.",
         "paperErrorRenewal" to "Aquest pas de renovació no està permès ara mateix.",
         "paperErrorArchived" to "Un document arxivat no es pot canviar així.",
-        "paperErrorHolderDocuments" to "Aquest titular encara té documents.",
-        "paperErrorConflict" to "Ja existeix un titular actiu amb aquest nom.",
+        "paperErrorConflict" to "Aquest element ja existeix.",
         "paperErrorNotFound" to "Aquest element ja no existeix.",
         "paperErrorForbidden" to "No pots fer això.",
         "paperErrorUnavailable" to "El mòdul no està disponible.",
@@ -3903,9 +3871,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Restaura els fitxers locals (fotos i PDF) i les seves dades (nom, tipus i mida) dels teus documents a partir d'una còpia xifrada creada amb «Exporta la còpia xifrada». Et demanarà la frase de pas que vas triar en exportar. Només es restauren els fitxers de documents que ja existeixen en aquest telèfon; la resta s'ometen i els que ja hi són no es dupliquen. No es puja res al servidor.",
         "paperCategorySearchHint" to "Cerca categories",
         "paperCategoryNoResults" to "No hi ha categories que coincideixin.",
-        "paperHolderHelp" to "És la persona o bé al qual pertany el document: per exemple, «Ana» o «Cotxe».",
-        "paperNoHolders" to "Encara no tens titulars. Crea'n un per associar el document, per exemple «Ana» o «Cotxe».",
-        "paperCreateHolder" to "Crea un titular",
         "paperExportConfirm" to "Exporta",
         "paperAttachmentPhoto" to "Foto",
         "paperAttachmentOpen" to "Obrir",
@@ -3924,7 +3889,6 @@ object AppStrings {
         "paperDeleteTitle" to "Esborrar el document?",
         "paperDeleteBody" to "S'esborraran el document i els seus fitxers locals d'aquest telèfon.",
         "paperErrorCategoryRequired" to "Tria una categoria.",
-        "paperErrorHolderRequired" to "Tria un titular.",
         "paperErrorDate" to "Fes servir dates amb format AAAA-MM-DD.",
         "paperExportFiles" to "Exporta la còpia xifrada",
         "paperExportPassphraseTitle" to "Frase de pas de la còpia",
@@ -4786,13 +4750,9 @@ object AppStrings {
         "paperCategory" to "Categoría",
         "paperGroup" to "Grupo",
         "paperSubject" to "Asunto",
-        "paperHolder" to "Titular",
         "paperIssuer" to "Emisor",
         "paperIssuedOn" to "Emitido o",
         "paperExpiresOn" to "Caduca o",
-        "paperChooseHolder" to "Escoller un titular",
-        "paperAddHolder" to "Engadir titular",
-        "paperHolderName" to "Nome visíbel",
         "paperSelectCategory" to "Escoller unha categoría",
         "paperState" to "Estado",
         "paperPending" to "Pendente",
@@ -4831,8 +4791,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "A nova caducidade debe ser posterior á actual.",
         "paperErrorRenewal" to "Ese paso de renovación non está permitido agora mesmo.",
         "paperErrorArchived" to "Un documento arquivado non se pode cambiar así.",
-        "paperErrorHolderDocuments" to "Este titular aínda ten documentos.",
-        "paperErrorConflict" to "Xa existe un titular activo con ese nome.",
+        "paperErrorConflict" to "Ese elemento xa existe.",
         "paperErrorNotFound" to "Ese elemento xa non existe.",
         "paperErrorForbidden" to "Non podes facer iso.",
         "paperErrorUnavailable" to "O módulo non está dispoñible.",
@@ -4845,9 +4804,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Restaura os ficheiros locais (fotos e PDF) e os seus datos (nome, tipo e tamaño) dos teus documentos a partir dunha copia cifrada creada con «Exportar copia cifrada». Pedirache a frase de paso que elixiches ao exportar. Só se restauran os ficheiros de documentos que xa existen neste teléfono; o resto omítense e os que xa están non se duplican. Nunca se sobe nada ao servidor.",
         "paperCategorySearchHint" to "Buscar categorías",
         "paperCategoryNoResults" to "Non hai categorías que coincidan.",
-        "paperHolderHelp" to "É a persoa ou ben ao que pertence o documento: por exemplo, «Ana» ou «Coche».",
-        "paperNoHolders" to "Aínda non tes titulares. Crea un para asociar o documento, por exemplo «Ana» ou «Coche».",
-        "paperCreateHolder" to "Crear titular",
         "paperExportConfirm" to "Exportar",
         "paperAttachmentPhoto" to "Foto",
         "paperAttachmentOpen" to "Abrir",
@@ -4866,7 +4822,6 @@ object AppStrings {
         "paperDeleteTitle" to "Borrar documento?",
         "paperDeleteBody" to "Borraranse o documento e os seus ficheiros locais deste teléfono.",
         "paperErrorCategoryRequired" to "Escolle unha categoría.",
-        "paperErrorHolderRequired" to "Escolle un titular.",
         "paperErrorDate" to "Usa datas con formato AAAA-MM-DD.",
         "paperExportFiles" to "Exportar copia cifrada",
         "paperExportPassphraseTitle" to "Frase de paso da copia",
@@ -5728,13 +5683,9 @@ object AppStrings {
         "paperCategory" to "Kategoria",
         "paperGroup" to "Taldea",
         "paperSubject" to "Gaia",
-        "paperHolder" to "Titularra",
         "paperIssuer" to "Dokumentu-jaurtitzailea",
         "paperIssuedOn" to "Jaurtita",
         "paperExpiresOn" to "Iraungitzen da",
-        "paperChooseHolder" to "Aukeratu titular bat",
-        "paperAddHolder" to "Titularra gehitu",
-        "paperHolderName" to "Izena erakutsi",
         "paperSelectCategory" to "Aukeratu kategoria bat",
         "paperState" to "Egoera",
         "paperPending" to "Zain",
@@ -5773,8 +5724,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "Iraungitze-data berriak egungoa baino geroagokoa izan behar du.",
         "paperErrorRenewal" to "Berritze-urrats hori ez dago baimenduta oraintxe.",
         "paperErrorArchived" to "Artxibatutako dokumentu bat ezin da horrela aldatu.",
-        "paperErrorHolderDocuments" to "Titular honek oraindik dokumentuak ditu.",
-        "paperErrorConflict" to "Izen horretako titular aktibo bat dago jada.",
+        "paperErrorConflict" to "Elementu hori badago jada.",
         "paperErrorNotFound" to "Elementu hori ez da existitzen jada.",
         "paperErrorForbidden" to "Ezin duzu hori egin.",
         "paperErrorUnavailable" to "Modulua ez dago erabilgarri.",
@@ -5787,9 +5737,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Zure dokumentuen fitxategi lokalak (argazkiak eta PDFak) eta haien datuak (izena, mota eta tamaina) berrezartzen ditu «Kopia zifratua esportatu» aukerarekin sortutako kopia zifratu batetik. Esportatzean aukeratutako pasaesaldia eskatuko dizu. Telefono honetan dagoeneko dauden dokumentuen fitxategiak baino ez dira berrezartzen; gainerakoak baztertu egiten dira eta lehendik daudenak ez dira bikoizten. Ezer ez da zerbitzarira igotzen.",
         "paperCategorySearchHint" to "Bilatu kategoriak",
         "paperCategoryNoResults" to "Ez dago bilaketarekin bat datorren kategoriarik.",
-        "paperHolderHelp" to "Dokumentua nori edo zeri dagokion: adibidez, «Ana» edo «Kotxea».",
-        "paperNoHolders" to "Oraindik ez duzu titularrik. Sortu bat dokumentua lotzeko, adibidez «Ana» edo «Kotxea».",
-        "paperCreateHolder" to "Sortu titularra",
         "paperExportConfirm" to "Esportatu",
         "paperAttachmentPhoto" to "Argazkia",
         "paperAttachmentOpen" to "Ireki",
@@ -5808,7 +5755,6 @@ object AppStrings {
         "paperDeleteTitle" to "Dokumentua ezabatu?",
         "paperDeleteBody" to "Dokumentua eta telefono honetako haren fitxategi lokalak ezabatuko dira.",
         "paperErrorCategoryRequired" to "Aukeratu kategoria bat.",
-        "paperErrorHolderRequired" to "Aukeratu titular bat.",
         "paperErrorDate" to "Erabili data AAAA-MM-DD formatuan.",
         "paperExportFiles" to "Kopia zifratua esportatu",
         "paperExportPassphraseTitle" to "Kopiaren pasaesaldia",
@@ -6670,13 +6616,9 @@ object AppStrings {
         "paperCategory" to "Catégorie",
         "paperGroup" to "Groupe",
         "paperSubject" to "Sujet",
-        "paperHolder" to "Titulaire",
         "paperIssuer" to "Émetteur",
         "paperIssuedOn" to "Délivré le",
         "paperExpiresOn" to "Expire le",
-        "paperChooseHolder" to "Choisir un titulaire",
-        "paperAddHolder" to "Ajouter un titulaire",
-        "paperHolderName" to "Nom affiché",
         "paperSelectCategory" to "Choisir une catégorie",
         "paperState" to "État",
         "paperPending" to "En attente",
@@ -6715,8 +6657,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "La nouvelle expiration doit être postérieure à l'actuelle.",
         "paperErrorRenewal" to "Cette étape de renouvellement n'est pas autorisée pour le moment.",
         "paperErrorArchived" to "Un document archivé ne peut pas être modifié de cette façon.",
-        "paperErrorHolderDocuments" to "Ce titulaire a encore des documents.",
-        "paperErrorConflict" to "Un titulaire actif portant ce nom existe déjà.",
+        "paperErrorConflict" to "Cet élément existe déjà.",
         "paperErrorNotFound" to "Cet élément n'existe plus.",
         "paperErrorForbidden" to "Vous ne pouvez pas faire cela.",
         "paperErrorUnavailable" to "Le module n'est pas disponible.",
@@ -6729,9 +6670,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Restaure les fichiers locaux (photos et PDF) et leurs informations (nom, type et taille) de vos documents à partir d'une copie chiffrée créée avec « Exporter une copie chiffrée ». La phrase de passe choisie lors de l'exportation vous sera demandée. Seuls les fichiers des documents qui existent déjà sur ce téléphone sont restaurés ; les autres sont ignorés et les fichiers déjà présents ne sont pas dupliqués. Rien n'est envoyé au serveur.",
         "paperCategorySearchHint" to "Rechercher des catégories",
         "paperCategoryNoResults" to "Aucune catégorie ne correspond.",
-        "paperHolderHelp" to "C'est la personne ou le bien auquel appartient le document : par exemple, « Ana » ou « Voiture ».",
-        "paperNoHolders" to "Vous n'avez pas encore de titulaire. Créez-en un pour associer le document, par exemple « Ana » ou « Voiture ».",
-        "paperCreateHolder" to "Créer un titulaire",
         "paperExportConfirm" to "Exporter",
         "paperAttachmentPhoto" to "Photo",
         "paperAttachmentOpen" to "Ouvrir",
@@ -6750,7 +6688,6 @@ object AppStrings {
         "paperDeleteTitle" to "Supprimer le document ?",
         "paperDeleteBody" to "Le document et ses fichiers locaux sur ce téléphone seront supprimés.",
         "paperErrorCategoryRequired" to "Choisissez une catégorie.",
-        "paperErrorHolderRequired" to "Choisissez un titulaire.",
         "paperErrorDate" to "Utilisez des dates au format AAAA-MM-JJ.",
         "paperExportFiles" to "Exporter une copie chiffrée",
         "paperExportPassphraseTitle" to "Phrase de passe de la copie",
@@ -7612,13 +7549,9 @@ object AppStrings {
         "paperCategory" to "Kategorie",
         "paperGroup" to "Gruppe",
         "paperSubject" to "Betreff",
-        "paperHolder" to "Inhaber",
         "paperIssuer" to "Aussteller",
         "paperIssuedOn" to "Ausgestellt am",
         "paperExpiresOn" to "Läuft ab am",
-        "paperChooseHolder" to "Inhaber auswählen",
-        "paperAddHolder" to "Inhaber hinzufügen",
-        "paperHolderName" to "Anzeigename",
         "paperSelectCategory" to "Kategorie auswählen",
         "paperState" to "Status",
         "paperPending" to "Ausstehend",
@@ -7657,8 +7590,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "Das neue Ablaufdatum muss nach dem aktuellen liegen.",
         "paperErrorRenewal" to "Dieser Verlängerungsschritt ist gerade nicht erlaubt.",
         "paperErrorArchived" to "Ein archiviertes Dokument kann nicht auf diese Weise geändert werden.",
-        "paperErrorHolderDocuments" to "Dieser Inhaber hat noch Dokumente.",
-        "paperErrorConflict" to "Es gibt bereits einen aktiven Inhaber mit diesem Namen.",
+        "paperErrorConflict" to "Dieses Element existiert bereits.",
         "paperErrorNotFound" to "Dieses Element existiert nicht mehr.",
         "paperErrorForbidden" to "Das kannst du nicht tun.",
         "paperErrorUnavailable" to "Das Modul ist nicht verfügbar.",
@@ -7671,9 +7603,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Stellt die lokalen Dateien (Fotos und PDFs) und ihre Angaben (Name, Typ und Größe) deiner Dokumente aus einer verschlüsselten Sicherung wieder her, die mit „Verschlüsselte Sicherung exportieren“ erstellt wurde. Du wirst nach der beim Export gewählten Passphrase gefragt. Nur Dateien von Dokumenten, die auf diesem Telefon bereits vorhanden sind, werden wiederhergestellt; der Rest wird übersprungen und bereits vorhandene Dateien werden nicht dupliziert. Es wird nichts auf den Server hochgeladen.",
         "paperCategorySearchHint" to "Kategorien suchen",
         "paperCategoryNoResults" to "Keine Kategorien entsprechen deiner Suche.",
-        "paperHolderHelp" to "Die Person oder Sache, zu der das Dokument gehört: zum Beispiel „Ana“ oder „Auto“.",
-        "paperNoHolders" to "Du hast noch keine Inhaber. Lege einen an, um das Dokument zuzuordnen, zum Beispiel „Ana“ oder „Auto“.",
-        "paperCreateHolder" to "Inhaber anlegen",
         "paperExportConfirm" to "Exportieren",
         "paperAttachmentPhoto" to "Foto",
         "paperAttachmentOpen" to "Öffnen",
@@ -7692,7 +7621,6 @@ object AppStrings {
         "paperDeleteTitle" to "Dokument löschen?",
         "paperDeleteBody" to "Das Dokument und seine lokalen Dateien auf diesem Telefon werden gelöscht.",
         "paperErrorCategoryRequired" to "Wähle eine Kategorie.",
-        "paperErrorHolderRequired" to "Wähle einen Inhaber.",
         "paperErrorDate" to "Verwende Daten im Format JJJJ-MM-TT.",
         "paperExportFiles" to "Verschlüsselte Sicherung exportieren",
         "paperExportPassphraseTitle" to "Passphrase der Sicherung",
@@ -8554,13 +8482,9 @@ object AppStrings {
         "paperCategory" to "Categoria",
         "paperGroup" to "Gruppo",
         "paperSubject" to "Oggetto",
-        "paperHolder" to "Assegnatario",
         "paperIssuer" to "Emittente",
         "paperIssuedOn" to "Rilasciato il",
         "paperExpiresOn" to "Scade il",
-        "paperChooseHolder" to "Scegli un intestatario",
-        "paperAddHolder" to "Aggiungi intestatario",
-        "paperHolderName" to "Nome visualizzato",
         "paperSelectCategory" to "Scegli una categoria",
         "paperState" to "Stato",
         "paperPending" to "In attesa",
@@ -8599,8 +8523,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "La nuova scadenza deve essere successiva a quella attuale.",
         "paperErrorRenewal" to "Questo passaggio di rinnovo non è consentito in questo momento.",
         "paperErrorArchived" to "Un documento archiviato non può essere modificato in questo modo.",
-        "paperErrorHolderDocuments" to "Questo intestatario ha ancora documenti.",
-        "paperErrorConflict" to "Esiste già un intestatario attivo con quel nome.",
+        "paperErrorConflict" to "Quell'elemento esiste già.",
         "paperErrorNotFound" to "Quell'elemento non esiste più.",
         "paperErrorForbidden" to "Non puoi farlo.",
         "paperErrorUnavailable" to "Il modulo non è disponibile.",
@@ -8613,9 +8536,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Ripristina i file locali (foto e PDF) e i loro dati (nome, tipo e dimensione) dei tuoi documenti da una copia cifrata creata con «Esporta copia cifrata». Ti chiederà la frase d'accesso scelta durante l'esportazione. Vengono ripristinati solo i file dei documenti che esistono già su questo telefono; gli altri vengono saltati e quelli già presenti non vengono duplicati. Nulla viene caricato sul server.",
         "paperCategorySearchHint" to "Cerca categorie",
         "paperCategoryNoResults" to "Nessuna categoria corrisponde.",
-        "paperHolderHelp" to "È la persona o il bene a cui appartiene il documento: per esempio, «Ana» o «Auto».",
-        "paperNoHolders" to "Non hai ancora assegnatari. Creane uno per associare il documento, per esempio «Ana» o «Auto».",
-        "paperCreateHolder" to "Crea assegnatario",
         "paperExportConfirm" to "Esporta",
         "paperAttachmentPhoto" to "Foto",
         "paperAttachmentOpen" to "Apri",
@@ -8634,7 +8554,6 @@ object AppStrings {
         "paperDeleteTitle" to "Eliminare il documento?",
         "paperDeleteBody" to "Il documento e i suoi file locali su questo telefono verranno eliminati.",
         "paperErrorCategoryRequired" to "Scegli una categoria.",
-        "paperErrorHolderRequired" to "Scegli un intestatario.",
         "paperErrorDate" to "Usa date nel formato AAAA-MM-GG.",
         "paperExportFiles" to "Esporta copia cifrata",
         "paperExportPassphraseTitle" to "Frase d'accesso della copia",
@@ -9496,13 +9415,9 @@ object AppStrings {
         "paperCategory" to "Categoria",
         "paperGroup" to "Grupo",
         "paperSubject" to "Assunto",
-        "paperHolder" to "Titular",
         "paperIssuer" to "Emissor",
         "paperIssuedOn" to "Emitido em",
         "paperExpiresOn" to "Expira em",
-        "paperChooseHolder" to "Escolher um titular",
-        "paperAddHolder" to "Adicionar titular",
-        "paperHolderName" to "Nome de exibição",
         "paperSelectCategory" to "Escolher uma categoria",
         "paperState" to "Estado",
         "paperPending" to "Pendente",
@@ -9541,8 +9456,7 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "A nova validade deve ser posterior à atual.",
         "paperErrorRenewal" to "Esse passo de renovação não é permitido neste momento.",
         "paperErrorArchived" to "Um documento arquivado não pode ser alterado dessa forma.",
-        "paperErrorHolderDocuments" to "Este titular ainda tem documentos.",
-        "paperErrorConflict" to "Já existe um titular ativo com esse nome.",
+        "paperErrorConflict" to "Esse item já existe.",
         "paperErrorNotFound" to "Esse item já não existe.",
         "paperErrorForbidden" to "Não podes fazer isso.",
         "paperErrorUnavailable" to "O módulo não está disponível.",
@@ -9555,9 +9469,6 @@ object AppStrings {
         "paperRestoreBackupBody" to "Restaura os ficheiros locais (fotos e PDF) e os seus dados (nome, tipo e tamanho) dos teus documentos a partir de uma cópia cifrada criada com «Exportar cópia cifrada». Vai pedir a frase-passe que escolheste ao exportar. Só são restaurados os ficheiros de documentos que já existem neste telemóvel; os restantes são ignorados e os que já existem não são duplicados. Nada é enviado para o servidor.",
         "paperCategorySearchHint" to "Procurar categorias",
         "paperCategoryNoResults" to "Não há categorias correspondentes.",
-        "paperHolderHelp" to "É a pessoa ou bem a que pertence o documento: por exemplo, «Ana» ou «Carro».",
-        "paperNoHolders" to "Ainda não tens titulares. Cria um para associar o documento, por exemplo «Ana» ou «Carro».",
-        "paperCreateHolder" to "Criar titular",
         "paperExportConfirm" to "Exportar",
         "paperAttachmentPhoto" to "Foto",
         "paperAttachmentOpen" to "Abrir",
@@ -9576,7 +9487,6 @@ object AppStrings {
         "paperDeleteTitle" to "Eliminar documento?",
         "paperDeleteBody" to "O documento e os seus ficheiros locais deste telemóvel serão eliminados.",
         "paperErrorCategoryRequired" to "Escolhe uma categoria.",
-        "paperErrorHolderRequired" to "Escolhe um titular.",
         "paperErrorDate" to "Usa datas no formato AAAA-MM-DD.",
         "paperExportFiles" to "Exportar cópia cifrada",
         "paperExportPassphraseTitle" to "Frase-passe da cópia",

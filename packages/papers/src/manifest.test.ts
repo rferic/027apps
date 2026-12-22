@@ -74,7 +74,7 @@ describe("papers manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("papers");
     expect(parsed.name).toBe("Papers");
-    expect(parsed.version).toBe("1.6.1");
+    expect(parsed.version).toBe("1.7.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("cyan");
@@ -103,7 +103,7 @@ describe("papers manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets, 1.4.0 demo, 1.5.0 catalogue, 1.6.0 owner-only and 1.6.1 operator-demo migrations with matching digests and safe SQL", async () => {
+  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets, 1.4.0 demo, 1.5.0 catalogue, 1.6.0 owner-only, 1.6.1 operator-demo and 1.7.0 remove-holders migrations with matching digests and safe SQL", async () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -113,6 +113,7 @@ describe("papers manifest", () => {
       "1.5.0",
       "1.6.0",
       "1.6.1",
+      "1.7.0",
     ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
@@ -138,6 +139,9 @@ describe("papers manifest", () => {
     const operatorDemo = manifest.migrations[7]!;
     expect(operatorDemo.up).toBe("./sql/008-demo-operator.sql");
     expect(operatorDemo.down).toBe("./sql/008-demo-operator.down.sql");
+    const removeHolders = manifest.migrations[8]!;
+    expect(removeHolders.up).toBe("./sql/009-remove-holders.sql");
+    expect(removeHolders.down).toBe("./sql/009-remove-holders.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -226,7 +230,6 @@ describe("papers manifest", () => {
     expect(manifest.admin_pages.map((page) => page.route)).toEqual([
       "overview",
       "papers",
-      "holders",
     ]);
     for (const page of manifest.admin_pages) {
       expect(page.group).toBe("module");
@@ -272,6 +275,18 @@ describe("papers manifest", () => {
         "Private",
         "household or private.",
         "A private document needs a holder linked to a user.",
+        "Add a holder first.",
+        "Add holder",
+        "All holders",
+        "An active holder with that name already exists.",
+        "Choose a holder",
+        "Display name",
+        "Holder",
+        "Holders",
+        "Linked user",
+        "No holders yet.",
+        "Not linked",
+        "This holder still has documents.",
       ]) {
         expect(copy[key], `${locale} ${key}`).toBeUndefined();
       }
@@ -319,6 +334,26 @@ describe("papers manifest", () => {
     expect(down).toContain("(ana_holder, 'personal.dni', 'Demo · Identity card', 'Demo',");
     expect(down).not.toContain("operator_id uuid");
     expect(down).not.toMatch(/\bpublic\s*\./i);
+  });
+
+  it("ships the 1.7.0 holder removal and its reversible down", async () => {
+    const up = await readFile(resolve(ROOT, "sql/009-remove-holders.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/009-remove-holders.down.sql"), "utf8");
+    expect(up).toContain("alter table papers drop column holder_id;");
+    expect(up).toContain("drop table paper_holders;");
+    expect(up).toContain("drop view if exists my_paper_holders cascade;");
+    expect(up).toContain("create view my_papers as");
+    expect(up).toContain("where d.owner_id = uid");
+    expect(up).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(up).toContain("create or replace function clear_demo() returns jsonb");
+    expect(up).not.toMatch(/join module_papers\.paper_holders/);
+    expect(up).not.toContain("d.visibility");
+    expect(down).toContain("create table paper_holders (");
+    expect(down).toContain("add column holder_id uuid references paper_holders(id) on delete restrict;");
+    expect(down).toContain("create view my_paper_holders as");
+    expect(down).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(down).toContain("create or replace function clear_demo() returns jsonb");
+    expect(down).not.toMatch(/drop table/i);
   });
 
   it("documents every capability in its file and covers every declared scope and setting", async () => {

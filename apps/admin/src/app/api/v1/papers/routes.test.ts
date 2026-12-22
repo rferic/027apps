@@ -12,8 +12,6 @@ import {
   DELETE as deleteDocumentRoute,
 } from "./[id]/route";
 import { GET as listCategoriesRoute } from "./categories/route";
-import { GET as listHoldersRoute, POST as createHolderRoute } from "./holders/route";
-import { PATCH as updateHolderRoute, DELETE as deleteHolderRoute } from "./holders/[id]/route";
 import { POST as renewRoute } from "./[id]/renewal/route";
 import { POST as archiveRoute } from "./[id]/archive/route";
 import { POST as enableEventRoute, DELETE as disableEventRoute } from "./[id]/event/route";
@@ -26,7 +24,6 @@ import { POST as enableEventRoute, DELETE as disableEventRoute } from "./[id]/ev
  */
 
 const USER = "33333333-3333-4333-8333-333333333333";
-const HOLDER = "44444444-4444-4444-8444-444444444444";
 const DOCUMENT = "11111111-1111-4111-8111-111111111111";
 const OTHER_DOCUMENT = "22222222-2222-4222-8222-222222222222";
 const FULL_NUMBER = "SECRET-1234-Z";
@@ -51,13 +48,6 @@ const service = vi.hoisted(() => ({
   instanceToday: vi.fn(),
 }));
 
-const holders = vi.hoisted(() => ({
-  listHolders: vi.fn(),
-  createHolder: vi.fn(),
-  updateHolder: vi.fn(),
-  deleteHolder: vi.fn(),
-}));
-
 const infra = vi.hoisted(() => ({
   caller: {} as unknown,
   scopes: null as string[] | null,
@@ -80,11 +70,6 @@ vi.mock("@/lib/api/door", () => ({
 vi.mock("@027apps/papers/service.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@027apps/papers/service.js")>()),
   ...service,
-}));
-
-vi.mock("@027apps/papers/holders.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@027apps/papers/holders.js")>()),
-  ...holders,
 }));
 
 type IdemRow = Record<string, unknown> & {
@@ -158,8 +143,6 @@ function idempotencyDb(): Db {
 
 function summary(overrides: Partial<DocumentSummary> & { id: string }): DocumentSummary {
   return {
-    holder_id: HOLDER,
-    holder_name: "Ana",
     category_key: "vehicle.insurance",
     subject: "Coche de Ana",
     issuer: "Seguros",
@@ -247,37 +230,6 @@ beforeEach(() => {
   });
   service.enableDocumentAlerts.mockResolvedValue({ document: DOC, event_link: LINK_VIEW });
   service.disableDocumentAlerts.mockResolvedValue({ document: DOC, event_link: null });
-  holders.listHolders.mockResolvedValue([
-    {
-      id: HOLDER,
-      display_name: "Ana",
-      user_id: USER,
-      archived_at: null,
-      created_by: USER,
-      created_at: "2026-12-20T10:00:00.000Z",
-      updated_at: "2026-12-20T10:00:00.000Z",
-      document_count: 2,
-    },
-  ]);
-  holders.createHolder.mockResolvedValue({
-    id: HOLDER,
-    display_name: "Ana",
-    user_id: null,
-    archived_at: null,
-    created_by: USER,
-    created_at: "2026-12-20T10:00:00.000Z",
-    updated_at: "2026-12-20T10:00:00.000Z",
-  });
-  holders.updateHolder.mockResolvedValue({
-    id: HOLDER,
-    display_name: "Ana María",
-    user_id: USER,
-    archived_at: null,
-    created_by: USER,
-    created_at: "2026-12-20T10:00:00.000Z",
-    updated_at: "2026-12-20T11:00:00.000Z",
-  });
-  holders.deleteHolder.mockResolvedValue({ id: HOLDER, deleted: true });
 });
 
 describe("Papers routes authorization", () => {
@@ -290,9 +242,7 @@ describe("Papers routes authorization", () => {
     infra.scopes = null;
     expect((await listDocumentsRoute(request("/papers"))).status).toBe(403);
     expect((await listCategoriesRoute(request("/papers/categories"))).status).toBe(403);
-    expect((await listHoldersRoute(request("/papers/holders"))).status).toBe(403);
     expect(service.listDocumentSummaries).not.toHaveBeenCalled();
-    expect(holders.listHolders).not.toHaveBeenCalled();
   });
 
   it("enforces papers:read for reads and papers:read_write for writes", async () => {
@@ -300,7 +250,7 @@ describe("Papers routes authorization", () => {
     expect((await listDocumentsRoute(request("/papers"))).status).toBe(200);
     expect((await listCategoriesRoute(request("/papers/categories"))).status).toBe(200);
     expect(
-      (await createDocumentRoute(jsonRequest("/papers", "POST", { holder_id: HOLDER, category_key: "other.other" }))).status,
+      (await createDocumentRoute(jsonRequest("/papers", "POST", { category_key: "other.other" }))).status,
     ).toBe(403);
     expect(
       (await updateDocumentRoute(jsonRequest(`/papers/${DOCUMENT}`, "PATCH", { subject: "x" }), params(DOCUMENT))).status,
@@ -310,9 +260,7 @@ describe("Papers routes authorization", () => {
     expect((await archiveRoute(jsonRequest(`/papers/${DOCUMENT}/archive`, "POST", { archived: true }), params(DOCUMENT))).status).toBe(403);
     expect((await enableEventRoute(request(`/papers/${DOCUMENT}/event`, { method: "POST" }), params(DOCUMENT))).status).toBe(403);
     expect((await disableEventRoute(request(`/papers/${DOCUMENT}/event`, { method: "DELETE" }), params(DOCUMENT))).status).toBe(403);
-    expect((await createHolderRoute(jsonRequest("/papers/holders", "POST", { display_name: "Ana" }))).status).toBe(403);
     expect(service.createDocument).not.toHaveBeenCalled();
-    expect(holders.createHolder).not.toHaveBeenCalled();
 
     infra.scopes = ["papers:read_write"];
     expect((await listDocumentsRoute(request("/papers"))).status).toBe(403);
@@ -344,18 +292,15 @@ describe("GET /api/v1/papers", () => {
       expiry_status: "due_30",
       alerts_enabled: true,
       number_last4: "678Z",
-      holder_name: "Ana",
     });
     expect(body.documents[0]).not.toHaveProperty("number");
     expect(body.documents[0]).not.toHaveProperty("files");
     expect(JSON.stringify(body)).not.toContain(FULL_NUMBER);
   });
 
-  it("filters by holder, state, expiry band, search and group, hides archived and sorts by category", async () => {
+  it("filters by state, expiry band, search and group, hides archived and sorts by category", async () => {
     const luis = summary({
       id: OTHER_DOCUMENT,
-      holder_name: "Luis",
-      holder_id: "66666666-6666-4666-8666-666666666666",
       category_key: "personal.dni",
       expires_on: "2026-12-05",
       subject: null,
@@ -376,11 +321,6 @@ describe("GET /api/v1/papers", () => {
       category_key: "personal.passport",
     });
     service.listDocumentSummaries.mockResolvedValue([DOC, luis, noExpiry, archived]);
-
-    const byHolder = (await (await listDocumentsRoute(request(`/papers?holder_id=${luis.holder_id}`))).json()) as {
-      documents: { id: string }[];
-    };
-    expect(byHolder.documents.map((row) => row.id)).toEqual([OTHER_DOCUMENT]);
 
     const byState = (await (await listDocumentsRoute(request("/papers?state=pending"))).json()) as {
       documents: { id: string }[];
@@ -423,7 +363,7 @@ describe("GET /api/v1/papers", () => {
   });
 
   it("paginates with an opaque cursor and rejects a malformed cursor with 400", async () => {
-    const second = summary({ id: OTHER_DOCUMENT, category_key: "personal.dni", expires_on: "2027-01-20", holder_name: "Luis" });
+    const second = summary({ id: OTHER_DOCUMENT, category_key: "personal.dni", expires_on: "2027-01-20" });
     service.listDocumentSummaries.mockResolvedValue([DOC, second]);
 
     const first = (await (await listDocumentsRoute(request("/papers?limit=1"))).json()) as {
@@ -504,7 +444,6 @@ describe("GET /api/v1/papers/{id}", () => {
 
 describe("POST /api/v1/papers", () => {
   const body = {
-    holder_id: HOLDER,
     category_key: "vehicle.insurance",
     subject: "Coche de Ana",
     number: FULL_NUMBER,
@@ -527,7 +466,6 @@ describe("POST /api/v1/papers", () => {
       expect.objectContaining({ db: expect.anything() }),
       USER,
       expect.objectContaining({
-        holder_id: HOLDER,
         category_key: "vehicle.insurance",
         alerts_enabled: true,
         expires_on: "2027-01-15",
@@ -568,9 +506,8 @@ describe("POST /api/v1/papers", () => {
 
   it("validates required fields and the alerts boolean before the service", async () => {
     for (const invalid of [
-      { category_key: "other.other" },
-      { holder_id: HOLDER },
-      { ...body, holder_id: "not-a-uuid" },
+      {},
+      { ...body, category_key: "" },
       { ...body, alerts_enabled: "yes" },
       { ...body, expires_on: "2026-02-31" },
     ]) {
@@ -618,7 +555,6 @@ describe("POST /api/v1/papers", () => {
       ["event_link_sync_failed", 409],
       ["category_not_found", 400],
       ["document_archived", 409],
-      ["holder_has_documents", 409],
       ["expiry_not_advanced", 400],
       ["invalid_renewal_transition", 409],
       ["event_link_no_access", 403],
@@ -868,7 +804,7 @@ describe("event link routes", () => {
   });
 });
 
-describe("categories and holders routes", () => {
+describe("categories routes", () => {
   it("serves the closed catalogue translated to the request locale", async () => {
     const spanish = await listCategoriesRoute(
       request("/papers/categories?locale=es", { headers: { "accept-language": "fr" } }),
@@ -936,83 +872,5 @@ describe("categories and holders routes", () => {
     expect(french.categories.find((row) => row.key === "personal.dni")?.label).toBe("Carte d'identité");
 
     expect((await listCategoriesRoute(request("/papers/categories?file=x"))).status).toBe(400);
-  });
-
-  it("lists holders with document counts and cursor pagination", async () => {
-    const response = await listHoldersRoute(request("/papers/holders"));
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      holders: [expect.objectContaining({ id: HOLDER, display_name: "Ana", document_count: 2 })],
-      next_cursor: null,
-    });
-    expect(holders.listHolders).toHaveBeenCalledWith(
-      expect.objectContaining({ db: expect.anything() }),
-      USER,
-    );
-
-    const bad = await listHoldersRoute(request("/papers/holders?cursor=bad"));
-    expect(bad.status).toBe(400);
-    await expect(bad.json()).resolves.toMatchObject({ error: { code: "validation_failed" } });
-  });
-
-  it("creates, updates and deletes holders with strict validation, idempotency and status mapping", async () => {
-    const body = { display_name: "Ana", user_id: USER };
-    const created = await createHolderRoute(
-      jsonRequest("/papers/holders", "POST", body, { "idempotency-key": "holder-1" }),
-    );
-    expect(created.status).toBe(201);
-    await expect(created.json()).resolves.toMatchObject({ holder: { id: HOLDER } });
-    const replay = await createHolderRoute(
-      jsonRequest("/papers/holders", "POST", body, { "idempotency-key": "holder-1" }),
-    );
-    expect(replay.status).toBe(201);
-    expect(holders.createHolder).toHaveBeenCalledTimes(1);
-
-    expect(
-      (await createHolderRoute(jsonRequest("/papers/holders", "POST", { display_name: "   " }))).status,
-    ).toBe(400);
-    expect(
-      (await createHolderRoute(jsonRequest("/papers/holders", "POST", { display_name: "Ana", file: "x" }))).status,
-    ).toBe(400);
-
-    holders.createHolder.mockRejectedValueOnce(
-      new DocumentsDomainError("conflict", "duplicate holder name"),
-    );
-    const duplicate = await createHolderRoute(jsonRequest("/papers/holders", "POST", body));
-    expect(duplicate.status).toBe(409);
-    await expect(duplicate.json()).resolves.toMatchObject({ error: { code: "conflict" } });
-
-    const patched = await updateHolderRoute(
-      jsonRequest(`/papers/holders/${HOLDER}`, "PATCH", { display_name: "Ana María", archived: true }),
-      params(HOLDER),
-    );
-    expect(patched.status).toBe(200);
-    expect(holders.updateHolder).toHaveBeenCalledWith(
-      expect.objectContaining({ db: expect.anything() }),
-      USER,
-      HOLDER,
-      { display_name: "Ana María", archived: true },
-    );
-    expect(
-      (await updateHolderRoute(jsonRequest(`/papers/holders/${HOLDER}`, "PATCH", {}), params(HOLDER))).status,
-    ).toBe(400);
-    expect(
-      (await updateHolderRoute(jsonRequest("/papers/holders/not-a-uuid", "PATCH", { archived: true }), params("not-a-uuid"))).status,
-    ).toBe(404);
-
-    const deleted = await deleteHolderRoute(
-      request(`/papers/holders/${HOLDER}`, { method: "DELETE" }),
-      params(HOLDER),
-    );
-    expect(deleted.status).toBe(204);
-    holders.deleteHolder.mockRejectedValueOnce(
-      new DocumentsDomainError("holder_has_documents", "holder has documents"),
-    );
-    const refused = await deleteHolderRoute(
-      request(`/papers/holders/${HOLDER}`, { method: "DELETE" }),
-      params(HOLDER),
-    );
-    expect(refused.status).toBe(409);
-    await expect(refused.json()).resolves.toMatchObject({ error: { code: "holder_has_documents" } });
   });
 });

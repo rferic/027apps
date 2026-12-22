@@ -17,7 +17,6 @@ import { DocumentsDomainError } from "@027apps/papers/errors.js";
  */
 
 const USER = "33333333-3333-4333-8333-333333333333";
-const HOLDER = "44444444-4444-4444-8444-444444444444";
 const DOCUMENT = "11111111-1111-4111-8111-111111111111";
 const OTHER_DOCUMENT = "22222222-2222-4222-8222-222222222222";
 const FULL_NUMBER = "SECRET-1234-Z";
@@ -140,8 +139,6 @@ function idempotencyDb(): Db {
 
 function summary(overrides: Record<string, unknown> & { id: string }) {
   return {
-    holder_id: HOLDER,
-    holder_name: "Ana",
     category_key: "vehicle.insurance",
     subject: "Coche de Ana",
     issuer: "Seguros",
@@ -172,7 +169,6 @@ const LEASE = summary({
   category_key: "home.lease",
   subject: "Alquiler",
   expires_on: "2028-06-30",
-  holder_name: "Luis",
 });
 
 const LINK_VIEW = {
@@ -247,7 +243,7 @@ describe("Papers MCP registry coverage", () => {
     const valid: Record<string, Record<string, unknown>> = {
       papers_list: {},
       papers_get: { document_id: DOCUMENT },
-      papers_create: { holder_id: HOLDER, category_key: "other.other" },
+      papers_create: { category_key: "other.other" },
       papers_update: { document_id: DOCUMENT, subject: "Nuevo" },
       papers_delete: { document_id: DOCUMENT },
     };
@@ -360,7 +356,6 @@ describe("Papers MCP reads", () => {
 describe("Papers MCP writes", () => {
   it("papers_create forwards category, alerts_enabled, trace user and idempotency to the route use case", async () => {
     const args = {
-      holder_id: HOLDER,
       category_key: "vehicle.insurance",
       subject: "Coche de Ana",
       number: FULL_NUMBER,
@@ -377,7 +372,6 @@ describe("Papers MCP writes", () => {
       expect.objectContaining({ caller: delegated, locale: "en" }),
       USER,
       expect.objectContaining({
-        holder_id: HOLDER,
         category_key: "vehicle.insurance",
         alerts_enabled: true,
         expires_on: "2027-01-15",
@@ -402,7 +396,7 @@ describe("Papers MCP writes", () => {
     service.createDocument.mockRejectedValueOnce(new CategoryNotFoundError("personal.unknown"));
     await expect(
       papersToolRegistry.papers_create!.run(
-        { holder_id: HOLDER, category_key: "personal.unknown" },
+        { category_key: "personal.unknown" },
         context(),
       ),
     ).rejects.toMatchObject({ name: "DomainError", code: "category_not_found" });
@@ -422,7 +416,7 @@ describe("Papers MCP writes", () => {
     );
     await expect(
       papersToolRegistry.papers_create!.run(
-        { holder_id: HOLDER, category_key: "vehicle.insurance", alerts_enabled: true },
+        { category_key: "vehicle.insurance", alerts_enabled: true },
         context(),
       ),
     ).rejects.toMatchObject({ name: "DomainError", code: "alerts_require_expiry" });

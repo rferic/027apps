@@ -69,7 +69,6 @@ import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.DocumentCategoryDto
 import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.DocumentGroupDto
-import com.rferic.zero27apps.data.DocumentHolderDto
 import com.rferic.zero27apps.data.DocumentRenewalCycleDto
 import com.rferic.zero27apps.data.DocumentResponse
 import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
@@ -126,7 +125,7 @@ private suspend fun loadAllPaperDocuments(api: ApiClient, locale: String): List<
 /**
  * Papers in the Android app: list with category/group filters, category or
  * expiry order, expiry bands and the due-soon block; detail with category,
- * holder, subject, masked number reveal, renewal and history, archive/delete,
+ * subject, masked number reveal, renewal and history, archive/delete,
  * the opt-in alerts switch and event link; create/edit with mandatory category;
  * and the local encrypted files section from T13. With the events module
  * unavailable the detail renders no switch and no event copy at all, and no
@@ -166,7 +165,6 @@ fun PapersScreen(
     var pane by remember { mutableStateOf(PaperPane.LIST) }
     var categories by remember { mutableStateOf<List<DocumentCategoryDto>>(emptyList()) }
     var groups by remember { mutableStateOf<List<DocumentGroupDto>>(emptyList()) }
-    var holders by remember { mutableStateOf<List<DocumentHolderDto>>(emptyList()) }
     var documents by remember { mutableStateOf<List<DocumentDto>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var listError by remember { mutableStateOf<String?>(null) }
@@ -189,11 +187,8 @@ fun PapersScreen(
     var busy by remember { mutableStateOf(false) }
     var renewalDate by remember { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    var addingHolder by remember { mutableStateOf(false) }
-    var newHolderName by remember { mutableStateOf("") }
     var groupMenu by remember { mutableStateOf(false) }
     var categoryMenu by remember { mutableStateOf(false) }
-    var formHolderMenu by remember { mutableStateOf(false) }
     var listMenu by remember { mutableStateOf(false) }
     var showRestoreInfo by remember { mutableStateOf(false) }
     var showCategoryPicker by remember { mutableStateOf(false) }
@@ -373,11 +368,9 @@ fun PapersScreen(
         loading = documents.isEmpty()
         try {
             val catalogue = api.paperCategories(locale)
-            val holderList = api.paperHolders(locale)
             val docs = loadAllPaperDocuments(api, locale)
             categories = catalogue.categories
             groups = catalogue.groups
-            holders = holderList
             documents = docs
             listError = null
             refreshAttachmentCounts()
@@ -458,8 +451,6 @@ fun PapersScreen(
         form = PaperFormState()
         formError = null
         formAttempted = false
-        addingHolder = false
-        newHolderName = ""
         formAttachments = emptyList()
         formAttachmentError = null
         pendingKey = 0
@@ -479,20 +470,11 @@ fun PapersScreen(
         form = paperFormFromDocument(document)
         formError = null
         formAttempted = false
-        addingHolder = false
-        newHolderName = ""
         formAttachments = emptyList()
         formAttachmentError = null
         pendingKey = 0
         showCategoryPicker = false
         pane = PaperPane.FORM
-    }
-
-    LaunchedEffect(holders, pane, editing) {
-        if (pane == PaperPane.FORM && editing == null && form.holderId.isBlank()) {
-            val active = holders.filter { it.archivedAt == null }
-            if (active.size == 1) form = form.copy(holderId = active.single().id)
-        }
     }
 
     fun submitForm() {
@@ -543,28 +525,6 @@ fun PapersScreen(
                     }
                 }
                 reloadDocuments()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (cause: Throwable) {
-                formError = paperErrorLabel(cause, strings)
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    fun createHolder() {
-        val name = newHolderName.trim()
-        if (name.isEmpty() || busy) return
-        scope.launch {
-            busy = true
-            formError = null
-            try {
-                val created = api.paperHolderCreate(name)
-                holders = holders + created
-                form = form.copy(holderId = created.id)
-                newHolderName = ""
-                addingHolder = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (cause: Throwable) {
@@ -1258,7 +1218,6 @@ fun PapersScreen(
                         groupLabel = current.groupLabel,
                         projection = projection,
                         subject = current.subject,
-                        holderLabel = current.holderName,
                         eventLinkAvailable = eventsAvailable && response.eventLink != null,
                         archived = current.archived,
                         categoryColor = categoryStyle.color,
@@ -1513,89 +1472,6 @@ fun PapersScreen(
                         contentDescription = null,
                         tint = palette.mutedForeground,
                     )
-                }
-                Text(
-                    strings.paperHolder,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.mutedForeground,
-                )
-                Text(
-                    strings.paperHolderHelp,
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
-                val activeHolders = holders.filter { it.archivedAt == null }
-                Box {
-                    OutlinedButton(
-                        onClick = { formHolderMenu = true },
-                        enabled = activeHolders.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text(
-                            activeHolders.firstOrNull { it.id == form.holderId }?.displayName
-                                ?: strings.paperChooseHolder,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Icon(
-                            Icons.Filled.ArrowDropDown,
-                            contentDescription = null,
-                            tint = palette.mutedForeground,
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = formHolderMenu,
-                        onDismissRequest = { formHolderMenu = false },
-                    ) {
-                        activeHolders.forEach { holder ->
-                            DropdownMenuItem(
-                                text = { Text(holder.displayName) },
-                                onClick = {
-                                    form = form.copy(holderId = holder.id)
-                                    formHolderMenu = false
-                                    formError = null
-                                },
-                            )
-                        }
-                    }
-                }
-                if (activeHolders.isEmpty()) {
-                    Text(
-                        strings.paperNoHolders,
-                        fontSize = 12.sp,
-                        color = palette.mutedForeground,
-                    )
-                }
-                OutlinedButton(
-                    onClick = { addingHolder = !addingHolder },
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Text(
-                        if (activeHolders.isEmpty()) strings.paperCreateHolder
-                        else strings.paperAddHolder,
-                    )
-                }
-                if (addingHolder) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = newHolderName,
-                            onValueChange = { newHolderName = it },
-                            label = { Text(strings.paperHolderName) },
-                            singleLine = true,
-                            keyboardOptions = WordsKeyboardOptions,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(
-                            onClick = { createHolder() },
-                            enabled = newHolderName.isNotBlank() && !busy,
-                        ) { Text(strings.save) }
-                    }
                 }
                 OutlinedTextField(
                     value = form.subject,
@@ -2029,15 +1905,6 @@ private fun PaperListRowCard(
             document.subject?.takeIf { it.isNotBlank() }?.let { subject ->
                 Text(
                     subject,
-                    fontSize = 12.sp,
-                    color = palette.mutedForeground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            document.holderName?.takeIf { it.isNotBlank() }?.let { holder ->
-                Text(
-                    holder,
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
                     maxLines = 1,

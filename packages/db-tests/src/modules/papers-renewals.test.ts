@@ -108,28 +108,20 @@ async function setup(c: ClientBase) {
 
   const ana = await session(c, "user", "ana");
   const luis = await session(c, "user", "luis");
-  const { rows: holders } = await query(
-    c,
-    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
-     values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
-     returning id, display_name`,
-    [ana.userId, luis.userId],
-  );
-  const holderId = (name: string) => String(holders.find((row) => row.display_name === name)!.id);
   const { rows: docs } = await query(
     c,
     `insert into module_papers.papers
-       (holder_id, category_key, expires_on, state, owner_id, created_by)
+       (category_key, expires_on, state, owner_id, created_by)
      values
-       ($1, 'personal.dni', '2034-01-02', 'pending', $3, $3),
-       ($1, 'personal.passport', '2035-03-04', 'pending', $3, $3),
-       ($2, 'vehicle.insurance', '2027-01-01', 'pending', $4, $4)
+       ('personal.dni', '2034-01-02', 'pending', $1, $1),
+       ('personal.passport', '2035-03-04', 'pending', $1, $1),
+       ('vehicle.insurance', '2027-01-01', 'pending', $2, $2)
      returning id, category_key`,
-    [holderId("Ana"), holderId("Luis"), ana.userId, luis.userId],
+    [ana.userId, luis.userId],
   );
   const docId = (category: string) =>
     String(docs.find((row) => row.category_key === category)!.id);
-  return { manifest, admin, superAdmin, ana, luis, holderId, docId };
+  return { manifest, admin, superAdmin, ana, luis, docId };
 }
 
 async function codeOf(run: () => Promise<unknown>): Promise<string | null> {
@@ -187,7 +179,7 @@ describe("documents renewals migration 1.1.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.6.1");
+      expect(upgraded.version).toBe("1.7.0");
       const { rows: kept } = await query(
         c,
         "select id, category_key from module_papers.papers",
@@ -487,8 +479,8 @@ describe("documents renewal state machine service", () => {
       // Without an expiry date the document stays pending; no date is invented.
       const { rows: noExpiryRows } = await query(
         c,
-        `insert into module_papers.papers (holder_id, category_key, expires_on, state, owner_id)
-         select holder_id, 'home.deed', null, 'pending', owner_id from module_papers.papers where id = $1
+        `insert into module_papers.papers (category_key, expires_on, state, owner_id)
+         select 'home.deed', null, 'pending', owner_id from module_papers.papers where id = $1
          returning id`,
         [pending],
       );

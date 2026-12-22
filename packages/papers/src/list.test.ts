@@ -7,8 +7,6 @@ const TODAY = "2026-12-20";
 
 function doc(overrides: Partial<DocumentListDocument> & { id: string }): DocumentListDocument {
   return {
-    holder_id: "holder-ana",
-    holder_name: "Ana",
     category_key: "personal.dni",
     subject: null,
     state: "pending",
@@ -19,37 +17,32 @@ function doc(overrides: Partial<DocumentListDocument> & { id: string }): Documen
 }
 
 const DOCUMENTS: DocumentListDocument[] = [
-  doc({ id: "no-expiry", category_key: "other.other", holder_name: "Luis", subject: "Papeles" }),
+  doc({ id: "no-expiry", category_key: "other.other", subject: "Papeles" }),
   doc({
     id: "dni-ok",
     category_key: "personal.dni",
     expires_on: "2027-06-01",
-    holder_name: "Ana",
   }),
   doc({
     id: "car-insurance",
     category_key: "vehicle.insurance",
     subject: "Coche de Ana",
-    holder_name: "Ana",
     expires_on: "2027-01-15",
   }),
   doc({
     id: "car-itv",
     category_key: "vehicle.inspection",
     subject: "Coche de Luis",
-    holder_name: "Luis",
     expires_on: "2026-12-05",
   }),
   doc({
     id: "home-insurance",
     category_key: "home.insurance",
-    holder_name: "Ana",
     expires_on: "2026-12-20",
   }),
   doc({
     id: "archived",
     category_key: "personal.passport",
-    holder_name: "Ana",
     expires_on: "2026-12-25",
     archived_at: "2026-12-01T00:00:00.000Z",
   }),
@@ -57,7 +50,6 @@ const DOCUMENTS: DocumentListDocument[] = [
     id: "dni-due",
     category_key: "personal.dni",
     expires_on: "2026-12-25",
-    holder_name: "Ana",
   }),
 ];
 
@@ -190,9 +182,7 @@ describe("documents list projection", () => {
     expect(empty).toEqual([]);
   });
 
-  it("searches holder, subject and the translated category name, case and accents aside", () => {
-    const byHolder = listDocuments(DOCUMENTS, { today: TODAY, q: "Luis" });
-    expect(byHolder.map((item) => item.document.id)).toEqual(["car-itv", "no-expiry"]);
+  it("searches subject and the translated category name, case and accents aside", () => {
     const bySubject = listDocuments(DOCUMENTS, { today: TODAY, q: "coche de ana" });
     expect(bySubject.map((item) => item.document.id)).toEqual(["car-insurance"]);
     const byCategoryEs = listDocuments(DOCUMENTS, {

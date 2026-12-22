@@ -20,12 +20,10 @@
     "./event-bridge.js": "./src/event-bridge.ts",
     "./numbers.js": "./src/numbers.ts",
     "./views.js": "./src/views.ts",
-    "./holders.js": "./src/holders.ts",
     "./errors.js": "./src/errors.ts",
     "./domain/*.js": "./src/*.ts",
     "./admin/overview/page": "./admin/overview/page.tsx",
     "./admin/papers/page": "./admin/papers/page.tsx",
-    "./admin/holders/page": "./admin/holders/page.tsx",
     "./admin/components/category-style": "./admin/components/category-style.tsx",
     "./admin/components/folder-view": "./admin/components/folder-view.tsx",
     "./admin/components/paper-view-memory": "./admin/components/paper-view-memory.tsx"

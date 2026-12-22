@@ -8,12 +8,12 @@ the registry in step.
 
 ## Scopes
 
-- `papers:read`: read your own documents and holders, the closed
-  category catalogue and your document detail without the full number. Every
-  operation is owner-only: another user's document or holder answers
-  `not_found` (never leaking existence or `number_last4`).
-- `papers:read_write`: create and edit holders and documents, manage their
-  renewal state, archive or delete them and turn the alerts switch on or off.
+- `papers:read`: read your own documents, the closed category catalogue and
+  your document detail without the full number. Every operation is owner-only:
+  another user's document answers `not_found` (never leaking existence or
+  `number_last4`).
+- `papers:read_write`: create and edit documents, manage their renewal state,
+  archive or delete them and turn the alerts switch on or off.
 
 ## Endpoints
 
@@ -24,8 +24,8 @@ own 60-per-hour bucket.
 
 | Method | Path | Scope | What it does |
 |---|---|---|---|
-| GET | `/papers` | `papers:read` | The caller's own documents filtered (`holder_id`, `category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `category_color`, `category_icon`, `group_key`, `group_label`, `group_color`, `group_icon`, `days_left`, `expiry_status`, `alerts_enabled`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). Never returns the full number, files or a shared-visibility field. |
-| POST | `/papers` | `papers:read_write` | Creates a document owned by the caller with a mandatory `category_key` (from one of the caller's holders), optional dates, `number` and `alerts_enabled`; returns the document projection and `event_link` (`null` when the dates module is unavailable). A legacy `visibility` field from old Android builds is accepted and ignored. Optional `Idempotency-Key`. |
+| GET | `/papers` | `papers:read` | The caller's own documents filtered (`category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `category_color`, `category_icon`, `group_key`, `group_label`, `group_color`, `group_icon`, `days_left`, `expiry_status`, `alerts_enabled`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). Never returns the full number, files or a shared-visibility field. |
+| POST | `/papers` | `papers:read_write` | Creates a document owned by the caller with a mandatory `category_key` (from the closed catalogue), optional dates, `number` and `alerts_enabled`; returns the document projection and `event_link` (`null` when the dates module is unavailable). A legacy `visibility` field from old Android builds is accepted and ignored. Optional `Idempotency-Key`. |
 | GET | `/papers/{id}` | `papers:read` | The caller's own document without the full number (`not_found` for another user's), with the category/group labels, colours and icons, the expiry projection, `alerts_enabled` and the link state (or `null` without events). |
 | PATCH | `/papers/{id}` | `papers:read_write` | Edits fields, category, expiry and the alerts switch of the caller's own document (on requires an expiry and an available port; off calls `remove` first; removing the expiry turns alerts off). A legacy `visibility` field is accepted and ignored. Optional `Idempotency-Key`. |
 | DELETE | `/papers/{id}` | `papers:read_write` | Deletes the document after unlinking the event (or keeps a pending removal when the bridge is unavailable). Optional `Idempotency-Key`; answers 204. |
@@ -35,10 +35,6 @@ own 60-per-hour bucket.
 | POST | `/papers/{id}/event` | `papers:read_write` | Turns alerts on: requires an expiry and `available()`, creates (or regenerates a dismissed) link and seals `alerts_enabled = true`. Optional `Idempotency-Key`. |
 | DELETE | `/papers/{id}/event` | `papers:read_write` | Turns alerts off: calls `remove` and, only when it answers, deletes the link and sets `alerts_enabled = false`; a failure answers `event_link_sync_failed`. Optional `Idempotency-Key`. |
 | GET | `/papers/categories` | `papers:read` | Closed catalogue (10 groups, 38 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). Each group and category carries its semantic `color` (a `--module-*` token name) and `icon`; the style map is static package metadata and additive for older clients. |
-| GET | `/papers/holders` | `papers:read` | The caller's own holders with their document count and cursor pagination. |
-| POST | `/papers/holders` | `papers:read_write` | Creates a holder owned by the caller; an active name is unique per owner (`conflict`). Optional `Idempotency-Key`. |
-| PATCH | `/papers/holders/{id}` | `papers:read_write` | Renames, links/unlinks `user_id` (informational, never an access grant) and/or archives the caller's own holder; another user's holder is `not_found`. Optional `Idempotency-Key`. |
-| DELETE | `/papers/holders/{id}` | `papers:read_write` | Deletes an empty holder of the caller; one with documents answers `holder_has_documents`. Optional `Idempotency-Key`; answers 204. |
 
 Writes are idempotent through the Core `withIdempotency` contract over
 `public.api_idempotency` when the client sends an `Idempotency-Key`: the same
@@ -56,8 +52,8 @@ return only `number_last4` and `GET /papers/{id}/number` is the only query
 that reads `paper_numbers`. `event_link: null` means the dates module is
 not available and clients render nothing for it.
 
-Domain error codes mapped by the envelope: `holder_has_documents` (409),
-`expiry_not_advanced` (400), `category_not_found` (400),
+Domain error codes mapped by the envelope: `expiry_not_advanced` (400),
+`category_not_found` (400),
 `invalid_renewal_transition` (409), `document_archived` (409),
 `alerts_require_expiry` (400), `event_link_unavailable` (503),
 `event_link_no_access` (403, reserved and not emitted in v1),
@@ -65,8 +61,7 @@ Domain error codes mapped by the envelope: `holder_has_documents` (409),
 `event_link_sync_failed` (409).
 
 The schema enforces the closed `state` values, the mandatory category
-reference, each document/holder's mandatory owner and the date ordering
-checks.
+reference, each document's mandatory owner and the date ordering checks.
 
 ## Renewal transitions
 
@@ -118,8 +113,8 @@ document rows and the request locale/today:
 - Filters: `category_key` (unknown keys are rejected with
   `category_not_found`), `group_key` (a group key or the list of its category
   keys), `state`, `expiry_status` (its bands included), `include_archived`
-  (default false) and `q` over holder name, subject and the translated
-  category label, case- and accent-insensitive.
+  (default false) and `q` over subject and the translated category label,
+  case- and accent-insensitive.
 - Each projected item carries the localized category and group labels, the
   expiry projection, its label and its visual band.
 
@@ -157,8 +152,8 @@ use case's transaction (`@027apps/core/api/event-links.js`):
   `listDocumentSummaries`, `deleteDocument`, `enableDocumentAlerts`,
   `disableDocumentAlerts` and the renewal transitions share the bridge.
 - `documentEventInput` fills `startsAt` as `expires_on` (`YYYY-MM-DD`), the
-  title as `Renew: {category label}` in the caller's locale (never holder,
-  subject or number) and only the future 60/30/7 day reminders measured from
+  title as `Renew: {category label}` in the caller's locale (never subject or
+  number) and only the future 60/30/7 day reminders measured from
   the derived 09:00 anchor of `localization.timezone`.
 - `update` only rewrites the date; changing other metadata never pushes. A failed date push still saves the document and records `last_error`
   on the link, leaving `synced_expires_on` stale for the next read.
@@ -203,25 +198,24 @@ functions.
 ## Demo hooks
 
 Migration `1.4.0` (`sql/005-demo.sql`) registers `seed_demo` and `clear_demo` in
-the manifest `demo`. Migration `1.6.1` (`sql/008-demo-operator.sql`) replaces
-`seed_demo` so the three demo holders and documents belong to the installing
-admin when the Core passes `ids.operator_id` (session installs from the panel
-or `POST /api/v1/demo`): `owner_id` on holders and documents plus `created_by`
-(on holders) and `created_by`/`updated_by` (on documents) take that user id,
-so the owner-only lists, widgets, panel, PWA and Android app show the demo
-data to the admin who installed it and never to the demo accounts or anyone
-else. Holders keep their informational `user_id` link to the demo users.
-Without `operator_id` (old callers and service keys) each demo user keeps
-owning one holder and one neutral English demo document (`Demo · Identity
-card`, `Demo · Vehicle inspection`, `Demo · Travel insurance`) with one closed
-renewal cycle, as in 1.6.0. Subjects, categories, dates, states, the renewal
-row and the idempotent `Demo · Identity card` + `Ana Demo` early return are
-unchanged, with no files, numbers or personal data; a second seed returns
-zero counts and `clear_demo` deletes those fixed demo rows and unreferenced
-demo holders regardless of owner, never another user's rows.
-`sql/008-demo-operator.down.sql` restores the 1.6.0 seed body and
-`sql/005-demo.down.sql` drops the hooks and restores the 1.3.0 `widget_metric`
-body without touching the schema or tables.
+the manifest `demo`. Migration `1.6.1` (`sql/008-demo-operator.sql`) made the
+demo documents and holders belong to the installing admin when the Core passes
+`ids.operator_id` (session installs from the panel or `POST /api/v1/demo`):
+`owner_id` plus `created_by`/`updated_by` take that user id, so the owner-only
+lists, widgets, panel, PWA and Android app show the demo data to the admin who
+installed it and never to the demo accounts or anyone else. Without
+`operator_id` (old callers and service keys) each demo user keeps owning one
+neutral English demo document (`Demo · Identity card`, `Demo · Vehicle
+inspection`, `Demo · Travel insurance`) with one closed renewal cycle, as in
+1.6.0. Subjects, categories, dates, states and the renewal row are unchanged,
+with no files, numbers or personal data. Since 1.7.0 (`sql/009-remove-holders.sql`)
+the seed creates no holders: the three documents belong to the operator (or
+each demo user without `operator_id`), a second seed returns zero counts and
+`clear_demo` deletes those fixed demo documents by subject regardless of owner,
+never another user's rows. `sql/008-demo-operator.down.sql` restores the 1.6.0
+seed body, `sql/009-remove-holders.down.sql` restores the 1.6.1 seed/clear with
+holders, and `sql/005-demo.down.sql` drops the hooks and restores the 1.3.0
+`widget_metric` body without touching the schema or tables.
 
 ## Retention, deletion and clean uninstall
 
@@ -262,7 +256,7 @@ present fallback) before the extra rows are deleted, so the
 `papers.category_key → paper_categories(key)` `on delete restrict` FK never
 aborts the downgrade. No document is deleted.
 
-## Owner-only documents and holders (1.6.0)
+## Owner-only documents (1.6.0)
 
 Migration `1.6.0` (`sql/007-owner-only.sql`) removes the
 household/private visibility model entirely:
@@ -279,26 +273,46 @@ household/private visibility model entirely:
 - rewrites `widget_metric`, `widget_summary`, `seed_demo` and `clear_demo` to
   owner-only counts, rows and per-owner demo documents.
 
-Documents and holders created by the service always store the actor as
-`owner_id`; every read and write checks `owner_id = actor`, and a foreign row
-is a uniform `not_found`. A holder's linked `user_id` is informational metadata
-only: relinking never grants or transfers access. The old
-`private_requires_holder_user` rule and `default_visibility` setting disappear.
+Documents created by the service always store the actor as `owner_id`; every
+read and write checks `owner_id = actor`, and a foreign row is a uniform
+`not_found`. The old `private_requires_holder_user` rule and `default_visibility`
+setting disappeared in 1.6.0.
 
 `sql/007-owner-only.down.sql` restores `papers.visibility`, the old views,
 policies, widget bodies and demo seed, and drops the owner columns and indexes
 without deleting rows.
 
-`down` reverses in strict order: 1.6.1 restores the 1.6.0 `seed_demo` body
-(demo-user ownership); 1.6.0 restores the 1.5.0 visibility schema and
-owner columns are dropped; 1.5.0 restores the 1.4.0 catalogue and demo
-seed as described; 1.4.0 drops `seed_demo` and `clear_demo` and
-restores the 1.3.0 `widget_metric` body; 1.3.0 drops `widget_summary` and
-`widget_metric`; 1.2.0 drops `paper_event_links` and
-`papers.alerts_enabled`; 1.1.0 drops `job_retention` and `paper_renewals`;
-and 1.0.0 drops the `my_papers`/`my_paper_holders` views and the remaining tables
-(`paper_numbers`, `papers`, `paper_categories`, `paper_holders`). The
-uninstaller removes the module's settings, translations and registry row.
+## Holder removal (1.7.0)
+
+Migration `1.7.0` (`sql/009-remove-holders.sql`) removes the holder concept
+introduced in 1.0.0, which added no access rule under the owner-only model:
+
+- drops `papers.holder_id`, its index and the `paper_holders` table and read
+  policy, and recreates `my_papers` as `owner_id = core_current_user_id()`
+  without `holder_id`;
+- keeps the select policies of documents, renewals and event links through
+  `my_papers`;
+- recreates `widget_metric` and `widget_summary` with the same owner-only
+  bodies, and `seed_demo`/`clear_demo` without holders (documents only, owned
+  by the installing operator when `ids.operator_id` is present, otherwise by
+  each demo user; `clear_demo` removes the three fixed demo subjects).
+- Existing documents keep their `owner_id`, numbers and renewals.
+
+`sql/009-remove-holders.down.sql` reintroduces `paper_holders`,
+`papers.holder_id`, indexes, views, policies, the 1.6.1 demo hooks and one
+restored holder per owner for every existing document, so the column is
+`not null` again without losing rows.
+
+`down` reverses in strict order: 1.7.0 restores the holder table/column and
+1.6.1 seed hooks; 1.6.1 restores the 1.6.0 `seed_demo` body (demo-user
+ownership); 1.6.0 restores the 1.5.0 visibility schema and owner columns are
+dropped; 1.5.0 restores the 1.4.0 catalogue and demo seed as described; 1.4.0
+drops `seed_demo` and `clear_demo` and restores the 1.3.0 `widget_metric` body;
+1.3.0 drops `widget_summary` and `widget_metric`; 1.2.0 drops
+`paper_event_links` and `papers.alerts_enabled`; 1.1.0 drops `job_retention`
+and `paper_renewals`; and 1.0.0 drops the `my_papers` view and the remaining
+tables (`paper_numbers`, `papers`, `paper_categories`). The uninstaller removes
+the module's settings, translations and registry row.
 Uninstalling documents never calls the dates port or another module (K5):
 event projections stay in the dates schema and that module hides orphans on
 read.

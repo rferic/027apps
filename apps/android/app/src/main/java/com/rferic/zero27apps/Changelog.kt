@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.14",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: the holder concept is gone. Every paper belongs directly to you, and creating, editing, listing, searching and opening a document no longer asks for or shows a holder."),
+                "es" to listOf("Papeles: desaparece el concepto de titular. Cada documento te pertenece directamente, y crear, editar, listar, buscar o abrir un documento ya no pide ni muestra un titular."),
+                "ca" to listOf("Papers: desapareix el concepte de titular. Cada document et pertany directament, i crear, editar, llistar, cercar o obrir un document ja no demana ni mostra un titular."),
+                "gl" to listOf("Papeis: desaparece o concepto de titular. Cada documento perténcete directamente, e crear, editar, listar, buscar ou abrir un documento xa non pide nin mostra un titular."),
+                "eu" to listOf("Paperak: titularraren kontzeptua desagertu da. Dokumentu bakoitza zure zuzenean da, eta dokumentu bat sortzeak, editatzeak, zerrendatzeak, bilatzeak edo irekitzeak ez du titularrik eskatzen edo erakusten."),
+                "pt" to listOf("Papéis: o conceito de titular desapareceu. Cada documento pertence-te diretamente, e criar, editar, listar, pesquisar ou abrir um documento já não pede nem mostra um titular."),
+                "fr" to listOf("Papiers : la notion de titulaire disparaît. Chaque document vous appartient directement, et créer, modifier, lister, rechercher ou ouvrir un document ne demande plus ni n'affiche de titulaire."),
+                "it" to listOf("Carte: il concetto di intestatario non esiste più. Ogni documento appartiene direttamente a te, e creare, modificare, elencare, cercare o aprire un documento non chiede né mostra più un intestatario."),
+                "de" to listOf("Papiere: Das Konzept des Inhabers entfällt. Jedes Dokument gehört direkt Ihnen, und Erstellen, Bearbeiten, Auflisten, Suchen oder Öffnen eines Dokuments fragt nicht mehr nach einem Inhaber und zeigt keinen an."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.13",
             date = "2026-12-22",
             notes = mapOf(

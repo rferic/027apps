@@ -50,7 +50,6 @@ function row(overrides: Record<string, unknown> = {}) {
     groupColor: "indigo",
     groupIcon: "car",
     subject: "Family car",
-    holderName: "Ana",
     state: "pending" as const,
     numberLast4: "1234",
     archived: false,
@@ -71,11 +70,9 @@ function data(overrides: Record<string, unknown> = {}) {
         categoryColor: "rose",
         categoryIcon: "shield",
         subject: "Family car",
-        holderLabel: "Ana",
         expiry: projectExpiry("2026-12-25", TODAY),
       },
     ],
-    holders: [],
     available: false,
     filterError: null,
     view: "all",
@@ -133,7 +130,6 @@ describe("/app/papers", () => {
     expect(html).toContain("Work");
     expect(html).toContain("Payslip");
     expect(html).toContain("Family car");
-    expect(html).toContain("Ana");
     expect(html).toContain("Pending");
     expect(html).toContain("•••• 1234");
     expect(html).not.toContain("12345678Z");

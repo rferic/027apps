@@ -31,9 +31,6 @@ export interface PaperLabels extends DocumentListLabels {
   documentsCount: string;
   archived: string;
   alertsOn: string;
-  holder: string;
-  chooseHolder: string;
-  addHolderFirst: string;
   selectCategory: string;
   subject: string;
   issuer: string;
@@ -79,8 +76,7 @@ export function paperErrorLabels(
     validation_failed: tr("Check the form and try again."),
     forbidden: tr("You cannot do that."),
     not_found: tr("That item no longer exists."),
-    conflict: tr("An active holder with that name already exists."),
-    holder_has_documents: tr("This holder still has documents."),
+    conflict: tr("That did not work."),
     expiry_not_advanced: tr("The new expiry must be later than the current one."),
     category_not_found: tr("That category does not exist."),
     invalid_renewal_transition: tr("That renewal step is not allowed right now."),
@@ -164,9 +160,6 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     documentsCount: tr("Documents: {count}"),
     archived: tr("Archived"),
     alertsOn: includeEventLinks ? tr("Alerts on") : "",
-    holder: tr("Holder"),
-    chooseHolder: tr("Choose a holder"),
-    addHolderFirst: tr("Add a holder first."),
     selectCategory: tr("Select a category"),
     subject: tr("Subject"),
     issuer: tr("Issuer"),

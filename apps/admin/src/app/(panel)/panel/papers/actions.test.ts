@@ -24,12 +24,6 @@ const service = vi.hoisted(() => ({
   disableDocumentAlerts: vi.fn(),
 }));
 
-const holders = vi.hoisted(() => ({
-  createHolder: vi.fn(),
-  updateHolder: vi.fn(),
-  deleteHolder: vi.fn(),
-}));
-
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => mocks.redirect(url),
 }));
@@ -47,27 +41,18 @@ vi.mock("@027apps/papers/service.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@027apps/papers/service.js")>()),
   ...service,
 }));
-vi.mock("@027apps/papers/holders.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@027apps/papers/holders.js")>()),
-  ...holders,
-}));
-
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 import {
   archiveDocumentAction,
   createDocumentAction,
-  createHolderAction,
   deleteDocumentAction,
-  deleteHolderAction,
   renewDocumentAction,
   revealPanelDocumentNumberAction,
   setDocumentAlertsAction,
   updateDocumentAction,
-  updateHolderAction,
 } from "./actions";
 
 const DOCUMENT = "11111111-1111-4111-8111-111111111111";
-const HOLDER = "44444444-4444-4444-8444-444444444444";
 const USER = { id: "33333333-3333-4333-8333-333333333333" };
 const ACTIVE = { ok: true, module: { state: "active" } };
 
@@ -80,8 +65,6 @@ function form(fields: Record<string, string>): FormData {
 function documentSummary(id = DOCUMENT) {
   return {
     id,
-    holder_id: HOLDER,
-    holder_name: "Ana",
     category_key: "personal.dni",
     subject: null,
     issuer: null,
@@ -135,9 +118,6 @@ beforeEach(() => {
     document: documentSummary(),
     event_link: { status: "offered" },
   });
-  holders.createHolder.mockResolvedValue({ id: HOLDER, display_name: "Ana" });
-  holders.updateHolder.mockResolvedValue({ id: HOLDER, display_name: "Ana" });
-  holders.deleteHolder.mockResolvedValue({ id: HOLDER, deleted: true });
 });
 
 describe("panel reveal number action", () => {
@@ -180,7 +160,6 @@ describe("panel document actions", () => {
     await expect(
       createDocumentAction(
         form({
-          holder_id: HOLDER,
           category_key: "personal.dni",
           subject: " Pasaporte de Ana ",
           expires_on: "2027-03-01",
@@ -197,7 +176,6 @@ describe("panel document actions", () => {
       }),
       USER.id,
       expect.objectContaining({
-        holder_id: HOLDER,
         category_key: "personal.dni",
         subject: "Pasaporte de Ana",
         expires_on: "2027-03-01",
@@ -211,7 +189,7 @@ describe("panel document actions", () => {
 
   it("sends false alerts when the create checkbox is absent and maps domain errors", async () => {
     await expect(
-      createDocumentAction(form({ holder_id: HOLDER, category_key: "personal.dni" })),
+      createDocumentAction(form({ category_key: "personal.dni" })),
     ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=created`);
     expect(service.createDocument).toHaveBeenCalledWith(
       expect.anything(),
@@ -225,7 +203,7 @@ describe("panel document actions", () => {
     );
     await expect(
       createDocumentAction(
-        form({ holder_id: HOLDER, category_key: "personal.dni", alerts_enabled: "true" }),
+        form({ category_key: "personal.dni", alerts_enabled: "true" }),
       ),
     ).rejects.toThrow("REDIRECT:/panel/papers/papers?new=1&error=alerts_require_expiry");
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
@@ -234,11 +212,11 @@ describe("panel document actions", () => {
   it("refuses a denied or inactive panel before calling the service", async () => {
     mocks.requirePanel.mockResolvedValueOnce({ denied: true, user: USER });
     await expect(
-      createDocumentAction(form({ holder_id: HOLDER, category_key: "personal.dni" })),
+      createDocumentAction(form({ category_key: "personal.dni" })),
     ).rejects.toThrow("REDIRECT:/panel/papers/papers?new=1&error=forbidden");
     mocks.loadModuleDetail.mockResolvedValueOnce({ ok: true, module: { state: "disabled" } });
     await expect(
-      createDocumentAction(form({ holder_id: HOLDER, category_key: "personal.dni" })),
+      createDocumentAction(form({ category_key: "personal.dni" })),
     ).rejects.toThrow("REDIRECT:/panel/papers/papers?new=1&error=unavailable");
     expect(service.createDocument).not.toHaveBeenCalled();
   });
@@ -366,48 +344,6 @@ describe("panel document actions", () => {
       expect.objectContaining({ db: mocks.db }),
       USER.id,
       DOCUMENT,
-    );
-  });
-});
-
-describe("panel holder actions", () => {
-  it("creates, edits and deletes holders through the module use cases", async () => {
-    await expect(
-      createHolderAction(form({ display_name: " Ana ", user_id: "" })),
-    ).rejects.toThrow("REDIRECT:/panel/papers/holders?ok=created");
-    expect(holders.createHolder).toHaveBeenCalledWith(expect.anything(), USER.id, {
-      display_name: "Ana",
-      user_id: null,
-    });
-
-    await expect(
-      updateHolderAction(
-        form({ holder: HOLDER, display_name: "Ana María", user_id: USER.id, archived: "true" }),
-      ),
-    ).rejects.toThrow("REDIRECT:/panel/papers/holders?ok=updated");
-    expect(holders.updateHolder).toHaveBeenCalledWith(expect.anything(), USER.id, HOLDER, {
-      display_name: "Ana María",
-      user_id: USER.id,
-      archived: true,
-    });
-
-    await expect(deleteHolderAction(form({ holder: HOLDER }))).rejects.toThrow(
-      "REDIRECT:/panel/papers/holders?ok=deleted",
-    );
-    expect(holders.deleteHolder).toHaveBeenCalledWith(expect.anything(), USER.id, HOLDER);
-
-    holders.deleteHolder.mockRejectedValueOnce(
-      new DocumentsDomainError("holder_has_documents", "holder has documents"),
-    );
-    await expect(deleteHolderAction(form({ holder: HOLDER }))).rejects.toThrow(
-      "REDIRECT:/panel/papers/holders?error=holder_has_documents",
-    );
-  });
-
-  it("maps unexpected failures to a generic error instead of a stack trace", async () => {
-    holders.createHolder.mockRejectedValueOnce(new Error("database is down"));
-    await expect(createHolderAction(form({ display_name: "Ana" }))).rejects.toThrow(
-      "REDIRECT:/panel/papers/holders?error=failed",
     );
   });
 });

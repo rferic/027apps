@@ -15,7 +15,6 @@ import {
   expiryText,
   type ExpiryStatus,
 } from "../../src/expiry";
-import { listHolders, type DocumentHolderListItem } from "../../src/holders";
 import { listDocuments, type DocumentListOptions } from "../../src/list";
 import { buildPaperFolders, resolvePaperFolderPath } from "../../src/folders";
 import type { PaperViewMode } from "../../src/preferences";
@@ -51,7 +50,6 @@ import {
   ExpiryBadge,
   FIELD,
   FilesNotice,
-  HOLDERS_PATH,
   INPUT,
   LINK,
   OkBanner,
@@ -120,17 +118,6 @@ function searchText(value: string | string[] | undefined, max = 100): string | u
   return parsed ?? undefined;
 }
 
-async function safeHolders(
-  deps: { db: ModulePageContext["db"]; caller: ModulePageContext["caller"] },
-  userId: string,
-): Promise<DocumentHolderListItem[]> {
-  try {
-    return await listHolders(deps, userId);
-  } catch {
-    return [];
-  }
-}
-
 async function safeAvailability(
   deps: {
     db: ModulePageContext["db"];
@@ -182,7 +169,6 @@ function DocumentForm({
   context,
   tr,
   catalogue,
-  holders,
   document,
   eventLinkAvailable,
   actions,
@@ -193,7 +179,6 @@ function DocumentForm({
   context: ModulePageContext;
   tr: Translate;
   catalogue: CatalogueOptions;
-  holders: DocumentHolderListItem[];
   document?: DocumentView;
   eventLinkAvailable: boolean;
   actions: DocumentPanelActions;
@@ -223,33 +208,6 @@ function DocumentForm({
         className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4"
       >
         {document ? <input type="hidden" name="document" value={document.id} /> : null}
-        {mode === "create" ? (
-          <label className={FIELD}>
-            <span>{tr("Holder")}</span>
-            <select name="holder_id" required defaultValue="" className={INPUT}>
-              <option value="">{tr("Choose a holder")}</option>
-              {holders
-                .filter((holder) => holder.archived_at === null)
-                .map((holder) => (
-                  <option key={holder.id} value={holder.id}>
-                    {holder.display_name}
-                  </option>
-                ))}
-            </select>
-            {holders.filter((holder) => holder.archived_at === null).length === 0 ? (
-              <span className="text-[11px] font-normal text-muted-foreground">
-                {tr("Add a holder first.")}{" "}
-                <a href={HOLDERS_PATH} className={LINK}>
-                  {tr("Holders")}
-                </a>
-              </span>
-            ) : null}
-          </label>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            {tr("Holder")}: <span className="font-semibold">{document?.holder_name ?? ""}</span>
-          </p>
-        )}
         <CategoryChoices
           name="category_key"
           legend={tr("Category")}
@@ -515,11 +473,6 @@ function DocumentDetail({
         className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
       >
         {document.subject ? <p className="text-sm">{document.subject}</p> : null}
-        {document.holder_name ? (
-          <p className="text-sm text-muted-foreground">
-            {tr("Holder")}: <span className="font-semibold">{document.holder_name}</span>
-          </p>
-        ) : null}
         {document.issuer ? (
           <p className="text-sm text-muted-foreground">
             {tr("Issuer")}: <span className="font-semibold">{document.issuer}</span>
@@ -674,9 +627,6 @@ function ListRow({
           />
         </span>
         {document.subject ? <span className="text-xs">{document.subject}</span> : null}
-        {document.holder_name ? (
-          <span className="text-xs text-muted-foreground">{document.holder_name}</span>
-        ) : null}
         <span className="text-[11px] text-muted-foreground">
           {stateLabel(document.state, tr)}
           {document.number_last4 ? ` · ${maskedDocumentNumber(document.number_last4)}` : ""}
@@ -697,7 +647,6 @@ interface PanelListFilterValues {
   q?: string;
   category_key?: string;
   group_key?: string;
-  holder_id?: string;
   state?: string;
   expiry_status?: string;
   sort?: string;
@@ -710,7 +659,6 @@ function listFiltersHref(
 ): string {
   const params = new URLSearchParams();
   if (values.q) params.set("q", values.q);
-  if (values.holder_id) params.set("holder_id", values.holder_id);
   if (next.group_key) params.set("group_key", next.group_key);
   if (next.category_key) params.set("category_key", next.category_key);
   if (values.state) params.set("state", values.state);
@@ -724,14 +672,12 @@ function listFiltersHref(
 function ListFilters({
   tr,
   catalogue,
-  holders,
   values,
   view,
   showCatalogue = true,
 }: {
   tr: Translate;
   catalogue: CatalogueOptions;
-  holders: DocumentHolderListItem[];
   values: PanelListFilterValues;
   view: PaperViewMode;
   showCatalogue?: boolean;
@@ -764,17 +710,6 @@ function ListFilters({
             maxLength={100}
             className={INPUT}
           />
-        </label>
-        <label className={FIELD}>
-          {tr("Holder")}
-          <select name="holder_id" defaultValue={values.holder_id ?? ""} className={INPUT}>
-            <option value="">{tr("All holders")}</option>
-            {holders.map((holder) => (
-              <option key={holder.id} value={holder.id}>
-                {holder.display_name}
-              </option>
-            ))}
-          </select>
         </label>
         <label className={FIELD}>
           {tr("State")}
@@ -867,7 +802,6 @@ async function renderList(
   const q = searchText(params.q, 100);
   const categoryKey = textParam(params.category_key, 64) ?? undefined;
   const groupKey = textParam(params.group_key, 64) ?? undefined;
-  const holderId = uuidParam(params.holder_id) ?? undefined;
   const stateRaw = textParam(params.state, 32);
   const expiryRaw = textParam(params.expiry_status, 32);
   const sort = singleParam(params.sort) === "category" ? "category" : "expiry";
@@ -905,9 +839,8 @@ async function renderList(
       : undefined;
 
   const userId = context.caller.userId;
-  const [summaries, holders, available] = await Promise.all([
+  const [summaries, available] = await Promise.all([
     listDocumentSummaries(deps, userId),
-    safeHolders(deps, userId),
     safeAvailability(deps, userId),
   ]);
 
@@ -921,9 +854,6 @@ async function renderList(
     ...(expiryStatus ? { expiry_status: expiryStatus } : {}),
   } satisfies DocumentListOptions;
 
-  const visible = holderId
-    ? summaries.filter((summary) => summary.holder_id === holderId)
-    : summaries;
   let projected: ReturnType<typeof listDocuments<DocumentSummary>> = [];
   let folders: ReturnType<typeof buildPaperFolders> = [];
   let folderGroup: (typeof folders)[number] | undefined;
@@ -931,7 +861,7 @@ async function renderList(
 
   if (!filterError) {
     if (view === "folders") {
-      const base = listDocuments(visible, nonFolderOptions);
+      const base = listDocuments(summaries, nonFolderOptions);
       folders = buildPaperFolders(
         localized,
         base.map((item) => item.document.category_key),
@@ -952,7 +882,7 @@ async function renderList(
         ...(groupKey ? { group_key: groupKey } : {}),
       };
       try {
-        projected = listDocuments(visible, options);
+        projected = listDocuments(summaries, options);
       } catch (error) {
         if (error instanceof DocumentsDomainError) filterError = error.code;
         else throw error;
@@ -975,7 +905,6 @@ async function renderList(
       if (categoryKey) next.set("category_key", categoryKey);
       if (groupKey) next.set("group_key", groupKey);
     }
-    if (holderId) next.set("holder_id", holderId);
     if (state) next.set("state", state);
     if (expiryStatus) next.set("expiry_status", expiryStatus);
     if (sort !== "expiry") next.set("sort", sort);
@@ -988,7 +917,6 @@ async function renderList(
   const preservedFilters = (): URLSearchParams => {
     const next = new URLSearchParams();
     if (q) next.set("q", q);
-    if (holderId) next.set("holder_id", holderId);
     if (state) next.set("state", state);
     if (expiryStatus) next.set("expiry_status", expiryStatus);
     if (sort !== "expiry") next.set("sort", sort);
@@ -1091,14 +1019,12 @@ async function renderList(
       <ListFilters
         tr={tr}
         catalogue={catalogue}
-        holders={holders}
         view={view}
         showCatalogue={view === "all"}
         values={{
           q: q ?? undefined,
           category_key: view === "folders" ? folderCategoryKey : categoryKey,
           group_key: view === "folders" ? folderGroupKey : groupKey,
-          holder_id: holderId,
           state,
           expiry_status: expiryStatus,
           sort,
@@ -1201,18 +1127,13 @@ export default async function DocumentsPanelPage({
   const ok = singleParam(params.ok);
 
   if (newMode) {
-    const userId = context.caller.userId;
-    const [holders, available] = await Promise.all([
-      safeHolders(deps, userId),
-      safeAvailability(deps, userId),
-    ]);
+    const available = await safeAvailability(deps, context.caller.userId);
     return (
       <DocumentForm
         mode="create"
         context={context}
         tr={tr}
         catalogue={catalogueOptions(context)}
-        holders={holders}
         eventLinkAvailable={available}
         actions={actions}
         error={error}
@@ -1239,17 +1160,13 @@ export default async function DocumentsPanelPage({
       throw caught;
     }
     const view = presentDocument(detail.document, { locale: context.locale, today });
-    const [holders, available] = await Promise.all([
-      safeHolders(deps, context.caller.userId),
-      safeAvailability(deps, context.caller.userId),
-    ]);
+    const available = await safeAvailability(deps, context.caller.userId);
     return (
       <DocumentForm
         mode="edit"
         context={context}
         tr={tr}
         catalogue={catalogueOptions(context)}
-        holders={holders}
         document={view}
         eventLinkAvailable={available}
         actions={actions}

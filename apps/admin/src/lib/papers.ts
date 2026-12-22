@@ -56,7 +56,6 @@ const GENERIC_CODES: Partial<Record<DocumentsErrorCode, DomainErrorCode>> = {
   forbidden: "insufficient_scope",
   not_found: "not_found",
   conflict: "conflict",
-  holder_has_documents: "holder_has_documents",
   expiry_not_advanced: "expiry_not_advanced",
   category_not_found: "category_not_found",
   invalid_renewal_transition: "invalid_renewal_transition",

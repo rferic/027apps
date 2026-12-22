@@ -17,12 +17,6 @@ import { localizedCatalogue } from "@027apps/papers/catalogue.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 import { buildPaperFolders } from "@027apps/papers/folders.js";
 import {
-  createHolder,
-  deleteHolder,
-  listHolders,
-  updateHolder,
-} from "@027apps/papers/holders.js";
-import {
   archiveDocument,
   cancelRenewal,
   createDocument,
@@ -39,7 +33,7 @@ import {
   updateDocument,
 } from "@027apps/papers/service.js";
 
-/** Papers 1.6.0: owner-only scope, migration backfill and cross-user isolation. */
+/** Papers 1.7.0: owner-only documents without holders. */
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../papers");
 const email = (name: string) => `documents-owner-${name}-${Date.now()}-${Math.random()}@test.local`;
 
@@ -114,8 +108,11 @@ async function codeOf(run: () => Promise<unknown>): Promise<string | null> {
   }
 }
 
-async function installLatest(c: ClientBase) {
-  const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
+async function installLatest(c: ClientBase, manifestOverride?: Record<string, unknown>) {
+  const full = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as Record<string, unknown> & {
+    migrations: { version: string }[];
+  };
+  const manifest = manifestOverride ?? full;
   const admin = await session(c, "admin", "root");
   const superAdmin = await session(c, "super_admin", "super");
   const { rows: installed } = await query(
@@ -130,36 +127,47 @@ async function installLatest(c: ClientBase) {
   return { manifest, admin, superAdmin };
 }
 
+function manifestAt(full: Record<string, unknown>, version: string) {
+  const migrations = (full.migrations as { version: string }[]).filter(
+    (migration) => migration.version.localeCompare(version, undefined, { numeric: true }) <= 0,
+  );
+  return { ...full, version, migrations };
+}
+
 async function ownerFixture(c: ClientBase) {
   await installLatest(c);
   const ana = await session(c, "user", "ana");
   const luis = await session(c, "user", "luis");
   const other = await session(c, "user", "other");
   const deps = documentsDeps(c);
-  const anaHolder = await createHolder(deps, ana.userId, { display_name: "Ana holder" });
-  const luisHolder = await createHolder(deps, luis.userId, { display_name: "Luis holder" });
   const anaDoc = await createDocument(deps, ana.userId, {
-    holder_id: anaHolder.id,
     category_key: "personal.passport",
     subject: "Pasaporte de Ana",
     number: "ANA-1234",
     expires_on: "2036-01-01",
   });
   const luisDoc = await createDocument(deps, luis.userId, {
-    holder_id: luisHolder.id,
     category_key: "vehicle.insurance",
     subject: "Seguro de Luis",
     number: "LUIS-9876",
     expires_on: "2027-01-01",
   });
-  return { deps, ana, luis, other, anaHolder, luisHolder, anaDoc, luisDoc };
+  return { deps, ana, luis, other, anaDoc, luisDoc };
 }
 
-describe("owner-only Papers 1.6.0", () => {
-  it("isolates every document, holder and number operation by owner", async () => {
+async function hasHoldersSchema(c: ClientBase): Promise<boolean> {
+  const { rows } = await query(
+    c,
+    `select 1 from information_schema.tables
+      where table_schema = 'module_papers' and table_name = 'paper_holders'`,
+  );
+  return rows.length > 0;
+}
+
+describe("owner-only Papers 1.7.0", () => {
+  it("isolates every document and number operation by owner without holders", async () => {
     await inRollback(async (c) => {
-      const { deps, ana, luis, other, anaHolder, luisHolder, anaDoc, luisDoc } =
-        await ownerFixture(c);
+      const { deps, ana, luis, other, anaDoc, luisDoc } = await ownerFixture(c);
       const anaId = anaDoc.document.id;
       const luisId = luisDoc.document.id;
 
@@ -167,6 +175,8 @@ describe("owner-only Papers 1.6.0", () => {
       const anaList = await listDocumentSummaries(deps, ana.userId);
       expect(anaList.map((row) => row.id)).toEqual([anaId]);
       expect(anaList[0]).not.toHaveProperty("visibility");
+      expect(anaList[0]).not.toHaveProperty("holder_id");
+      expect(anaList[0]).not.toHaveProperty("holder_name");
       const luisList = await listDocumentSummaries(deps, luis.userId);
       expect(luisList.map((row) => row.id)).toEqual([luisId]);
       expect(await listDocumentSummaries(deps, other.userId)).toEqual([]);
@@ -221,62 +231,28 @@ describe("owner-only Papers 1.6.0", () => {
       expect(await listRenewalHistory(deps, ana.userId, luisId)).toEqual([]);
       expect((await getDocumentSummary(deps, luis.userId, luisId)).subject).toBe("Seguro de Luis");
 
-      // A holder owned by another user cannot be used to create documents.
-      expect(
-        await codeOf(() =>
-          createDocument(deps, ana.userId, {
-            holder_id: luisHolder.id,
-            category_key: "personal.dni",
-          }),
-        ),
-      ).toBe("not_found");
-
-      // Holders are listed, counted, updated and deleted only for their owner.
-      expect((await listHolders(deps, ana.userId)).map((holder) => holder.id)).toEqual([
-        anaHolder.id,
-      ]);
-      expect((await listHolders(deps, luis.userId)).map((holder) => holder.id)).toEqual([
-        luisHolder.id,
-      ]);
-      expect(await listHolders(deps, other.userId)).toEqual([]);
-      expect(await codeOf(() => updateHolder(deps, ana.userId, luisHolder.id, { archived: true }))).toBe(
-        "not_found",
-      );
-      expect(await codeOf(() => deleteHolder(deps, ana.userId, luisHolder.id))).toBe(
-        "not_found",
-      );
-      // Relinking a holder's informational user never transfers ownership.
-      const relinked = await updateHolder(deps, ana.userId, anaHolder.id, {
-        user_id: luis.userId,
+      // New documents are owned by the actor and visible only to them.
+      const otherDoc = await createDocument(deps, other.userId, {
+        category_key: "personal.dni",
       });
-      expect(relinked.user_id).toBe(luis.userId);
-      expect(await codeOf(() => getDocumentSummary(deps, luis.userId, anaId))).toBe("not_found");
-      expect((await getDocumentSummary(deps, ana.userId, anaId)).holder_name).toBe("Ana holder");
-      expect((await listHolders(deps, ana.userId))[0]!.document_count).toBe(1);
+      expect(await listDocumentSummaries(deps, other.userId)).toEqual([
+        expect.objectContaining({ id: otherDoc.document.id }),
+      ]);
+      expect(await codeOf(() => getDocumentSummary(deps, ana.userId, otherDoc.document.id))).toBe(
+        "not_found",
+      );
     });
   });
 
-  it("backfills owners on upgrade from 1.5.0 and hides legacy rows without any candidate owner", async () => {
+  it("backfills owners on upgrade from 1.5.0, then 1.7.0 drops holders and preserves owners", async () => {
     await inRollback(async (c) => {
-      const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
+      const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as Record<
+        string,
+        unknown
+      >;
       const admin = await session(c, "admin", "upgrade-root");
       const superAdmin = await session(c, "super_admin", "upgrade-super");
-      const previous = {
-        ...manifest,
-        version: "1.5.0",
-        migrations: manifest.migrations.filter((migration: { version: string }) =>
-          ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"].includes(migration.version),
-        ),
-      };
-      const { rows: installed } = await query(
-        c,
-        "select 1 from public.module_registry where key = 'papers'",
-      );
-      if (installed[0]) {
-        await uninstallModule(moduleDeps(c), { ...superAdmin }, "papers", manifest, true);
-      }
-      await installModule(moduleDeps(c), admin, previous);
-      await activateModule(moduleDeps(c), admin, "papers");
+      await installLatest(c, manifestAt(manifest, "1.5.0"));
 
       const ana = await session(c, "user", "backfill-ana");
       const luis = await session(c, "user", "backfill-luis");
@@ -305,17 +281,9 @@ describe("owner-only Papers 1.6.0", () => {
       );
       const docId = (key: string) => String(docs.find((doc) => doc.category_key === key)!.id);
 
-      const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.6.1");
-
-      const { rows: columns } = await query(
-        c,
-        `select column_name from information_schema.columns
-          where table_schema = 'module_papers' and table_name = 'papers'
-            and column_name in ('visibility', 'owner_id')`,
-      );
-      expect(columns.map((row) => row.column_name)).toEqual(["owner_id"]);
-
+      // 1.6.0 backfills owners from created_by and the holder's linked user.
+      const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifestAt(manifest, "1.6.0"));
+      expect(upgraded.version).toBe("1.6.0");
       const { rows: owners } = await query(
         c,
         `select d.id, d.owner_id, h.owner_id as holder_owner
@@ -336,16 +304,40 @@ describe("owner-only Papers 1.6.0", () => {
       expect(holderOwner.get(holderId("Linked holder"))).toBe(luis.userId);
       expect(holderOwner.get(holderId("Orphan holder"))).toBeNull();
 
+      // 1.7.0 removes the holder table/column and keeps every document owner.
+      const removed = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
+      expect(removed.version).toBe("1.7.0");
+      expect(await hasHoldersSchema(c)).toBe(false);
+      const { rows: columns } = await query(
+        c,
+        `select column_name from information_schema.columns
+          where table_schema = 'module_papers' and table_name = 'papers'
+            and column_name in ('visibility', 'owner_id', 'holder_id')`,
+      );
+      expect(columns.map((row) => row.column_name)).toEqual(["owner_id"]);
+      const { rows: views } = await query(
+        c,
+        `select table_name from information_schema.views
+          where table_schema = 'module_papers' order by table_name`,
+      );
+      expect(views.map((row) => row.table_name)).toEqual(["my_papers"]);
+      const { rows: keptOwners } = await query(
+        c,
+        "select id, owner_id from module_papers.papers order by id",
+      );
+      expect(new Map(keptOwners.map((row) => [String(row.id), row.owner_id]))).toEqual(
+        new Map([
+          [docId("personal.dni"), ana.userId],
+          [docId("personal.passport"), luis.userId],
+          [docId("home.lease"), null],
+        ]),
+      );
+
       // The orphan belongs to nobody and is never opened to authenticated callers.
       await impersonate(c, ana.userId);
       expect(
         (await query(c, "select id from module_papers.papers")).rows.map((row) => String(row.id)),
       ).toEqual([docId("personal.dni")]);
-      expect(
-        (await query(c, "select id from module_papers.paper_holders")).rows.map((row) =>
-          String(row.id),
-        ),
-      ).toEqual([holderId("Creator holder")]);
       await c.query("reset role");
       await impersonate(c, luis.userId);
       expect(
@@ -361,20 +353,11 @@ describe("owner-only Papers 1.6.0", () => {
         "not_found",
       );
       expect(await listDocumentSummaries(deps, ana.userId)).toHaveLength(1);
-      expect((await getDocumentSummary(deps, ana.userId, docId("personal.dni"))).holder_name).toBe(
-        "Creator holder",
-      );
+      expect((await getDocumentSummary(deps, ana.userId, docId("personal.dni"))).subject).toBeNull();
       expect((await getDocumentSummary(deps, luis.userId, docId("personal.passport"))).subject).toBeNull();
-      expect(
-        (await listHolders(deps, ana.userId)).map((holder) => holder.display_name),
-      ).toEqual(["Creator holder"]);
-      expect(
-        (await listHolders(deps, luis.userId)).map((holder) => holder.display_name),
-      ).toEqual(["Linked holder"]);
 
       // New rows always carry the creator as owner.
       const created = await createDocument(deps, luis.userId, {
-        holder_id: holderId("Linked holder"),
         category_key: "personal.driving_licence",
       });
       const { rows: newOwner } = await query(
@@ -386,10 +369,12 @@ describe("owner-only Papers 1.6.0", () => {
     });
   });
 
-  it("reverses 1.6.0 back to the 1.5.0 schema without losing rows", async () => {
+  it("reverses 1.7.0 and 1.6.0 without losing rows, then restores the owner-only schema", async () => {
     await inRollback(async (c) => {
       const { deps, luis, ana, anaDoc, luisDoc } = await ownerFixture(c);
       await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.down.sql"), "utf8"));
+      expect(await hasHoldersSchema(c)).toBe(true);
       await c.query(await readFile(resolve(ROOT, "sql/007-owner-only.down.sql"), "utf8"));
       await c.query("reset search_path");
       // The installer normally re-applies module grants after a migration; do
@@ -402,15 +387,18 @@ describe("owner-only Papers 1.6.0", () => {
         c,
         `select column_name from information_schema.columns
           where table_schema = 'module_papers' and table_name = 'papers'
-            and column_name in ('visibility', 'owner_id')`,
+            and column_name in ('visibility', 'owner_id', 'holder_id')`,
       );
-      expect(columns.map((row) => row.column_name)).toEqual(["visibility"]);
+      expect(columns.map((row) => row.column_name).sort()).toEqual(["holder_id", "visibility"]);
       const { rows: kept } = await query(
         c,
         "select visibility from module_papers.papers where id = $1",
         [luisDoc.document.id],
       );
       expect(kept).toEqual([{ visibility: "household" }]);
+      expect((await query(c, "select count(*)::int as total from module_papers.papers")).rows[0]).toEqual({
+        total: 2,
+      });
 
       // The old view exposes the household document to any authenticated user.
       await impersonate(c, ana.userId);
@@ -419,10 +407,12 @@ describe("owner-only Papers 1.6.0", () => {
       ).toContain(luisDoc.document.id);
       await c.query("reset role");
 
-      // Restoring the up migration leaves the owner-only model again.
+      // Restoring 1.6.0 and 1.7.0 leaves the owner-only model again.
       await c.query("set local search_path = module_papers, public");
       await c.query(await readFile(resolve(ROOT, "sql/007-owner-only.sql"), "utf8"));
+      await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.sql"), "utf8"));
       await c.query("reset search_path");
+      expect(await hasHoldersSchema(c)).toBe(false);
       expect((await listDocumentSummaries(deps, ana.userId)).map((row) => row.id)).toEqual([
         anaDoc.document.id,
       ]);
@@ -432,6 +422,105 @@ describe("owner-only Papers 1.6.0", () => {
       expect(await codeOf(() => getDocumentSummary(deps, ana.userId, luisDoc.document.id))).toBe(
         "not_found",
       );
+    });
+  });
+
+  it("upgrades 1.6.1 to 1.7.0 preserving numbers, renewals and holders' down round-trip", async () => {
+    await inRollback(async (c) => {
+      const full = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as Record<
+        string,
+        unknown
+      >;
+      const { admin } = await installLatest(c, manifestAt(full, "1.6.1"));
+      const ana = await session(c, "user", "numbers-ana");
+      const { rows: holders } = await query(
+        c,
+        `insert into module_papers.paper_holders (display_name, owner_id, created_by)
+         values ('Ana', $1, $1) returning id`,
+        [ana.userId],
+      );
+      const holderId = String(holders[0]!.id);
+      const { rows: docs } = await query(
+        c,
+        `insert into module_papers.papers
+           (holder_id, category_key, subject, expires_on, state, owner_id, created_by)
+         values ($1, 'personal.passport', 'Pasaporte', '2036-01-01', 'in_progress', $2, $2)
+         returning id`,
+        [holderId, ana.userId],
+      );
+      const docId = String(docs[0]!.id);
+      await query(
+        c,
+        `insert into module_papers.paper_numbers (document_id, number) values ($1, 'P-1234')`,
+        [docId],
+      );
+      await query(
+        c,
+        `insert into module_papers.paper_renewals (document_id, started_on, actor_id)
+         values ($1, current_date, $2)`,
+        [docId, ana.userId],
+      );
+
+      const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", full);
+      expect(upgraded.version).toBe("1.7.0");
+      expect(await hasHoldersSchema(c)).toBe(false);
+      expect((await query(c, "select count(*)::int as total from module_papers.papers")).rows[0]).toEqual({
+        total: 1,
+      });
+      expect(
+        (
+          await query(
+            c,
+            "select number from module_papers.paper_numbers where document_id = $1",
+            [docId],
+          )
+        ).rows,
+      ).toEqual([{ number: "P-1234" }]);
+      expect(
+        (
+          await query(
+            c,
+            "select count(*)::int as total from module_papers.paper_renewals where document_id = $1",
+            [docId],
+          )
+        ).rows[0],
+      ).toEqual({ total: 1 });
+
+      const deps = documentsDeps(c);
+      expect(await revealDocumentNumber(deps, ana.userId, docId)).toEqual({ number: "P-1234" });
+      expect(await listRenewalHistory(deps, ana.userId, docId)).toHaveLength(1);
+      expect((await listDocumentSummaries(deps, ana.userId)).map((row) => row.id)).toEqual([docId]);
+
+      // The 1.7.0 down restores the holder table/column and keeps the rows.
+      await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.down.sql"), "utf8"));
+      await c.query("reset search_path");
+      expect(await hasHoldersSchema(c)).toBe(true);
+      const { rows: restored } = await query(
+        c,
+        `select holder_id, owner_id from module_papers.papers where id = $1`,
+        [docId],
+      );
+      expect(restored[0]!.owner_id).toBe(ana.userId);
+      expect(restored[0]!.holder_id).toBeTruthy();
+      expect(
+        (
+          await query(
+            c,
+            "select count(*)::int as total from module_papers.paper_renewals where document_id = $1",
+            [docId],
+          )
+        ).rows[0],
+      ).toEqual({ total: 1 });
+
+      // Re-applying 1.7.0 returns to the holder-less schema with the same rows.
+      await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.sql"), "utf8"));
+      await c.query("reset search_path");
+      expect(await hasHoldersSchema(c)).toBe(false);
+      expect((await query(c, "select count(*)::int as total from module_papers.papers")).rows[0]).toEqual({
+        total: 1,
+      });
     });
   });
 

@@ -52,38 +52,16 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireAppSession.mockResolvedValue(USER);
   mocks.loadAppModules.mockResolvedValue([]);
-  mocks.loadPaperCreateForm.mockResolvedValue({
-    holders: [
-      {
-        id: "44444444-4444-4444-8444-444444444444",
-        display_name: "Ana",
-        user_id: USER.id,
-        archived_at: null,
-        document_count: 0,
-      },
-      {
-        id: "55555555-5555-4555-8555-555555555555",
-        display_name: "Old",
-        user_id: null,
-        archived_at: "2026-01-01T00:00:00.000Z",
-        document_count: 0,
-      },
-    ],
-    available: false,
-  });
+  mocks.loadPaperCreateForm.mockResolvedValue({ available: false });
 });
 
 describe("/app/papers/new", () => {
-  it("asks for a holder and a category from the seeded catalogue without files or event copy", async () => {
+  it("asks for a category from the seeded catalogue without files or event copy", async () => {
     const html = await render();
 
     expect(html).toContain('data-document-form="create"');
     expect(html).toContain("New document");
-    expect(html).toMatch(/<select[^>]*name="holder_id"[^>]*required/);
     expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")[^>]*required/);
-    expect(html).toContain("Choose a holder");
-    expect(html).toContain("Ana");
-    expect(html).not.toContain("Old</option>");
     expect(html).toContain("Identity card");
     expect(html).toContain("Passport");
     expect(html).toContain('data-category-icon="id-card"');
@@ -111,13 +89,9 @@ describe("/app/papers/new", () => {
   });
 
   it("keeps the alerts switch hidden until an expiry date exists even when the port is available", async () => {
-    mocks.loadPaperCreateForm.mockResolvedValue({
-      holders: [],
-      available: true,
-    });
+    mocks.loadPaperCreateForm.mockResolvedValue({ available: true });
     const html = await render();
     expect(html).not.toContain("data-alerts-switch");
-    expect(html).toContain("Add a holder first.");
   });
 
   it("does not load the form without a session", async () => {

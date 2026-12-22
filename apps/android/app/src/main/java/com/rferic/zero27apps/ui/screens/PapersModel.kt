@@ -115,7 +115,6 @@ internal fun filterPapers(
             id = document.id,
             categoryKey = document.categoryKey,
             subject = document.subject,
-            holderName = document.holderName,
             expiresOn = document.expiresOn,
             state = document.state,
             archived = document.archived,
@@ -274,7 +273,6 @@ internal fun dueSoonPapers(
                 id = document.id,
                 categoryLabel = document.categoryLabel,
                 subject = document.subject,
-                holderLabel = document.holderName,
                 projection = projection,
                 categoryColor = style.color,
                 categoryIcon = style.icon,
@@ -322,7 +320,6 @@ internal fun paperErrorLabel(cause: Throwable, strings: Strings): String {
         "expiry_not_advanced" -> strings.paperErrorExpiryNotAdvanced
         "invalid_renewal_transition" -> strings.paperErrorRenewal
         "document_archived" -> strings.paperErrorArchived
-        "holder_has_documents" -> strings.paperErrorHolderDocuments
         "conflict" -> strings.paperErrorConflict
         "not_found" -> strings.paperErrorNotFound
         "forbidden", "insufficient_scope" -> strings.paperErrorForbidden
@@ -332,7 +329,6 @@ internal fun paperErrorLabel(cause: Throwable, strings: Strings): String {
 }
 
 internal data class PaperFormState(
-    val holderId: String = "",
     val categoryKey: String = "",
     val subject: String = "",
     val issuer: String = "",
@@ -342,7 +338,7 @@ internal data class PaperFormState(
     val alertsEnabled: Boolean = false,
 )
 
-internal enum class PaperFormIssue { CATEGORY_REQUIRED, HOLDER_REQUIRED, INVALID_DATE }
+internal enum class PaperFormIssue { CATEGORY_REQUIRED, INVALID_DATE }
 
 private val PAPER_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
@@ -355,7 +351,6 @@ internal fun isPaperDateOrBlank(raw: String): Boolean {
 
 internal fun paperFormIssue(form: PaperFormState): PaperFormIssue? = when {
     form.categoryKey.isBlank() -> PaperFormIssue.CATEGORY_REQUIRED
-    form.holderId.isBlank() -> PaperFormIssue.HOLDER_REQUIRED
     !isPaperDateOrBlank(form.issuedOn) || !isPaperDateOrBlank(form.expiresOn) ->
         PaperFormIssue.INVALID_DATE
     else -> null
@@ -363,7 +358,6 @@ internal fun paperFormIssue(form: PaperFormState): PaperFormIssue? = when {
 
 internal fun paperFormIssueLabel(issue: PaperFormIssue, strings: Strings): String = when (issue) {
     PaperFormIssue.CATEGORY_REQUIRED -> strings.paperErrorCategoryRequired
-    PaperFormIssue.HOLDER_REQUIRED -> strings.paperErrorHolderRequired
     PaperFormIssue.INVALID_DATE -> strings.paperErrorDate
 }
 
@@ -372,7 +366,6 @@ internal fun canOfferAlertsOnForm(expiresOn: String?, eventsAvailable: Boolean):
     eventsAvailable && !expiresOn.isNullOrBlank()
 
 internal fun paperFormFromDocument(document: DocumentDto): PaperFormState = PaperFormState(
-    holderId = document.holderId,
     categoryKey = document.categoryKey,
     subject = document.subject.orEmpty(),
     issuer = document.issuer.orEmpty(),
@@ -386,7 +379,6 @@ internal fun paperCreateBody(
     form: PaperFormState,
     eventsAvailable: Boolean,
 ): DocumentCreateBody = DocumentCreateBody(
-    holderId = form.holderId.trim(),
     categoryKey = form.categoryKey.trim(),
     subject = form.subject.trim().ifEmpty { null },
     issuer = form.issuer.trim().ifEmpty { null },

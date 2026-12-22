@@ -10,8 +10,8 @@ the module at `/mcp/papers` and calls the same use cases as the REST surface
 (`apps/admin/src/lib/paper-cases.ts`, `/api/v1/papers`): the same zod edge,
 category validation against the closed catalogue, actor trace (`owner_id`,
 `created_by` / `updated_by`), idempotency, the same alerts-switch rules and
-the same optional dates bridge. Every document and holder operation is scoped
-to the caller's ownership.
+the same optional dates bridge. Every document operation is scoped to the
+caller's ownership.
 
 Every write accepts an optional `idempotency_key` argument in place of the
 REST `Idempotency-Key` header: repeating a key with the same payload replays the
@@ -29,24 +29,24 @@ Output labels and the event title composed by the bridge use English.
 
 List the caller's own papers, ordered by expiry (default) or category, with
 expiry projections and cursor pagination. Another user's documents never
-appear; a document or holder lookup outside the caller's ownership is a
-uniform `not_found`.
+appear; a document lookup outside the caller's ownership is a uniform
+`not_found`.
 
 - Kind: `read` · Scope: `papers:read` · Exposure: `default`
-- Arguments: `holder_id?`, `category_key?`, `group_key?`, `state?`
+- Arguments: `category_key?`, `group_key?`, `state?`
   (`pending`|`in_progress`|`renewed`), `expiry_status?`
   (`none`|`expired`|`due_7`|`due_30`|`due_60`|`ok`), `sort?`
   (`expiry`|`category`), `include_archived?` (`"true"`|`"false"`), `q?`
-  (1..100, searches holder, subject and translated category), `limit?`
+  (1..100, searches subject and translated category), `limit?`
   (1..100), `cursor?`.
 - Returns: `{ documents: Document[], next_cursor: string | null }`
-  (`GET /papers`). Each document carries `id`, `holder_id`, `holder_name`,
-  `category_key`, `category_label`, `category_color`, `category_icon`,
-  `group_key`, `group_label`, `group_color`, `group_icon`, `subject`,
-  `issuer`, `number_last4`, `issued_on`, `expires_on`, `state`,
-  `archived_at`, `renewed_at`, `alerts_enabled`, `days_left`, `expiry_status`,
-  `band_days`, `expiry_label`, `band_label`, `created_at` and `updated_at`.
-  Never the full number and never file data.
+  (`GET /papers`). Each document carries `id`, `category_key`,
+  `category_label`, `category_color`, `category_icon`, `group_key`,
+  `group_label`, `group_color`, `group_icon`, `subject`, `issuer`,
+  `number_last4`, `issued_on`, `expires_on`, `state`, `archived_at`,
+  `renewed_at`, `alerts_enabled`, `days_left`, `expiry_status`, `band_days`,
+  `expiry_label`, `band_label`, `created_at` and `updated_at`. Never the full
+  number and never file data.
 - Errors: `validation_failed`, `category_not_found` (an unknown
   `category_key`), `insufficient_scope`, `conflict` (a cursor that does not
   match the sort).
@@ -73,19 +73,18 @@ Create a paper with a category from the closed catalogue and an optional
 expiry and alerts switch.
 
 - Kind: `write` · Scope: `papers:read_write` · Exposure: `default`
-- Arguments: `holder_id` (uuid), `category_key` (mandatory; validated against
-  the closed catalogue), optional `subject`, `issuer`, `number`, `issued_on`
+- Arguments: `category_key` (mandatory; validated against the closed
+  catalogue), optional `subject`, `issuer`, `number`, `issued_on`
   (`YYYY-MM-DD`), `expires_on` (`YYYY-MM-DD`), `state`
   (`pending`|`in_progress`|`renewed`), `alerts_enabled` (boolean, default
   `false`) and `idempotency_key?`. Turning `alerts_enabled` on requires
-  `expires_on` and an available dates module. `holder_id` must be one of the
-  caller's own holders. A legacy `visibility` argument is accepted and
-  ignored.
+  `expires_on` and an available dates module. A legacy `visibility` argument
+  is accepted and ignored.
 - Returns: `{ document: Document, event_link }` (`POST /papers`).
-- Errors: `validation_failed`, `category_not_found`, `not_found` (unknown
-  holder), `alerts_require_expiry`, `event_link_unavailable`,
-  `event_link_sync_failed`, `event_link_invalid_input`,
-  `event_link_source_mismatch`, `conflict`, `insufficient_scope`.
+- Errors: `validation_failed`, `category_not_found`,
+  `alerts_require_expiry`, `event_link_unavailable`, `event_link_sync_failed`,
+  `event_link_invalid_input`, `event_link_source_mismatch`, `conflict`,
+  `insufficient_scope`.
 
 ### `papers_update`
 

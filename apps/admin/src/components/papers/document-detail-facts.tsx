@@ -15,7 +15,7 @@ import { DocumentExpiryBadge } from "./document-expiry-badge";
 
 /**
  * Panel document detail facts: category with its group and style, optional
- * subject and holder, expiry label and the due-soon line. The alerts slot is
+ * subject, expiry label and the due-soon line. The alerts slot is
  * only painted when the document has an expiry, is not archived and the event
  * port is available; otherwise nothing about it appears and no copy names it.
  */
@@ -27,7 +27,6 @@ export function DocumentDetailFacts({
   groupColor,
   groupIcon,
   subject,
-  holderLabel,
   expiry,
   locale,
   eventLinkAvailable = false,
@@ -41,7 +40,6 @@ export function DocumentDetailFacts({
   groupColor?: DocumentCategoryColor;
   groupIcon?: DocumentCategoryIcon;
   subject?: string | null;
-  holderLabel?: string | null;
   expiry: ExpiryProjection;
   locale: string;
   eventLinkAvailable?: boolean;
@@ -72,7 +70,6 @@ export function DocumentDetailFacts({
         </span>
       </div>
       {subject ? <p className="text-sm">{subject}</p> : null}
-      {holderLabel ? <p className="text-sm text-muted-foreground">{holderLabel}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <DocumentExpiryBadge expiry={expiry} locale={locale} />
       </div>

@@ -55,7 +55,7 @@ export function PaperDetailAlerts({
   );
 }
 
-/** Metadata facts: holder, issuer, state, dates and number. */
+/** Metadata facts: issuer, state, dates and number. */
 export function PaperFactsCard({
   view,
   locale,
@@ -70,7 +70,6 @@ export function PaperFactsCard({
   return (
     <section className="app-doc-card" aria-label={labels.documentNumber}>
       <dl className="app-doc-facts" data-document-facts="true">
-        <Fact term={labels.holder} value={view.holder_name ?? ""} />
         {view.issuer ? <Fact term={labels.issuer} value={view.issuer} /> : null}
         <Fact term={labels.state} value={paperStateLabel(view.state, tr)} />
         {view.issued_on ? (

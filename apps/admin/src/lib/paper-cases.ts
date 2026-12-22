@@ -7,16 +7,6 @@ import {
 } from "@027apps/core/api/idempotency.js";
 import { localizedCatalogue } from "@027apps/papers/catalogue.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
-import {
-  createHolder,
-  deleteHolder,
-  listHolders,
-  updateHolder,
-  type CreateHolderInput,
-  type DocumentHolder,
-  type DocumentHolderListItem,
-  type UpdateHolderInput,
-} from "@027apps/papers/holders.js";
 import { listDocuments } from "@027apps/papers/list.js";
 import {
   applyRenewalAction,
@@ -48,9 +38,7 @@ import {
 } from "@027apps/papers/views.js";
 import type {
   ListDocumentsQuery,
-  ListHoldersQuery,
   UpdateDocumentBody,
-  UpdateHolderBody,
 } from "@/lib/document-schemas";
 import type { Locale } from "@027apps/i18n/types.js";
 
@@ -189,12 +177,9 @@ export async function listDocumentsCase(
   args: { userId: string; query: ListDocumentsQuery; locale: string },
 ): Promise<{ documents: DocumentView[]; next_cursor: string | null }> {
   const summaries = await listDocumentSummaries(deps.documents, args.userId);
-  const visible = args.query.holder_id
-    ? summaries.filter((row) => row.holder_id === args.query.holder_id)
-    : summaries;
   const today = await instanceToday(deps.documents, deps.documents.db);
   const sort = args.query.sort ?? "expiry";
-  const projected = listDocuments(visible, {
+  const projected = listDocuments(summaries, {
     today,
     locale: args.locale,
     category_key: args.query.category_key ?? null,
@@ -429,109 +414,6 @@ export async function disableEventCase(
 /** `GET /papers/categories`: the closed catalogue translated to the request locale. */
 export function listCategoriesCase(locale: string): ReturnType<typeof localizedCatalogue> {
   return localizedCatalogue(locale);
-}
-
-const holderCursorSchema = z
-  .object({
-    a: z.boolean(),
-    n: z.string().max(80),
-    id: z.uuid(),
-  })
-  .strict();
-
-type HolderCursor = z.output<typeof holderCursorSchema>;
-
-function holderKey(holder: DocumentHolderListItem): HolderCursor {
-  return {
-    a: holder.archived_at !== null,
-    n: holder.display_name.trim().toLowerCase(),
-    id: holder.id,
-  };
-}
-
-function compareHolderKeys(left: HolderCursor, right: HolderCursor): number {
-  if (left.a !== right.a) return left.a ? 1 : -1;
-  const byName = left.n.localeCompare(right.n);
-  if (byName !== 0) return byName;
-  return left.id.localeCompare(right.id);
-}
-
-/** `GET /holders`: holders with the visible document count and a cursor. */
-export async function listHoldersCase(
-  deps: DocumentsCaseDeps,
-  args: { userId: string; query: ListHoldersQuery },
-): Promise<{ holders: DocumentHolderListItem[]; next_cursor: string | null }> {
-  const all = await listHolders(deps.documents, args.userId);
-  const limit = args.query.limit ?? 50;
-  let start = 0;
-  if (args.query.cursor) {
-    const cursor = decodeCursor(args.query.cursor, holderCursorSchema);
-    const index = all.findIndex((holder) => compareHolderKeys(holderKey(holder), cursor) > 0);
-    start = index === -1 ? all.length : index;
-  }
-  const page = all.slice(start, start + limit);
-  const last = page[page.length - 1];
-  return {
-    holders: page,
-    next_cursor: start + limit < all.length && last ? encodeCursor(holderKey(last)) : null,
-  };
-}
-
-/** `POST /holders`: creates a holder. */
-export async function createHolderCase(
-  deps: DocumentsCaseDeps,
-  args: { userId: string; body: CreateHolderInput; idempotencyKey?: string | null },
-): Promise<{ holder: DocumentHolder }> {
-  return runIdempotent({
-    deps,
-    userId: args.userId,
-    key: args.idempotencyKey,
-    endpoint: "holders/create",
-    payload: args.body,
-    run: async () => ({
-      holder: await createHolder(deps.documents, args.userId, args.body),
-    }),
-  });
-}
-
-/** `PATCH /holders/{id}`: rename, link/unlink user or archive. */
-export async function updateHolderCase(
-  deps: DocumentsCaseDeps,
-  args: {
-    userId: string;
-    holderId: string;
-    body: UpdateHolderBody;
-    idempotencyKey?: string | null;
-  },
-): Promise<{ holder: DocumentHolder }> {
-  return runIdempotent({
-    deps,
-    userId: args.userId,
-    key: args.idempotencyKey,
-    endpoint: `holders/update/${args.holderId}`,
-    payload: { holder_id: args.holderId, ...args.body },
-    run: async () => {
-      const input: UpdateHolderInput = args.body;
-      return {
-        holder: await updateHolder(deps.documents, args.userId, args.holderId, input),
-      };
-    },
-  });
-}
-
-/** `DELETE /holders/{id}`: deletes an empty holder; with documents it is refused. */
-export async function deleteHolderCase(
-  deps: DocumentsCaseDeps,
-  args: { userId: string; holderId: string; idempotencyKey?: string | null },
-): Promise<{ id: string; deleted: true }> {
-  return runIdempotent({
-    deps,
-    userId: args.userId,
-    key: args.idempotencyKey,
-    endpoint: `holders/delete/${args.holderId}`,
-    payload: { holder_id: args.holderId },
-    run: () => deleteHolder(deps.documents, args.userId, args.holderId),
-  });
 }
 
 /** Locale type alias kept close to the cases so routes pass one resolved value. */
