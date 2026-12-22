@@ -21025,6 +21025,10 @@
                 "configured": {
                   "type": "boolean"
                 },
+                "control": {
+                  "const": "select",
+                  "type": "string"
+                },
                 "help": {
                   "type": [
                     "string",
@@ -21050,6 +21054,25 @@
                     "write"
                   ],
                   "type": "string"
+                },
+                "options": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
                 },
                 "sort_order": {
                   "maximum": 9007199254740991,
@@ -21306,6 +21329,10 @@
                     "configured": {
                       "type": "boolean"
                     },
+                    "control": {
+                      "const": "select",
+                      "type": "string"
+                    },
                     "help": {
                       "type": [
                         "string",
@@ -21331,6 +21358,25 @@
                         "write"
                       ],
                       "type": "string"
+                    },
+                    "options": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "sort_order": {
                       "maximum": 9007199254740991,
@@ -22205,6 +22251,10 @@
           "configured": {
             "type": "boolean"
           },
+          "control": {
+            "const": "select",
+            "type": "string"
+          },
           "help": {
             "type": [
               "string",
@@ -22230,6 +22280,25 @@
               "write"
             ],
             "type": "string"
+          },
+          "options": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           },
           "sort_order": {
             "maximum": 9007199254740991,
@@ -22308,6 +22377,10 @@
                 "configured": {
                   "type": "boolean"
                 },
+                "control": {
+                  "const": "select",
+                  "type": "string"
+                },
                 "help": {
                   "type": [
                     "string",
@@ -22333,6 +22406,25 @@
                     "write"
                   ],
                   "type": "string"
+                },
+                "options": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
                 },
                 "sort_order": {
                   "maximum": 9007199254740991,
@@ -22418,6 +22510,10 @@
               "configured": {
                 "type": "boolean"
               },
+              "control": {
+                "const": "select",
+                "type": "string"
+              },
               "help": {
                 "type": [
                   "string",
@@ -22443,6 +22539,25 @@
                   "write"
                 ],
                 "type": "string"
+              },
+              "options": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
               },
               "sort_order": {
                 "maximum": 9007199254740991,

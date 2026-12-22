@@ -114,7 +114,14 @@ data class AdminModuleResponse(val module: AdminModuleDto)
 @Serializable
 data class AdminModuleDetailDto(val module: AdminModuleDto)
 
-/** A setting as the server lists it. The value's runtime type is the only type. */
+/** One localized choice of a select module setting. */
+@Serializable
+data class AdminModuleSettingOptionDto(val value: String, val label: String)
+
+/**
+ * A setting as the server lists it. The value's runtime type is usually the
+ * only type; a `select` setting also carries its control and translated options.
+ */
 @Serializable
 data class AdminModuleSettingDto(
     val key: String,
@@ -127,6 +134,8 @@ data class AdminModuleSettingDto(
     @SerialName("mcp_access") val mcpAccess: String = "none",
     @SerialName("sort_order") val sortOrder: Int = 0,
     val value: kotlinx.serialization.json.JsonElement? = null,
+    val control: String? = null,
+    val options: List<AdminModuleSettingOptionDto> = emptyList(),
 )
 
 @Serializable

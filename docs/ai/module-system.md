@@ -191,6 +191,13 @@ Ejemplo completo:
   `label` en inglés, `is_public`, `is_secret`, `mcp_access`, `sort_order`; `help` es
   opcional. Un setting con `is_secret: true` **no declara `default`** ni puede ser público:
   su valor llega por el gestor de secretos.
+- Un setting `type: "string"` puede declarar `control: "select"` con `options`
+  (`[{ "value": "household", "label": "Household" }]`): `value` no vacío y único, `label` en
+  inglés; si declara `default`, debe ser uno de esos `value`. El panel lo pinta como selector
+  y la API expone `control: "select"` con sus `options` ya localizadas; un valor guardado que
+  ya no está en `options` se muestra tal cual y se corrige eligiendo uno. `control: "number"`
+  o `"slider"` es solo para `int` y `slider` exige `min` y `max`; `control` y `options` no se
+  mezclan con otros tipos.
 - Cada canal declara `pattern` y `members_fn` (función SQL security definer que devuelve los
   `user_id` con acceso).
 - Los `hooks` referencian eventos del Core o del propio módulo; el valor es el nombre de la

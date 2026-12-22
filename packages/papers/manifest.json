@@ -67,6 +67,17 @@
         {
           "key": "default_visibility",
           "type": "string",
+          "control": "select",
+          "options": [
+            {
+              "value": "household",
+              "label": "Household"
+            },
+            {
+              "value": "private",
+              "label": "Private"
+            }
+          ],
           "default": "household",
           "label": "Default visibility",
           "help": "household or private.",

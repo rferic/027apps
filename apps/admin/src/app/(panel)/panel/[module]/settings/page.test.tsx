@@ -438,6 +438,58 @@ describe("ModuleSettingsPage", () => {
     expect(html).not.toContain("Open module");
   });
 
+  it("passes a select setting's options to the form", async () => {
+    loadModuleSettingsMock.mockResolvedValue({
+      ok: true,
+      settings: [
+        {
+          ...SETTING,
+          key: "inventory.default_visibility",
+          label: "Default visibility",
+          help: "household or private.",
+          value: "household",
+        },
+      ],
+    });
+    loadModuleManifestMock.mockResolvedValue({
+      key: "inventory",
+      version: "1.0.0",
+      branding: { description: "Inventory", icon: "assets/icon.svg", color: "indigo" },
+      settings: [
+        {
+          category: "inventory",
+          label: "Inventory",
+          sort_order: 10,
+          settings: [
+            {
+              key: "default_visibility",
+              type: "string",
+              control: "select",
+              options: [
+                { value: "household", label: "Household" },
+                { value: "private", label: "Private" },
+              ],
+              default: "household",
+              label: "Default visibility",
+              help: "household or private.",
+              is_public: false,
+              is_secret: false,
+              mcp_access: "none",
+              sort_order: 10,
+            },
+          ],
+        },
+      ],
+    });
+
+    const html = renderToStaticMarkup(await render());
+
+    expect(html).toContain("<select");
+    expect(html).toContain('value="household" selected=""');
+    expect(html).toContain(">Household</option>");
+    expect(html).toContain(">Private</option>");
+  });
+
   it("offers an update when the package is newer or its manifest changed at the same version", async () => {
     loadModuleManifestMock.mockResolvedValue({
       key: "inventory",

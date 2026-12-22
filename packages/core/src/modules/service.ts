@@ -106,6 +106,9 @@ export type ModuleGrants = {
   categories: ModuleGrantCategory[];
 };
 
+/** One localized choice of a `select` module setting. */
+export type ModuleSettingOptionView = { value: string; label: string };
+
 export type ModuleSettingView = {
   category_key: string;
   key: string;
@@ -118,6 +121,10 @@ export type ModuleSettingView = {
   mcp_access: "none" | "read" | "write";
   sort_order: number;
   updated_at: string;
+  /** Present when the manifest declares a `select` control. */
+  control?: "select";
+  /** Choices of a `select` setting, with labels in the reader's language. */
+  options?: ModuleSettingOptionView[];
 };
 
 export type ModuleDetail = ModuleView & {
@@ -301,9 +308,41 @@ async function readModuleCatalog(
 }
 
 /**
- * The manifest writes setting labels and help in English. The module's locale
- * file translates them; the mirrored `public.translations` fills anything the
- * package does not declare. A text without either keeps its English original.
+ * The package manifest, when the runtime can read the package. A missing,
+ * unreadable or invalid manifest degrades to `null`: settings still come from
+ * their database rows without the optional select metadata.
+ */
+async function readPackageManifest(
+  deps: ModulesDeps,
+  key: string,
+): Promise<ModuleManifest | null> {
+  if (!deps.readFile || !deps.moduleRoot) return null;
+  try {
+    const raw = await deps.readFile(`${deps.moduleRoot(key)}/manifest.json`);
+    return validateManifest(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+/** Manifest setting definitions keyed by their full `category.key`. */
+function settingDefinitions(
+  manifest: ModuleManifest | null,
+): Map<string, { control?: string; options?: { value: string; label: string }[] }> {
+  const defs = new Map<string, { control?: string; options?: { value: string; label: string }[] }>();
+  for (const group of manifest?.settings ?? []) {
+    for (const setting of group.settings) {
+      defs.set(`${group.category}.${setting.key}`, setting);
+    }
+  }
+  return defs;
+}
+
+/**
+ * The manifest writes setting labels, help and option labels in English. The
+ * module's locale file translates them; the mirrored `public.translations`
+ * fills anything the package does not declare. A text without either keeps its
+ * English original.
  */
 async function localizeSettings(
   deps: ModulesDeps,
@@ -311,10 +350,26 @@ async function localizeSettings(
   rows: Record<string, unknown>[],
   locale: ModuleLocale,
 ): Promise<ModuleSettingView[]> {
-  const views = rows.map(toSettingView);
+  const defs = settingDefinitions(await readPackageManifest(deps, key));
+  const views = rows.map((row) => {
+    const view = toSettingView(row);
+    const def = defs.get(view.key);
+    if (def?.control !== "select" || !def.options) return view;
+    return {
+      ...view,
+      control: "select" as const,
+      options: def.options.map((option) => ({ value: option.value, label: option.label })),
+    };
+  });
   if (locale === "en" || views.length === 0) return views;
   const texts = [
-    ...new Set(views.flatMap((view) => [view.label, ...(view.help === null ? [] : [view.help])])),
+    ...new Set(
+      views.flatMap((view) => [
+        view.label,
+        ...(view.help === null ? [] : [view.help]),
+        ...(view.options?.map((option) => option.label) ?? []),
+      ]),
+    ),
   ];
   if (texts.length === 0) return views;
   const fromPackage = await readModuleCatalog(deps, key, locale);
@@ -337,6 +392,14 @@ async function localizeSettings(
     ...view,
     label: translated.get(view.label) ?? view.label,
     help: view.help === null ? null : (translated.get(view.help) ?? view.help),
+    ...(view.options
+      ? {
+          options: view.options.map((option) => ({
+            ...option,
+            label: translated.get(option.label) ?? option.label,
+          })),
+        }
+      : {}),
   }));
 }
 
@@ -1671,6 +1734,7 @@ type SettingRules = {
   min?: number;
   max?: number;
   step?: number;
+  options?: readonly { value: string }[];
 };
 
 function validateSettingValue(setting: SettingRules, value: unknown): void {
@@ -1692,6 +1756,13 @@ function validateSettingValue(setting: SettingRules, value: unknown): void {
       break;
     case "string":
       if (typeof value !== "string" || value.length > 2000) fail();
+      if (
+        setting.options &&
+        setting.options.length > 0 &&
+        !setting.options.some((option) => option.value === value)
+      ) {
+        fail();
+      }
       break;
     case "url": {
       if (typeof value !== "string") fail();

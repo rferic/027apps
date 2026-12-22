@@ -22,7 +22,20 @@ type Manifest = {
   is_public: boolean;
   branding: { color: string; icon: string; description: string };
   migrations: { version: string; up: string; down: string; digest: string; down_digest: string }[];
-  settings: { category: string; label: string; icon?: string; settings: { key: string; default: unknown }[] }[];
+  settings: {
+    category: string;
+    label: string;
+    icon?: string;
+    settings: {
+      key: string;
+      type?: string;
+      control?: string;
+      options?: { value: string; label: string }[];
+      default: unknown;
+      label?: string;
+      help?: string;
+    }[];
+  }[];
   scopes: string[];
   i18n: string[];
   events?: unknown;
@@ -241,8 +254,79 @@ describe("papers manifest", () => {
     expect(manifest.settings[0]!.settings).toHaveLength(1);
     expect(manifest.settings[0]!.settings[0]).toMatchObject({
       key: "default_visibility",
+      type: "string",
+      control: "select",
+      options: [
+        { value: "household", label: "Household" },
+        { value: "private", label: "Private" },
+      ],
       default: "household",
+      label: "Default visibility",
+      help: "household or private.",
     });
+  });
+
+  it("translates the visibility label, help and option labels in every locale", () => {
+    const labels: Record<string, string> = {
+      en: "Default visibility",
+      es: "Visibilidad por defecto",
+      ca: "Visibilitat per defecte",
+      it: "Visibilità predefinita",
+      fr: "Visibilité par défaut",
+      de: "Standard-Sichtbarkeit",
+      pt: "Visibilidade predefinida",
+      gl: "Visibilidade por defecto",
+      eu: "Ikusgarritasun lehenetsia",
+    };
+    const helps: Record<string, string> = {
+      en: "household or private.",
+      es: "Hogar o privado.",
+      ca: "Llar o privat.",
+      it: "Famiglia o privato.",
+      fr: "Foyer ou privé.",
+      de: "Haushalt oder privat.",
+      pt: "Casa ou privado.",
+      gl: "Fogar ou privado.",
+      eu: "Etxea edo pribatua.",
+    };
+    const households: Record<string, string> = {
+      en: "Household",
+      es: "Hogar",
+      ca: "Llar",
+      it: "Famiglia",
+      fr: "Foyer",
+      de: "Haushalt",
+      pt: "Casa",
+      gl: "Fogar",
+      eu: "Etxea",
+    };
+    const privates: Record<string, string> = {
+      en: "Private",
+      es: "Privado",
+      ca: "Privat",
+      it: "Privato",
+      fr: "Privé",
+      de: "Privat",
+      pt: "Privado",
+      gl: "Privado",
+      eu: "Pribatua",
+    };
+    const setting = manifest.settings[0]!.settings[0]!;
+    for (const locale of LOCALES) {
+      const copy = JSON.parse(
+        readFileSync(resolve(ROOT, "locales", `${locale}.json`), "utf8"),
+      ) as Record<string, string>;
+      expect(copy[setting.label!], `${locale} label`).toBe(labels[locale]);
+      expect(copy[setting.help!], `${locale} help`).toBe(helps[locale]);
+      for (const option of setting.options!) {
+        const expected = option.value === "household" ? households[locale] : privates[locale];
+        expect(copy[option.label], `${locale} ${option.value}`).toBe(expected);
+      }
+      if (locale !== "en") {
+        // No mixed English key may survive in a translated help.
+        expect(copy[setting.help!], `${locale} help`).not.toMatch(/\bhousehold\b/i);
+      }
+    }
   });
 
   it("documents every capability in its file and covers every declared scope and setting", async () => {

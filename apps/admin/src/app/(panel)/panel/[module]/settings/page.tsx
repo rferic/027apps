@@ -184,6 +184,7 @@ function toSettingItem(
         max?: number;
         step?: number;
         control?: string;
+        options?: { value: string; label: string }[];
       }
     | undefined,
 ): ModuleSettingItem {
@@ -200,6 +201,7 @@ function toSettingItem(
     max: def?.max,
     step: def?.step,
     control: def?.control,
+    options: def?.options,
     value: serializeSettingValue(setting.value, type),
   };
 }
