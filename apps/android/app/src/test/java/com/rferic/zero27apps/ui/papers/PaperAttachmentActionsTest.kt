@@ -2,10 +2,19 @@ package com.rferic.zero27apps.ui.papers
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.ThemePreference
@@ -63,8 +72,8 @@ class PaperAttachmentActionsTest {
     }
 
     @Test
-    fun `explicit QR type checkbox is offered and toggles`() {
-        val checked = androidx.compose.runtime.mutableStateOf(false)
+    fun `QR type is a switch pill that toggles on and off`() {
+        val checked = mutableStateOf(false)
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 CompositionLocalProvider(LocalStrings provides AppStrings.es) {
@@ -80,25 +89,47 @@ class PaperAttachmentActionsTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Es tipo QR").assertExists()
-        compose.onNodeWithText("Es tipo QR").performClick()
+        val toggle = compose.onNodeWithText("Es tipo QR")
+        toggle.assertExists()
+        toggle.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+        toggle.assertIsOff()
+        toggle.assertHeightIsAtLeast(44.dp)
+
+        toggle.performClick()
         compose.waitForIdle()
         assertEquals(true, checked.value)
+        toggle.assertIsOn()
+
+        toggle.performClick()
+        compose.waitForIdle()
+        assertEquals(false, checked.value)
+        toggle.assertIsOff()
     }
 
     @Test
-    fun `without a screen lock the QR type checkbox is disabled too`() {
+    fun `without a screen lock the QR type toggle is disabled too`() {
         renderWithQr(available = false)
+        val toggle = compose.onNodeWithText("Es tipo QR")
+        toggle.assertIsNotEnabled()
+        toggle.assertIsOff()
+        toggle.performClick()
+        compose.waitForIdle()
+        toggle.assertIsOff()
+    }
+
+    @Test
+    fun `at the attachment limit the QR type toggle is disabled too`() {
+        renderWithQr(available = true, canAddMore = false)
         compose.onNodeWithText("Es tipo QR").assertIsNotEnabled()
     }
 
-    private fun renderWithQr(available: Boolean) {
+    private fun renderWithQr(available: Boolean, canAddMore: Boolean = true) {
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 CompositionLocalProvider(LocalStrings provides AppStrings.es) {
                     PaperAttachmentActions(
                         attachmentsAvailable = available,
-                        canAddMore = true,
+                        canAddMore = canAddMore,
                         onTakePhoto = {},
                         onChooseFile = {},
                         qrType = false,
