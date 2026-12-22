@@ -1,15 +1,18 @@
 package com.rferic.zero27apps.papers.local
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.core.graphics.scale
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.Binarizer
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.EncodeHintType
 import com.google.zxing.InvertedLuminanceSource
+import com.google.zxing.LuminanceSource
 import com.google.zxing.MultiFormatReader
-import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeWriter
 import java.net.URI
@@ -104,21 +107,38 @@ object PaperQrClassifier {
 }
 
 /**
- * Decodes a QR from an image. Large images are sampled/downscaled before
- * reading; rotations and inverted colors are tried so screenshots and photos
- * of boarding passes or tickets work. Any failure returns null.
+ * Decodes a QR from an image. Full-resolution pixels are tried first: dense
+ * QRs inside screenshots lose their modules when resampled, so the decoder
+ * never shrinks an image that is already within [MAX_DIMENSION]. Both hybrid
+ * and global histogram binarizers are tried on normal and inverted luminance
+ * across all four orientations. If nothing decodes, it retries at a higher
+ * bounded resolution for large screenshots, then a bounded 2x upscale for
+ * tiny dense codes and a downscaled pass for large noisy photos. Any failure
+ * returns null and scanning stays bounded in memory and time.
  */
 object PaperQrDecoder {
     private const val MAX_DIMENSION = 2048
-    private const val MAX_DECODE_DIMENSION = 1600
+    private const val FALLBACK_SOURCE_DIMENSION = 3072
+    private const val FALLBACK_DECODE_DIMENSION = 1600
+    private const val MAX_UPSCALE_SOURCE_PIXELS = 2_000_000L
     private val FORMATS = listOf(BarcodeFormat.QR_CODE)
+    private val BINARIZERS: List<(LuminanceSource) -> Binarizer> = listOf(
+        { HybridBinarizer(it) },
+        { GlobalHistogramBinarizer(it) },
+    )
 
     fun containsQr(bytes: ByteArray): Boolean = decode(bytes) != null
 
     fun decode(bytes: ByteArray): String? {
         if (bytes.isEmpty()) return null
+        decodeBytes(bytes, MAX_DIMENSION)?.let { return it }
+        if (!sourceExceeds(bytes, MAX_DIMENSION)) return null
+        return decodeBytes(bytes, FALLBACK_SOURCE_DIMENSION)
+    }
+
+    private fun decodeBytes(bytes: ByteArray, maxDimension: Int): String? {
         return try {
-            val bitmap = PaperImageDecoder.decode(bytes, maxDimension = MAX_DIMENSION)
+            val bitmap = PaperImageDecoder.decode(bytes, maxDimension = maxDimension)
             try {
                 decode(bitmap)
             } finally {
@@ -131,77 +151,208 @@ object PaperQrDecoder {
         }
     }
 
+    private fun sourceExceeds(bytes: ByteArray, dimension: Int): Boolean {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            maxOf(bounds.outWidth, bounds.outHeight) > dimension
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun decode(bitmap: Bitmap): String? {
         if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
-        val scaled = downscale(bitmap)
+        val native = cap(bitmap, MAX_DIMENSION)
         try {
-            var pixels = IntArray(scaled.width * scaled.height)
-            scaled.getPixels(pixels, 0, scaled.width, 0, 0, scaled.width, scaled.height)
-            var width = scaled.width
-            var height = scaled.height
-            for (turn in 0 until 4) {
-                if (turn > 0) {
-                    val rotated = rotate90(pixels, width, height)
-                    pixels = rotated.pixels
-                    width = rotated.width
-                    height = rotated.height
+            val luminance = luminanceOf(native)
+            decodeLuminance(luminance, native.width, native.height)?.let { return it }
+            if (maxOf(native.width, native.height) > FALLBACK_DECODE_DIMENSION) {
+                val smaller = cap(native, FALLBACK_DECODE_DIMENSION)
+                try {
+                    if (smaller !== native) {
+                        val scaled = luminanceOf(smaller)
+                        decodeLuminance(scaled, smaller.width, smaller.height)?.let { return it }
+                    }
+                } finally {
+                    if (smaller !== native) smaller.recycle()
                 }
-                decodePixels(pixels, width, height)?.let { return it }
+            }
+            if (native.width.toLong() * native.height <= MAX_UPSCALE_SOURCE_PIXELS) {
+                val upscaled = upscale2x(luminance, native.width, native.height)
+                decodeLuminance(upscaled.luminance, upscaled.width, upscaled.height)?.let { return it }
             }
             return null
         } catch (_: Exception) {
             return null
+        } catch (_: OutOfMemoryError) {
+            return null
         } finally {
-            if (scaled !== bitmap) scaled.recycle()
+            if (native !== bitmap) native.recycle()
         }
     }
 
-    private fun downscale(bitmap: Bitmap): Bitmap {
+    private fun cap(bitmap: Bitmap, maxDimension: Int): Bitmap {
         val largest = maxOf(bitmap.width, bitmap.height)
-        if (largest <= MAX_DECODE_DIMENSION) return bitmap
-        val scale = MAX_DECODE_DIMENSION.toFloat() / largest
+        if (largest <= maxDimension) return bitmap
+        val scale = maxDimension.toFloat() / largest
         val width = (bitmap.width * scale).toInt().coerceAtLeast(1)
         val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
         return bitmap.scale(width, height)
     }
 
-    private fun decodePixels(pixels: IntArray, width: Int, height: Int): String? {
-        val source = RGBLuminanceSource(width, height, pixels)
-        val candidates = listOf(source, InvertedLuminanceSource(source))
-        for (luminance in candidates) {
-            val reader = MultiFormatReader().apply {
-                setHints(
-                    mapOf(
-                        DecodeHintType.POSSIBLE_FORMATS to FORMATS,
-                        DecodeHintType.TRY_HARDER to true,
-                    ),
-                )
+    private fun luminanceOf(bitmap: Bitmap): ByteArray {
+        val width = bitmap.width
+        val height = bitmap.height
+        val luminance = ByteArray(width * height)
+        val row = IntArray(width)
+        for (y in 0 until height) {
+            bitmap.getPixels(row, 0, width, 0, y, width, 1)
+            val offset = y * width
+            for (x in 0 until width) {
+                val pixel = row[x]
+                val r = (pixel shr 16) and 0xff
+                val g = (pixel shr 8) and 0xff
+                val b = pixel and 0xff
+                luminance[offset + x] = ((r + g + g + b) shr 2).toByte()
             }
-            try {
-                val text = reader.decodeWithState(
-                    BinaryBitmap(HybridBinarizer(luminance)),
-                ).text
-                if (!text.isNullOrEmpty()) return text
-            } catch (_: Exception) {
-                // NotFound/Format/Checksum: try the next orientation or inversion.
-            } finally {
-                reader.reset()
+        }
+        return luminance
+    }
+
+    private fun decodeLuminance(luminance: ByteArray, width: Int, height: Int): String? {
+        var current = luminance
+        var currentWidth = width
+        var currentHeight = height
+        for (turn in 0 until 4) {
+            if (turn > 0) {
+                current = rotate90(current, currentWidth, currentHeight)
+                val previousWidth = currentWidth
+                currentWidth = currentHeight
+                currentHeight = previousWidth
+            }
+            decodeOrientation(current, currentWidth, currentHeight)?.let { return it }
+        }
+        return null
+    }
+
+    private fun decodeOrientation(luminance: ByteArray, width: Int, height: Int): String? {
+        val source = ByteLuminanceSource(width, height, luminance)
+        val candidates = listOf(source, InvertedLuminanceSource(source))
+        for (candidate in candidates) {
+            for (binarizerFor in BINARIZERS) {
+                val reader = MultiFormatReader().apply {
+                    setHints(
+                        mapOf(
+                            DecodeHintType.POSSIBLE_FORMATS to FORMATS,
+                            DecodeHintType.TRY_HARDER to true,
+                        ),
+                    )
+                }
+                try {
+                    val text = reader.decodeWithState(
+                        BinaryBitmap(binarizerFor(candidate)),
+                    ).text
+                    if (!text.isNullOrEmpty()) return text
+                } catch (_: Exception) {
+                    // NotFound/Format/Checksum: try the next binarizer or inversion.
+                } finally {
+                    reader.reset()
+                }
             }
         }
         return null
     }
 
-    private class Rotated(val pixels: IntArray, val width: Int, val height: Int)
-
-    private fun rotate90(pixels: IntArray, width: Int, height: Int): Rotated {
-        val next = IntArray(width * height)
+    private fun rotate90(luminance: ByteArray, width: Int, height: Int): ByteArray {
+        val next = ByteArray(width * height)
         for (y in 0 until height) {
             val row = y * width
+            val targetColumn = height - 1 - y
             for (x in 0 until width) {
-                next[x * height + (height - 1 - y)] = pixels[row + x]
+                next[x * height + targetColumn] = luminance[row + x]
             }
         }
-        return Rotated(next, height, width)
+        return next
+    }
+
+    private class LuminanceImage(val luminance: ByteArray, val width: Int, val height: Int)
+
+    /** Bilinear 2x upscale over luminance only so tiny dense codes stay bounded. */
+    private fun upscale2x(luminance: ByteArray, width: Int, height: Int): LuminanceImage {
+        val midWidth = width * 2
+        val horizontal = ByteArray(midWidth * height)
+        for (y in 0 until height) {
+            val srcRow = y * width
+            val dstRow = y * midWidth
+            for (x in 0 until midWidth) {
+                val value = when {
+                    x == 0 -> luminance[srcRow].toInt() and 0xff
+                    x == midWidth - 1 -> luminance[srcRow + width - 1].toInt() and 0xff
+                    (x and 1) == 1 -> {
+                        val left = luminance[srcRow + (x - 1) / 2].toInt() and 0xff
+                        val right = luminance[srcRow + (x + 1) / 2].toInt() and 0xff
+                        (3 * left + right + 2) shr 2
+                    }
+                    else -> {
+                        val k = x / 2
+                        val left = luminance[srcRow + k - 1].toInt() and 0xff
+                        val right = luminance[srcRow + k].toInt() and 0xff
+                        (left + 3 * right + 2) shr 2
+                    }
+                }
+                horizontal[dstRow + x] = value.toByte()
+            }
+        }
+        val fullHeight = height * 2
+        val vertical = ByteArray(midWidth * fullHeight)
+        for (y in 0 until fullHeight) {
+            val dstRow = y * midWidth
+            when {
+                y == 0 -> System.arraycopy(horizontal, 0, vertical, dstRow, midWidth)
+                y == fullHeight - 1 -> System.arraycopy(
+                    horizontal,
+                    (height - 1) * midWidth,
+                    vertical,
+                    dstRow,
+                    midWidth,
+                )
+                (y and 1) == 1 -> {
+                    val topRow = ((y - 1) / 2) * midWidth
+                    val bottomRow = ((y + 1) / 2) * midWidth
+                    for (x in 0 until midWidth) {
+                        val top = horizontal[topRow + x].toInt() and 0xff
+                        val bottom = horizontal[bottomRow + x].toInt() and 0xff
+                        vertical[dstRow + x] = ((3 * top + bottom + 2) shr 2).toByte()
+                    }
+                }
+                else -> {
+                    val k = y / 2
+                    val topRow = (k - 1) * midWidth
+                    val bottomRow = k * midWidth
+                    for (x in 0 until midWidth) {
+                        val top = horizontal[topRow + x].toInt() and 0xff
+                        val bottom = horizontal[bottomRow + x].toInt() and 0xff
+                        vertical[dstRow + x] = ((top + 3 * bottom + 2) shr 2).toByte()
+                    }
+                }
+            }
+        }
+        return LuminanceImage(vertical, midWidth, fullHeight)
+    }
+
+    private class ByteLuminanceSource(
+        private val rowWidth: Int,
+        rowHeight: Int,
+        private val luminance: ByteArray,
+    ) : LuminanceSource(rowWidth, rowHeight) {
+        override fun getRow(y: Int, row: ByteArray?): ByteArray {
+            val target = if (row != null && row.size >= rowWidth) row else ByteArray(rowWidth)
+            System.arraycopy(luminance, y * rowWidth, target, 0, rowWidth)
+            return target
+        }
+
+        override fun getMatrix(): ByteArray = luminance
     }
 }
 

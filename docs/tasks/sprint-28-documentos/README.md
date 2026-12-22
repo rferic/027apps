@@ -248,3 +248,12 @@ diseño.
 - **Verificación local.** `scripts/verify-local.sh` no puede ejecutarse en este worktree porque
   falta `apps/admin/.env.local` (y no hay servidor local arrancado); se documenta el bloqueo y se
   ejecutan las comprobaciones equivalentes que sí corren (ver auditoría).
+- **QR en capturas (2026-12-22, 0.27.8).** `PaperQrDecoder` ya no reduce a 1600 px las capturas de
+  móvil: un QR denso de ~200 px dentro de una captura de 810×1800 perdía los módulos al reescalar y
+  la app decía que no había QR. Ahora prueba primero la resolución nativa (hasta 2048 px, con
+  reintento acotado hasta 3072 px si la fuente es mayor), binarizadores híbrido y de histograma
+  global, luminancia normal e invertida, las cuatro orientaciones, un 2× acotado para QR diminutos
+  y un pase reducido para fotos grandes; el índice cifrado marca el QR y las acciones QR lo vuelven a
+  leer en memoria, también en capturas añadidas con «Hacer foto»/galería o «Elegir archivo».
+  El control «Es tipo QR» deja el `Checkbox` plano y pasa a ser una pastilla-interruptor
+  accesible con icono QR, estado encendido/apagado claro y objetivo táctil de 44 dp.

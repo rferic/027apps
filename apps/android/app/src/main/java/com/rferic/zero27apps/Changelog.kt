@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.8",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: QR codes in screenshots (such as boarding passes and tickets) are now detected and can be opened, and the QR type switch has a clearer, accessible design."),
+                "es" to listOf("Papeles: los códigos QR en capturas (como tarjetas de embarque y billetes) ahora se detectan y se pueden abrir, y el interruptor de tipo QR tiene un diseño más claro y accesible."),
+                "ca" to listOf("Papers: els codis QR en captures (com targetes d'embarcament i bitllets) ara es detecten i es poden obrir, i l'interruptor de tipus QR té un disseny més clar i accessible."),
+                "gl" to listOf("Papeis: os códigos QR en capturas (como tarxetas de embarque e billetes) agora detéctanse e pódense abrir, e o interruptor de tipo QR ten un deseño máis claro e accesible."),
+                "eu" to listOf("Paperak: pantaila-kapturetako QR kodeak (hala nola ontzi-txartelak eta txartelak) orain detektatu eta ireki daitezke, eta QR motako etengailuak diseinu argiagoa eta eskuragarriagoa du."),
+                "pt" to listOf("Papéis: os códigos QR em capturas (como cartões de embarque e bilhetes) agora são detetados e podem ser abertos, e o interruptor de tipo QR tem um design mais claro e acessível."),
+                "fr" to listOf("Papiers : les codes QR dans les captures d'écran (comme les cartes d'embarquement et les billets) sont désormais détectés et peuvent être ouverts, et l'interrupteur de type QR a un design plus clair et accessible."),
+                "it" to listOf("Carte: i codici QR negli screenshot (come carte d'imbarco e biglietti) ora vengono rilevati e possono essere aperti, e l'interruttore del tipo QR ha un design più chiaro e accessibile."),
+                "de" to listOf("Papiere: QR-Codes in Screenshots (etwa Bordkarten und Tickets) werden jetzt erkannt und können geöffnet werden, und der QR-Typ-Schalter hat ein klareres, barrierefreies Design."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.7",
             date = "2026-12-22",
             notes = mapOf(

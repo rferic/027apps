@@ -6,6 +6,8 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -250,5 +252,32 @@ class PaperQrDialogsTest {
         awaitText("Abrir enlace")
         compose.onNodeWithText("Copiar contenido").assertExists()
         compose.onNodeWithText("Ver QR ampliado").assertExists()
+    }
+
+    @Test
+    fun `attachment section offers the QR type pill switch`() {
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("qr-toggle-${System.nanoTime()}"),
+            crypto = FakeUnlockableCrypto(),
+            authenticator = FakeAuthenticator(),
+        )
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperAttachmentSection(
+                        documentId = "doc-1",
+                        store = store,
+                        onTakePhoto = { _, _ -> },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Es tipo QR")
+        val toggle = compose.onNodeWithText("Es tipo QR")
+        toggle.assertIsOff()
+        toggle.performClick()
+        compose.waitForIdle()
+        toggle.assertIsOn()
     }
 }
