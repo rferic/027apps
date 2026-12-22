@@ -67,6 +67,7 @@ import com.rferic.zero27apps.data.DocumentRenewalCycleDto
 import com.rferic.zero27apps.data.DocumentResponse
 import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
 import com.rferic.zero27apps.papers.local.PaperAttachment
+import com.rferic.zero27apps.papers.local.PaperAttachmentError
 import com.rferic.zero27apps.papers.local.PaperAttachmentException
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
@@ -85,6 +86,7 @@ import com.rferic.zero27apps.ui.papers.PaperCameraCaptureScreen
 import com.rferic.zero27apps.ui.papers.PaperCategoryChip
 import com.rferic.zero27apps.ui.papers.PaperPassphraseDialog
 import com.rferic.zero27apps.ui.papers.paperImportSummaryLines
+import com.rferic.zero27apps.ui.papers.rememberPaperDocumentScanner
 import com.rferic.zero27apps.ui.papers.userMessage
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.LocalDate
@@ -179,10 +181,40 @@ fun PapersScreen(
     var cameraQrType by remember { mutableStateOf(false) }
     var pendingAdded by remember { mutableStateOf<List<PaperAttachment>?>(null) }
     var pendingQrRequested by remember { mutableStateOf(false) }
+    var pendingAttachmentError by remember { mutableStateOf<PaperAttachmentError?>(null) }
     var importUri by remember { mutableStateOf<Uri?>(null) }
     var importBusy by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
     var importLines by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    val launchDocumentScanner = rememberPaperDocumentScanner(
+        onScanned = { inputs ->
+            val targetStore = store
+            val currentDocument = detail?.document
+            if (targetStore != null && currentDocument != null) {
+                scope.launch {
+                    try {
+                        val added = targetStore.addAll(currentDocument.id, inputs)
+                        pendingQrRequested = inputs.any { it.qrType }
+                        pendingAdded = added
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: PaperAttachmentException) {
+                        pendingAttachmentError = failure.error
+                    } catch (_: Exception) {
+                        pendingAttachmentError = PaperAttachmentError.WRITE_FAILED
+                    }
+                }
+            }
+        },
+        onFallbackCamera = { slotsAvailable, markQr ->
+            if (detail != null) {
+                cameraSlots = slotsAvailable.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
+                cameraQrType = markQr
+            }
+        },
+        onError = { pendingAttachmentError = it },
+    )
 
     fun selectPreference(
         view: PaperViewMode,
@@ -1192,10 +1224,7 @@ fun PapersScreen(
                         store = store,
                         onTakePhoto = { slotsAvailable, markQr ->
                             if (store != null) {
-                                val capped = slotsAvailable
-                                    .coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
-                                cameraSlots = capped
-                                cameraQrType = markQr
+                                launchDocumentScanner(slotsAvailable, markQr)
                             }
                         },
                         pendingAdded = pendingAdded,
@@ -1204,6 +1233,8 @@ fun PapersScreen(
                             pendingAdded = null
                             pendingQrRequested = false
                         },
+                        pendingError = pendingAttachmentError,
+                        onPendingErrorConsumed = { pendingAttachmentError = null },
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -172,12 +172,18 @@ metadatos de archivos en `module_documents` ni en el Core.
 
 - **Alta en el detalle del documento Android**: dos acciones explícitas, **«Hacer foto»** y
   **«Elegir archivo»**.
-  - **«Hacer foto»** abre CameraX (ya está en `apps/android`, versión 1.5.0, usada para leer QR):
-    permite hacer **una o varias fotos seguidas**, con contador de cuántas se llevan y posibilidad
-    de descartar cualquiera antes de guardar. Cada foto se comprime a JPEG razonable (propuesta:
-    lado mayor máximo 2048 px, calidad 85; el original no se guarda) y se cifra.
+  - **«Hacer foto»** abre el escáner de documentos de ML Kit
+    (`com.google.android.gms:play-services-mlkit-document-scanner` / `GmsDocumentScanning`) con
+    detección de bordes, captura automática, corrección de perspectiva, recorte, giro,
+    multi-página, filtros/mejora y **galería** (`galleryImportAllowed=true`), en modo
+    `SCANNER_MODE_FULL` y JPEG por página. Cada página devuelta se guarda como una foto cifrada
+    independiente, con detección de QR y los mismos límites de 20 MB y 20 adjuntos; si el escáner
+    no está disponible (sin Google Play services, fallo en `getStartScanIntent` o actividad no
+    resoluble) se usa la pantalla CameraX existente (una o varias fotos seguidas, contador y
+    descarte, JPEG razonable), y cancelar no deja error.
   - **«Elegir archivo»** abre el selector del sistema (`ACTION_OPEN_DOCUMENT`), sin permisos de
-    almacenamiento; admite PDF e imágenes y se copia al almacenamiento privado cifrado.
+    almacenamiento; admite PDF e imágenes y se copia al almacenamiento privado cifrado sin
+    escanear (un PDF nunca se escanea).
   - Si el móvil no tiene bloqueo configurado, ambas acciones están deshabilitadas con el aviso de
     §2.1.1. Cada guardado pide `BiometricPrompt`.
 - **Límites**: tope por documento de **20 adjuntos** y de **20 MB por archivo**; al superarlo se
@@ -1930,9 +1936,10 @@ Vinculantes para el 28 y compartidas con el 27:
     alta y acceso; sin bloqueo de pantalla no se guardan. Índice local cifrado con el mismo esquema;
     ningún metadato de archivos en el servidor; ninguna ruta acepta bytes; panel y PWA solo
     metadatos; MCP sin archivos (§2.1).
-14. **Alta de archivos en Android**: «Hacer foto» (CameraX, una o varias seguidas con contador y
-    descarte antes de guardar; JPEG razonable) y «Elegir archivo» (`ACTION_OPEN_DOCUMENT`); tope 20
-    adjuntos por documento y 20 MB por archivo (§2.1.2).
+14. **Alta de archivos en Android**: «Hacer foto» con el escáner de documentos de ML Kit (recorte,
+    mejora, multi-página y galería; JPEG por página) con caída a CameraX si no está disponible, y
+    «Elegir archivo» (`ACTION_OPEN_DOCUMENT`); tope 20 adjuntos por documento y 20 MB por archivo
+    (§2.1.2).
 15. **Ver y borrar**: foto descifrada en memoria; PDF por `ContentProvider` propio que sirve el flujo
     descifrado sin claro en disco (`exported=false`, permiso temporal); borrar adjunto borra su
     archivo; borrar documento borra sus adjuntos locales; el siguiente pase limpia huérfanos; sin
