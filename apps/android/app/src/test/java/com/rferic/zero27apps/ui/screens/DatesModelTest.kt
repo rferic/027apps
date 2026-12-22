@@ -324,7 +324,7 @@ class DatesModelTest {
             allDay = true,
             startsOn = "2026-12-25",
             startsAt = "2026-12-25T08:00:00Z",
-            source = DateSourceDto("documents", "d-1", "expires_on"),
+            source = DateSourceDto("papers", "d-1", "expires_on"),
             reminders = listOf(DateReminderDto(1, "days")),
         )
         val draft = draftFromEvent(source).copy(
@@ -479,7 +479,7 @@ class DatesModelTest {
         assertEquals("Cumpleaños", kindLabel("birthday", es))
         assertEquals("Linked event", kindLabel("source", en))
         assertEquals("Owe No", sourceModuleLabel("owe-no"))
-        assertEquals("Documents", sourceModuleLabel("documents"))
+        assertEquals("Papers", sourceModuleLabel("papers"))
     }
 
     @Test

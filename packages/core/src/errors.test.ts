@@ -35,6 +35,18 @@ const CODES: DomainErrorCode[] = [
   'currency_is_default',
   'owner_cannot_leave',
   'source_managed',
+  'holder_has_documents',
+  'expiry_not_advanced',
+  'category_not_found',
+  'invalid_renewal_transition',
+  'document_archived',
+  'private_requires_holder_user',
+  'alerts_require_expiry',
+  'event_link_unavailable',
+  'event_link_no_access',
+  'event_link_invalid_input',
+  'event_link_source_mismatch',
+  'event_link_sync_failed',
   'internal',
 ];
 
@@ -79,6 +91,18 @@ describe('httpStatusFor', () => {
     expect(httpStatusFor('currency_is_default')).toBe(409);
     expect(httpStatusFor('owner_cannot_leave')).toBe(409);
     expect(httpStatusFor('source_managed')).toBe(409);
+    expect(httpStatusFor('holder_has_documents')).toBe(409);
+    expect(httpStatusFor('expiry_not_advanced')).toBe(400);
+    expect(httpStatusFor('category_not_found')).toBe(400);
+    expect(httpStatusFor('invalid_renewal_transition')).toBe(409);
+    expect(httpStatusFor('document_archived')).toBe(409);
+    expect(httpStatusFor('private_requires_holder_user')).toBe(400);
+    expect(httpStatusFor('alerts_require_expiry')).toBe(400);
+    expect(httpStatusFor('event_link_unavailable')).toBe(503);
+    expect(httpStatusFor('event_link_no_access')).toBe(403);
+    expect(httpStatusFor('event_link_invalid_input')).toBe(400);
+    expect(httpStatusFor('event_link_source_mismatch')).toBe(400);
+    expect(httpStatusFor('event_link_sync_failed')).toBe(409);
     expect(httpStatusFor('internal')).toBe(500);
   });
 });

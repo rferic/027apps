@@ -55,7 +55,7 @@ class DateApiTest {
               "tz":"Europe/Madrid","notes":"Bring card",
               "reminders":[{"value":2,"unit":"hours"}],
               "participants":[{"id":"p1","displayName":"Ana","userId":"u-2","sortOrder":0}],
-              "source":{"moduleKey":"documents","recordId":"d-1","field":"expires_on"},
+              "source":{"moduleKey":"papers","recordId":"d-1","field":"expires_on"},
               "created_by":"u-1","last_edited_by":"u-2",
               "last_edited_at":"2026-12-20T10:00:00.000Z",
               "created_at":"2026-12-19T08:00:00.000Z","updated_at":"2026-12-20T10:00:00.000Z"
@@ -73,7 +73,7 @@ class DateApiTest {
         assertEquals("hours", event.reminders.single().unit)
         assertEquals("Ana", event.participants.single().displayName)
         assertEquals("u-2", event.participants.single().userId)
-        assertEquals("documents", event.source?.moduleKey)
+        assertEquals("papers", event.source?.moduleKey)
         assertEquals("expires_on", event.source?.field)
         assertEquals("u-1", event.createdBy)
         assertEquals("u-2", event.lastEditedBy)

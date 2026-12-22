@@ -136,7 +136,7 @@ describe("/app/dates/[id]", () => {
         recurrence: "none",
         allDay: true,
         startsOn: "2026-04-12",
-        source: { moduleKey: "documents", recordId: "doc-42", field: "expires_on" },
+        source: { moduleKey: "papers", recordId: "doc-42", field: "expires_on" },
         participants: [],
         reminders: [],
         notes: null,
@@ -147,11 +147,11 @@ describe("/app/dates/[id]", () => {
     const html = await render();
 
     expect(html).toContain("Passport");
-    expect(html).toContain("Managed by Documents");
+    expect(html).toContain("Managed by Papers");
     expect(html).toContain("All day on Apr 12, 2026");
-    expect(html).toContain("Reference: documents / doc-42 / expires_on");
-    expect(html).toContain('href="/app/documents"');
-    expect(html).toContain("Open Documents");
+    expect(html).toContain("Reference: papers / doc-42 / expires_on");
+    expect(html).toContain('href="/app/papers"');
+    expect(html).toContain("Open Papers");
     expect(html).toContain("Last edited on");
     expect(html).toContain("No participants.");
     expect(html).toContain("No reminders.");

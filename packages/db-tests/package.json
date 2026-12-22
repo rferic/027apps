@@ -19,6 +19,7 @@
   "dependencies": {
     "@027apps/dates": "workspace:*",
     "@027apps/finances": "workspace:*",
+    "@027apps/papers": "workspace:*",
     "@027apps/owe-no": "workspace:*",
     "@027apps/todo": "workspace:*"
   }

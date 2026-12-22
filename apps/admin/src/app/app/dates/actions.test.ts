@@ -354,7 +354,7 @@ describe("updateEventAction", () => {
     mocks.getEventCase.mockResolvedValue({
       event: event({
         kind: "source",
-        source: { moduleKey: "documents", recordId: "doc-1", field: "expires_on" },
+        source: { moduleKey: "papers", recordId: "doc-1", field: "expires_on" },
       }),
     });
     await expect(
@@ -380,7 +380,7 @@ describe("updateEventAction", () => {
     mocks.getEventCase.mockResolvedValue({
       event: event({
         kind: "source",
-        source: { moduleKey: "documents", recordId: "doc-1", field: "expires_on" },
+        source: { moduleKey: "papers", recordId: "doc-1", field: "expires_on" },
       }),
     });
     const state = await updateEventAction(

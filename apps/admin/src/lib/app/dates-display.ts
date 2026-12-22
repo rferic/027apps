@@ -27,7 +27,7 @@ export function eventCategoryStyle(
   return event.category ?? categoryStyleFor(event.kind);
 }
 
-/** `Documents` from `documents`, `Owe No` from `owe-no`. */
+/** `Papers` from `papers`, `Owe No` from `owe-no`. */
 export function sourceModuleLabel(moduleKey: string): string {
   return moduleKey
     .split(/[-_]/)

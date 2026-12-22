@@ -45,11 +45,12 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 | `https://<instance>/mcp/admin` | The 20 administration tools of §12, filtered to what the key role and scopes allow (service key with an admin role only) |
 
 For example, the NotNow module connects at `https://<instance>/mcp/notnow`, OweNo at
-`https://<instance>/mcp/oweno`, Finances at `https://<instance>/mcp/finances` and Dates at
-`https://<instance>/mcp/dates`: the segment is the module's public slug, not its technical key
-(`notnow`/`todo`, `oweno`/`owe-no`; for Finances and Dates the slug and the technical key are both
-`finances` and `dates`). OweNo's, Finances' and Dates' tools are named `oweno_*`, `finances_*` and
-`dates_*` for the same reason.
+`https://<instance>/mcp/oweno`, Finances at `https://<instance>/mcp/finances`, Dates at
+`https://<instance>/mcp/dates` and Papers at `https://<instance>/mcp/papers`: the segment is the
+module's public slug, not its technical key (`notnow`/`todo`, `oweno`/`owe-no`; for Finances, Dates
+and Papers the slug and the technical key are both `finances`, `dates` and `papers`). OweNo's,
+Finances', Dates' and Papers' tools are named `oweno_*`, `finances_*`, `dates_*` and `papers_*`
+for the same reason.
 
 Finances exposes three read-only tools, all requiring `finances:read`:
 `finances_list_accounts` (the caller's shared groups and bank accounts),
@@ -68,6 +69,14 @@ the same use cases as `/api/v1/dates`: the three time shapes are validated by th
 an event's date on a `source` projection is rejected with `source_managed`, writes take an optional
 `idempotency_key`, and responses omit `notes` and `participants`. The package's
 [`packages/dates/docs/mcp.md`](../packages/dates/docs/mcp.md) documents every argument and answer.
+
+Papers exposes two read tools (`papers_list`, `papers_get`) requiring `papers:read` and three
+write tools (`papers_create`, `papers_update`, `papers_delete`) requiring `papers:read_write`;
+`papers_delete` is `optional`, so it stays out of the curated list and is discovered with
+`module_tools` or switched on per instance. Papers is metadata-only: no tool accepts or returns
+files or attachments, and `papers_get` never returns the full document number. The package's
+[`packages/papers/docs/mcp.md`](../packages/papers/docs/mcp.md) documents every argument, answer and
+error.
 
 Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
 for the catalogue alone, `module_tools` for one module's tools **with their argument schemas**, and

@@ -106,7 +106,7 @@ function sourceRow(overrides: SourceEvent = {}) {
   return {
     title: "Passport expiry",
     kind: "source",
-    sourceModuleKey: "documents",
+    sourceModuleKey: "papers",
     sourceRecordId: "doc-1",
     sourceField: "expires_on",
     dismissedAt: null,
@@ -311,7 +311,7 @@ describe("dates 1.1.0 source projection", () => {
         c,
         `insert into module_dates.dates_event_link_ops
            (source_module_key, source_record_id, source_field, op, actor_id, outcome, code)
-         values ('documents', 'doc-1', 'expires_on', 'create', $1, 'ok', null)
+         values ('papers', 'doc-1', 'expires_on', 'create', $1, 'ok', null)
          returning id`,
         [ana.userId],
       );
@@ -326,7 +326,7 @@ describe("dates 1.1.0 source projection", () => {
       );
       expect(trace).toEqual([
         {
-          source_module_key: "documents",
+          source_module_key: "papers",
           source_record_id: "doc-1",
           source_field: "expires_on",
           op: "create",
@@ -354,7 +354,7 @@ describe("dates 1.1.0 source projection", () => {
             c,
             `insert into module_dates.dates_event_link_ops
                (source_module_key, source_record_id, source_field, op, outcome)
-             values ('documents', 'doc-1', 'expires_on', $1, $2)`,
+             values ('papers', 'doc-1', 'expires_on', $1, $2)`,
             [bad.op ?? "create", bad.outcome ?? "ok"],
           ),
         ).rejects.toThrow(/check constraint/i);
@@ -466,7 +466,7 @@ describe("dates 1.1.0 source projection", () => {
         c,
         `insert into module_dates.dates_event_link_ops
            (source_module_key, source_record_id, source_field, op, outcome)
-         values ('documents', 'doc-1', 'expires_on', 'remove', 'ok')`,
+         values ('papers', 'doc-1', 'expires_on', 'remove', 'ok')`,
       );
 
       // Run the 1.1.0 down migration: it deletes source projections and their

@@ -202,12 +202,12 @@ describe("DatesEventForm (edit)", () => {
       source: true,
       sourceInfo: {
         summary: "All day on Apr 12, 2026",
-        managedBy: "Managed by Documents",
+        managedBy: "Managed by Papers",
         locked:
           "This event is linked to another module. Its date is read-only here; the title and reminders are edited here.",
-        reference: "Reference: documents / doc-42 / expires_on",
-        openLabel: "Open Documents",
-        href: "/app/documents",
+        reference: "Reference: papers / doc-42 / expires_on",
+        openLabel: "Open Papers",
+        href: "/app/papers",
       },
       initial: draft({
         kind: "source",
@@ -219,10 +219,10 @@ describe("DatesEventForm (edit)", () => {
       cancelHref: "/app/dates/10000000-0000-4000-8000-000000000009",
     });
 
-    expect(html).toContain("Managed by Documents");
+    expect(html).toContain("Managed by Papers");
     expect(html).toContain("All day on Apr 12, 2026");
-    expect(html).toContain("Reference: documents / doc-42 / expires_on");
-    expect(html).toContain('href="/app/documents"');
+    expect(html).toContain("Reference: papers / doc-42 / expires_on");
+    expect(html).toContain('href="/app/papers"');
     expect(html).toContain("Passport");
     expect(html).toContain('name="title"');
     expect(html).toContain('name="reminder_value"');

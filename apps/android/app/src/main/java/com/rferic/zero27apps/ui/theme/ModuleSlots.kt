@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
  * Module branding slots, mirrored from the `--module-*` tokens in
  * `apps/admin/src/app/globals.css`. A module manifest names one of these
  * colours; the app owns the light and dark hex values so a package never ships
- * arbitrary colours. Dates categories use the same slots for their chips.
+ * arbitrary colours. Dates and Papers categories use the same slots for their chips.
  */
 fun moduleSlotTone(name: String?, dark: Boolean): Color {
     val (light, darkTone) = when (name?.lowercase()) {

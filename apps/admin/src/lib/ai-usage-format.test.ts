@@ -64,6 +64,6 @@ describe("AI usage filters and formatting", () => {
     expect(moduleLabel("finances")).toBe("Finanzas");
     expect(moduleLabel("notnow")).toBe("NotNow");
     expect(moduleLabel("oweno")).toBe("OweNo");
-    expect(moduleLabel("documents")).toBe("Documents");
+    expect(moduleLabel("papers")).toBe("Papers");
   });
 });

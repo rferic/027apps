@@ -4,16 +4,16 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.ActivityCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.fragment.app.FragmentActivity
 import com.rferic.zero27apps.ui.AppRoot
 
 /** One activity, Compose only; the shell owns the session and the push registration. */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     /** The invitation link that opened (or re-opened) the activity. */
     private val deepLink = mutableStateOf<String?>(null)
     /** A quick action, e.g. the widget's "+" (`owe_expense`). */

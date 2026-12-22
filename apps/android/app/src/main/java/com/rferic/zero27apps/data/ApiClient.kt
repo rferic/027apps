@@ -1835,6 +1835,164 @@ class ApiClient(
         }
     }
 
+    // --- Papers module ------------------------------------------------------
+
+    /**
+     * Visible documents filtered and ordered by the server. Only the fields the
+     * list shows travel here; the full number never appears.
+     */
+    suspend fun paperList(
+        categoryKey: String? = null,
+        groupKey: String? = null,
+        sort: String? = null,
+        includeArchived: Boolean = false,
+        locale: String? = null,
+        holderId: String? = null,
+        q: String? = null,
+        limit: Int? = null,
+        cursor: String? = null,
+    ): DocumentListResponse {
+        val query = buildList {
+            holderId?.let { add("holder_id=${it.encodeURLParameter()}") }
+            categoryKey?.let { add("category_key=${it.encodeURLParameter()}") }
+            groupKey?.let { add("group_key=${it.encodeURLParameter()}") }
+            if (includeArchived) add("include_archived=true")
+            q?.takeIf { value -> value.isNotBlank() }?.let { add("q=${it.encodeURLParameter()}") }
+            sort?.let { add("sort=${it.encodeURLParameter()}") }
+            locale?.let { add("locale=${it.encodeURLParameter()}") }
+            limit?.let { add("limit=$it") }
+            cursor?.let { add("cursor=${it.encodeURLParameter()}") }
+        }.joinToString("&")
+        val suffix = if (query.isEmpty()) "" else "?$query"
+        return read(request(HttpMethod.Get, "/api/v1/papers$suffix"))
+    }
+
+    /** Closed category catalogue with labels translated to [locale]. */
+    suspend fun paperCategories(locale: String): DocumentCatalogueResponse =
+        read(
+            request(
+                HttpMethod.Get,
+                "/api/v1/papers/categories?locale=${locale.encodeURLParameter()}",
+            ),
+        )
+
+    /** Holders with their visible document count; follows the cursor to the end. */
+    suspend fun paperHolders(locale: String? = null): List<DocumentHolderDto> {
+        val holders = mutableListOf<DocumentHolderDto>()
+        var cursor: String? = null
+        var pages = 0
+        do {
+            val query = buildList {
+                add("limit=100")
+                locale?.let { add("locale=${it.encodeURLParameter()}") }
+                cursor?.let { add("cursor=${it.encodeURLParameter()}") }
+            }.joinToString("&")
+            val page: DocumentHoldersResponse =
+                read(request(HttpMethod.Get, "/api/v1/papers/holders?$query"))
+            holders += page.holders
+            cursor = page.nextCursor
+            pages++
+        } while (cursor != null && pages < 50)
+        return holders
+    }
+
+    /** Quick holder creation from the document form. */
+    suspend fun paperHolderCreate(displayName: String): DocumentHolderDto =
+        read<DocumentHolderResponse>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/papers/holders",
+                DocumentHolderCreateBody(displayName),
+                headers = idempotency(),
+            ),
+        ).holder
+
+    /** One document's detail with its expiry projection and event link (null without events). */
+    suspend fun paper(documentId: String): DocumentResponse =
+        read(request(HttpMethod.Get, "/api/v1/papers/$documentId"))
+
+    suspend fun paperCreate(body: DocumentCreateBody): DocumentResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/papers",
+                body,
+                headers = idempotency(),
+            ),
+        )
+
+    suspend fun paperUpdate(documentId: String, body: DocumentUpdateBody): DocumentResponse =
+        read(
+            request(
+                HttpMethod.Patch,
+                "/api/v1/papers/$documentId",
+                body,
+                headers = idempotency(),
+            ),
+        )
+
+    suspend fun paperDelete(documentId: String) {
+        expectSuccess(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/papers/$documentId",
+                headers = idempotency(),
+            ),
+        )
+    }
+
+    suspend fun paperRenewal(
+        documentId: String,
+        action: String,
+        expiresOn: String? = null,
+    ): DocumentRenewalResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/papers/$documentId/renewal",
+                DocumentRenewalBody(action, expiresOn),
+                headers = idempotency(),
+            ),
+        )
+
+    suspend fun paperArchive(documentId: String, archived: Boolean): DocumentArchiveResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/papers/$documentId/archive",
+                DocumentArchiveBody(archived),
+                headers = idempotency(),
+            ),
+        )
+
+    /** Turns alerts on and links (or regenerates a dismissed) event; requires expiry and events. */
+    suspend fun paperEnableAlerts(documentId: String): DocumentResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/papers/$documentId/event",
+                emptyBody(),
+                headers = idempotency(),
+            ),
+        )
+
+    /** Turns alerts off and unlinks the event; a failure keeps the link and the switch. */
+    suspend fun paperDisableAlerts(documentId: String): DocumentResponse =
+        read(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/papers/$documentId/event",
+                headers = idempotency(),
+            ),
+        )
+
+    /** Reveals the full number through its no-store, 60-per-hour route. */
+    suspend fun documentNumber(documentId: String): String =
+        read<DocumentNumberDto>(
+            request(HttpMethod.Get, "/api/v1/papers/$documentId/number"),
+        ).number
+
+
     override fun close() = http.close()
 }
 

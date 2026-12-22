@@ -304,7 +304,7 @@ describe("RLS: dates module", () => {
             source_module_key, source_record_id, source_field, dismissed_at, dismissed_by)
          values ('Dismissed source', 'source', 'none', true, '2026-12-20',
                  '2026-12-20T09:00:00Z', 'UTC', $1,
-                 'documents', 'doc-1', 'expires_on', now(), $2)
+                 'papers', 'doc-1', 'expires_on', now(), $2)
          returning id`,
         [ana.userId, ana.userId],
       );
@@ -315,7 +315,7 @@ describe("RLS: dates module", () => {
         c,
         `insert into module_dates.dates_event_link_ops
            (source_module_key, source_record_id, source_field, op, actor_id, outcome)
-         values ('documents', 'doc-1', 'expires_on', 'create', $1, 'ok')`,
+         values ('papers', 'doc-1', 'expires_on', 'create', $1, 'ok')`,
         [ana.userId],
       );
 
@@ -344,7 +344,7 @@ describe("RLS: dates module", () => {
           c,
           `insert into module_dates.dates_event_link_ops
              (source_module_key, source_record_id, source_field, op, outcome)
-           values ('documents', 'doc-2', 'expires_on', 'create', 'ok')`,
+           values ('papers', 'doc-2', 'expires_on', 'create', 'ok')`,
         ),
       ).rejects.toThrow(/row-level security/i);
       await c.query("rollback to savepoint trace_write");

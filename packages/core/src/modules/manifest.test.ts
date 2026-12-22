@@ -61,7 +61,7 @@ describe("manifest contract", () => {
     expect(parsed.hooks).toEqual({});
   });
 
-  it("accepts graphite, fuchsia and the original eight branding slots", () => {
+  it("accepts graphite, fuchsia, cyan and the original eight branding slots", () => {
     for (const color of [
       "teal",
       "indigo",
@@ -73,6 +73,7 @@ describe("manifest contract", () => {
       "slate",
       "graphite",
       "fuchsia",
+      "cyan",
     ]) {
       const parsed = manifestSchema.parse(
         validManifest({ branding: { description: "Demo module", icon: "assets/icon.svg", color } }),

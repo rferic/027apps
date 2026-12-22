@@ -208,7 +208,7 @@ describe("dates 1.2.0 dashboard widgets", () => {
       await insertEvent(c, now, {
         title: "Dismissed source",
         kind: "source",
-        sourceModuleKey: "documents",
+        sourceModuleKey: "papers",
         sourceRecordId: "doc-1",
         sourceField: "expires_on",
         createdBy: alice,
@@ -253,7 +253,7 @@ describe("dates 1.2.0 dashboard widgets", () => {
       await insertEvent(c, now, {
         title: "Dismissed",
         kind: "source",
-        sourceModuleKey: "documents",
+        sourceModuleKey: "papers",
         sourceRecordId: "doc-2",
         sourceField: "expires_on",
         createdBy: alice,

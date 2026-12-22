@@ -459,7 +459,7 @@ describe("Events panel detail", () => {
         id: "10000000-0000-4000-8000-000000000012",
         title: "Passport",
         kind: "source",
-        source: { moduleKey: "documents", recordId: "doc-42", field: "expires_on" },
+        source: { moduleKey: "papers", recordId: "doc-42", field: "expires_on" },
       }),
     ]);
     const html = renderToStaticMarkup(
@@ -469,10 +469,10 @@ describe("Events panel detail", () => {
       }),
     );
     expect(html).toContain("Passport");
-    expect(html).toContain("Managed by Documents");
+    expect(html).toContain("Managed by Papers");
     expect(html).toContain("doc-42");
     expect(html).toContain("expires_on");
-    expect(html).toContain('href="/panel/documents"');
+    expect(html).toContain('href="/panel/papers"');
     expect(html).toContain("Delete event");
   });
 
@@ -590,7 +590,7 @@ describe("Events panel create and edit form", () => {
         id: "10000000-0000-4000-8000-000000000021",
         title: "Passport",
         kind: "source",
-        source: { moduleKey: "documents", recordId: "doc-42", field: "expires_on" },
+        source: { moduleKey: "papers", recordId: "doc-42", field: "expires_on" },
         notes: "Linked",
       }),
     ]);
@@ -622,8 +622,8 @@ describe("Events panel create and edit form", () => {
     expect(source).toContain("Edit event");
     expect(source).toContain("Passport");
     expect(source).toContain("All day on");
-    expect(source).toContain("Managed by Documents");
-    expect(source).toContain('href="/panel/documents"');
+    expect(source).toContain("Managed by Papers");
+    expect(source).toContain('href="/panel/papers"');
     expect(source).not.toContain('name="timeShape"');
     expect(source).not.toContain('name="startsOn"');
     expect(source).not.toContain('name="startsDate"');

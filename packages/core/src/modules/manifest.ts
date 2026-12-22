@@ -41,6 +41,7 @@ export const MODULE_COLORS = [
   "slate",
   "graphite",
   "fuchsia",
+  "cyan",
 ] as const;
 export const MODULE_LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"] as const;
 /** MCP audiences: `user` is served by the module endpoint, `admin` requires a role. */

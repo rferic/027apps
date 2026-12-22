@@ -132,7 +132,7 @@ function FinancesWidgetCard({
   budgets: BudgetsResult | null;
   catalogue: import("@027apps/finances/catalogue.js").LocalizedCatalogue;
 }) {
-  const copy = widgetCopy(widget, appModule, tr);
+  const copy = widgetCopy(widget, appModule, tr, undefined);
   const rows = budgetHomeRows(budgets, 3);
   const currency = widget.data?.currency ?? widget.data?.label ?? "EUR";
   const rawAmount = widget.data?.amountMinor ?? Number(widget.data?.value);

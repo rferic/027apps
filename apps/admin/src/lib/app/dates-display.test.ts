@@ -138,7 +138,7 @@ describe("labels and reminders", () => {
     expect(kindLabel("source", "en")).toBe("Linked event");
     expect(kindLabel("trip", "es")).toBe("Viaje");
     expect(kindLabel("bill", "es")).toBe("Recibo/Pago");
-    expect(sourceModuleLabel("documents")).toBe("Documents");
+    expect(sourceModuleLabel("papers")).toBe("Papers");
     expect(sourceModuleLabel("owe-no")).toBe("Owe No");
   });
 
@@ -168,17 +168,17 @@ describe("sourceInfoFor", () => {
       event({
         kind: "source",
         title: "Passport",
-        source: { moduleKey: "documents", recordId: "doc-42", field: "expires_on" },
+        source: { moduleKey: "papers", recordId: "doc-42", field: "expires_on" },
       }),
       "en",
       en,
     );
     expect(info).not.toBeNull();
     expect(info?.summary).toBe("All day on Apr 12, 2026");
-    expect(info?.managedBy).toBe("Managed by Documents");
-    expect(info?.reference).toContain("documents / doc-42 / expires_on");
-    expect(info?.openLabel).toBe("Open Documents");
-    expect(info?.href).toBe("/app/documents");
+    expect(info?.managedBy).toBe("Managed by Papers");
+    expect(info?.reference).toContain("papers / doc-42 / expires_on");
+    expect(info?.openLabel).toBe("Open Papers");
+    expect(info?.href).toBe("/app/papers");
     expect(sourceInfoFor(event(), "en", en)).toBeNull();
   });
 });

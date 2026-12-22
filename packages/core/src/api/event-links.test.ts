@@ -19,13 +19,13 @@ import {
 } from "./event-links";
 
 const SOURCE: EventLinkSource = {
-  moduleKey: "documents",
+  moduleKey: "papers",
   recordId: "doc-1",
   field: "expires_on",
 };
 
 const INPUT: EventLinkInput = {
-  moduleKey: "documents",
+  moduleKey: "papers",
   recordId: "doc-1",
   title: "Insurance",
   startsAt: "2027-01-15",
@@ -37,7 +37,7 @@ const adminCaller: Caller = { kind: "session", userId: "admin-1", role: "admin" 
 const delegatedCaller: Caller = {
   kind: "delegated",
   keyId: "key-1",
-  scopes: ["documents:read_write"],
+  scopes: ["papers:read_write"],
   roleCap: "user",
   userId: "user-1",
 };
@@ -45,7 +45,7 @@ const oauthCaller: Caller = {
   kind: "oauth",
   userId: "user-1",
   clientId: "client-1",
-  scopes: ["documents:read_write"],
+  scopes: ["papers:read_write"],
 };
 const anonCaller: Caller = { kind: "anon" };
 
@@ -172,6 +172,10 @@ describe("EventLinkPort contract types", () => {
       [{ caller: Caller; db: QueryClient }]
     >();
     expectTypeOf(resolveEventLinkPort).returns.toEqualTypeOf<Promise<EventLinkPort>>();
+  });
+
+  it("pins the port to the dates module key the host adapter registers", () => {
+    expect(EVENT_LINK_MODULE_KEY).toBe("dates");
   });
 
   it("carries the code in EventLinkError", () => {
@@ -553,17 +557,17 @@ describe("createInMemoryEventLinkPort", () => {
   });
 });
 
-describe("fake documents consumer", () => {
-  it("links, moves and unlinks a document date only through the port", async () => {
+describe("fake papers consumer", () => {
+  it("links, moves and unlinks a paper date only through the port", async () => {
     const port = createInMemoryEventLinkPort();
     const document = { id: "doc-1", expiresOn: "2027-01-15" };
     const source = (): EventLinkSource => ({
-      moduleKey: "documents",
+      moduleKey: "papers",
       recordId: document.id,
       field: "expires_on",
     });
     const input = (): EventLinkInput => ({
-      moduleKey: "documents",
+      moduleKey: "papers",
       recordId: document.id,
       title: "Insurance",
       startsAt: document.expiresOn,

@@ -2098,4 +2098,7 @@ object Changelog {
             ),
         ),
     )
+
+    fun notesFor(entry: ChangelogEntry, locale: String): List<String> =
+        entry.notes[locale.substringBefore('-')] ?: entry.notes["en"] ?: emptyList()
 }

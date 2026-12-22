@@ -221,7 +221,7 @@ describe("updateEventAction", () => {
     vi.mocked(cases.getEventCase).mockResolvedValue({
       event: event({
         kind: "source",
-        source: { moduleKey: "documents", recordId: "doc-42", field: "expires_on" },
+        source: { moduleKey: "papers", recordId: "doc-42", field: "expires_on" },
       }),
     });
     const url = await redirected(() =>
@@ -251,7 +251,7 @@ describe("updateEventAction", () => {
     vi.mocked(cases.getEventCase).mockResolvedValue({
       event: event({
         kind: "source",
-        source: { moduleKey: "documents", recordId: "doc-42", field: "expires_on" },
+        source: { moduleKey: "papers", recordId: "doc-42", field: "expires_on" },
       }),
     });
     const url = await redirected(() =>

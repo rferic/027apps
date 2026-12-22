@@ -86,6 +86,7 @@ import com.rferic.zero27apps.ui.screens.LoginScreen
 import com.rferic.zero27apps.ui.screens.quotaFraction
 import com.rferic.zero27apps.ui.screens.OweNoScreen
 import com.rferic.zero27apps.ui.screens.DatesScreen
+import com.rferic.zero27apps.ui.screens.PapersScreen
 import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.FinancesScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
@@ -846,7 +847,7 @@ private fun Shell(
                         initialEventId = targetEvent,
                         onInitialEventConsumed = { targetEvent = null },
                         onOpenOrigin = { moduleKey ->
-                            if (moduleKey == "owe-no" || moduleKey == "todo" || moduleKey == "dates") {
+                            if (moduleKey == "owe-no" || moduleKey == "todo" || moduleKey == "dates" || moduleKey == "papers") {
                                 nav = nav.open(moduleKey)
                             } else {
                                 val url = "${state.instance.trimEnd('/')}/panel/${Uri.encode(moduleKey)}"
@@ -855,6 +856,20 @@ private fun Shell(
                                 }
                             }
                         },
+                    )
+                }
+                nav.openModule == "papers" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    PapersScreen(
+                        api = viewModel.api()!!,
+                        locale = language,
+                        eventsAvailable = state.modules.any { it.key == "dates" },
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "papers" }?.name ?: "Papers",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("papers"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        onBack = { nav = nav.closeModule() },
+                        initialViewPreference = viewModel.paperViewPreference(),
+                        onViewPreferenceChange = viewModel::rememberPaperViewPreference,
                     )
                 }
                 nav.tab == ShellNavigation.MODULES -> ModulesScreen(
@@ -920,6 +935,9 @@ private fun Shell(
                         } else if (key == "dates") {
                             startAction = null
                             nav = nav.open("dates")
+                        } else if (key == "papers") {
+                            startAction = null
+                            nav = nav.open("papers")
                         } else {
                             scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                         }

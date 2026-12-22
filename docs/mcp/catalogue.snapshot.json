@@ -335,6 +335,57 @@
       ]
     },
     {
+      "key": "papers",
+      "name": "Papers",
+      "tools": [
+        {
+          "name": "papers_create",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "papers:read_write"
+          ]
+        },
+        {
+          "name": "papers_delete",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "papers:read_write"
+          ]
+        },
+        {
+          "name": "papers_get",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "papers:read"
+          ]
+        },
+        {
+          "name": "papers_list",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "papers:read"
+          ]
+        },
+        {
+          "name": "papers_update",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "papers:read_write"
+          ]
+        }
+      ]
+    },
+    {
       "key": "todo",
       "name": "NotNow",
       "tools": [
