@@ -176,31 +176,33 @@ export default async function DocumentsOverview({
               return (
                 <li
                   key={document.id}
-                  className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 last:border-0 last:pb-0"
+                  className="border-b border-border pb-2 last:border-0 last:pb-0"
                 >
-                  <span className="flex min-w-0 flex-col">
-                    <a
-                      href={`${PAPERS_PATH}?document=${encodeURIComponent(document.id)}`}
-                      className={LINK}
-                    >
-                      <CategoryChip
-                        label={category?.label ?? document.category_key}
-                        color={category?.color}
-                        icon={category?.icon}
-                      />
-                    </a>
-                    {document.subject ? (
-                      <span className="truncate text-xs text-muted-foreground">
-                        {document.subject}
+                  <a
+                    href={`${PAPERS_PATH}?document=${encodeURIComponent(document.id)}`}
+                    className="flex flex-wrap items-center justify-between gap-2 text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-sm font-semibold">
+                        <CategoryChip
+                          label={category?.label ?? document.category_key}
+                          color={category?.color}
+                          icon={category?.icon}
+                        />
                       </span>
-                    ) : null}
-                    {document.holder_name ? (
-                      <span className="truncate text-xs text-muted-foreground">
-                        {document.holder_name}
-                      </span>
-                    ) : null}
-                  </span>
-                  <ExpiryBadge expiry={expiry} locale={context.locale} />
+                      {document.subject ? (
+                        <span className="truncate text-xs text-muted-foreground">
+                          {document.subject}
+                        </span>
+                      ) : null}
+                      {document.holder_name ? (
+                        <span className="truncate text-xs text-muted-foreground">
+                          {document.holder_name}
+                        </span>
+                      ) : null}
+                    </span>
+                    <ExpiryBadge expiry={expiry} locale={context.locale} />
+                  </a>
                 </li>
               );
             })}

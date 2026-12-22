@@ -145,6 +145,13 @@ describe("/app/papers", () => {
     expect(html).not.toContain("type=\"file\"");
     expect(visible(html)).not.toMatch(FORBIDDEN);
     expect(html).not.toMatch(FORBIDDEN);
+
+    const start = html.indexOf('data-due-soon="true"');
+    const dueSoon = html.slice(start, html.indexOf("</section>", start));
+    const anchor = dueSoon.slice(dueSoon.indexOf("<a "), dueSoon.indexOf("</a>") + 4);
+    expect(anchor).toContain(`href="/app/papers/${DOCUMENT}"`);
+    expect(anchor).toContain("Family car");
+    expect(anchor).toContain("Expires in 5 days");
   });
 
   it("shows the alerts chip only when the event port is available and alerts are on", async () => {

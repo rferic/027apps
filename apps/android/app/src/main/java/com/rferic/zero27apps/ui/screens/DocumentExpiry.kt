@@ -1,13 +1,18 @@
 package com.rferic.zero27apps.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -294,10 +299,14 @@ internal fun DocumentExpiryBadge(
     }
 }
 
-/** The due-soon block: upcoming documents and their expiry, nothing else. */
+/**
+ * The due-soon block: upcoming documents and their expiry, nothing else. Each
+ * row opens its document.
+ */
 @Composable
 internal fun DocumentDueSoonBlock(
     items: List<DueSoonItem>,
+    onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
@@ -312,7 +321,12 @@ internal fun DocumentDueSoonBlock(
         )
         items.forEach { item ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onOpen(item.id) }
+                    .testTag("due-soon-row-${item.id}")
+                    .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

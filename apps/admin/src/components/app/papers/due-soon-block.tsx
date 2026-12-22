@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { expiryText, type ExpiryProjection } from "@027apps/papers/expiry.js";
 import type {
   DocumentCategoryColor,
@@ -32,20 +33,22 @@ export function DueSoonBlock({
       <ul className="app-doc-due-soon-list">
         {items.map((item) => (
           <li key={item.id} className="app-doc-due-soon-row">
-            <span className="app-doc-due-soon-text">
-              <span className="app-doc-due-soon-title">
-                <CategoryChip
-                  label={item.categoryLabel}
-                  color={item.categoryColor}
-                  icon={item.categoryIcon}
-                />
+            <Link className="app-doc-due-soon-link" href={`/app/papers/${item.id}`}>
+              <span className="app-doc-due-soon-text">
+                <span className="app-doc-due-soon-title">
+                  <CategoryChip
+                    label={item.categoryLabel}
+                    color={item.categoryColor}
+                    icon={item.categoryIcon}
+                  />
+                </span>
+                {item.subject ? <span className="app-member-note">{item.subject}</span> : null}
+                {item.holderLabel ? (
+                  <span className="app-member-note">{item.holderLabel}</span>
+                ) : null}
               </span>
-              {item.subject ? <span className="app-member-note">{item.subject}</span> : null}
-              {item.holderLabel ? (
-                <span className="app-member-note">{item.holderLabel}</span>
-              ) : null}
-            </span>
-            <DocumentExpiryBadge expiry={item.expiry} locale={locale} />
+              <DocumentExpiryBadge expiry={item.expiry} locale={locale} />
+            </Link>
           </li>
         ))}
       </ul>

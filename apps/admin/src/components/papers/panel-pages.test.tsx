@@ -164,6 +164,13 @@ describe("documents panel overview", () => {
     expect(html).toContain("Los archivos solo se guardan en la app Android");
     expect(html).not.toContain("<input type=\"file\"");
     expect(visible(html)).not.toMatch(FORBIDDEN);
+
+    const start = html.indexOf('data-due-soon="true"');
+    const dueSoon = html.slice(start, html.indexOf("</section>", start));
+    const anchor = dueSoon.slice(dueSoon.indexOf("<a "), dueSoon.indexOf("</a>") + 4);
+    expect(anchor).toContain(`href="/panel/papers/papers?document=${DOCUMENT}"`);
+    expect(anchor).toContain("Pasaporte de Ana");
+    expect(anchor).toContain("Caduca en 5 días");
   });
 
   it("lists in-progress and expired documents without a due-soon block when empty", async () => {
