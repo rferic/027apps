@@ -7,6 +7,10 @@ import com.rferic.zero27apps.data.DocumentCreateBody
 import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.DocumentGroupDto
 import com.rferic.zero27apps.data.DocumentUpdateBody
+import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
+import com.rferic.zero27apps.papers.local.PaperAttachmentError
+import com.rferic.zero27apps.papers.local.PaperAttachmentException
+import com.rferic.zero27apps.papers.local.PaperAttachmentInput
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.ui.i18n.Strings
 import java.time.LocalDate
@@ -427,6 +431,72 @@ internal fun formatPaperSize(bytes: Long): String {
         value < 1024 -> "$value B"
         value < 1024L * 1024L -> "${value / 1024} KB"
         else -> String.format(Locale.US, "%.1f MB", value / (1024.0 * 1024.0))
+    }
+}
+
+
+/** One attachment picked for a document that is not saved yet (create/edit form). */
+internal data class PaperPendingAttachment(
+    val key: Int,
+    val input: PaperAttachmentInput,
+)
+
+/**
+ * Appends picked attachments to the form buffer, keeping the document limit.
+ * Keys stay stable so a row can be removed before saving.
+ */
+internal fun paperAddPending(
+    current: List<PaperPendingAttachment>,
+    inputs: List<PaperAttachmentInput>,
+    nextKey: Int,
+): List<PaperPendingAttachment> {
+    if (inputs.isEmpty()) return current
+    if (current.size + inputs.size > PAPER_MAX_ATTACHMENTS_PER_DOCUMENT) {
+        throw PaperAttachmentException(PaperAttachmentError.TOO_MANY_ATTACHMENTS)
+    }
+    return current + inputs.mapIndexed { index, input ->
+        PaperPendingAttachment(key = nextKey + index, input = input)
+    }
+}
+
+internal fun paperRemovePending(
+    current: List<PaperPendingAttachment>,
+    key: Int,
+): List<PaperPendingAttachment> = current.filterNot { it.key == key }
+
+internal data class PaperCategorySearchGroup(
+    val group: DocumentGroupOption,
+    val categories: List<DocumentCategoryOption>,
+)
+
+/** Accent- and case-insensitive text used by the catalogue searches. */
+internal fun normalizePaperSearch(text: String): String {
+    val decomposed = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+    return decomposed.replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
+}
+
+/**
+ * Searchable category picker: filters categories by their own label and by
+ * their group label, keeping catalogue order. A blank query lists everything.
+ */
+internal fun searchPaperCategories(
+    query: String,
+    categories: List<DocumentCategoryOption>,
+    groups: List<DocumentGroupOption>,
+): List<PaperCategorySearchGroup> {
+    val needle = normalizePaperSearch(query)
+    return groups.sortedBy { it.sortOrder }.mapNotNull { group ->
+        val inGroup = categories
+            .filter { it.groupKey == group.key }
+            .sortedBy { it.sortOrder }
+        if (inGroup.isEmpty()) return@mapNotNull null
+        val groupMatches = needle.isEmpty() || normalizePaperSearch(group.label).contains(needle)
+        val matched = if (groupMatches) {
+            inGroup
+        } else {
+            inGroup.filter { normalizePaperSearch(it.label).contains(needle) }
+        }
+        if (matched.isEmpty()) null else PaperCategorySearchGroup(group, matched)
     }
 }
 

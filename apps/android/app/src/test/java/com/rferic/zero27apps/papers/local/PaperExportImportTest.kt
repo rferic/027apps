@@ -12,6 +12,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -307,14 +308,47 @@ class PaperExportFilePickerTest {
     }
 
     @Test
-    fun `import intent opens a document for one-off read without storage permissions`() {
+    fun `import intent opens a document for one-off read filtered to backup files`() {
         val intent = PaperExportFilePicker.openDocumentIntent()
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
         assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE))
         assertEquals("*/*", intent.type)
+        assertArrayEquals(
+            arrayOf("application/octet-stream", "application/x-papersx", "application/x-papers-export"),
+            intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES),
+        )
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         assertFalse(intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
         assertEquals(null, intent.getStringExtra(Intent.EXTRA_STREAM))
+    }
+
+    @Test
+    fun `backup classification accepts only files with the export magic`() = runBlocking {
+        val context: android.content.Context = org.robolectric.RuntimeEnvironment.getApplication()
+        fun uriWith(bytes: ByteArray?): android.net.Uri {
+            val uri = android.net.Uri.parse("content://com.example.provider/${bytes?.size ?: -1}-${System.nanoTime()}")
+            if (bytes != null) {
+                org.robolectric.Shadows.shadowOf(context.contentResolver)
+                    .registerInputStream(uri, ByteArrayInputStream(bytes))
+            }
+            return uri
+        }
+        assertEquals(
+            PaperBackupFileKind.BACKUP,
+            PaperExportFilePicker.classifyBackup(context, uriWith("PAPEREXP".encodeToByteArray() + ByteArray(80))),
+        )
+        assertEquals(
+            PaperBackupFileKind.NOT_BACKUP,
+            PaperExportFilePicker.classifyBackup(context, uriWith("%PDF-1.7\nhello".encodeToByteArray())),
+        )
+        assertEquals(
+            PaperBackupFileKind.NOT_BACKUP,
+            PaperExportFilePicker.classifyBackup(context, uriWith(byteArrayOf(1, 2, 3))),
+        )
+        assertEquals(
+            PaperBackupFileKind.UNREADABLE,
+            PaperExportFilePicker.classifyBackup(context, uriWith(null)),
+        )
     }
 }
 

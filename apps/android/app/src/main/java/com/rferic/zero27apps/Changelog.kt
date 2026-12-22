@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.9",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: clearer document creation and backup flows: prominent new-document button, attach files before saving, searchable category picker, holder help, date pickers, and clearer passphrase and backup restore copy."),
+                "es" to listOf("Papeles: creación de documentos y copias más claras: botón destacado de nuevo documento, adjuntar archivos antes de guardar, selector de categorías con búsqueda, ayuda del titular, selectores de fecha y textos más claros para la frase de paso y la restauración de copias."),
+                "ca" to listOf("Papers: creació de documents i còpies més clares: botó destacat de nou document, adjuntar fitxers abans de desar, selector de categories amb cerca, ajuda del titular, selectors de data i textos més clars per a la frase de pas i la restauració de còpies."),
+                "gl" to listOf("Papeis: creación de documentos e copias máis claras: botón destacado de novo documento, adxuntar ficheiros antes de gardar, selector de categorías con busca, axuda do titular, selectores de data e textos máis claros para a frase de paso e a restauración de copias."),
+                "eu" to listOf("Paperak: dokumentuen sorrera eta kopien fluxuak argiagoak: dokumentu berriaren botoi nabarmena, fitxategiak gorde aurretik erantsi, bilaketa duen kategoria-hautatzailea, titularraren laguntza, data-hautatzaileak eta pasaesaldi eta kopia berrezartzeko testu argiagoak."),
+                "pt" to listOf("Papéis: criação de documentos e cópias mais claras: botão destacado de novo documento, anexar ficheiros antes de guardar, seletor de categorias com pesquisa, ajuda do titular, seletores de data e textos mais claros para a frase-passe e o restauro de cópias."),
+                "fr" to listOf("Papiers : création de documents et sauvegardes plus claires : bouton Nouveau document mis en avant, ajout de fichiers avant l'enregistrement, sélecteur de catégories avec recherche, aide sur le titulaire, sélecteurs de date et textes plus clairs pour la phrase de passe et la restauration des copies."),
+                "it" to listOf("Carte: creazione di documenti e copie più chiare: pulsante Nuovo documento in evidenza, aggiunta di file prima del salvataggio, selettore di categorie con ricerca, aiuto sull'assegnatario, selettori di data e testi più chiari per la frase d'accesso e il ripristino delle copie."),
+                "de" to listOf("Papiere: klarere Dokumenterstellung und Sicherungen: hervorgehobene Schaltfläche Neues Dokument, Dateien vor dem Speichern anhängen, durchsuchbare Kategorieauswahl, Inhaber-Hilfe, Datumsauswahl und klarere Texte für Passphrase und Wiederherstellung von Sicherungen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.8",
             date = "2026-12-22",
             notes = mapOf(

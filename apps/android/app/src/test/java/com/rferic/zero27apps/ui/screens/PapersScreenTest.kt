@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -57,6 +58,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
@@ -153,9 +155,12 @@ class PapersScreenTest {
     private inner class FakePapersApi(
         initialDocuments: List<DocumentDto> = emptyList(),
         initialLinks: Map<String, DocumentEventLinkDto?> = emptyMap(),
+        initialHolders: List<DocumentHolderDto> = listOf(holder),
     ) {
         val documents = initialDocuments.toMutableList()
         val links = initialLinks.toMutableMap()
+        val holderList = initialHolders.toMutableList()
+        var failCreate = false
         val requests = mutableListOf<Pair<HttpMethod, String>>()
         val bodies = mutableListOf<Pair<String, String>>()
         var listResponseIds: List<String>? = null
@@ -200,7 +205,7 @@ class PapersScreenTest {
                 req.method == HttpMethod.Get && node == "holders" -> respondJson(
                     json.encodeToString(
                         DocumentHoldersResponse.serializer(),
-                        DocumentHoldersResponse(listOf(holder)),
+                        DocumentHoldersResponse(holderList),
                     ),
                 )
                 req.method == HttpMethod.Post && node == "holders" -> {
@@ -225,6 +230,9 @@ class PapersScreenTest {
                     )
                 }
                 req.method == HttpMethod.Post && node == null -> {
+                    if (failCreate) {
+                        error(HttpStatusCode.InternalServerError, "unavailable")
+                    } else {
                     val created = documents.firstOrNull() ?: doc(state = "pending")
                     respondJson(
                         json.encodeToString(
@@ -233,6 +241,7 @@ class PapersScreenTest {
                         ),
                         HttpStatusCode.Created,
                     )
+                    }
                 }
                 req.method == HttpMethod.Get && node != null && tail == null -> {
                     val found = documents.firstOrNull { it.id == node }
@@ -513,23 +522,28 @@ class PapersScreenTest {
 
         compose.onNodeWithText("Crear documento").assertIsNotEnabled()
         assertTrue(compose.onAllNodesWithText("Elige una categoría.").fetchSemanticsNodes().isNotEmpty())
-
-        compose.onNodeWithText("Elegir un titular").performClick()
+        // The only active holder is preselected and explained.
         awaitText("Ana")
-        compose.onNodeWithText("Ana").performClick()
-        compose.onNodeWithText("Crear documento").assertIsNotEnabled()
-        assertTrue(compose.onAllNodesWithText("Elige una categoría.").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            compose.onAllNodesWithText("Es la persona o bien al que pertenece el documento", substring = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
 
         compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
         awaitText("DNI")
-        compose.onNodeWithText("DNI").performClick()
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Crear documento").assertIsEnabled()
         assertTrue(
             compose.onAllNodesWithText("Alertas", substring = true, useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
 
-        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("2027-01-15")
+        compose.onNodeWithTag("paper-expires-on").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Aceptar").performClick()
         awaitText("Alertas")
         awaitText("Crear un evento para esta caducidad")
     }
@@ -542,7 +556,9 @@ class PapersScreenTest {
         awaitText("Nuevo documento")
         compose.onNodeWithText("Nuevo documento").performClick()
         awaitText("Crear documento")
-        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("2027-01-15")
+        compose.onNodeWithTag("paper-expires-on").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Aceptar").performClick()
         compose.waitForIdle()
 
         assertTrue(
@@ -553,6 +569,51 @@ class PapersScreenTest {
             compose.onAllNodesWithText("evento", substring = true, ignoreCase = true, useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
+    }
+
+    @Test
+    fun `category picker searches by group and category and selects the result`() {
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        awaitText("Seguro de vehículo")
+
+        compose.onNodeWithTag("paper-category-search").performTextInput("vehiculo")
+        awaitGone("DNI")
+        awaitText("Seguro de vehículo")
+
+        compose.onNodeWithTag("paper-category-search").performTextClearance()
+        compose.onNodeWithTag("paper-category-search").performTextInput("personal")
+        awaitGone("Seguro de vehículo")
+        awaitText("DNI")
+
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("DNI").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Seguro de vehículo").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `empty holder list explains the holder and offers creating one`() {
+        val api = FakePapersApi(initialHolders = emptyList())
+        render(api, eventsAvailable = false)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        awaitText("Aún no tienes titulares. Crea uno para asociar el documento", substring = true)
+        compose.onNodeWithText("Crear titular").performClick()
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Luis")
+        compose.onNodeWithText("Guardar").performClick()
+        awaitText("Luis")
+        compose.waitUntil(10_000) {
+            api.bodies.any { it.first == "POST" && it.second.contains("Luis") }
+        }
     }
 
     @Test
@@ -661,7 +722,17 @@ class PapersScreenTest {
         awaitText("Seguro de vehículo")
         awaitText("Por vencer")
         assertTrue(compose.onAllNodesWithText("DNI").fetchSemanticsNodes().isNotEmpty())
-        compose.onNodeWithText("Importar archivos").assertExists()
+        assertTrue(compose.onAllNodesWithText("Importar archivos").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithContentDescription("Más acciones").performClick()
+        awaitText("Restaurar copia cifrada")
+        compose.onNodeWithText("Restaurar copia cifrada").performClick()
+        awaitText("Elegir copia")
+        assertTrue(
+            compose.onAllNodesWithText("Nunca se sube nada al servidor", substring = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+        compose.onNodeWithText("Cancelar").performClick()
+        awaitGone("Elegir copia")
 
         compose.onNodeWithText("Todos los grupos").performClick()
         awaitText("Vehículo")
@@ -764,7 +835,10 @@ class PapersScreenTest {
         awaitText("Finalizar renovación")
         awaitText("2027-01-15 → En trámite")
 
-        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("2029-01-15")
+        compose.onNodeWithTag("paper-renewal-date").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Aceptar").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Finalizar renovación").performClick()
         awaitText("Renovado")
         awaitText("2027-01-15 → 2029-01-15", substring = true)
@@ -851,7 +925,11 @@ class PapersScreenTest {
         render(api, eventsAvailable = false, store = targetStore)
 
         awaitText("Seguro de vehículo")
-        compose.onNodeWithText("Importar archivos").performClick()
+        compose.onNodeWithContentDescription("Más acciones").performClick()
+        awaitText("Restaurar copia cifrada")
+        compose.onNodeWithText("Restaurar copia cifrada").performClick()
+        awaitText("Elegir copia")
+        compose.onNodeWithText("Elegir copia").performClick()
         compose.waitForIdle()
         val launcher = shadowOf(compose.activity).nextStartedActivityForResult
         assertNotNull(launcher)
@@ -864,9 +942,9 @@ class PapersScreenTest {
             Intent().setData(Uri.fromFile(container)),
         )
 
-        awaitText("Frase de paso para importar")
+        awaitText("Frase de paso de la copia")
         compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("correct horse battery")
-        compose.onAllNodesWithText("Importar archivos").onLast().performClick()
+        compose.onNodeWithText("Restaurar").performClick()
 
         awaitText("Archivos restaurados: 1")
         awaitText("Archivos sin documento visible (omitidos): 1")
@@ -1003,5 +1081,169 @@ class PapersScreenTest {
         awaitText("Coche de Ana")
         compose.waitUntil(10_000) { saved.isNotEmpty() }
         assertEquals(PaperViewPreference(PaperViewMode.ALL), saved.last())
+    }
+
+    @Test
+    fun `create form buffers picked files and stores them under the new document`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-create-attach"))
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        awaitText("Ana")
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
+        awaitText("DNI")
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Elegir archivo").performScrollTo().performClick()
+        compose.waitForIdle()
+        val launcher = shadowOf(compose.activity).nextStartedActivityForResult
+        assertNotNull(launcher)
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, launcher.intent.action)
+        val pdf = "%PDF-1.7\npending-create".encodeToByteArray()
+        val uri = Uri.parse("content://com.example.provider/pending-create")
+        shadowOf(compose.activity.contentResolver)
+            .registerInputStream(uri, ByteArrayInputStream(pdf))
+        compose.activity.activityResultRegistry.dispatchResult(
+            launcher.requestCode,
+            Activity.RESULT_OK,
+            Intent().setData(uri),
+        )
+        awaitText("PDF")
+        assertTrue(compose.onAllNodesWithText("${pdf.size} B").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            runBlocking { store.listAttachments(docId) }.isNotEmpty()
+        }
+        val stored = runBlocking { store.listAttachments(docId) }.single()
+        assertEquals("application/pdf", stored.mime)
+        assertEquals(pdf.size.toLong(), stored.size)
+        assertTrue(
+            runBlocking { store.readAttachment(stored.attachmentId) }.bytes.contentEquals(pdf),
+        )
+        assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second == "/api/v1/papers" })
+        awaitText("Número de documento")
+    }
+
+    @Test
+    fun `failed create keeps picked files in the form`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-create-fail"))
+        val api = FakePapersApi()
+        api.failCreate = true
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
+        awaitText("DNI")
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Elegir archivo").performScrollTo().performClick()
+        compose.waitForIdle()
+        val launcher = shadowOf(compose.activity).nextStartedActivityForResult
+        val pdf = "%PDF-1.7\nkeep-me".encodeToByteArray()
+        val uri = Uri.parse("content://com.example.provider/keep-me")
+        shadowOf(compose.activity.contentResolver)
+            .registerInputStream(uri, ByteArrayInputStream(pdf))
+        compose.activity.activityResultRegistry.dispatchResult(
+            launcher.requestCode,
+            Activity.RESULT_OK,
+            Intent().setData(uri),
+        )
+        awaitText("PDF")
+
+        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        awaitText("El módulo no está disponible.")
+        awaitText("PDF")
+        assertTrue(compose.onAllNodesWithText("Crear documento").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(runBlocking { store.listAttachments(docId) }.isEmpty())
+    }
+
+    @Test
+    fun `restoring a foreign file shows the actionable backup error without asking the passphrase`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-foreign"))
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithContentDescription("Más acciones").performClick()
+        awaitText("Restaurar copia cifrada")
+        compose.onNodeWithText("Restaurar copia cifrada").performClick()
+        awaitText("Elegir copia")
+        compose.onNodeWithText("Elegir copia").performClick()
+        compose.waitForIdle()
+        val launcher = shadowOf(compose.activity).nextStartedActivityForResult
+        assertNotNull(launcher)
+        val uri = Uri.parse("content://com.example.provider/foreign-file")
+        shadowOf(compose.activity.contentResolver)
+            .registerInputStream(uri, ByteArrayInputStream("%PDF-1.7\nforeign".encodeToByteArray()))
+        compose.activity.activityResultRegistry.dispatchResult(
+            launcher.requestCode,
+            Activity.RESULT_OK,
+            Intent().setData(uri),
+        )
+
+        awaitText("Este archivo no es una copia de seguridad cifrada de Papeles", substring = true)
+        assertTrue(
+            compose.onAllNodesWithText("Frase de paso de la copia").fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    fun `create keeps the document and shows the attachment error when saving files fails`() {
+        val crypto = FakeUnlockableCrypto()
+        val auth = FakeAuthenticator()
+        var sequence = 0
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-create-attach-fail"),
+            crypto = crypto,
+            authenticator = auth,
+            newAttachmentId = { "att-${++sequence}" },
+        )
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
+        awaitText("DNI")
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Elegir archivo").performScrollTo().performClick()
+        compose.waitForIdle()
+        val launcher = shadowOf(compose.activity).nextStartedActivityForResult
+        val pdf = "%PDF-1.7\nlater-fail".encodeToByteArray()
+        val uri = Uri.parse("content://com.example.provider/later-fail")
+        shadowOf(compose.activity.contentResolver)
+            .registerInputStream(uri, ByteArrayInputStream(pdf))
+        compose.activity.activityResultRegistry.dispatchResult(
+            launcher.requestCode,
+            Activity.RESULT_OK,
+            Intent().setData(uri),
+        )
+        awaitText("PDF")
+        crypto.failure = com.rferic.zero27apps.papers.local.PaperAttachmentError.WRITE_FAILED
+
+        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        awaitText("No se pudo guardar el archivo")
+        awaitText("Número de documento")
+        assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second == "/api/v1/papers" })
     }
 }
