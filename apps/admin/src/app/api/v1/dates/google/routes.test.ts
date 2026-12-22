@@ -120,14 +120,17 @@ beforeEach(() => {
 });
 
 describe("Google Calendar API routes", () => {
-  it("status returns configuration, redirect URI and the safe connection view", async () => {
+  it("status returns configuration, redirect URI and the safe connection view without credentials", async () => {
     const response = await statusRoute(request("/api/v1/dates/google/status"));
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
+    const body = await response.json();
+    expect(body).toEqual({
       configured: true,
       redirectUri: "https://family.example.com/api/v1/dates/google/callback",
       connection: connectionView,
     });
+    expect(JSON.stringify(body)).not.toContain("cid");
+    expect(JSON.stringify(body)).not.toContain("sec");
   });
 
   it("status reports configured false when the OAuth client is missing", async () => {

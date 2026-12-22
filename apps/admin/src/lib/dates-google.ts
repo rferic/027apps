@@ -1,12 +1,20 @@
 /**
- * Server glue for Dates ⇄ Google Calendar (owner decision 232): reads the
- * instance OAuth client from the Core settings catalog (secret decrypted with
- * the settings slot), derives the canonical redirect URI and builds the sync
- * dependencies (Postgres store + real Google HTTP port).
+ * Server glue for Dates ⇄ Google Calendar (owner decision 232, item 241):
+ * resolves the instance OAuth client from deployment environment variables
+ * first and falls back to the encrypted Core settings catalog (secret
+ * decrypted with the settings slot), derives the canonical redirect URI and
+ * builds the sync dependencies (Postgres store + real Google HTTP port).
  */
 
 import type { EncryptionKeyPort } from "@027apps/core/crypto.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
+import {
+  GOOGLE_CLIENT_ID_SETTING,
+  GOOGLE_CLIENT_SECRET_SETTING,
+  resolveGoogleOAuthConfig,
+  type GoogleOAuthConfigResolution,
+  type StoredGoogleOAuthSettings,
+} from "@027apps/dates/google/config.js";
 import { createGoogleCalendarClient } from "@027apps/dates/google/client.js";
 import { connectionEncryptionSlot } from "@027apps/dates/google/tokens.js";
 import { createPostgresGoogleStore } from "@027apps/dates/google/store-postgres.js";
@@ -21,6 +29,9 @@ export interface GoogleOAuthConfig {
   clientId: string;
   clientSecret: string;
 }
+
+/** Deployment environment shape; names follow `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. */
+export type GoogleOAuthEnvironment = Readonly<Record<string, string | undefined>>;
 
 function stringValue(value: unknown): string {
   if (typeof value === "string") return value;
@@ -40,21 +51,57 @@ async function decryptSettingSecret(
   return (await encryption.decrypt(encrypted, String(row?.key)))?.trim() ?? "";
 }
 
-/** Reads and decrypts the instance Google OAuth client; null when incomplete. */
+async function readStoredGoogleOAuthSettings(
+  db: QueryClient,
+  encryption: EncryptionKeyPort | null,
+): Promise<StoredGoogleOAuthSettings> {
+  const { rows } = await db.query(
+    `select key, value, value_encrypted from public.settings where key in ($1, $2)`,
+    [GOOGLE_CLIENT_ID_SETTING, GOOGLE_CLIENT_SECRET_SETTING],
+  );
+  return {
+    clientId: stringValue(settingRow(rows, GOOGLE_CLIENT_ID_SETTING)?.value).trim(),
+    clientSecret: await decryptSettingSecret(
+      settingRow(rows, GOOGLE_CLIENT_SECRET_SETTING),
+      encryption,
+    ),
+  };
+}
+
+/**
+ * Resolves the instance Google OAuth client: the deployment environment pair
+ * (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`) wins; when absent the stored
+ * settings are read and decrypted. A partial environment pair is reported as
+ * `partial_env` and never falls back to stored settings. Stored settings are
+ * not queried at all when the environment supplies (or partially supplies) the
+ * pair.
+ */
+export async function readGoogleOAuthConfigResolution(
+  db: QueryClient,
+  encryption: EncryptionKeyPort | null,
+  env: GoogleOAuthEnvironment = process.env,
+): Promise<GoogleOAuthConfigResolution> {
+  const fromEnv = resolveGoogleOAuthConfig({ env, settings: null });
+  if (fromEnv.configured || fromEnv.problem === "partial_env") return fromEnv;
+  const settings = await readStoredGoogleOAuthSettings(db, encryption);
+  return resolveGoogleOAuthConfig({ env, settings });
+}
+
+/**
+ * Reads the instance Google OAuth client; null when incomplete. Env variables
+ * take precedence over the encrypted Core settings.
+ */
 export async function readGoogleOAuthConfig(
   db: QueryClient,
   encryption: EncryptionKeyPort | null,
+  env: GoogleOAuthEnvironment = process.env,
 ): Promise<GoogleOAuthConfig | null> {
-  const { rows } = await db.query(
-    `select key, value, value_encrypted from public.settings
-      where key in ('integrations.google_client_id', 'integrations.google_client_secret')`,
-  );
-  const clientId = stringValue(settingRow(rows, "integrations.google_client_id")?.value).trim();
-  const clientSecret = await decryptSettingSecret(
-    settingRow(rows, "integrations.google_client_secret"),
-    encryption,
-  );
-  return clientId.length > 0 && clientSecret.length > 0 ? { clientId, clientSecret } : null;
+  const resolution = await readGoogleOAuthConfigResolution(db, encryption, env);
+  if (!resolution.configured) return null;
+  return {
+    clientId: resolution.config.clientId,
+    clientSecret: resolution.config.clientSecret,
+  };
 }
 
 export const GOOGLE_CALLBACK_PATH = "/api/v1/dates/google/callback";
@@ -111,6 +158,7 @@ export interface GoogleRuntimeOptions {
   withTransaction?: <T>(fn: (db: QueryClient) => Promise<T>) => Promise<T>;
   fetch?: typeof fetch;
   now?: () => Date;
+  env?: GoogleOAuthEnvironment;
 }
 
 export interface GoogleRuntime {
@@ -122,7 +170,7 @@ export interface GoogleRuntime {
 export async function createGoogleRuntime(
   options: GoogleRuntimeOptions,
 ): Promise<GoogleRuntime | null> {
-  const config = await readGoogleOAuthConfig(options.db, options.encryption);
+  const config = await readGoogleOAuthConfig(options.db, options.encryption, options.env);
   if (!config) return null;
   const store = createPostgresGoogleStore({
     db: options.db,

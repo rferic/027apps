@@ -19,12 +19,10 @@ import {
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import { hasDatesAccess } from "@/lib/app/dates";
 import type { PanelUser } from "@/lib/panel-guard";
-import { createGoogleRuntime, readGoogleOAuthConfig, resolveGoogleOrigin } from "@/lib/dates-google";
-import { requestOrigin } from "@/lib/request-origin";
+import { createGoogleRuntime, readGoogleOAuthConfig } from "@/lib/dates-google";
 
 export interface DatesGooglePageData {
   configured: boolean;
-  redirectUri: string;
   connection: GoogleConnectionView | null;
   calendars: GoogleCalendarListEntry[];
   calendarError: string | null;
@@ -35,7 +33,6 @@ export async function loadDatesGooglePage(user: PanelUser): Promise<DatesGoogleP
   if (!(await hasDatesAccess(user))) return null;
   const { settingsDeps } = await getInfra();
   const { db, encryption } = settingsDeps;
-  const origin = await resolveGoogleOrigin(db, await requestOrigin());
   const store = createPostgresGoogleStore({ db });
   const [config, connection, selections] = await Promise.all([
     readGoogleOAuthConfig(db, encryption),
@@ -59,7 +56,6 @@ export async function loadDatesGooglePage(user: PanelUser): Promise<DatesGoogleP
   }
   return {
     configured: config !== null,
-    redirectUri: `${origin.replace(/\/+$/, "")}/api/v1/dates/google/callback`,
     connection,
     calendars,
     calendarError,

@@ -111,8 +111,11 @@ drops the schema.
   conflict policy (last write wins), import window (past 1 year to next 2
   years), supported shapes (single events, all-day/timed ranges, yearly
   all-day `RRULE:FREQ=YEARLY`), source-projection precedence, attendee/privacy
-  rules and limitations are documented in `docs/events.md`; the Google Cloud
-  OAuth setup and instance settings in `docs/settings.md`.
+  rules and limitations are documented in `docs/events.md`; the OAuth client
+  resolves from `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` deployment env vars
+  first with the encrypted Core settings (`integrations.google_client_id` /
+  `integrations.google_client_secret`) as self-hosted fallback, and the Google
+  Cloud OAuth setup is documented in `docs/settings.md`.
 - API `/api/v1/dates` with scopes `dates:read` and `dates:read_write`
   (range, upcoming, categories, detail, participant candidates,
   create/update/delete and leave with audience filtering, source date

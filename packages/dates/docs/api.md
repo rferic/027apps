@@ -112,7 +112,12 @@ minutes, then redirects to the fixed `/app/dates/google` path on the instance
 origin (`instance.public_url`, or the request origin in local development).
 
 Sync is **explicit per user and per event** (1.6.0): connecting the account
-and choosing a default calendar never uploads all events. `POST
+and choosing a default calendar never uploads all events. The instance OAuth
+client resolves from `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in the
+deployment environment first, falling back to the encrypted Core settings
+`integrations.google_client_id` / `integrations.google_client_secret`; a
+partial pair is treated as not configured (see `docs/settings.md`). The status
+response reports only the boolean `configured` (never credentials). `POST
 /api/v1/dates/{id}/google` selects one visible event (creator or participant
 with a `user_id`) for the caller's own Google account and a writable calendar
 (or the connection default when `calendarId` is omitted). Each user has one

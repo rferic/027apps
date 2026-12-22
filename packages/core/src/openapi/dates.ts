@@ -521,7 +521,7 @@ export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/dates/google/status",
     summary:
-      "Google Calendar configuration (configured, exact redirect URI) and the caller's connection; tokens are never returned.",
+      "Google Calendar configuration (configured boolean from deployment env vars or stored settings, exact redirect URI) and the caller's connection; tokens are never returned.",
     scopes: ["dates:read"],
     response: googleStatusResponseSchema,
     auth: "session",
