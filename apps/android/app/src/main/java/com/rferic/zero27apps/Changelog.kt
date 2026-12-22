@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.17",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: the Android detail now renews a document in two steps with a new expiry, keeping or changing the number and choosing the renewal files; each renewal cycle keeps its own files in the history (or deletes the old files if you prefer), with its masked number and dates, and current files stay separate from the history."),
+                "es" to listOf("Papeles: la ficha Android renueva ahora en dos pasos con una caducidad nueva, manteniendo o cambiando el número y eligiendo los archivos de la renovación; cada ciclo guarda sus propios archivos en el historial (o elimina los antiguos si lo prefieres), con su número enmascarado y sus fechas, y los archivos actuales quedan separados del historial."),
+                "ca" to listOf("Papers: la fitxa Android renova ara en dos passos amb una caducitat nova, mantenint o canviant el número i triant els fitxers de la renovació; cada cicle guarda els seus propis fitxers a l'historial (o elimina els antics si ho prefereixes), amb el seu número emmascarat i les seves dates, i els fitxers actuals queden separats de l'historial."),
+                "gl" to listOf("Papeis: a ficha Android renova agora en dous pasos cunha caducidade nova, mantendo ou cambiando o número e elixindo os ficheiros da renovación; cada ciclo garda os seus propios ficheiros no historial (ou elimina os antigos se o prefires), co seu número enmascarado e as súas datas, e os ficheiros actuais quedan separados do historial."),
+                "eu" to listOf("Paperak: Android fitxak orain bi urratsetan berritzen du, iraungitze berri batekin, zenbakia mantendu edo aldatu eta berritze-fitxategiak aukeratuz; ziklo bakoitzak bere fitxategiak gordetzen ditu historian (edo fitxategi zaharrak ezabatu nahi badituzu), zenbaki maskaratuarekin eta datekin, eta uneko fitxategiak historiatik bereizita geratzen dira."),
+                "pt" to listOf("Papéis: a ficha Android renova agora em dois passos com uma nova validade, mantendo ou alterando o número e escolhendo os ficheiros da renovação; cada ciclo guarda os seus próprios ficheiros no histórico (ou elimina os antigos se preferires), com o seu número mascarado e as suas datas, e os ficheiros atuais ficam separados do histórico."),
+                "fr" to listOf("Papiers : la fiche Android renouvelle désormais en deux étapes avec une nouvelle expiration, en gardant ou en changeant le numéro et en choisissant les fichiers du renouvellement ; chaque cycle conserve ses propres fichiers dans l'historique (ou supprime les anciens si vous préférez), avec son numéro masqué et ses dates, et les fichiers actuels restent séparés de l'historique."),
+                "it" to listOf("Carte: la scheda Android ora rinnova in due passaggi con una nuova scadenza, mantenendo o cambiando il numero e scegliendo i file del rinnovo; ogni ciclo conserva i propri file nello storico (o elimina i vecchi se preferisci), con il numero mascherato e le date, e i file attuali restano separati dallo storico."),
+                "de" to listOf("Papiere: Die Android-Fiche verlängert jetzt in zwei Schritten mit neuem Ablaufdatum, behält oder ändert die Nummer und wählt die Dateien der Verlängerung; jeder Zyklus behält seine eigenen Dateien im Verlauf (oder löscht die alten, wenn gewünscht), mit seiner maskierten Nummer und seinen Daten, und aktuelle Dateien bleiben vom Verlauf getrennt."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.16",
             date = "2026-12-22",
             notes = mapOf(

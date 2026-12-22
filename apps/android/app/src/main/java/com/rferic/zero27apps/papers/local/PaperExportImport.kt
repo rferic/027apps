@@ -89,5 +89,6 @@ class PaperExportImport(private val store: PaperAttachmentStore) {
         size = size,
         createdAt = createdAt,
         originalName = originalName,
+        cycleId = cycleId,
     )
 }

@@ -49,6 +49,7 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperEncryptedBlob
 import com.rferic.zero27apps.papers.local.PaperExportImport
 import com.rferic.zero27apps.papers.local.PaperQrGenerator
+import com.rferic.zero27apps.papers.local.PaperRenewalCycleRecord
 import com.rferic.zero27apps.papers.local.paperTestsUseSunJce
 import com.rferic.zero27apps.papers.local.writeFileAtomically
 import com.rferic.zero27apps.ui.i18n.AppStrings
@@ -169,6 +170,9 @@ class PapersScreenTest {
         var listResponseIds: List<String>? = null
         val hiddenDetailIds = mutableSetOf<String>()
         var number = "12345678Z"
+        var openCycleId: String? = null
+        var openCycleExpiresBefore: String? = null
+        var cycleSeq = 0
 
         private fun MockRequestHandleScope.respondJson(
             body: String,
@@ -295,30 +299,57 @@ class PapersScreenTest {
                 }
                 node != null && tail == "renewal" && req.method == HttpMethod.Post -> {
                     val found = documents.firstOrNull { it.id == node }!!
-                    val finish = body.contains("\"finish\"")
-                    val cancel = body.contains("\"cancel\"")
-                    val updated = when {
-                        finish -> found.copy(
+                    val action = when {
+                        body.contains("\"finish\"") -> "finish"
+                        body.contains("\"cancel\"") -> "cancel"
+                        else -> "start"
+                    }
+                    val requestedExpiry = Regex("\"expires_on\":\"([^\"]+)\"").find(body)
+                        ?.groupValues?.get(1)
+                    val replacement = Regex("\"number\":\"([^\"]+)\"").find(body)
+                        ?.groupValues?.get(1)
+                    val oldLast4 = found.numberLast4
+                    val newLast4 = replacement
+                        ?.replace(Regex("\\s+"), "")
+                        ?.takeLast(4)
+                    val updated = when (action) {
+                        "finish" -> found.copy(
                             state = "renewed",
-                            expiresOn = "2029-01-15",
+                            expiresOn = requestedExpiry ?: found.expiresOn,
+                            numberLast4 = newLast4 ?: found.numberLast4,
                             daysLeft = 754,
                             expiryStatus = "ok",
+                            renewedAt = "2026-12-21T00:00:00Z",
                         )
-                        cancel -> found.copy(state = "pending")
+                        "cancel" -> found.copy(state = "pending")
                         else -> found.copy(state = "in_progress")
                     }
+                    val cycleId = when (action) {
+                        "start" -> "c${++cycleSeq}".also {
+                            openCycleId = it
+                            openCycleExpiresBefore = found.expiresOn
+                        }
+                        else -> (openCycleId ?: "c${++cycleSeq}").also { openCycleId = null }
+                    }
+                    val expiresBefore = if (action == "start") {
+                        found.expiresOn
+                    } else {
+                        openCycleExpiresBefore ?: found.expiresOn
+                    }
+                    if (action != "start") openCycleExpiresBefore = null
                     documents.replaceAll { if (it.id == found.id) updated else it }
                     respondJson(
                         json.encodeToString(
                             DocumentRenewalResponse.serializer(),
                             DocumentRenewalResponse(
                                 cycle = com.rferic.zero27apps.data.DocumentRenewalCycleDto(
-                                    id = "c1",
+                                    id = cycleId,
                                     documentId = node,
-                                    expiresBefore = found.expiresOn,
-                                    expiresAfter = if (finish) "2029-01-15" else null,
+                                    expiresBefore = expiresBefore,
+                                    expiresAfter = if (action == "finish") updated.expiresOn else null,
                                     startedOn = "2026-12-21",
-                                    finishedOn = if (finish) "2026-12-21" else null,
+                                    finishedOn = if (action == "start") null else "2026-12-21",
+                                    numberLast4 = oldLast4,
                                 ),
                                 document = com.rferic.zero27apps.data.DocumentRenewalDocumentDto(
                                     id = node,
@@ -326,6 +357,7 @@ class PapersScreenTest {
                                     expiresOn = updated.expiresOn,
                                     renewedAt = updated.renewedAt,
                                     archivedAt = updated.archivedAt,
+                                    numberLast4 = updated.numberLast4,
                                 ),
                             ),
                         ),
@@ -840,7 +872,16 @@ class PapersScreenTest {
     }
 
     @Test
-    fun `renewal starts, finishes with a later expiry and shows the renewal history`() {
+    fun `renewal keeps the number, reuses current files and keeps the old cycle in history`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-renew-keep"))
+        val oldBytes = "dni-2024-photo".encodeToByteArray()
+        val oldFile = runBlocking {
+            store.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, oldBytes, "dni-2024.jpg"),
+            )
+        }
         val api = FakePapersApi(
             initialDocuments = listOf(
                 doc(
@@ -849,27 +890,316 @@ class PapersScreenTest {
                     daysLeft = 100,
                     expiryStatus = "ok",
                     bandDays = null,
+                    numberLast4 = "5678",
                 ),
             ),
         )
-        render(api, eventsAvailable = false)
+        render(api, eventsAvailable = false, store = store)
 
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
-        awaitText("Aún no hay renovaciones.")
-        compose.onNodeWithText("Iniciar renovación").performClick()
-        awaitText("Finalizar renovación")
-        awaitText("2027-01-15 → En trámite")
+        awaitText("dni-2024.jpg")
+        compose.onNodeWithTag("paper-renew-button").performScrollTo().performClick()
+        awaitText("Paso 1 de 2")
+        awaitText("Nueva fecha de caducidad")
+        compose.onNodeWithText("Continuar").performClick()
+        awaitText("Paso 2 de 2")
+        awaitText("¿Cambia el número?")
+        awaitText("Archivos de la renovación")
+        awaitText("Archivos del ciclo anterior")
+        compose.onNodeWithText("Confirmar renovación").performScrollTo().performClick()
 
-        compose.onNodeWithTag("paper-renewal-date").performScrollTo().performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Aceptar").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Finalizar renovación").performScrollTo().performClick()
-        awaitText("Renovado")
-        awaitText("2027-01-15 → 2029-01-15", substring = true)
-        assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second.endsWith("/renewal") })
+        compose.waitUntil(10_000) {
+            runBlocking { store.listCycles(docId) }.isNotEmpty()
+        }
+        awaitGone("Paso 2 de 2")
+
+        val renewals = api.requests.filter { it.second.endsWith("/renewal") }
+        assertEquals(
+            listOf(HttpMethod.Post, HttpMethod.Post),
+            renewals.map { it.first },
+        )
+        val bodies = api.bodies.filter { it.first == "POST" && it.second.contains("\"action\"") }
+        val finishBody = bodies.last().second
+        assertTrue(finishBody.contains("\"action\":\"finish\""))
+        assertTrue(finishBody.contains("\"expires_on\":\"2028-01-15\""))
+        assertTrue(!finishBody.contains("\"number\""))
+
+        val stored = runBlocking { store.listAttachments(docId) }
+        assertEquals(2, stored.size)
+        val historyFile = stored.single { it.cycleId == "c1" }
+        val currentCopy = stored.single { it.cycleId == null }
+        assertEquals(oldFile.attachmentId, historyFile.attachmentId)
+        assertTrue(currentCopy.attachmentId != oldFile.attachmentId)
+        assertEquals("dni-2024.jpg", currentCopy.originalName)
+        assertTrue(runBlocking { store.readAttachment(historyFile.attachmentId) }.bytes.contentEquals(oldBytes))
+        assertTrue(runBlocking { store.readAttachment(currentCopy.attachmentId) }.bytes.contentEquals(oldBytes))
+        val cycle = runBlocking { store.listCycles(docId) }.single()
+        assertEquals("c1", cycle.id)
+        assertEquals("2027-01-15", cycle.expiresBefore)
+        assertEquals("2028-01-15", cycle.expiresAfter)
+        assertEquals("5678", cycle.numberLast4)
+        assertTrue(cycle.finishedOn != null)
+
+        awaitText("Ciclo 2027")
+        awaitText("•••• 5678")
+        awaitText("Archivos (1)")
+        assertTrue(
+            compose.onAllNodesWithText("dni-2024.jpg").fetchSemanticsNodes().size >= 2,
+        )
+    }
+
+    @Test
+    fun `renewal changes number, adds multiple files and deletes the old cycle files`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-renew-change"))
+        val oldFile = runBlocking {
+            store.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, "old-card".encodeToByteArray(), "tarjeta-vieja.jpg"),
+            )
+        }
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    state = "pending",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                    bandDays = null,
+                    numberLast4 = "4821",
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        compose.onNodeWithTag("paper-renew-button").performScrollTo().performClick()
+        awaitText("Paso 1 de 2")
+        compose.onNodeWithText("Continuar").performClick()
+        awaitText("Paso 2 de 2")
+
+        compose.onNodeWithTag("paper-renewal-change-number").performScrollTo().performClick()
+        compose.onNodeWithTag("paper-renewal-number").performTextInput("4821 0934 7710 1190")
+        compose.onNodeWithTag("paper-renewal-old-delete").performScrollTo().performClick()
+
+        fun pickFile(content: String, name: String) {
+            compose.onNodeWithTag("paper-renewal-file").performScrollTo().performClick()
+            compose.waitForIdle()
+            val launcher = shadowOf(compose.activity).nextStartedActivityForResult
+            assertNotNull(launcher)
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, launcher.intent.action)
+            val pdf = content.encodeToByteArray()
+            val uri = Uri.parse("content://com.example.provider/$name")
+            shadowOf(compose.activity.contentResolver)
+                .registerInputStream(uri, ByteArrayInputStream(pdf))
+            compose.activity.activityResultRegistry.dispatchResult(
+                launcher.requestCode,
+                Activity.RESULT_OK,
+                Intent().setData(uri),
+            )
+        }
+        pickFile("%PDF-1.7\nfirst-renewal", "first")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("paper-renewal-remove-0", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        pickFile("%PDF-1.7\nsecond-renewal", "second")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("paper-renewal-remove-1", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        awaitText("Archivos nuevos (2)")
+        awaitText("•••• 4821 → •••• 1190 (nuevo)")
+        compose.onNodeWithText("Confirmar renovación").performScrollTo().performClick()
+
+        compose.waitUntil(10_000) {
+            runBlocking { store.listCycles(docId) }.isNotEmpty()
+        }
+        awaitGone("Paso 2 de 2")
+        compose.waitUntil(10_000) { api.documents.single().numberLast4 == "1190" }
+
+        val finishBody = api.bodies.last { it.first == "POST" && it.second.contains("\"action\":\"finish\"") }.second
+        assertTrue(finishBody.contains("\"number\":\"4821 0934 7710 1190\""))
+        val stored = runBlocking { store.listAttachments(docId) }
+        assertEquals(2, stored.size)
+        assertTrue(stored.all { it.cycleId == null })
+        assertTrue(stored.none { it.attachmentId == oldFile.attachmentId })
+        assertTrue(stored.all { it.mime == PaperAttachmentMimes.PDF })
+        awaitText("Archivos (2)")
+        assertTrue(
+            stored.any { runBlocking { store.readAttachment(it.attachmentId) }.bytes.contentEquals("%PDF-1.7\nfirst-renewal".encodeToByteArray()) },
+        )
+        assertTrue(
+            stored.any { runBlocking { store.readAttachment(it.attachmentId) }.bytes.contentEquals("%PDF-1.7\nsecond-renewal".encodeToByteArray()) },
+        )
+        assertTrue(!File(store.rootDir, "$docId/${oldFile.attachmentId}.bin").exists())
+        val cycle = runBlocking { store.listCycles(docId) }.single()
+        assertEquals("4821", cycle.numberLast4)
+
+        awaitText("•••• 1190")
+        awaitText("Ciclo 2027")
+        awaitText("•••• 4821")
+        awaitText("Sin archivos guardados en este ciclo.")
+    }
+
+    @Test
+    fun `in progress renewal finishes without starting again and cancel stays available`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-renew-inprogress"))
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    state = "in_progress",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                    bandDays = null,
+                    numberLast4 = "678Z",
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        awaitText("Cancelar renovación")
+        compose.onNodeWithTag("paper-renew-button").performScrollTo().performClick()
+        awaitText("Paso 1 de 2")
+        compose.onNodeWithText("Continuar").performClick()
+        awaitText("Paso 2 de 2")
+        compose.onNodeWithText("Confirmar renovación").performScrollTo().performClick()
+
+        compose.waitUntil(10_000) {
+            runBlocking { store.listCycles(docId) }.isNotEmpty()
+        }
+        val renewalBodies = api.bodies
+            .filter { it.first == "POST" && it.second.contains("\"action\"") }
+            .map { it.second }
+        assertEquals(1, renewalBodies.size)
+        assertTrue(renewalBodies.single().contains("\"action\":\"finish\""))
+        assertTrue(runBlocking { store.listCycles(docId) }.single().finishedOn != null)
+        awaitText("Ciclo 2027")
+    }
+
+    @Test
+    fun `cancel on an in-progress renewal keeps the existing cancel action`() {
+        val store = newStore(FakeAuthenticator(), temp.newFolder("files-renew-cancel"))
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(state = "in_progress", expiresOn = "2027-01-15")),
+        )
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        compose.onNodeWithText("Cancelar renovación").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            api.bodies.any { it.first == "POST" && it.second.contains("\"action\":\"cancel\"") }
+        }
+        compose.waitUntil(10_000) { api.documents.single().state == "pending" }
+    }
+
+    @Test
+    fun `history renders saved cycles with their own files and deletes and views old files`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-history"))
+        val oldIds = runBlocking {
+            val current = store.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, "current".encodeToByteArray(), "actual.jpg"),
+            )
+            val oldPhoto = store.addAll(
+                docId,
+                listOf(PaperAttachmentInput(PaperAttachmentMimes.JPEG, "old-photo".encodeToByteArray(), "viejo.jpg")),
+                cycleId = "cycle-old",
+            ).single()
+            val oldQr = store.addAll(
+                docId,
+                listOf(
+                    PaperAttachmentInput(
+                        PaperAttachmentMimes.JPEG,
+                        qrJpeg("https://example.com/old/7"),
+                        "entrada.jpg",
+                    ),
+                ),
+                cycleId = "cycle-old",
+            ).single()
+            store.saveRenewalCycle(
+                docId,
+                PaperRenewalCycleRecord(
+                    id = "cycle-old",
+                    documentId = docId,
+                    expiresBefore = "2024-06-01",
+                    expiresAfter = "2027-06-01",
+                    startedOn = "2026-12-21",
+                    finishedOn = "2026-12-21",
+                    numberLast4 = "1190",
+                ),
+            )
+            listOf(current.attachmentId, oldPhoto.attachmentId, oldQr.attachmentId)
+        }
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    state = "renewed",
+                    expiresOn = "2027-06-01",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                    bandDays = null,
+                    numberLast4 = "5678",
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        awaitText("Archivos (1)")
+        awaitText("actual.jpg")
+        awaitText("Ciclo 2024")
+        awaitText("•••• 1190")
+        awaitText("viejo.jpg")
+        awaitText("entrada.jpg")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("paper-history-qr-${oldIds[2]}", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("paper-history-qr-${oldIds[2]}", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        awaitText("Abrir enlace")
+        compose.onNodeWithContentDescription("Cerrar").performClick()
+        awaitGone("Abrir enlace")
+
+        compose.onNodeWithTag("paper-history-delete-${oldIds[1]}", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        awaitText("¿Quitar este archivo?")
+        compose.onNodeWithText("Quitar").performClick()
+        compose.waitUntil(10_000) {
+            runBlocking { store.listAttachments(docId) }.none { it.attachmentId == oldIds[1] }
+        }
+        awaitGone("viejo.jpg")
+        awaitText("actual.jpg")
+
+        compose.onNodeWithTag("paper-history-delete-${oldIds[2]}", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        awaitText("¿Quitar este archivo?")
+        compose.onNodeWithText("Quitar").performClick()
+        compose.waitUntil(10_000) {
+            runBlocking { store.listAttachments(docId) }.none { it.attachmentId == oldIds[2] }
+        }
+        awaitGone("entrada.jpg")
+        awaitText("Ciclo 2024")
+        awaitText("Sin archivos guardados en este ciclo.")
+        assertTrue(runBlocking { store.listAttachments(docId) }.single().cycleId == null)
     }
 
     @Test

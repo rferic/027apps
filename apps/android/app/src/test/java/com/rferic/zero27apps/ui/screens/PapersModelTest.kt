@@ -7,10 +7,16 @@ import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.DocumentGroupDto
 import com.rferic.zero27apps.data.DocumentUpdateBody
 import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
+import com.rferic.zero27apps.papers.local.PaperAttachment
 import com.rferic.zero27apps.papers.local.PaperAttachmentError
 import com.rferic.zero27apps.papers.local.PaperAttachmentException
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
+import com.rferic.zero27apps.papers.local.PaperAttachmentKind
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
+import com.rferic.zero27apps.papers.local.PaperOldCycleFilesAction
+import com.rferic.zero27apps.papers.local.PaperRenewalCycleRecord
+import com.rferic.zero27apps.papers.local.PaperRenewalFilesSource
+import com.rferic.zero27apps.data.DocumentRenewalCycleDto
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.papers.paperAttachmentDate
 import com.rferic.zero27apps.ui.papers.paperDateFromPickerMillis
@@ -775,5 +781,206 @@ class PapersModelTest {
         assertNull(paperDateToPickerMillis("2027-13-40"))
         assertNull(paperDateToPickerMillis(""))
         assertEquals("", paperDateFromPickerMillis(null))
+    }
+
+    @Test
+    fun `renewal expiry must be a real later day and default advances one year`() {
+        assertEquals(PaperRenewalIssue.INVALID_DATE, paperRenewalExpiryIssue("", "2027-01-15"))
+        assertEquals(PaperRenewalIssue.INVALID_DATE, paperRenewalExpiryIssue("2027-02-31", "2027-01-15"))
+        assertEquals(
+            PaperRenewalIssue.EXPIRY_NOT_ADVANCED,
+            paperRenewalExpiryIssue("2027-01-15", "2027-01-15"),
+        )
+        assertEquals(
+            PaperRenewalIssue.EXPIRY_NOT_ADVANCED,
+            paperRenewalExpiryIssue("2026-12-31", "2027-01-15"),
+        )
+        assertNull(paperRenewalExpiryIssue("2027-01-16", "2027-01-15"))
+
+        assertEquals("2028-01-15", paperRenewalDefaultExpiry("2027-01-15", "2026-12-23"))
+        assertEquals("2027-12-23", paperRenewalDefaultExpiry("2026-01-01", "2026-12-23"))
+        assertEquals("", paperRenewalDefaultExpiry("2027-01-15", "not-a-date"))
+    }
+
+    @Test
+    fun `renewal number keeps or normalizes the replacement and rejects blank change`() {
+        assertNull(paperRenewalNumberIssue(PaperRenewalNumberMode.KEEP, ""))
+        assertEquals(
+            PaperRenewalIssue.NUMBER_REQUIRED,
+            paperRenewalNumberIssue(PaperRenewalNumberMode.CHANGE, "   "),
+        )
+        assertNull(paperRenewalNumberIssue(PaperRenewalNumberMode.CHANGE, " 4821 0934 7710 1190 "))
+        assertNull(paperRenewalFinishNumber(PaperRenewalNumberMode.KEEP, "ignored"))
+        assertEquals(
+            "4821 0934 7710 1190",
+            paperRenewalFinishNumber(PaperRenewalNumberMode.CHANGE, "  4821 0934   7710 1190 "),
+        )
+    }
+
+    @Test
+    fun `renewal file plan counts duplicates, moves and the document limit`() {
+        assertEquals(
+            10,
+            paperRenewalTotalAfter(
+                totalExisting = 5,
+                currentCycleCount = 5,
+                filesSource = PaperRenewalFilesSource.USE_CURRENT,
+                newFileCount = 0,
+                oldFilesAction = PaperOldCycleFilesAction.KEEP,
+            ),
+        )
+        assertEquals(
+            5,
+            paperRenewalTotalAfter(
+                totalExisting = 5,
+                currentCycleCount = 5,
+                filesSource = PaperRenewalFilesSource.USE_CURRENT,
+                newFileCount = 0,
+                oldFilesAction = PaperOldCycleFilesAction.DELETE,
+            ),
+        )
+        assertEquals(
+            6,
+            paperRenewalTotalAfter(
+                totalExisting = 5,
+                currentCycleCount = 2,
+                filesSource = PaperRenewalFilesSource.NEW_FILES,
+                newFileCount = 1,
+                oldFilesAction = PaperOldCycleFilesAction.KEEP,
+            ),
+        )
+        assertEquals(
+            4,
+            paperRenewalTotalAfter(
+                totalExisting = 5,
+                currentCycleCount = 2,
+                filesSource = PaperRenewalFilesSource.NEW_FILES,
+                newFileCount = 1,
+                oldFilesAction = PaperOldCycleFilesAction.DELETE,
+            ),
+        )
+        assertEquals(
+            15,
+            paperRenewalFileSlots(5, 2, PaperOldCycleFilesAction.KEEP),
+        )
+        assertEquals(
+            17,
+            paperRenewalFileSlots(5, 2, PaperOldCycleFilesAction.DELETE),
+        )
+        assertEquals(
+            PaperRenewalIssue.FILES_REQUIRED,
+            paperRenewalFilesIssue(
+                PaperRenewalFilesSource.NEW_FILES,
+                newFileCount = 0,
+                totalExisting = 0,
+                currentCycleCount = 0,
+                oldFilesAction = PaperOldCycleFilesAction.KEEP,
+            ),
+        )
+        assertNull(
+            paperRenewalFilesIssue(
+                PaperRenewalFilesSource.USE_CURRENT,
+                newFileCount = 0,
+                totalExisting = 0,
+                currentCycleCount = 0,
+                oldFilesAction = PaperOldCycleFilesAction.KEEP,
+            ),
+        )
+        assertEquals(
+            PaperRenewalIssue.TOO_MANY_FILES,
+            paperRenewalFilesIssue(
+                PaperRenewalFilesSource.NEW_FILES,
+                newFileCount = 1,
+                totalExisting = 20,
+                currentCycleCount = 20,
+                oldFilesAction = PaperOldCycleFilesAction.KEEP,
+            ),
+        )
+        assertNull(
+            paperRenewalFilesIssue(
+                PaperRenewalFilesSource.NEW_FILES,
+                newFileCount = 1,
+                totalExisting = 20,
+                currentCycleCount = 20,
+                oldFilesAction = PaperOldCycleFilesAction.DELETE,
+            ),
+        )
+        assertEquals(
+            "Elige una fecha de caducidad válida.",
+            paperRenewalIssueLabel(PaperRenewalIssue.INVALID_DATE, es),
+        )
+        assertEquals(
+            "Un documento admite como máximo 20 archivos",
+            paperRenewalIssueLabel(PaperRenewalIssue.TOO_MANY_FILES, es),
+        )
+        assertTrue(paperRenewalIssueLabel(PaperRenewalIssue.NUMBER_REQUIRED, en).isNotBlank())
+        assertTrue(paperRenewalIssueLabel(PaperRenewalIssue.FILES_REQUIRED, en).isNotBlank())
+    }
+
+    @Test
+    fun `attachment cycles group current files apart from each renewal cycle`() {
+        fun attachment(id: String, cycleId: String?, createdAt: Long) = PaperAttachment(
+            documentId = "doc-1",
+            attachmentId = id,
+            kind = PaperAttachmentKind.PHOTO,
+            mime = PaperAttachmentMimes.JPEG,
+            size = 10,
+            createdAt = createdAt,
+            cycleId = cycleId,
+        )
+        val groups = groupPaperAttachmentsByCycle(
+            listOf(
+                attachment("b", "cycle-1", 20),
+                attachment("current", null, 30),
+                attachment("a", "cycle-1", 10),
+                attachment("old", "cycle-0", 5),
+            ),
+        )
+        assertEquals(listOf("current"), groups.current.map { it.attachmentId })
+        assertEquals(listOf("a", "b"), groups.byCycle.getValue("cycle-1").map { it.attachmentId })
+        assertEquals(listOf("old"), groups.byCycle.getValue("cycle-0").map { it.attachmentId })
+    }
+
+    @Test
+    fun `cycle records map labels, masked number, state and upsert order`() {
+        val cycle = PaperRenewalCycleRecord(
+            id = "c1",
+            documentId = "doc-1",
+            expiresBefore = "2024-03-01",
+            expiresAfter = "2027-03-01",
+            startedOn = "2026-12-21",
+            finishedOn = "2026-12-21",
+            numberLast4 = "1190",
+        )
+        assertEquals("Ciclo 2024", paperCycleTitle(cycle, es))
+        assertEquals("Cycle 2024", paperCycleTitle(cycle, en))
+        assertEquals(
+            "Ciclo anterior",
+            paperCycleTitle(cycle.copy(expiresBefore = null, startedOn = ""), es),
+        )
+        assertEquals("•••• 1190", paperCycleNumberLabel("1190", es))
+        assertEquals("Sin número", paperCycleNumberLabel(null, es))
+        assertEquals("Renovado", paperCycleStateLabel(cycle, es))
+        assertEquals("En trámite", paperCycleStateLabel(cycle.copy(finishedOn = null), es))
+
+        val newer = cycle.copy(id = "c2", expiresBefore = "2027-03-01")
+        val upserted = paperUpsertCycle(listOf(cycle), newer)
+        assertEquals(listOf("c2", "c1"), upserted.map { it.id })
+        val replaced = paperUpsertCycle(upserted, newer.copy(numberLast4 = "9999"))
+        assertEquals(listOf("c2", "c1"), replaced.map { it.id })
+        assertEquals("9999", replaced.first().numberLast4)
+
+        val mapped = paperRenewalCycleRecord(
+            DocumentRenewalCycleDto(
+                id = "c3",
+                documentId = "doc-1",
+                expiresBefore = "2025-01-01",
+                expiresAfter = "2028-01-01",
+                startedOn = "2026-12-22",
+                finishedOn = "2026-12-22",
+                numberLast4 = "5678",
+            ),
+        )
+        assertEquals(cycle.copy(id = "c3", expiresBefore = "2025-01-01", expiresAfter = "2028-01-01", startedOn = "2026-12-22", finishedOn = "2026-12-22", numberLast4 = "5678"), mapped)
     }
 }

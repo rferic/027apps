@@ -631,4 +631,58 @@ class PaperExportImportServiceTest {
 
     private fun filesDirOf(store: PaperAttachmentStore): File =
         store.rootDir.parentFile!!.parentFile!!
+
+    @Test
+    fun `export and import keep the cycle id and older containers without it land on the current cycle`() = runBlocking {
+        val sourceStore = newStore(temp.newFolder("source-cycle"))
+        val bytes = "history-photo".encodeToByteArray()
+        val tagged = sourceStore.addAll(
+            "doc-a",
+            listOf(PaperAttachmentInput(PaperAttachmentMimes.JPEG, bytes, "old.jpg")),
+            cycleId = "cycle-1",
+        ).single()
+        assertEquals("cycle-1", tagged.cycleId)
+        val out = ByteArrayOutputStream()
+        PaperExportImport(sourceStore).export("correct horse battery") { out }
+        val container = out.toByteArray()
+
+        val targetStore = newStore(temp.newFolder("target-cycle"), FakeUnlockableCrypto(), FakeAuthenticator())
+        val summary = PaperExportImport(targetStore).import(
+            "correct horse battery",
+            { ByteArrayInputStream(container) },
+            setOf("doc-a"),
+        )
+        assertEquals(PaperImportSummary(restored = 1, unmatched = 0, skipped = 0), summary)
+        val restored = targetStore.listAttachments("doc-a").single()
+        assertEquals("cycle-1", restored.cycleId)
+        assertArrayEquals(bytes, targetStore.readAttachment(restored.attachmentId).bytes)
+
+        // A container exported by the version before cycleId carries no cycleId
+        // field; importing it keeps the attachment in the current cycle.
+        val legacyPayload = listOf(
+            PaperExportItem(
+                PaperExportedAttachment(
+                    documentId = "doc-a",
+                    attachmentId = "legacy-att",
+                    kind = PaperAttachmentKind.PHOTO,
+                    mime = PaperAttachmentMimes.JPEG,
+                    size = bytes.size.toLong(),
+                    createdAt = 10L,
+                    originalName = "legacy.jpg",
+                ),
+                bytes,
+            ),
+        )
+        val legacyOut = ByteArrayOutputStream()
+        PaperExportContainer.writeContainer(legacyOut, "correct horse battery", legacyPayload)
+        val legacyStore = newStore(temp.newFolder("target-legacy"), FakeUnlockableCrypto(), FakeAuthenticator())
+        val legacySummary = PaperExportImport(legacyStore).import(
+            "correct horse battery",
+            { ByteArrayInputStream(legacyOut.toByteArray()) },
+            setOf("doc-a"),
+        )
+        assertEquals(PaperImportSummary(restored = 1, unmatched = 0, skipped = 0), legacySummary)
+        assertEquals(null, legacyStore.listAttachments("doc-a").single().cycleId)
+        assertArrayEquals(bytes, legacyStore.readAttachment("legacy-att").bytes)
+    }
 }

@@ -87,6 +87,10 @@ import com.rferic.zero27apps.papers.local.PaperExportFilePicker
 import com.rferic.zero27apps.papers.local.PaperExportImport
 import com.rferic.zero27apps.papers.local.PaperExportImportException
 import com.rferic.zero27apps.papers.local.PaperLocalAttachments
+import com.rferic.zero27apps.papers.local.PaperOldCycleFilesAction
+import com.rferic.zero27apps.papers.local.PaperRenewalCycleRecord
+import com.rferic.zero27apps.papers.local.PaperRenewalFilesSource
+import com.rferic.zero27apps.papers.local.PaperRenewalPlan
 import com.rferic.zero27apps.papers.local.findFragmentActivity
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
@@ -104,6 +108,8 @@ import com.rferic.zero27apps.ui.papers.PaperPassphraseDialog
 import com.rferic.zero27apps.ui.papers.PaperPendingAttachmentsSection
 import com.rferic.zero27apps.ui.papers.PaperQrGlyph
 import com.rferic.zero27apps.ui.papers.PaperQrViewerDialog
+import com.rferic.zero27apps.ui.papers.PaperRenewalHistorySection
+import com.rferic.zero27apps.ui.papers.PaperRenewalSheet
 import com.rferic.zero27apps.ui.papers.paperDateFormat
 import com.rferic.zero27apps.ui.papers.paperImportSummaryLines
 import com.rferic.zero27apps.ui.papers.rememberPaperDocumentScanner
@@ -114,6 +120,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private enum class PaperPane { LIST, DETAIL, FORM }
+
+/** Where the shared document scanner / camera saves its pages. */
+private enum class PaperScanTarget { FORM, DETAIL, RENEWAL }
 
 private suspend fun loadAllPaperDocuments(api: ApiClient, locale: String): List<DocumentDto> {
     val documents = mutableListOf<DocumentDto>()
@@ -185,13 +194,17 @@ fun PapersScreen(
     var detail by remember { mutableStateOf<DocumentResponse?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
     var detailError by remember { mutableStateOf<String?>(null) }
-    var cycles by remember { mutableStateOf<List<DocumentRenewalCycleDto>>(emptyList()) }
+    var cycles by remember { mutableStateOf<List<PaperRenewalCycleRecord>>(emptyList()) }
+    var historyRefresh by remember { mutableStateOf(0) }
+    var renewalDraft by remember { mutableStateOf<PaperRenewalDraft?>(null) }
+    var renewalError by remember { mutableStateOf<String?>(null) }
+    var renewalCurrentAttachments by remember { mutableStateOf<List<PaperAttachment>>(emptyList()) }
+    var renewalTotalAttachments by remember { mutableStateOf(0) }
     var editing by remember { mutableStateOf<DocumentDto?>(null) }
     var form by remember { mutableStateOf(PaperFormState()) }
     var formError by remember { mutableStateOf<String?>(null) }
     var formAttempted by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var renewalDate by remember { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var groupMenu by remember { mutableStateOf(false) }
     var categoryMenu by remember { mutableStateOf(false) }
@@ -201,8 +214,8 @@ fun PapersScreen(
     var formAttachments by remember { mutableStateOf<List<PaperPendingAttachment>>(emptyList()) }
     var formAttachmentError by remember { mutableStateOf<PaperAttachmentError?>(null) }
     var pendingKey by remember { mutableStateOf(0) }
-    var scannerTargetForm by remember { mutableStateOf(false) }
-    var cameraTargetForm by remember { mutableStateOf(false) }
+    var scanTarget by remember { mutableStateOf(PaperScanTarget.FORM) }
+    var cameraTarget by remember { mutableStateOf(PaperScanTarget.FORM) }
     var cameraSlots by remember { mutableStateOf<Int?>(null) }
     var pendingAdded by remember { mutableStateOf<List<PaperAttachment>?>(null) }
     var pendingAttachmentError by remember { mutableStateOf<PaperAttachmentError?>(null) }
@@ -263,44 +276,68 @@ fun PapersScreen(
         }
     }
 
+    fun appendRenewalInputs(inputs: List<PaperAttachmentInput>) {
+        if (inputs.isEmpty()) return
+        val target = renewalDraft ?: return
+        try {
+            val added = paperAddPending(target.pickedFiles, inputs, target.nextKey)
+            val issue = paperRenewalFilesIssue(
+                filesSource = PaperRenewalFilesSource.NEW_FILES,
+                newFileCount = added.size,
+                totalExisting = renewalTotalAttachments,
+                currentCycleCount = renewalCurrentAttachments.size,
+                oldFilesAction = target.oldFilesAction,
+            )
+            if (issue != null) {
+                renewalError = paperRenewalIssueLabel(issue, strings)
+                return
+            }
+            renewalDraft = target.copy(
+                pickedFiles = added,
+                nextKey = target.nextKey + inputs.size,
+                filesSource = PaperRenewalFilesSource.NEW_FILES,
+            )
+            renewalError = null
+        } catch (failure: PaperAttachmentException) {
+            renewalError = failure.error.userMessage(strings)
+        }
+    }
+
     val launchDocumentScanner = rememberPaperDocumentScanner(
         onScanned = { inputs ->
-            if (scannerTargetForm) {
-                appendPending(inputs)
-            } else {
-                val targetStore = store
-                val currentDocument = detail?.document
-                if (targetStore != null && currentDocument != null) {
-                    scope.launch {
-                        try {
-                            val added = targetStore.addAll(currentDocument.id, inputs)
-                            pendingAdded = added
-                            refreshAttachmentCounts()
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: PaperAttachmentException) {
-                            pendingAttachmentError = failure.error
-                        } catch (_: Exception) {
-                            pendingAttachmentError = PaperAttachmentError.WRITE_FAILED
+            when (scanTarget) {
+                PaperScanTarget.FORM -> appendPending(inputs)
+                PaperScanTarget.RENEWAL -> appendRenewalInputs(inputs)
+                PaperScanTarget.DETAIL -> {
+                    val targetStore = store
+                    val currentDocument = detail?.document
+                    if (targetStore != null && currentDocument != null) {
+                        scope.launch {
+                            try {
+                                val added = targetStore.addAll(currentDocument.id, inputs)
+                                pendingAdded = added
+                                refreshAttachmentCounts()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: PaperAttachmentException) {
+                                pendingAttachmentError = failure.error
+                            } catch (_: Exception) {
+                                pendingAttachmentError = PaperAttachmentError.WRITE_FAILED
+                            }
                         }
                     }
                 }
             }
         },
         onFallbackCamera = { slotsAvailable ->
-            if (scannerTargetForm) {
-                cameraTargetForm = true
-                cameraSlots = slotsAvailable.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
-            } else if (detail != null) {
-                cameraTargetForm = false
-                cameraSlots = slotsAvailable.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
-            }
+            cameraTarget = scanTarget
+            cameraSlots = slotsAvailable.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
         },
         onError = { error ->
-            if (scannerTargetForm) {
-                formAttachmentError = error
-            } else {
-                pendingAttachmentError = error
+            when (scanTarget) {
+                PaperScanTarget.FORM -> formAttachmentError = error
+                PaperScanTarget.RENEWAL -> renewalError = error.userMessage(strings)
+                PaperScanTarget.DETAIL -> pendingAttachmentError = error
             }
         },
     )
@@ -448,8 +485,14 @@ fun PapersScreen(
         detail = null
         cycles = emptyList()
         detailError = null
-        renewalDate = ""
+        renewalDraft = null
+        renewalError = null
+        historyRefresh++
         detailLoading = true
+        val targetStore = store
+        if (targetStore != null) {
+            cycles = runCatching { targetStore.listCycles(id) }.getOrDefault(emptyList())
+        }
         scope.launch {
             try {
                 val response = api.paper(id)
@@ -459,7 +502,6 @@ fun PapersScreen(
                 throw cancelled
             } catch (cause: Throwable) {
                 if (cause is ApiException && cause.code == "not_found") {
-                    val targetStore = store
                     if (targetStore != null) {
                         try {
                             targetStore.deleteForMissingDocument(id)
@@ -484,6 +526,8 @@ fun PapersScreen(
         formAttachmentError = null
         pendingKey = 0
         showCategoryPicker = false
+        renewalDraft = null
+        renewalError = null
         pane = PaperPane.FORM
     }
 
@@ -503,6 +547,8 @@ fun PapersScreen(
         formAttachmentError = null
         pendingKey = 0
         showCategoryPicker = false
+        renewalDraft = null
+        renewalError = null
         pane = PaperPane.FORM
     }
 
@@ -563,23 +609,177 @@ fun PapersScreen(
         }
     }
 
-    fun runRenewal(action: String, expiresOn: String? = null) {
+    fun loadLocalCycles(documentId: String) {
+        val targetStore = store ?: return
+        cycles = runCatching { targetStore.listCycles(documentId) }.getOrDefault(cycles)
+    }
+
+    fun openRenewal() {
+        val current = detail?.document ?: return
+        val targetStore = store
+        scope.launch {
+            val listed = if (targetStore != null) {
+                runCatching { targetStore.listAttachments(current.id) }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+            val currentFiles = listed.filter { it.cycleId == null }
+            renewalCurrentAttachments = currentFiles
+            renewalTotalAttachments = listed.size
+            renewalError = null
+            renewalDraft = PaperRenewalDraft(
+                step = 1,
+                expiry = paperRenewalDefaultExpiry(current.expiresOn, LocalDate.now().toString()),
+                numberMode = PaperRenewalNumberMode.KEEP,
+                newNumber = "",
+                filesSource = PaperRenewalFilesSource.USE_CURRENT,
+            )
+        }
+    }
+
+    fun closeRenewal() {
+        renewalDraft = null
+        renewalError = null
+    }
+
+    fun cancelRenewal() {
         val current = detail?.document ?: return
         scope.launch {
             busy = true
             detailError = null
             try {
-                val result = api.paperRenewal(current.id, action, expiresOn)
+                val result = api.paperRenewal(current.id, "cancel")
                 if (result.cycle.id.isNotBlank()) {
-                    cycles = listOf(result.cycle) + cycles.filterNot { it.id == result.cycle.id }
+                    val record = paperRenewalCycleRecord(result.cycle)
+                    cycles = paperUpsertCycle(cycles, record)
+                    val targetStore = store
+                    if (targetStore != null) {
+                        runCatching { targetStore.saveRenewalCycle(current.id, record) }
+                    }
                 }
-                if (action == "finish") renewalDate = ""
                 refreshDetail(current.id)
                 reloadDocuments()
+                historyRefresh++
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (cause: Throwable) {
                 detailError = paperErrorLabel(cause, strings)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun confirmRenewal() {
+        val draft = renewalDraft ?: return
+        val current = detail?.document ?: return
+        val expiryIssue = paperRenewalExpiryIssue(draft.expiry, current.expiresOn)
+        if (expiryIssue != null) {
+            renewalError = paperRenewalIssueLabel(expiryIssue, strings)
+            return
+        }
+        val numberIssue = paperRenewalNumberIssue(draft.numberMode, draft.newNumber)
+        if (numberIssue != null) {
+            renewalError = paperRenewalIssueLabel(numberIssue, strings)
+            return
+        }
+        val filesIssue = paperRenewalFilesIssue(
+            filesSource = draft.filesSource,
+            newFileCount = draft.pickedFiles.size,
+            totalExisting = renewalTotalAttachments,
+            currentCycleCount = renewalCurrentAttachments.size,
+            oldFilesAction = draft.oldFilesAction,
+        )
+        if (filesIssue != null) {
+            renewalError = paperRenewalIssueLabel(filesIssue, strings)
+            return
+        }
+        val targetStore = store
+        val touchesLocalFiles = renewalCurrentAttachments.isNotEmpty() || draft.pickedFiles.isNotEmpty()
+        if (targetStore != null && touchesLocalFiles && !targetStore.attachmentsAvailable()) {
+            renewalError = strings.paperAttachmentScreenLockRequired
+            return
+        }
+        val finishNumber = paperRenewalFinishNumber(draft.numberMode, draft.newNumber)
+        scope.launch {
+            busy = true
+            renewalError = null
+            detailError = null
+            var openCycle: DocumentRenewalCycleDto? = null
+            try {
+                if (current.state != "in_progress") {
+                    val started = api.paperRenewal(current.id, "start")
+                    openCycle = started.cycle
+                }
+                val finished = try {
+                    api.paperRenewal(
+                        documentId = current.id,
+                        action = "finish",
+                        expiresOn = draft.expiry.trim(),
+                        number = finishNumber,
+                    )
+                } catch (failure: Throwable) {
+                    val pending = openCycle
+                    if (pending != null && pending.id.isNotBlank()) {
+                        val record = paperRenewalCycleRecord(pending)
+                        cycles = paperUpsertCycle(cycles, record)
+                        targetStore?.let { runCatching { it.saveRenewalCycle(current.id, record) } }
+                    }
+                    refreshDetail(current.id)
+                    throw failure
+                }
+                val cycleRecord = paperRenewalCycleRecord(finished.cycle)
+                val applyLocal = targetStore != null &&
+                    (touchesLocalFiles || targetStore.attachmentsAvailable())
+                if (targetStore != null && applyLocal) {
+                    val inputs = if (draft.filesSource == PaperRenewalFilesSource.NEW_FILES) {
+                        draft.pickedFiles.map { it.input }
+                    } else {
+                        emptyList()
+                    }
+                    val plan = PaperRenewalPlan(
+                        documentId = current.id,
+                        cycle = cycleRecord,
+                        closedCycleId = finished.cycle.id,
+                        filesSource = draft.filesSource,
+                        oldFilesAction = draft.oldFilesAction,
+                        newInputs = inputs,
+                    )
+                    val storeError = try {
+                        targetStore.applyRenewal(plan)
+                        null
+                    } catch (failure: PaperAttachmentException) {
+                        failure.error
+                    } catch (_: Exception) {
+                        PaperAttachmentError.WRITE_FAILED
+                    }
+                    if (storeError != null) {
+                        // The renewal is already saved on the server: keep the
+                        // cycle so the history is still consistent, close the
+                        // sheet and surface the local failure instead of
+                        // retrying a finish the server would reject.
+                        cycles = paperUpsertCycle(cycles, cycleRecord)
+                        runCatching { targetStore.saveRenewalCycle(current.id, cycleRecord) }
+                        closeRenewal()
+                        refreshAttachmentCounts()
+                        refreshDetail(current.id)
+                        historyRefresh++
+                        detailError = storeError.userMessage(strings)
+                        reloadDocuments()
+                        return@launch
+                    }
+                }
+                cycles = paperUpsertCycle(cycles, cycleRecord)
+                if (targetStore != null && applyLocal) loadLocalCycles(current.id)
+                closeRenewal()
+                refreshAttachmentCounts()
+                refreshDetail(current.id)
+                historyRefresh++
+                reloadDocuments()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                renewalError = paperErrorLabel(cause, strings)
             } finally {
                 busy = false
             }
@@ -646,6 +846,8 @@ fun PapersScreen(
                 }
                 detail = null
                 cycles = emptyList()
+                renewalDraft = null
+                renewalError = null
                 pane = PaperPane.LIST
                 reloadDocuments()
             } catch (cancelled: CancellationException) {
@@ -1320,7 +1522,7 @@ fun PapersScreen(
                         categoryIcon = categoryStyle.icon,
                         onTakePhoto = { slotsAvailable ->
                             if (store != null) {
-                                scannerTargetForm = false
+                                scanTarget = PaperScanTarget.DETAIL
                                 launchDocumentScanner(slotsAvailable)
                             }
                         },
@@ -1330,7 +1532,11 @@ fun PapersScreen(
                         pendingError = pendingAttachmentError,
                         onPendingErrorConsumed = { pendingAttachmentError = null },
                         onEditDocument = { openEdit(current) },
-                        onAttachmentsChanged = { refreshAttachmentCounts() },
+                        refreshKey = historyRefresh,
+                        onAttachmentsChanged = {
+                            refreshAttachmentCounts()
+                            historyRefresh++
+                        },
                     )
                     DocumentNumberReveal(
                         documentId = current.id,
@@ -1342,70 +1548,38 @@ fun PapersScreen(
                         emptyLabel = strings.documentNumberEmpty,
                         reveal = { id -> api.documentNumber(id) },
                     )
-                    if (!current.archived) {
-                        when (current.state) {
-                            "in_progress" -> Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    if (!current.archived && current.expiresOn != null) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Button(
+                                onClick = { openRenewal() },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.testTag("paper-renew-button"),
                             ) {
-                                PaperDateField(
-                                    value = renewalDate,
-                                    label = strings.paperNewExpiry,
-                                    locale = locale,
-                                    onValueChange = { renewalDate = it },
-                                    testTag = "paper-renewal-date",
-                                )
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Button(
-                                        onClick = { runRenewal("finish", renewalDate.trim()) },
-                                        enabled = !busy &&
-                                            renewalDate.isNotBlank() &&
-                                            isPaperDateOrBlank(renewalDate),
-                                        shape = RoundedCornerShape(14.dp),
-                                    ) { Text(strings.paperFinishRenewal) }
-                                    TextButton(
-                                        onClick = { runRenewal("cancel") },
-                                        enabled = !busy,
-                                    ) { Text(strings.paperCancelRenewal) }
-                                }
+                                Text(strings.paperRenew, fontWeight = FontWeight.SemiBold)
                             }
-                            else -> if (current.expiresOn != null) {
-                                OutlinedButton(
-                                    onClick = { runRenewal("start") },
+                            if (current.state == "in_progress") {
+                                TextButton(
+                                    onClick = { cancelRenewal() },
                                     enabled = !busy,
-                                    shape = RoundedCornerShape(14.dp),
-                                ) { Text(strings.paperStartRenewal) }
+                                ) { Text(strings.paperCancelRenewal) }
                             }
                         }
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            strings.paperRenewalHistory,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.foreground,
-                        )
-                        if (cycles.isEmpty()) {
-                            Text(
-                                strings.paperNoRenewals,
-                                fontSize = 12.sp,
-                                color = palette.mutedForeground,
-                            )
-                        } else {
-                            cycles.forEach { cycle ->
-                                val before = cycle.expiresBefore ?: "—"
-                                val after = cycle.expiresAfter ?: strings.paperInProgress
-                                val finished = cycle.finishedOn?.let { " · $it" }.orEmpty()
-                                Text(
-                                    "$before → $after$finished",
-                                    fontSize = 12.sp,
-                                    color = palette.mutedForeground,
-                                )
-                            }
-                        }
-                    }
+                    PaperRenewalHistorySection(
+                        document = current,
+                        cycles = cycles,
+                        store = store,
+                        locale = locale,
+                        refreshKey = historyRefresh,
+                        onAttachmentsChanged = {
+                            refreshAttachmentCounts()
+                            historyRefresh++
+                        },
+                    )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1599,7 +1773,7 @@ fun PapersScreen(
                     },
                     onTakePhoto = { slotsAvailable ->
                         if (store != null) {
-                            scannerTargetForm = true
+                            scanTarget = PaperScanTarget.FORM
                             launchDocumentScanner(slotsAvailable)
                         }
                     },
@@ -1644,7 +1818,7 @@ fun PapersScreen(
 
     val slots = cameraSlots
     val currentDetail = detail
-    if (slots != null && (cameraTargetForm || currentDetail != null)) {
+    if (slots != null && (cameraTarget != PaperScanTarget.DETAIL || currentDetail != null)) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -1665,20 +1839,22 @@ fun PapersScreen(
                             photo.jpeg,
                         )
                     }
-                    if (cameraTargetForm) {
-                        appendPending(inputs)
-                    } else {
-                        val targetStore = store
-                            ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
-                                com.rferic.zero27apps.papers.local.PaperAttachmentError.SCREEN_LOCK_REQUIRED,
-                            )
-                        val document = currentDetail
-                            ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
-                                com.rferic.zero27apps.papers.local.PaperAttachmentError.WRITE_FAILED,
-                            )
-                        val added = targetStore.addAll(document.document.id, inputs)
-                        pendingAdded = added
-                        refreshAttachmentCounts()
+                    when (cameraTarget) {
+                        PaperScanTarget.FORM -> appendPending(inputs)
+                        PaperScanTarget.RENEWAL -> appendRenewalInputs(inputs)
+                        PaperScanTarget.DETAIL -> {
+                            val targetStore = store
+                                ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
+                                    com.rferic.zero27apps.papers.local.PaperAttachmentError.SCREEN_LOCK_REQUIRED,
+                                )
+                            val document = currentDetail
+                                ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
+                                    com.rferic.zero27apps.papers.local.PaperAttachmentError.WRITE_FAILED,
+                                )
+                            val added = targetStore.addAll(document.document.id, inputs)
+                            pendingAdded = added
+                            refreshAttachmentCounts()
+                        }
                     }
                 },
                 onClose = { cameraSlots = null },
@@ -1785,6 +1961,7 @@ fun PapersScreen(
                     closeQrViewer()
                     detail = null
                     cycles = emptyList()
+                    renewalDraft = null
                     openEdit(viewerDoc)
                 },
                 onOpenDocument = {
@@ -1793,6 +1970,35 @@ fun PapersScreen(
                 },
             )
         }
+    }
+
+    val activeRenewal = renewalDraft
+    val renewalDocument = detail?.document
+    if (activeRenewal != null && renewalDocument != null) {
+        PaperRenewalSheet(
+            document = renewalDocument,
+            draft = activeRenewal,
+            currentAttachments = renewalCurrentAttachments,
+            totalAttachments = renewalTotalAttachments,
+            locale = locale,
+            storeAvailable = store?.attachmentsAvailable() == true,
+            busy = busy,
+            error = renewalError,
+            onDraftChange = {
+                renewalDraft = it
+                renewalError = null
+            },
+            onDismiss = { if (!busy) closeRenewal() },
+            onTakePhoto = { slots ->
+                if (store != null) {
+                    scanTarget = PaperScanTarget.RENEWAL
+                    launchDocumentScanner(slots)
+                }
+            },
+            onAddInputs = { inputs -> appendRenewalInputs(inputs) },
+            onAttachmentError = { failure -> renewalError = failure.userMessage(strings) },
+            onConfirm = { confirmRenewal() },
+        )
     }
 }
 

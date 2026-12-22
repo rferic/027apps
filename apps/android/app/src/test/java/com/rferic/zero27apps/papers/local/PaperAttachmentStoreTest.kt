@@ -675,4 +675,230 @@ class PaperAttachmentStoreTest {
         assertTrue(File(root, "index.enc").isFile)
         assertFalse(File(root, "index.meta.json").exists())
     }
+
+    private fun cycle(
+        id: String = "cycle-1",
+        documentId: String = "doc-1",
+        before: String? = "2024-01-01",
+        after: String? = "2027-01-01",
+        numberLast4: String? = "1111",
+    ) = PaperRenewalCycleRecord(
+        id = id,
+        documentId = documentId,
+        expiresBefore = before,
+        expiresAfter = after,
+        startedOn = "2026-12-21",
+        finishedOn = "2026-12-21",
+        numberLast4 = numberLast4,
+    )
+
+    @Test
+    fun `cycleId round trips, is omitted when null and old metadata loads as current and no cycles`() = runBlocking {
+        val store = newStore()
+        val first = store.add(
+            "doc-1",
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, "one".encodeToByteArray(), "one.jpg"),
+        )
+        val second = store.addAll(
+            "doc-1",
+            listOf(PaperAttachmentInput(PaperAttachmentMimes.PDF, "%PDF-1.7".encodeToByteArray())),
+            cycleId = "cycle-a",
+        ).single()
+        assertNull(first.cycleId)
+        assertEquals("cycle-a", second.cycleId)
+        assertEquals(listOf(first, second), store.listAttachments("doc-1"))
+        val index = Json.decodeFromString(
+            PaperAttachmentIndex.serializer(),
+            File(papersDir(), "index.meta.json").readText(),
+        )
+        val entries = Json.parseToJsonElement(File(papersDir(), "index.meta.json").readText())
+            .jsonObject.getValue("attachments").jsonArray
+        assertFalse(entries[0].jsonObject.containsKey("cycleId"))
+        assertEquals("\"cycle-a\"", entries[1].jsonObject.getValue("cycleId").toString())
+        assertEquals(emptyList<PaperRenewalCycleRecord>(), index.cycles)
+
+        // An index written by the previous version has neither cycleId nor cycles.
+        val legacyMeta = """{"version":1,"attachments":[{"documentId":"doc-2","attachmentId":"old","kind":"photo","mime":"image/jpeg","size":3,"createdAt":9,"originalName":"old.jpg"}]}"""
+        File(papersDir(), "index.meta.json").writeText(legacyMeta)
+        val legacyStore = newStore()
+        assertEquals(null, legacyStore.listAttachments("doc-2").single().cycleId)
+        assertEquals(emptyList<PaperRenewalCycleRecord>(), legacyStore.listCycles("doc-2"))
+    }
+
+    @Test
+    fun `saves cycles newest first and prunes and deletes them with their document`() = runBlocking {
+        val old = cycle(id = "cycle-old", before = "2020-01-01", after = "2023-01-01")
+        val new = cycle(id = "cycle-new", before = "2023-01-01", after = "2026-01-01")
+        val store = newStore()
+        assertEquals(listOf(old), store.saveRenewalCycle("doc-1", old))
+        assertEquals(listOf(new, old), store.saveRenewalCycle("doc-1", new))
+        assertEquals(
+            listOf(new.copy(numberLast4 = "9999"), old),
+            store.saveRenewalCycle("doc-1", new.copy(numberLast4 = "9999")),
+        )
+        assertEquals(3, crypto.prompts)
+        assertEquals(2, store.saveRenewalCycle("doc-1", old).size)
+        store.saveRenewalCycle("doc-2", cycle(id = "cycle-doc2", documentId = "doc-2"))
+        assertEquals(1, store.listCycles("doc-2").size)
+        val before = crypto.prompts
+        assertEquals(2, store.listCycles("doc-1").size)
+        assertEquals(1, store.listCycles("doc-2").size)
+        assertEquals(before, crypto.prompts)
+
+        assertEquals(0, store.pruneOrphans(setOf("doc-2")))
+        assertEquals(emptyList<PaperRenewalCycleRecord>(), store.listCycles("doc-1"))
+        assertEquals(1, store.listCycles("doc-2").size)
+
+        store.saveRenewalCycle("doc-2", old.copy(documentId = "doc-2"))
+        store.deleteDocument("doc-2")
+        assertEquals(emptyList<PaperRenewalCycleRecord>(), store.listCycles("doc-2"))
+        assertFalse(File(papersDir(), "index.meta.json").exists())
+    }
+
+    @Test
+    fun `renewal with new files keeps old files under the closed cycle or deletes them`() = runBlocking {
+        val store = newStore()
+        val old = store.add("doc-1", PaperAttachmentInput(PaperAttachmentMimes.JPEG, "old".encodeToByteArray(), "old.jpg"))
+        val closed = cycle(id = "cycle-close")
+        val newFiles = listOf(
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, "new-1".encodeToByteArray(), "new-1.jpg"),
+            PaperAttachmentInput(PaperAttachmentMimes.PDF, "%PDF-1.7".encodeToByteArray(), "new.pdf"),
+        )
+        val afterKeep = store.applyRenewal(
+            PaperRenewalPlan(
+                documentId = "doc-1",
+                cycle = closed,
+                closedCycleId = closed.id,
+                filesSource = PaperRenewalFilesSource.NEW_FILES,
+                oldFilesAction = PaperOldCycleFilesAction.KEEP,
+                newInputs = newFiles,
+            ),
+        )
+        assertEquals(listOf("cycle-close", null, null), afterKeep.map { it.cycleId })
+        assertEquals(old.attachmentId, afterKeep.first().attachmentId)
+        assertEquals(old.attachmentId, store.listAttachments("doc-1").first { it.cycleId == closed.id }.attachmentId)
+        assertEquals(listOf(closed), store.listCycles("doc-1"))
+        assertEquals(2, store.listAttachments("doc-1").count { it.cycleId == null })
+        // Old bytes stay readable under history.
+        assertArrayEquals("old".encodeToByteArray(), store.readAttachment(old.attachmentId).bytes)
+
+        val closed2 = cycle(id = "cycle-2", before = "2027-01-01", after = "2030-01-01")
+        val currentIds = store.listAttachments("doc-1").filter { it.cycleId == null }.map { it.attachmentId }
+        val afterDelete = store.applyRenewal(
+            PaperRenewalPlan(
+                documentId = "doc-1",
+                cycle = closed2,
+                closedCycleId = closed2.id,
+                filesSource = PaperRenewalFilesSource.NEW_FILES,
+                oldFilesAction = PaperOldCycleFilesAction.DELETE,
+                newInputs = listOf(PaperAttachmentInput(PaperAttachmentMimes.JPEG, "third".encodeToByteArray())),
+            ),
+        )
+        assertEquals(1, afterDelete.count { it.cycleId == null })
+        assertEquals(1, afterDelete.count { it.cycleId == closed.id })
+        assertTrue(afterDelete.none { it.attachmentId in currentIds })
+        for (id in currentIds) assertFalse(File(papersDir(), "doc-1/$id.bin").exists())
+        assertTrue(File(papersDir(), "doc-1/${old.attachmentId}.bin").exists())
+    }
+
+    @Test
+    fun `renewal reusing current files duplicates for keep and moves them for delete`() = runBlocking {
+        val store = newStore()
+        val oldBytes = "current-photo".encodeToByteArray()
+        val old = store.add("doc-1", PaperAttachmentInput(PaperAttachmentMimes.JPEG, oldBytes, "photo.jpg"))
+        val closed = cycle(id = "cycle-keep")
+        val afterKeep = store.applyRenewal(
+            PaperRenewalPlan(
+                documentId = "doc-1",
+                cycle = closed,
+                closedCycleId = closed.id,
+                filesSource = PaperRenewalFilesSource.USE_CURRENT,
+                oldFilesAction = PaperOldCycleFilesAction.KEEP,
+            ),
+        )
+        assertEquals(2, afterKeep.size)
+        val tagged = afterKeep.single { it.cycleId == closed.id }
+        val currentCopy = afterKeep.single { it.cycleId == null }
+        assertEquals(old.attachmentId, tagged.attachmentId)
+        assertTrue(currentCopy.attachmentId != old.attachmentId)
+        assertEquals(old.originalName, currentCopy.originalName)
+        assertEquals(old.qr, currentCopy.qr)
+        assertEquals(old.size, currentCopy.size)
+        assertArrayEquals(oldBytes, store.readAttachment(tagged.attachmentId).bytes)
+        assertArrayEquals(oldBytes, store.readAttachment(currentCopy.attachmentId).bytes)
+        assertEquals(listOf(tagged, currentCopy), store.listAttachments("doc-1"))
+
+        val closed2 = cycle(id = "cycle-delete", before = "2027-01-01", after = "2030-01-01")
+        val afterDelete = store.applyRenewal(
+            PaperRenewalPlan(
+                documentId = "doc-1",
+                cycle = closed2,
+                closedCycleId = closed2.id,
+                filesSource = PaperRenewalFilesSource.USE_CURRENT,
+                oldFilesAction = PaperOldCycleFilesAction.DELETE,
+            ),
+        )
+        val current = afterDelete.single { it.cycleId == null }
+        assertEquals(currentCopy.attachmentId, current.attachmentId)
+        assertEquals(2, afterDelete.size)
+        assertTrue(afterDelete.any { it.cycleId == closed.id })
+        assertTrue(afterDelete.none { it.cycleId == closed2.id })
+        assertTrue(File(papersDir(), "doc-1/${currentCopy.attachmentId}.bin").exists())
+    }
+
+    @Test
+    fun `renewal refuses plans over 20 files without writing anything`() = runBlocking {
+        val store = newStore()
+        val current = store.addAll(
+            "doc-1",
+            (1..15).map { PaperAttachmentInput(PaperAttachmentMimes.JPEG, byteArrayOf(it.toByte())) },
+        )
+        val promptsBefore = crypto.prompts
+        assertThrowsError(PaperAttachmentError.TOO_MANY_ATTACHMENTS) {
+            store.applyRenewal(
+                PaperRenewalPlan(
+                    documentId = "doc-1",
+                    cycle = cycle(),
+                    closedCycleId = "cycle-1",
+                    filesSource = PaperRenewalFilesSource.USE_CURRENT,
+                    oldFilesAction = PaperOldCycleFilesAction.KEEP,
+                ),
+            )
+        }
+        assertEquals(promptsBefore + 1, crypto.prompts)
+        assertEquals(15, store.listAttachments("doc-1").size)
+        assertTrue(store.listAttachments("doc-1").all { it.cycleId == null })
+        assertTrue(store.listCycles("doc-1").isEmpty())
+        assertEquals(current.map { it.attachmentId }.toSet(), store.listAttachments("doc-1").map { it.attachmentId }.toSet())
+        assertEquals(
+            File(papersDir(), "doc-1").listFiles()?.count { it.name.endsWith(".bin") },
+            15,
+        )
+    }
+
+    @Test
+    fun `deletes attachments per cycle and keeps other cycles and the current files`() = runBlocking {
+        val store = newStore()
+        val current = store.add("doc-1", PaperAttachmentInput(PaperAttachmentMimes.JPEG, "cur".encodeToByteArray()))
+        val cycleA = store.addAll(
+            "doc-1",
+            listOf(PaperAttachmentInput(PaperAttachmentMimes.JPEG, "a".encodeToByteArray())),
+            cycleId = "cycle-a",
+        ).single()
+        val cycleB = store.addAll(
+            "doc-1",
+            listOf(PaperAttachmentInput(PaperAttachmentMimes.PDF, "%PDF".encodeToByteArray())),
+            cycleId = "cycle-b",
+        ).single()
+
+        assertEquals(1, store.deleteAttachmentsForCycle("doc-1", "cycle-a"))
+        assertFalse(File(papersDir(), "doc-1/${cycleA.attachmentId}.bin").exists())
+        assertEquals(listOf(current.attachmentId, cycleB.attachmentId), store.listAttachments("doc-1").map { it.attachmentId })
+        assertTrue(store.deleteAttachment(cycleB.attachmentId))
+        assertEquals(listOf(current.attachmentId), store.listAttachments("doc-1").map { it.attachmentId })
+        assertEquals(0, store.deleteAttachmentsForCycle("doc-1", "missing"))
+        assertEquals(1, store.deleteAttachmentsForCycle("doc-1", null))
+        assertFalse(File(papersDir(), "doc-1/${current.attachmentId}.bin").exists())
+        assertFalse(File(papersDir(), "doc-1").exists())
+    }
 }
