@@ -118,6 +118,28 @@ function click(element: Element) {
 }
 
 describe("ParticipantPicker", () => {
+  it("hides suggestions while the search is empty and shows them once the user types", () => {
+    render();
+    act(() => combobox().focus());
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    expect(container.querySelectorAll('[role="option"]')).toHaveLength(0);
+    expect(container.textContent).not.toContain("Ana");
+    expect(container.textContent).not.toContain("José Pérez");
+    expect(container.textContent).not.toContain("Luis");
+
+    setInputValue(combobox(), " ");
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+
+    setInputValue(combobox(), "a");
+    const options = [...container.querySelectorAll('[role="option"]')];
+    expect(options.map((option) => option.textContent)).toEqual(["Ana"]);
+
+    setInputValue(combobox(), "l");
+    expect(
+      [...container.querySelectorAll('[role="option"]')].map((option) => option.textContent),
+    ).toEqual(["Luis"]);
+  });
+
   it("filters accent-insensitively, selects several people and removes chips", () => {
     render();
     act(() => combobox().focus());
@@ -131,10 +153,9 @@ describe("ParticipantPicker", () => {
     expect(container.textContent).toContain("José Pérez");
     expect(container.textContent).toContain("Selected: 1");
     expect(formData().getAll("participant_user")).toEqual(["u-2"]);
-    // The selected person leaves the suggestions and the field stays open.
-    expect(
-      [...container.querySelectorAll('[role="option"]')].map((option) => option.textContent),
-    ).toEqual(["Ana", "Luis"]);
+    // Clearing the query hides the suggestions until the user types again.
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    expect(container.querySelectorAll('[role="option"]')).toHaveLength(0);
 
     setInputValue(combobox(), "ana");
     click(container.querySelector('[role="option"]')!);
@@ -154,7 +175,7 @@ describe("ParticipantPicker", () => {
   it("supports keyboard navigation and Enter to select the top suggestion", () => {
     render();
     act(() => combobox().focus());
-    setInputValue(combobox(), "lu");
+    setInputValue(combobox(), "l");
     pressKey(combobox(), "ArrowDown");
     pressKey(combobox(), "Enter");
     expect(formData().getAll("participant_user")).toEqual(["u-3"]);

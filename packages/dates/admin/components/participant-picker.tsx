@@ -77,12 +77,13 @@ function formatRemove(template: string, name: string): string {
 
 /**
  * Searchable multi-select participant combobox shared by the PWA and the
- * panel. Typing filters the people with access (accents and case ignored) and
- * shows a listbox of the matches not yet selected; choosing one adds a chip
- * and keeps the field open for the next person. Guests without an account are
- * added by name. The same `participants_form`, `participant_user` and
- * `participant_free` fields the server actions already read are submitted as
- * hidden inputs.
+ * panel. The suggestion list stays hidden while the search field is empty;
+ * once the user types at least one character it filters the people with access
+ * (accents and case ignored) and shows the matches not yet selected. Choosing
+ * one adds a chip and clears the query so the next person can be typed.
+ * Guests without an account are added by name. The same `participants_form`,
+ * `participant_user` and `participant_free` fields the server actions already
+ * read are submitted as hidden inputs.
  */
 export function ParticipantPicker({
   candidates,
@@ -118,7 +119,8 @@ export function ParticipantPicker({
     [candidates, selectedIds],
   );
   const hasCandidates = candidates.length > 0;
-  const showList = open && hasCandidates && unselectedCount > 0;
+  const hasQuery = query.trim().length > 0;
+  const showList = open && hasCandidates && unselectedCount > 0 && hasQuery;
   const safeActive = filtered.length === 0 ? -1 : Math.min(activeIndex, filtered.length - 1);
   const optionId = (id: string) => `${baseId}-option-${id}`;
   const activeDescendant =
@@ -136,16 +138,14 @@ export function ParticipantPicker({
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
-      if (filtered.length === 0) return;
+      if (!showList || filtered.length === 0) return;
       event.preventDefault();
-      setOpen(true);
       setActiveIndex((current) => (Math.min(current, filtered.length - 1) + 1) % filtered.length);
       return;
     }
     if (event.key === "ArrowUp") {
-      if (filtered.length === 0) return;
+      if (!showList || filtered.length === 0) return;
       event.preventDefault();
-      setOpen(true);
       setActiveIndex(
         (current) =>
           (Math.min(current, filtered.length - 1) - 1 + filtered.length) % filtered.length,
