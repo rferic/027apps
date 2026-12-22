@@ -398,7 +398,7 @@ fun MigrationQrScreen(
             PaperPassphraseDialog(
                 title = strings.paperExportPassphraseTitle,
                 lead = strings.paperExportPassphraseLead,
-                confirmLabel = strings.paperExportFiles,
+                confirmLabel = strings.paperExportConfirm,
                 askConfirmation = true,
                 onDismiss = { showExportDialog = false },
                 onConfirm = { passphrase ->

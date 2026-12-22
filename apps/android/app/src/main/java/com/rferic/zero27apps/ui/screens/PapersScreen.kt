@@ -28,7 +28,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -55,7 +58,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,6 +71,7 @@ import com.rferic.zero27apps.data.DocumentHolderDto
 import com.rferic.zero27apps.data.DocumentRenewalCycleDto
 import com.rferic.zero27apps.data.DocumentResponse
 import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
+import com.rferic.zero27apps.papers.local.PaperBackupFileKind
 import com.rferic.zero27apps.papers.local.PaperAttachment
 import com.rferic.zero27apps.papers.local.PaperAttachmentError
 import com.rferic.zero27apps.papers.local.PaperAttachmentException
@@ -87,7 +90,11 @@ import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.papers.PaperAttachmentSection
 import com.rferic.zero27apps.ui.papers.PaperCameraCaptureScreen
 import com.rferic.zero27apps.ui.papers.PaperCategoryChip
+import com.rferic.zero27apps.ui.papers.PaperCategoryPickerSheet
+import com.rferic.zero27apps.ui.papers.PaperDateField
 import com.rferic.zero27apps.ui.papers.PaperPassphraseDialog
+import com.rferic.zero27apps.ui.papers.PaperPendingAttachmentsSection
+import com.rferic.zero27apps.ui.papers.paperDateFormat
 import com.rferic.zero27apps.ui.papers.paperImportSummaryLines
 import com.rferic.zero27apps.ui.papers.rememberPaperDocumentScanner
 import com.rferic.zero27apps.ui.papers.userMessage
@@ -181,8 +188,15 @@ fun PapersScreen(
     var newHolderName by remember { mutableStateOf("") }
     var groupMenu by remember { mutableStateOf(false) }
     var categoryMenu by remember { mutableStateOf(false) }
-    var formCategoryMenu by remember { mutableStateOf(false) }
     var formHolderMenu by remember { mutableStateOf(false) }
+    var listMenu by remember { mutableStateOf(false) }
+    var showRestoreInfo by remember { mutableStateOf(false) }
+    var showCategoryPicker by remember { mutableStateOf(false) }
+    var formAttachments by remember { mutableStateOf<List<PaperPendingAttachment>>(emptyList()) }
+    var formAttachmentError by remember { mutableStateOf<PaperAttachmentError?>(null) }
+    var pendingKey by remember { mutableStateOf(0) }
+    var scannerTargetForm by remember { mutableStateOf(false) }
+    var cameraTargetForm by remember { mutableStateOf(false) }
     var cameraSlots by remember { mutableStateOf<Int?>(null) }
     var cameraQrType by remember { mutableStateOf(false) }
     var pendingAdded by remember { mutableStateOf<List<PaperAttachment>?>(null) }
@@ -193,33 +207,59 @@ fun PapersScreen(
     var importError by remember { mutableStateOf<String?>(null) }
     var importLines by remember { mutableStateOf<List<String>>(emptyList()) }
 
+    fun appendPending(inputs: List<PaperAttachmentInput>) {
+        if (inputs.isEmpty()) return
+        try {
+            formAttachments = paperAddPending(formAttachments, inputs, pendingKey)
+            pendingKey += inputs.size
+            formAttachmentError = null
+        } catch (failure: PaperAttachmentException) {
+            formAttachmentError = failure.error
+        }
+    }
+
     val launchDocumentScanner = rememberPaperDocumentScanner(
         onScanned = { inputs ->
-            val targetStore = store
-            val currentDocument = detail?.document
-            if (targetStore != null && currentDocument != null) {
-                scope.launch {
-                    try {
-                        val added = targetStore.addAll(currentDocument.id, inputs)
-                        pendingQrRequested = inputs.any { it.qrType }
-                        pendingAdded = added
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (failure: PaperAttachmentException) {
-                        pendingAttachmentError = failure.error
-                    } catch (_: Exception) {
-                        pendingAttachmentError = PaperAttachmentError.WRITE_FAILED
+            if (scannerTargetForm) {
+                appendPending(inputs)
+            } else {
+                val targetStore = store
+                val currentDocument = detail?.document
+                if (targetStore != null && currentDocument != null) {
+                    scope.launch {
+                        try {
+                            val added = targetStore.addAll(currentDocument.id, inputs)
+                            pendingQrRequested = inputs.any { it.qrType }
+                            pendingAdded = added
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: PaperAttachmentException) {
+                            pendingAttachmentError = failure.error
+                        } catch (_: Exception) {
+                            pendingAttachmentError = PaperAttachmentError.WRITE_FAILED
+                        }
                     }
                 }
             }
         },
         onFallbackCamera = { slotsAvailable, markQr ->
-            if (detail != null) {
+            if (scannerTargetForm) {
+                cameraTargetForm = true
+                cameraSlots = slotsAvailable.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
+                cameraQrType = markQr
+            } else if (detail != null) {
+                cameraTargetForm = false
                 cameraSlots = slotsAvailable.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
                 cameraQrType = markQr
             }
         },
-        onError = { pendingAttachmentError = it },
+        onError = { error ->
+            if (scannerTargetForm) {
+                formAttachmentError = error
+            } else {
+                pendingAttachmentError = error
+            }
+        },
     )
 
     fun selectPreference(
@@ -243,9 +283,15 @@ fun PapersScreen(
     ) { result ->
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) {
-            importError = null
-            importLines = emptyList()
-            importUri = uri
+            scope.launch {
+                importError = null
+                importLines = emptyList()
+                when (PaperExportFilePicker.classifyBackup(context, uri)) {
+                    PaperBackupFileKind.BACKUP -> importUri = uri
+                    PaperBackupFileKind.NOT_BACKUP -> importError = strings.paperExportErrorFormat
+                    PaperBackupFileKind.UNREADABLE -> importError = strings.paperExportErrorIo
+                }
+            }
         }
     }
 
@@ -391,6 +437,10 @@ fun PapersScreen(
         formAttempted = false
         addingHolder = false
         newHolderName = ""
+        formAttachments = emptyList()
+        formAttachmentError = null
+        pendingKey = 0
+        showCategoryPicker = false
         pane = PaperPane.FORM
     }
 
@@ -408,13 +458,25 @@ fun PapersScreen(
         formAttempted = false
         addingHolder = false
         newHolderName = ""
+        formAttachments = emptyList()
+        formAttachmentError = null
+        pendingKey = 0
+        showCategoryPicker = false
         pane = PaperPane.FORM
+    }
+
+    LaunchedEffect(holders, pane, editing) {
+        if (pane == PaperPane.FORM && editing == null && form.holderId.isBlank()) {
+            val active = holders.filter { it.archivedAt == null }
+            if (active.size == 1) form = form.copy(holderId = active.single().id)
+        }
     }
 
     fun submitForm() {
         formAttempted = true
         if (paperFormIssue(form) != null) return
         val original = editing
+        val pending = formAttachments
         scope.launch {
             busy = true
             formError = null
@@ -431,7 +493,31 @@ fun PapersScreen(
                 upsertDocument(response.document)
                 if (original == null) cycles = emptyList()
                 editing = null
+                formAttachments = emptyList()
+                formAttachmentError = null
+                pendingKey = 0
                 pane = PaperPane.DETAIL
+                if (pending.isNotEmpty()) {
+                    val targetStore = store
+                    if (targetStore == null) {
+                        pendingAttachmentError = PaperAttachmentError.SCREEN_LOCK_REQUIRED
+                    } else {
+                        try {
+                            val added = targetStore.addAll(
+                                response.document.id,
+                                pending.map { it.input },
+                            )
+                            pendingQrRequested = pending.any { it.input.qrType }
+                            pendingAdded = added
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: PaperAttachmentException) {
+                            pendingAttachmentError = failure.error
+                        } catch (_: Exception) {
+                            pendingAttachmentError = PaperAttachmentError.WRITE_FAILED
+                        }
+                    }
+                }
                 reloadDocuments()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -700,29 +786,46 @@ fun PapersScreen(
                             color = palette.mutedForeground,
                         )
                     }
+                    Box {
+                        IconButton(
+                            onClick = { listMenu = true },
+                            enabled = !importBusy,
+                        ) {
+                            Icon(
+                                Icons.Filled.MoreVert,
+                                contentDescription = strings.paperMoreActions,
+                                tint = palette.foreground,
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = listMenu,
+                            onDismissRequest = { listMenu = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(strings.paperImportFiles) },
+                                enabled = !importBusy,
+                                onClick = {
+                                    listMenu = false
+                                    showRestoreInfo = true
+                                },
+                            )
+                        }
+                    }
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Button(
+                    onClick = { openCreate() },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
                 ) {
-                    Button(
-                        onClick = { openCreate() },
-                        shape = RoundedCornerShape(14.dp),
-                    ) { Text(strings.paperNewDocument) }
-                    OutlinedButton(
-                        onClick = {
-                            val targetStore = store
-                            if (targetStore == null) {
-                                importError = strings.paperAttachmentSaveFailed
-                            } else if (!targetStore.attachmentsAvailable()) {
-                                importError = strings.paperAttachmentScreenLockRequired
-                            } else {
-                                importPicker.launch(PaperExportFilePicker.openDocumentIntent())
-                            }
-                        },
-                        enabled = !importBusy,
-                        shape = RoundedCornerShape(14.dp),
-                    ) { Text(strings.paperImportFiles) }
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(strings.paperNewDocument, fontWeight = FontWeight.SemiBold)
                 }
                 listError?.let { message ->
                     Text(
@@ -1171,10 +1274,10 @@ fun PapersScreen(
                         PaperFactRow(strings.paperIssuer, issuer)
                     }
                     current.issuedOn?.let { issued ->
-                        PaperFactRow(strings.paperIssuedOn, issued)
+                        PaperFactRow(strings.paperIssuedOn, paperDateFormat(issued, locale))
                     }
                     current.expiresOn?.let { expires ->
-                        PaperFactRow(strings.paperExpiresOn, expires)
+                        PaperFactRow(strings.paperExpiresOn, paperDateFormat(expires, locale))
                     }
                     if (current.archived) {
                         Text(
@@ -1199,13 +1302,12 @@ fun PapersScreen(
                             "in_progress" -> Column(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                OutlinedTextField(
+                                PaperDateField(
                                     value = renewalDate,
+                                    label = strings.paperNewExpiry,
+                                    locale = locale,
                                     onValueChange = { renewalDate = it },
-                                    label = { Text(strings.paperNewExpiry) },
-                                    placeholder = { Text("YYYY-MM-DD") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    testTag = "paper-renewal-date",
                                 )
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1264,6 +1366,7 @@ fun PapersScreen(
                         store = store,
                         onTakePhoto = { slotsAvailable, markQr ->
                             if (store != null) {
+                                scannerTargetForm = false
                                 launchDocumentScanner(slotsAvailable, markQr)
                             }
                         },
@@ -1349,63 +1452,31 @@ fun PapersScreen(
                     fontWeight = FontWeight.SemiBold,
                     color = palette.mutedForeground,
                 )
-                Box {
-                    OutlinedButton(
-                        onClick = { formCategoryMenu = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        val selectedCategory =
-                            categories.firstOrNull { it.key == form.categoryKey }
-                        if (selectedCategory == null) {
-                            Text(
-                                strings.paperSelectCategory,
-                                modifier = Modifier.weight(1f),
-                            )
-                        } else {
-                            PaperCategoryChip(
-                                label = selectedCategory.label,
-                                color = selectedCategory.color,
-                                icon = selectedCategory.icon,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                OutlinedButton(
+                    onClick = { showCategoryPicker = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    val selectedCategory =
+                        categories.firstOrNull { it.key == form.categoryKey }
+                    if (selectedCategory == null) {
+                        Text(
+                            strings.paperSelectCategory,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        PaperCategoryChip(
+                            label = selectedCategory.label,
+                            color = selectedCategory.color,
+                            icon = selectedCategory.icon,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
-                    DropdownMenu(
-                        expanded = formCategoryMenu,
-                        onDismissRequest = { formCategoryMenu = false },
-                    ) {
-                        groups.sortedBy { it.sortOrder }.forEach { group ->
-                            val inGroup = categories
-                                .filter { it.groupKey == group.key }
-                                .sortedBy { it.sortOrder }
-                            if (inGroup.isNotEmpty()) {
-                                PaperCategoryChip(
-                                    label = group.label,
-                                    color = group.color,
-                                    icon = group.icon,
-                                    group = true,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                                )
-                                inGroup.forEach { category ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            PaperCategoryChip(
-                                                label = category.label,
-                                                color = category.color,
-                                                icon = category.icon,
-                                            )
-                                        },
-                                        onClick = {
-                                            form = form.copy(categoryKey = category.key)
-                                            formCategoryMenu = false
-                                            formError = null
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Icon(
+                        Icons.Filled.ArrowDropDown,
+                        contentDescription = null,
+                        tint = palette.mutedForeground,
+                    )
                 }
                 Text(
                     strings.paperHolder,
@@ -1413,10 +1484,16 @@ fun PapersScreen(
                     fontWeight = FontWeight.SemiBold,
                     color = palette.mutedForeground,
                 )
+                Text(
+                    strings.paperHolderHelp,
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
                 val activeHolders = holders.filter { it.archivedAt == null }
                 Box {
                     OutlinedButton(
                         onClick = { formHolderMenu = true },
+                        enabled = activeHolders.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                     ) {
@@ -1424,6 +1501,13 @@ fun PapersScreen(
                             activeHolders.firstOrNull { it.id == form.holderId }?.displayName
                                 ?: strings.paperChooseHolder,
                             modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Icon(
+                            Icons.Filled.ArrowDropDown,
+                            contentDescription = null,
+                            tint = palette.mutedForeground,
                         )
                     }
                     DropdownMenu(
@@ -1442,10 +1526,22 @@ fun PapersScreen(
                         }
                     }
                 }
+                if (activeHolders.isEmpty()) {
+                    Text(
+                        strings.paperNoHolders,
+                        fontSize = 12.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
                 OutlinedButton(
                     onClick = { addingHolder = !addingHolder },
                     shape = RoundedCornerShape(12.dp),
-                ) { Text(strings.paperAddHolder) }
+                ) {
+                    Text(
+                        if (activeHolders.isEmpty()) strings.paperCreateHolder
+                        else strings.paperAddHolder,
+                    )
+                }
                 if (addingHolder) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1484,17 +1580,17 @@ fun PapersScreen(
                     label = strings.documentNumber,
                     hint = strings.documentNumberHint,
                 )
-                OutlinedTextField(
+                PaperDateField(
                     value = form.issuedOn,
+                    label = strings.paperIssuedOn,
+                    locale = locale,
                     onValueChange = { form = form.copy(issuedOn = it) },
-                    label = { Text(strings.paperIssuedOn) },
-                    placeholder = { Text("YYYY-MM-DD") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
-                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "paper-issued-on",
                 )
-                OutlinedTextField(
+                PaperDateField(
                     value = form.expiresOn,
+                    label = strings.paperExpiresOn,
+                    locale = locale,
                     onValueChange = { value ->
                         form = form.copy(
                             expiresOn = value,
@@ -1505,10 +1601,7 @@ fun PapersScreen(
                             },
                         )
                     },
-                    label = { Text(strings.paperExpiresOn) },
-                    placeholder = { Text("YYYY-MM-DD") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "paper-expires-on",
                 )
                 if (canOfferAlertsOnForm(form.expiresOn, eventsAvailable)) {
                     Row(
@@ -1534,6 +1627,23 @@ fun PapersScreen(
                         )
                     }
                 }
+                PaperPendingAttachmentsSection(
+                    pending = formAttachments,
+                    store = store,
+                    onAdd = { inputs -> appendPending(inputs) },
+                    onRemove = { item ->
+                        formAttachments = paperRemovePending(formAttachments, item.key)
+                        formAttachmentError = null
+                    },
+                    onTakePhoto = { slotsAvailable, qrType ->
+                        if (store != null) {
+                            scannerTargetForm = true
+                            launchDocumentScanner(slotsAvailable, qrType)
+                        }
+                    },
+                    error = formAttachmentError,
+                    onError = { formAttachmentError = it },
+                )
                 if (formAttempted || issue == PaperFormIssue.CATEGORY_REQUIRED) {
                     issue?.let { pending ->
                         Text(
@@ -1572,7 +1682,7 @@ fun PapersScreen(
 
     val slots = cameraSlots
     val currentDetail = detail
-    if (slots != null && currentDetail != null) {
+    if (slots != null && (cameraTargetForm || currentDetail != null)) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -1587,10 +1697,6 @@ fun PapersScreen(
             PaperCameraCaptureScreen(
                 remainingSlots = slots,
                 onSavePhotos = { photos ->
-                    val targetStore = store
-                        ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
-                            com.rferic.zero27apps.papers.local.PaperAttachmentError.SCREEN_LOCK_REQUIRED,
-                        )
                     val inputs = photos.map { photo ->
                         PaperAttachmentInput(
                             PaperAttachmentMimes.JPEG,
@@ -1598,9 +1704,21 @@ fun PapersScreen(
                             qrType = cameraQrType,
                         )
                     }
-                    val added = targetStore.addAll(currentDetail.document.id, inputs)
-                    pendingQrRequested = cameraQrType
-                    pendingAdded = added
+                    if (cameraTargetForm) {
+                        appendPending(inputs)
+                    } else {
+                        val targetStore = store
+                            ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
+                                com.rferic.zero27apps.papers.local.PaperAttachmentError.SCREEN_LOCK_REQUIRED,
+                            )
+                        val document = currentDetail
+                            ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
+                                com.rferic.zero27apps.papers.local.PaperAttachmentError.WRITE_FAILED,
+                            )
+                        val added = targetStore.addAll(document.document.id, inputs)
+                        pendingQrRequested = cameraQrType
+                        pendingAdded = added
+                    }
                 },
                 onClose = { cameraSlots = null },
             )
@@ -1611,12 +1729,58 @@ fun PapersScreen(
         PaperPassphraseDialog(
             title = strings.paperImportPassphraseTitle,
             lead = strings.paperImportPassphraseLead,
-            confirmLabel = strings.paperImportFiles,
+            confirmLabel = strings.paperRestoreBackupConfirm,
             askConfirmation = false,
             onDismiss = { importUri = null },
             onConfirm = { passphrase -> startImport(uri, passphrase) },
         )
     }
+    }
+
+    if (showCategoryPicker) {
+        PaperCategoryPickerSheet(
+            categories = categoryOptions,
+            groups = groupOptions,
+            selectedKey = form.categoryKey,
+            onSelect = { key ->
+                form = form.copy(categoryKey = key)
+                formError = null
+                showCategoryPicker = false
+            },
+            onDismiss = { showCategoryPicker = false },
+        )
+    }
+
+    if (showRestoreInfo) {
+        AppAlertDialog(
+            onDismissRequest = { showRestoreInfo = false },
+            title = { Text(strings.paperImportFiles) },
+            text = { Text(strings.paperRestoreBackupBody) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRestoreInfo = false
+                        val targetStore = store
+                        if (targetStore == null) {
+                            importError = strings.paperAttachmentSaveFailed
+                        } else if (!targetStore.attachmentsAvailable()) {
+                            importError = strings.paperAttachmentScreenLockRequired
+                        } else {
+                            importError = null
+                            importLines = emptyList()
+                            try {
+                                importPicker.launch(PaperExportFilePicker.openDocumentIntent())
+                            } catch (_: Exception) {
+                                importError = strings.paperExportErrorIo
+                            }
+                        }
+                    },
+                ) { Text(strings.paperRestoreBackupChoose) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreInfo = false }) { Text(strings.cancel) }
+            },
+        )
     }
 
     if (showDeleteConfirm && detail?.document != null) {

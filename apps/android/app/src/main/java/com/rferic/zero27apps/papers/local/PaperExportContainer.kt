@@ -147,6 +147,7 @@ object PaperExportRules {
  */
 object PaperExportContainer {
     internal const val FORMAT_VERSION = 1
+    internal const val MAGIC_SIZE = 8
     internal const val KDF_PBKDF2_SHA256 = 1
     internal const val DEFAULT_ITERATIONS = 210_000
     internal const val SALT_SIZE = 32
@@ -170,6 +171,11 @@ object PaperExportContainer {
 
     fun validatePassphrase(passphrase: String, confirmation: String? = passphrase): PaperExportImportError? =
         PaperExportRules.passphraseIssue(passphrase, confirmation)
+
+    /** True when [prefix] starts with the backup container magic (`PAPEREXP`). */
+    internal fun hasBackupMagic(prefix: ByteArray): Boolean =
+        prefix.size >= MAGIC_SIZE &&
+            prefix.copyOfRange(0, MAGIC_SIZE).contentEquals(MAGIC)
 
     internal fun writeContainer(
         output: OutputStream,

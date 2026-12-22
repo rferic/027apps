@@ -6,13 +6,22 @@ import com.rferic.zero27apps.data.DocumentCreateBody
 import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.DocumentGroupDto
 import com.rferic.zero27apps.data.DocumentUpdateBody
+import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
+import com.rferic.zero27apps.papers.local.PaperAttachmentError
+import com.rferic.zero27apps.papers.local.PaperAttachmentException
+import com.rferic.zero27apps.papers.local.PaperAttachmentInput
+import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.ui.i18n.AppStrings
+import com.rferic.zero27apps.ui.papers.paperDateFromPickerMillis
+import com.rferic.zero27apps.ui.papers.paperDateFormat
+import com.rferic.zero27apps.ui.papers.paperDateToPickerMillis
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -635,5 +644,83 @@ class PapersModelTest {
                 groups,
             ),
         )
+    }
+
+    @Test
+    fun `category search filters by category and group label ignoring accents and case`() {
+        val categories = listOf(
+            DocumentCategoryOption("personal.dni", "personal", "DNI", 1, "sky", "id-card"),
+            DocumentCategoryOption("vehicle.inspection", "vehicle", "ITV", 6, "amber", "clipboard-check"),
+            DocumentCategoryOption("vehicle.insurance", "vehicle", "Seguro de vehículo", 7, "rose", "shield"),
+            DocumentCategoryOption("work.payslip", "work", "Nómina", 16, "emerald", "file-badge"),
+        )
+        val groups = listOf(
+            DocumentGroupOption("work", 3, "emerald", "file-badge", "Trabajo"),
+            DocumentGroupOption("personal", 1, "sky", "user", "Personal"),
+            DocumentGroupOption("vehicle", 2, "indigo", "car", "Vehículo"),
+        )
+
+        val all = searchPaperCategories("", categories, groups)
+        assertEquals(listOf("personal", "vehicle", "work"), all.map { it.group.key })
+        assertEquals(listOf("vehicle.inspection", "vehicle.insurance"), all[1].categories.map { it.key })
+
+        val vehicle = searchPaperCategories("vehiculo", categories, groups)
+        assertEquals(listOf("vehicle"), vehicle.map { it.group.key })
+        assertEquals(listOf("vehicle.inspection", "vehicle.insurance"), vehicle.single().categories.map { it.key })
+
+        val seguro = searchPaperCategories("SEGURO", categories, groups)
+        assertEquals(listOf("vehicle.insurance"), seguro.single().categories.map { it.key })
+
+        val trabajo = searchPaperCategories("trabajo", categories, groups)
+        assertEquals(listOf("work"), trabajo.map { it.group.key })
+        assertEquals(listOf("work.payslip"), trabajo.single().categories.map { it.key })
+
+        val nomina = searchPaperCategories("nomina", categories, groups)
+        assertEquals(listOf("work.payslip"), nomina.single().categories.map { it.key })
+
+        assertTrue(searchPaperCategories("zzz", categories, groups).isEmpty())
+    }
+
+    @Test
+    fun `pending attachments append with stable keys, respect the limit and remove by key`() {
+        val first = PaperAttachmentInput(PaperAttachmentMimes.JPEG, ByteArray(10), "foto.jpg", qrType = true)
+        val second = PaperAttachmentInput(PaperAttachmentMimes.PDF, ByteArray(20), "dni.pdf")
+        val initial = paperAddPending(emptyList(), listOf(first, second), nextKey = 4)
+        assertEquals(listOf(4, 5), initial.map { it.key })
+        assertEquals(listOf("image/jpeg", "application/pdf"), initial.map { it.input.mime })
+        assertEquals(listOf(true, false), initial.map { it.input.qrType })
+
+        val removed = paperRemovePending(initial, 4)
+        assertEquals(listOf(5), removed.map { it.key })
+        assertEquals("dni.pdf", removed.single().input.originalName)
+
+        val full = List(PAPER_MAX_ATTACHMENTS_PER_DOCUMENT) { index ->
+            PaperPendingAttachment(key = index, input = PaperAttachmentInput(PaperAttachmentMimes.JPEG, byteArrayOf(1)))
+        }
+        val error = assertThrows(PaperAttachmentException::class.java) {
+            paperAddPending(full, listOf(first), nextKey = 100)
+        }
+        assertEquals(PaperAttachmentError.TOO_MANY_ATTACHMENTS, error.error)
+        assertEquals(full, paperAddPending(full, emptyList(), nextKey = 100))
+    }
+
+    @Test
+    fun `paper dates format for the locale and round trip through picker millis`() {
+        val es = paperDateFormat("2027-01-15", "es")
+        assertTrue(es.isNotBlank())
+        assertTrue(es != "2027-01-15")
+        assertTrue(es.contains("2027"))
+        val en = paperDateFormat("2027-01-15", "en")
+        assertTrue(en.isNotBlank())
+        assertTrue(en != "2027-01-15")
+        assertEquals("", paperDateFormat("", "es"))
+        assertEquals("not-a-date", paperDateFormat("not-a-date", "es"))
+
+        val millis = paperDateToPickerMillis("2027-01-15")
+        assertNotNull(millis)
+        assertEquals("2027-01-15", paperDateFromPickerMillis(millis))
+        assertNull(paperDateToPickerMillis("2027-13-40"))
+        assertNull(paperDateToPickerMillis(""))
+        assertEquals("", paperDateFromPickerMillis(null))
     }
 }

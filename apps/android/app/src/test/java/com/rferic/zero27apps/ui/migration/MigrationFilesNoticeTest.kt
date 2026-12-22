@@ -101,7 +101,7 @@ class MigrationFilesNoticeTest {
         compose.onNodeWithText(
             "Los archivos locales no se migran al teléfono nuevo. Expórtalos ahora e impórtalos allí.",
         ).assertExists()
-        compose.onNodeWithText("Exportar archivos").assertExists()
+        compose.onNodeWithText("Exportar copia cifrada").assertExists()
         assertEquals(0, started)
 
         compose.onNodeWithText("Continuar al código").performClick()
@@ -122,7 +122,7 @@ class MigrationFilesNoticeTest {
         assertEquals(
             0,
             compose.onAllNodes(
-                androidx.compose.ui.test.hasText("Exportar archivos"),
+                androidx.compose.ui.test.hasText("Exportar copia cifrada"),
             ).fetchSemanticsNodes().size,
         )
     }
@@ -130,9 +130,9 @@ class MigrationFilesNoticeTest {
     @Test
     fun `export files opens the passphrase dialog with confirmation`() {
         render(storeWithFiles(withFiles = true))
-        compose.onNodeWithText("Exportar archivos").performClick()
+        compose.onNodeWithText("Exportar copia cifrada").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Frase de paso para exportar").assertExists()
+        compose.onNodeWithText("Frase de paso de la copia").assertExists()
         assertEquals(2, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
         assertEquals(0, started)
     }
@@ -142,12 +142,12 @@ class MigrationFilesNoticeTest {
         val docId = "11111111-1111-4111-8111-111111111111"
         val store = storeWithFiles(withFiles = true)
         render(store)
-        compose.onNodeWithText("Exportar archivos").performClick()
+        compose.onNodeWithText("Exportar copia cifrada").performClick()
         compose.waitForIdle()
 
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("correct horse battery")
         compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("correct horse battery")
-        compose.onAllNodesWithText("Exportar archivos").onLast().performClick()
+        compose.onNodeWithText("Exportar").performClick()
         compose.waitForIdle()
 
         val launcher = shadowOf(compose.activity).nextStartedActivityForResult
