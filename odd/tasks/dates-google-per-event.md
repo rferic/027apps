@@ -13,8 +13,8 @@ Objective: replace the automatic "push every event the user created" Google sync
 
 ## Tasks
 
-- T1: Migration 1.6.0, manifest, store/types/selection/sync/connection engine + unit tests. Route: inline. Status: done — commit `6275281f`.
-- T2: Admin API routes, OpenAPI/core schemas, server libs, PWA detail/settings/list UI + actions/CSS/tests. Route: inline. Status: done — commit `b1252658`.
+- T1: Migration 1.6.0, manifest, store/types/selection/sync/connection engine + unit tests. Route: inline. Status: done — commit `9c258f1e`.
+- T2: Admin API routes, OpenAPI/core schemas, server libs, PWA detail/settings/list UI + actions/CSS/tests. Route: inline. Status: done — commit `f2af57c9`.
 - T3: i18n 9 locales, docs, db-tests, full checks, commits/PR. Route: inline. Status: in progress (checks green; PR pending).
 - T4: PR against `staging`, watch checks, report staging upgrade steps. Route: inline. Status: pending.
 
