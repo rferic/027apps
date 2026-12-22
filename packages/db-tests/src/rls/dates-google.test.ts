@@ -189,10 +189,22 @@ describe("dates Google Calendar RLS", () => {
            returning id`,
           [kind, recurrence, allDay, ana.id],
         );
-      await expect(insert("google", "yearly", true)).resolves.toBeDefined();
-      await expect(insert("google", "none", false)).resolves.toBeDefined();
-      await expect(insert("reminder", "yearly", true)).rejects.toThrow(/check constraint/i);
-      await expect(insert("source", "yearly", true)).rejects.toThrow(/check constraint/i);
+      const tryInsert = async (kind: string, recurrence: string, allDay: boolean) => {
+        await c.query("savepoint kind_insert");
+        try {
+          await insert(kind, recurrence, allDay);
+          await c.query("release savepoint kind_insert");
+          return null;
+        } catch (error) {
+          await c.query("rollback to savepoint kind_insert");
+          await c.query("release savepoint kind_insert");
+          return error as Error;
+        }
+      };
+      expect(await tryInsert("google", "yearly", true)).toBeNull();
+      expect(await tryInsert("google", "none", false)).toBeNull();
+      expect((await tryInsert("reminder", "yearly", true))?.message).toMatch(/check constraint/i);
+      expect((await tryInsert("source", "yearly", true))?.message).toMatch(/check constraint/i);
     });
   });
 
