@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -41,6 +42,7 @@ import com.rferic.zero27apps.data.AdminSettingDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
@@ -190,7 +192,19 @@ private fun SectionDetail(
                             Switch(checked = flag, onCheckedChange = { flag = it })
                             Text(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
                         }
-                        else -> OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+                        else -> OutlinedTextField(
+                            value = text,
+                            onValueChange = { text = it },
+                            singleLine = true,
+                            keyboardOptions = if (
+                                kind == Modules.SettingKind.TEXT &&
+                                InstanceSettings.capitalizesText(setting.key)
+                            ) {
+                                WordsKeyboardOptions
+                            } else {
+                                KeyboardOptions.Default
+                            },
+                        )
                     }
                 }
             },

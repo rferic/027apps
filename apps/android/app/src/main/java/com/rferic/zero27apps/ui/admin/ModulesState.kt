@@ -75,6 +75,13 @@ object Modules {
     fun booleanText(value: JsonElement?, yes: String, no: String): String? =
         (value as? JsonPrimitive)?.booleanOrNull?.let { if (it) yes else no }
 
+    /**
+     * Module settings are free text by default; currency codes and the
+     * reminder unit (hours/days) are codes and keep their keyboard as is.
+     */
+    fun capitalizesTextSetting(key: String): Boolean =
+        key != "default_currency" && key != "default_reminder_unit"
+
     /** What the row shows: a secret is never rendered, configured or not. */
     fun settingText(setting: com.rferic.zero27apps.data.AdminModuleSettingDto): String {
         if (setting.isSecret) return "••••••"

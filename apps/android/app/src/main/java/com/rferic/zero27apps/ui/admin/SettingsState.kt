@@ -35,6 +35,12 @@ object InstanceSettings {
     fun kind(value: kotlinx.serialization.json.JsonElement?) = Modules.settingKind(value)
 
     /**
+     * Only the instance's display name is free text and gets word
+     * capitalization; URLs, timezones, push IDs and keys stay technical.
+     */
+    fun capitalizesText(key: String): Boolean = key == "instance.name"
+
+    /**
      * The two path segments `PATCH /settings/{category}/{key}` needs.
      *
      * The server rebuilds the full key as `${category}.${key}`, but the DTO's
