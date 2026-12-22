@@ -7,12 +7,13 @@ declares the two scopes the API uses:
 - `dates:read_write`: create, edit and delete events, manage participants and
   leave an event.
 
-The 1.5.0 package contains the manifest, the schema (1.0.0 foundation; 1.1.0
+The 1.6.0 package contains the manifest, the schema (1.0.0 foundation; 1.1.0
 source projection, dismissal, terna uniqueness and link trace; 1.2.0 dashboard
 widgets; 1.3.0 demo hooks and dismissed-projection reminder filters; 1.4.0
 closed event category catalogue; 1.5.0 Google Calendar sync tables and the
-reserved `google` kind), RLS and i18n foundation; the REST endpoints are
-implemented in `apps/admin` on top of the package service.
+reserved `google` kind; 1.6.0 per-event Google selections and active-link
+backfill), RLS and i18n foundation; the REST endpoints are implemented in
+`apps/admin` on top of the package service.
 
 ## Endpoints
 
@@ -32,8 +33,11 @@ implemented in `apps/admin` on top of the package service.
 | GET | `/api/v1/dates/google/callback` | public (state) | Google OAuth redirect target: verifies and consumes the state, exchanges the code, stores encrypted tokens and redirects (302) to `/app/dates/google?google=connected` or `?google=error&code=<bounded>`. |
 | POST | `/api/v1/dates/google/disconnect` | `dates:read_write` | Revokes the refresh token at Google when possible, deletes the local connection and stops sync; synced events and links stay in Dates. `{ disconnected }`. |
 | GET | `/api/v1/dates/google/calendars` | `dates:read` | The caller's writable Google calendars (`accessRole` owner/writer), primary first: `{ calendars: [{ id, summary, primary, accessRole }] }`. |
-| POST | `/api/v1/dates/google/calendar` | `dates:read_write` | Body `{ calendarId }` from that list. Changing the calendar clears the user's links, archives previously imported `google` events and resets the sync token; local events stay and are pushed to the new calendar. `{ connection }`. |
-| POST | `/api/v1/dates/google/sync` | `dates:read_write` | Runs the caller's sync now (bounded by a per-connection claim; a concurrent tick answers `result.status: "busy"`): `{ result: { status, pushed, pulled, deleted, lastSyncAt?, lastError? }, connection }`. |
+| POST | `/api/v1/dates/google/calendar` | `dates:read_write` | Body `{ calendarId }` from that list. Sets the connection's default calendar (new selections and Google→Dates import); changing it archives the caller's imported `google` events, removes their links/selections and resets the sync token, while explicit per-event selections stay on their calendars. `{ connection }`. |
+| POST | `/api/v1/dates/google/sync` | `dates:read_write` | Runs the caller's sync now (bounded by a per-connection claim; a concurrent tick answers `result.status: "busy"`): pulls the default calendar and pushes only the caller's explicit selections. `{ result: { status, pushed, pulled, deleted, lastSyncAt?, lastError? }, connection }`. |
+| GET | `/api/v1/dates/{id}/google` | `dates:read` | The caller's own Google sync state for one visible event: `{ configured, connection, sync: { selected, calendarId, calendarSummary, googleEventId, status, lastError, lastSyncedAt } }`. `404 not_found` when the event is not visible to the caller (creator or participant with `user_id`, active). |
+| POST | `/api/v1/dates/{id}/google` | `dates:read_write` | Body `{ calendarId? }` (an empty body uses the connection's default calendar). Selects the event for the caller's own Google account on a writable calendar and pushes the copy immediately; repeating with the same calendar is idempotent, and changing the calendar moves the copy (deletes the old Google event best-effort, then inserts the new one and updates the link) without duplicates. Returns the same envelope with `sync.status` `synced`, `pending` or `error`. Other users' selections of the same shared event are independent. |
+| DELETE | `/api/v1/dates/{id}/google` | `dates:read_write` | Removes only the caller's selection and Google copy (best-effort delete, link kept as a `deleted_at` tombstone) and returns the envelope with `sync.selected: false`; the local event stays for everyone. |
 
 All writes accept an optional `Idempotency-Key`; repeating the same key with the
 same payload replays the stored answer, and a different payload is `409
@@ -52,6 +56,12 @@ carry `group_key: null`, `color: "slate"` and `icon: "link"`. Responses are
 wrapped: `{ "event": … }`, `{ "events": […] }`, `{ "candidates": […] }` and
 `{ "locale": …, "groups": […], "categories": […], "source": {…} }` for the
 catalogue.
+
+The caller's Google sync state is not embedded in the event resource: it is
+returned by `GET/POST/DELETE /api/v1/dates/{id}/google` as
+`{ configured, connection, sync }`, where `connection` is the safe Google
+connection view (never tokens) and `sync` carries `selected`, `calendarId`,
+`calendarSummary`, `googleEventId`, `status`, `lastError` and `lastSyncedAt`.
 
 ## Category catalogue
 
@@ -100,13 +110,28 @@ browser redirect route outside the door because Google cannot present a bearer
 token; it authenticates by consuming the single-use state stored for 10
 minutes, then redirects to the fixed `/app/dates/google` path on the instance
 origin (`instance.public_url`, or the request origin in local development).
-Errors map to the ADR 0007 envelope: not connected → `404 not_found`,
-unconfigured/needs reauth/busy → `409 conflict` with a `reason` detail,
-calendar not writable or missing → `400 validation_failed`. Rate limits are
-per user (120/min status, 60/min calendars, 20/min connect/disconnect, 30/min
-calendar, 10/min sync). Sync rules, limits, conflict policy and privacy are in
-`docs/events.md`; the Google Cloud setup steps and redirect URI are in
-`docs/settings.md`.
+
+Sync is **explicit per user and per event** (1.6.0): connecting the account
+and choosing a default calendar never uploads all events. `POST
+/api/v1/dates/{id}/google` selects one visible event (creator or participant
+with a `user_id`) for the caller's own Google account and a writable calendar
+(or the connection default when `calendarId` is omitted). Each user has one
+selection per `(user_id, event_id)` and one link per event; several users can
+select the same shared event and each gets their own Google copy and link row.
+`sync.status` is `not_selected`, `pending` (selection without an active link or
+a tombstoned link), `synced`, `needs_reauth`, `error` (with `lastError`) or
+`not_connected`. The detail/list JSON resource is intentionally unchanged; use
+`GET /api/v1/dates/{id}/google` for the caller's own state (Android item 233
+uses `GET/POST/DELETE /api/v1/dates/{id}/google` plus `/dates/google/*`).
+
+Errors map to the ADR 0007 envelope: not connected / unknown event / event
+outside the caller's audience → `404 not_found`, unconfigured/needs reauth/busy
+→ `409 conflict` with a `reason` detail, calendar not writable or missing →
+`400 validation_failed`. Rate limits are per user (120/min status, 60/min
+calendars, 20/min connect/disconnect, 30/min calendar and per-event select,
+10/min sync). Sync rules, limits, conflict policy, calendar move/delete
+semantics and privacy are in `docs/events.md`; the Google Cloud setup steps
+and redirect URI are in `docs/settings.md`.
 
 ## Errors
 

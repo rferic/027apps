@@ -15,6 +15,7 @@ const ERROR_MESSAGES: Record<string, (tr: Translator) => string> = {
     tr("The server cannot store Google credentials because the encryption key is missing."),
   invalid_calendar: (tr) => tr("Choose one of your writable calendars."),
   not_connected: (tr) => tr("Google Calendar is not connected."),
+  not_found: (tr) => tr("Event not found."),
   busy: (tr) => tr("A sync is already running. Try again in a moment."),
   sync_failed: (tr) => tr("Google Calendar sync failed. Try again later."),
   failed: (tr) => tr("Google Calendar sync failed. Try again later."),
@@ -38,8 +39,10 @@ export function googleErrorText(code: string, tr: Translator): string {
 const OK_MESSAGES: Record<string, (tr: Translator) => string> = {
   connected: (tr) => tr("Google Calendar connected. Sync will start in the next few minutes."),
   disconnected: (tr) => tr("Google Calendar disconnected. Your synced events stay in Dates."),
-  calendar_saved: (tr) => tr("Calendar saved. Existing links were reset for the new calendar."),
+  calendar_saved: (tr) => tr("Calendar saved. Imported Google events from the old calendar were archived; your selected events stay on their calendars."),
   synced: (tr) => tr("Sync finished."),
+  google_synced: (tr) => tr("Event synced with Google Calendar."),
+  google_unselected: (tr) => tr("Event removed from Google Calendar."),
 };
 
 export function googleOkMessage(code: string | null | undefined, tr: Translator): string | null {

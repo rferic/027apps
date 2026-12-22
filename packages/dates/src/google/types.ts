@@ -163,6 +163,54 @@ export interface SaveGoogleConnectionInput {
   now: string;
 }
 
+export interface GoogleSelectionRecord {
+  id: string;
+  userId: string;
+  eventId: string;
+  calendarId: string;
+  calendarSummary: string | null;
+  state: "selected" | "error";
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertGoogleSelectionInput {
+  userId: string;
+  eventId: string;
+  calendarId: string;
+  calendarSummary: string | null;
+  state?: "selected" | "error";
+  lastError?: string | null;
+  now: string;
+}
+
+export interface SelectedEventRecord {
+  selection: GoogleSelectionRecord;
+  event: SyncedEventRecord | null;
+  /** The user is the creator or a participant with a user_id, and the event is active. */
+  canAccess: boolean;
+}
+
+export type GoogleEventSyncStatus =
+  | "not_connected"
+  | "not_selected"
+  | "pending"
+  | "synced"
+  | "needs_reauth"
+  | "error";
+
+/** The caller's own Google Calendar sync state for one event. */
+export interface GoogleEventSyncState {
+  selected: boolean;
+  calendarId: string | null;
+  calendarSummary: string | null;
+  googleEventId: string | null;
+  status: GoogleEventSyncStatus;
+  lastError: string | null;
+  lastSyncedAt: string | null;
+}
+
 export interface GoogleLinkRecord {
   id: string;
   userId: string;
@@ -251,6 +299,7 @@ export type GoogleConnectionErrorCode =
   | "not_connected"
   | "needs_reauth"
   | "invalid_calendar"
+  | "not_found"
   | "not_configured"
   | "busy"
   | "failed";
@@ -311,6 +360,7 @@ export interface GoogleSyncStore {
   releaseClaim(connectionId: string, now: string): Promise<void>;
 
   listLinks(userId: string): Promise<GoogleLinkRecord[]>;
+  loadLink(userId: string, eventId: string): Promise<GoogleLinkRecord | null>;
   insertLink(link: InsertGoogleLink): Promise<GoogleLinkRecord>;
   updateLink(
     linkId: string,
@@ -325,8 +375,28 @@ export interface GoogleSyncStore {
       updatedAt: string;
     },
   ): Promise<void>;
+  deleteLink(linkId: string): Promise<void>;
   deleteLinksForUser(userId: string): Promise<void>;
   deleteLinksOutsideCalendar(userId: string, calendarId: string): Promise<void>;
+
+  listSelections(userId: string): Promise<GoogleSelectionRecord[]>;
+  loadSelection(userId: string, eventId: string): Promise<GoogleSelectionRecord | null>;
+  upsertSelection(input: UpsertGoogleSelectionInput): Promise<GoogleSelectionRecord>;
+  updateSelection(
+    selectionId: string,
+    patch: {
+      calendarId?: string;
+      calendarSummary?: string | null;
+      state?: "selected" | "error";
+      lastError?: string | null;
+      updatedAt: string;
+    },
+  ): Promise<void>;
+  deleteSelection(userId: string, eventId: string): Promise<void>;
+  /** Selections joined with their event (null event if deleted) and audience access. */
+  listSelectedEvents(userId: string): Promise<SelectedEventRecord[]>;
+  /** One active event visible to the user (creator or participant with a user_id). */
+  getVisibleEvent(userId: string, eventId: string): Promise<SyncedEventRecord | null>;
 
   readSettings(): Promise<GoogleSyncSettings>;
   listOwnedEvents(userId: string): Promise<SyncedEventRecord[]>;

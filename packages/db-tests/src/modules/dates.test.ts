@@ -216,7 +216,7 @@ async function tryInsertReminder(
 }
 
 describe("dates package", () => {
-  it("installs the 1.5.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
+  it("installs the 1.6.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
     await inRollback(async (c) => {
       const { manifest, superAdmin } = await setup(c);
 
@@ -233,6 +233,7 @@ describe("dates package", () => {
         "dates_events",
         "dates_google_connections",
         "dates_google_credentials",
+        "dates_google_event_selections",
         "dates_google_links",
         "dates_google_oauth_states",
       ]);
@@ -284,7 +285,7 @@ describe("dates package", () => {
             and c.confrelid = 'public.profiles'::regclass
           order by c.conname`,
       );
-      expect(profileFks).toHaveLength(8);
+      expect(profileFks).toHaveLength(9);
       for (const fk of profileFks) expect(fk.confdeltype, String(fk.conname)).toBe("n");
 
       // Every table is under RLS; only the three audience tables carry a SELECT policy.
@@ -311,7 +312,7 @@ describe("dates package", () => {
           where schemaname = 'module_dates'
           order by tablename`,
       );
-      expect(policies).toHaveLength(5);
+      expect(policies).toHaveLength(6);
       for (const policy of policies) {
         expect(policy.cmd, String(policy.tablename)).toBe("SELECT");
         expect(String(policy.roles)).toContain("authenticated");
@@ -362,7 +363,7 @@ describe("dates package", () => {
         c,
         "select version, jobs, public_names from public.module_registry where key = 'dates'",
       );
-      expect(registry[0]?.version).toBe("1.5.0");
+      expect(registry[0]?.version).toBe("1.6.0");
       expect(registry[0]?.jobs).toEqual([
         { key: "remind", schedule: "*/5 * * * *", fn: "job_remind", timeout_seconds: 60 },
         { key: "reconcile", schedule: "10 0 * * *", fn: "job_reconcile", timeout_seconds: 120 },

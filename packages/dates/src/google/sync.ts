@@ -192,15 +192,6 @@ async function runSync(
   let outcome: GoogleSyncOutcome;
   try {
     const calendarId = currentConnection.calendarId || "primary";
-    const existingLinks = await store.listLinks(userId);
-    for (const stale of existingLinks) {
-      if (stale.deletedAt || stale.calendarId === calendarId) continue;
-      const staleEvent = await store.getEvent(stale.eventId);
-      if (staleEvent && staleEvent.kind === "google" && !staleEvent.archivedAt && !staleEvent.dismissedAt) {
-        await store.archiveEvent(staleEvent.id, nowIso);
-      }
-    }
-    await store.deleteLinksOutsideCalendar(userId, calendarId);
 
     // 1. Pull Google changes (incremental, full resync on 410/missing token).
     let eventsResult;
@@ -317,6 +308,15 @@ async function runSync(
         syncedHash: eventSyncHash(created),
         lastSyncedAt: nowIso,
       });
+      await store.upsertSelection({
+        userId,
+        eventId: created.id,
+        calendarId,
+        calendarSummary: currentConnection.calendarSummary,
+        state: "selected",
+        lastError: null,
+        now: nowIso,
+      });
       maps.byGoogle.set(item.id, link);
       maps.byEvent.set(created.id, link);
       pulled += 1;
@@ -354,6 +354,7 @@ async function runSync(
           continue;
         }
         if (!existing.archivedAt) await store.archiveEvent(existing.id, nowIso);
+        await store.deleteSelection(userId, existing.id);
         link.deletedAt = nowIso;
         link.googleUpdatedAt = googleUpdated;
         await store.updateLink(link.id, {
@@ -426,151 +427,208 @@ async function runSync(
       await createFromGoogle(item, parsed.event);
     }
 
-    // 2. Push local changes for the user's own events.
+    // 2. Push local changes only for selections this user explicitly opted in.
     const freshLinks = await store.listLinks(userId);
     const pushMaps = buildLinkMaps(freshLinks, calendarId);
-    const owned = await store.listOwnedEvents(userId);
+    const selected = await store.listSelectedEvents(userId);
     let writeOps = 0;
 
-    for (const event of owned) {
-      const link = pushMaps.byEvent.get(event.id) ?? null;
-      const inactive = event.archivedAt !== null || event.dismissedAt !== null;
-
-      if (inactive) {
-        if (!link || link.deletedAt) continue;
-        try {
-          await withAuth((access) =>
-            deps.port.deleteEvent(access, link.calendarId === calendarId ? calendarId : link.calendarId, link.googleEventId),
-          );
-        } catch (error) {
-          if (!(error instanceof GoogleApiError && (error.status === 404 || error.status === 410))) {
-            throw error;
-          }
-        }
-        await store.updateLink(link.id, {
-          deletedAt: nowIso,
-          lastSyncedAt: nowIso,
-          updatedAt: nowIso,
-        });
-        deleted += 1;
-        continue;
-      }
-
-      if (writeOps >= maxPushEvents) break;
-
-      if (!link || link.deletedAt || link.calendarId !== calendarId) {
-        const write = toGoogleEventWrite(event);
-        let response: GoogleEvent;
-        try {
-          response = await withAuth((access) =>
-            deps.port.insertEvent(access, calendarId, write),
-          );
-        } catch (error) {
-          throw error;
-        }
-        if (!response.id) throw new GoogleApiError(500, "missing_event_id");
-        const hash = eventSyncHash(event);
-        const updatedAt = normalizeUpdated(response.updated) ?? nowIso;
-        if (link && link.deletedAt) {
-          await store.updateLink(link.id, {
-            calendarId,
-            googleEventId: response.id,
-            googleEtag: response.etag ?? null,
-            googleUpdatedAt: updatedAt,
-            syncedHash: hash,
-            lastSyncedAt: nowIso,
-            deletedAt: null,
-            updatedAt: nowIso,
-          });
-        } else if (link) {
-          // Stale link from another calendar: repoint it at the new event.
-          await store.updateLink(link.id, {
-            calendarId,
-            googleEventId: response.id,
-            googleEtag: response.etag ?? null,
-            googleUpdatedAt: updatedAt,
-            syncedHash: hash,
-            lastSyncedAt: nowIso,
-            updatedAt: nowIso,
-          });
-        } else {
-          await store.insertLink({
-            userId,
-            eventId: event.id,
-            calendarId,
-            googleEventId: response.id,
-            googleEtag: response.etag ?? null,
-            googleUpdatedAt: updatedAt,
-            syncedHash: hash,
-            lastSyncedAt: nowIso,
-          });
-        }
-        pushed += 1;
-        writeOps += 1;
-        continue;
-      }
-
-      const localHash = eventSyncHash(event);
-      if (localHash === link.syncedHash) continue;
-      const localUpdatedMs = Date.parse(event.lastEditedAt ?? event.updatedAt);
-      const googleUpdatedMs = link.googleUpdatedAt ? Date.parse(link.googleUpdatedAt) : 0;
-
-      if (link.googleUpdatedAt && googleUpdatedMs > localUpdatedMs && event.kind !== "source") {
-        // Google is newer than the local edit: apply the Google copy.
-        const googleEvent = await withAuth((access) =>
-          deps.port.getEvent(access, calendarId, link.googleEventId),
-        );
-        if (!googleEvent || googleEvent.status === "cancelled") {
-          await store.archiveEvent(event.id, nowIso);
-          await store.updateLink(link.id, {
-            deletedAt: nowIso,
-            googleUpdatedAt: normalizeUpdated(googleEvent?.updated) ?? link.googleUpdatedAt,
-            lastSyncedAt: nowIso,
-            updatedAt: nowIso,
-          });
-          pulled += 1;
-        } else {
-          const parsed = parseGoogleEvent(googleEvent, { fallbackTz: settings.tz, now: nowIso });
-          if (parsed.ok && (await applyGoogleToLocal(link, googleEvent, parsed.event))) {
-            pulled += 1;
-          }
-        }
-        continue;
-      }
-
-      const write = toGoogleEventWrite(event);
+    const markSelectionError = async (selectionId: string, error: unknown): Promise<void> => {
       try {
-        const response = await withAuth((access) =>
-          deps.port.patchEvent(access, calendarId, link.googleEventId, write),
-        );
-        await store.updateLink(link.id, {
-          googleEtag: response.etag ?? null,
-          googleUpdatedAt: normalizeUpdated(response.updated) ?? nowIso,
-          syncedHash: localHash,
-          lastSyncedAt: nowIso,
+        await store.updateSelection(selectionId, {
+          state: "error",
+          lastError: describeError(error),
           updatedAt: nowIso,
         });
-        pushed += 1;
-      } catch (error) {
-        if (error instanceof GoogleApiError && (error.status === 404 || error.status === 410)) {
+      } catch {
+        // Recording the selection error must never replace the sync failure.
+      }
+    };
+
+    for (const item of selected) {
+      if (writeOps >= maxPushEvents) break;
+      const { selection } = item;
+      const event = item.event;
+      const link = pushMaps.byEvent.get(selection.eventId) ?? null;
+      const inactive =
+        event === null ||
+        !item.canAccess ||
+        event.archivedAt !== null ||
+        event.dismissedAt !== null;
+
+      try {
+        if (inactive) {
+          if (link && !link.deletedAt) {
+            try {
+              await withAuth((access) =>
+                deps.port.deleteEvent(access, link.calendarId, link.googleEventId),
+              );
+            } catch (error) {
+              if (!(error instanceof GoogleApiError && (error.status === 404 || error.status === 410))) {
+                throw error;
+              }
+            }
+            await store.updateLink(link.id, {
+              deletedAt: nowIso,
+              lastSyncedAt: nowIso,
+              updatedAt: nowIso,
+            });
+            deleted += 1;
+            writeOps += 1;
+          }
+          await store.deleteSelection(userId, selection.eventId);
+          continue;
+        }
+
+        const desiredCalendar = selection.calendarId || calendarId;
+        const activeLink =
+          link && !link.deletedAt && link.calendarId === desiredCalendar ? link : null;
+
+        if (!activeLink) {
+          if (link) {
+            // Move/revive: remove the old Google copy best-effort (404/410 are gone).
+            try {
+              await withAuth((access) =>
+                deps.port.deleteEvent(access, link.calendarId, link.googleEventId),
+              );
+            } catch (error) {
+              if (!(error instanceof GoogleApiError && (error.status === 404 || error.status === 410))) {
+                throw error;
+              }
+            }
+          }
+          const write = toGoogleEventWrite(event);
           const response = await withAuth((access) =>
-            deps.port.insertEvent(access, calendarId, write),
+            deps.port.insertEvent(access, desiredCalendar, write),
           );
           if (!response.id) throw new GoogleApiError(500, "missing_event_id");
-          await store.updateLink(link.id, {
-            googleEventId: response.id,
+          const hash = eventSyncHash(event);
+          const updatedAt = normalizeUpdated(response.updated) ?? nowIso;
+          if (link) {
+            await store.updateLink(link.id, {
+              calendarId: desiredCalendar,
+              googleEventId: response.id,
+              googleEtag: response.etag ?? null,
+              googleUpdatedAt: updatedAt,
+              syncedHash: hash,
+              lastSyncedAt: nowIso,
+              deletedAt: null,
+              updatedAt: nowIso,
+            });
+          } else {
+            await store.insertLink({
+              userId,
+              eventId: event.id,
+              calendarId: desiredCalendar,
+              googleEventId: response.id,
+              googleEtag: response.etag ?? null,
+              googleUpdatedAt: updatedAt,
+              syncedHash: hash,
+              lastSyncedAt: nowIso,
+            });
+          }
+          await store.updateSelection(selection.id, {
+            state: "selected",
+            lastError: null,
+            updatedAt: nowIso,
+          });
+          pushed += 1;
+          writeOps += 1;
+          continue;
+        }
+
+        const localHash = eventSyncHash(event);
+        if (localHash === activeLink.syncedHash) {
+          if (selection.state !== "selected" || selection.lastError !== null) {
+            await store.updateSelection(selection.id, {
+              state: "selected",
+              lastError: null,
+              updatedAt: nowIso,
+            });
+          }
+          continue;
+        }
+        const localUpdatedMs = Date.parse(event.lastEditedAt ?? event.updatedAt);
+        const googleUpdatedMs = activeLink.googleUpdatedAt
+          ? Date.parse(activeLink.googleUpdatedAt)
+          : 0;
+
+        if (activeLink.googleUpdatedAt && googleUpdatedMs > localUpdatedMs && event.kind !== "source") {
+          // Google is newer than the local edit: apply the Google copy.
+          const googleEvent = await withAuth((access) =>
+            deps.port.getEvent(access, activeLink.calendarId, activeLink.googleEventId),
+          );
+          if (!googleEvent || googleEvent.status === "cancelled") {
+            await store.archiveEvent(event.id, nowIso);
+            await store.updateLink(activeLink.id, {
+              deletedAt: nowIso,
+              googleUpdatedAt: normalizeUpdated(googleEvent?.updated) ?? activeLink.googleUpdatedAt,
+              lastSyncedAt: nowIso,
+              updatedAt: nowIso,
+            });
+            await store.deleteSelection(userId, event.id);
+            pulled += 1;
+          } else {
+            const parsed = parseGoogleEvent(googleEvent, { fallbackTz: settings.tz, now: nowIso });
+            if (parsed.ok && (await applyGoogleToLocal(activeLink, googleEvent, parsed.event))) {
+              pulled += 1;
+            }
+            await store.updateSelection(selection.id, {
+              state: "selected",
+              lastError: null,
+              updatedAt: nowIso,
+            });
+          }
+          continue;
+        }
+
+        const write = toGoogleEventWrite(event);
+        try {
+          const response = await withAuth((access) =>
+            deps.port.patchEvent(access, activeLink.calendarId, activeLink.googleEventId, write),
+          );
+          await store.updateLink(activeLink.id, {
             googleEtag: response.etag ?? null,
             googleUpdatedAt: normalizeUpdated(response.updated) ?? nowIso,
             syncedHash: localHash,
             lastSyncedAt: nowIso,
             updatedAt: nowIso,
           });
+          await store.updateSelection(selection.id, {
+            state: "selected",
+            lastError: null,
+            updatedAt: nowIso,
+          });
           pushed += 1;
-        } else {
-          throw error;
+        } catch (error) {
+          if (error instanceof GoogleApiError && (error.status === 404 || error.status === 410)) {
+            const response = await withAuth((access) =>
+              deps.port.insertEvent(access, activeLink.calendarId, write),
+            );
+            if (!response.id) throw new GoogleApiError(500, "missing_event_id");
+            await store.updateLink(activeLink.id, {
+              googleEventId: response.id,
+              googleEtag: response.etag ?? null,
+              googleUpdatedAt: normalizeUpdated(response.updated) ?? nowIso,
+              syncedHash: localHash,
+              lastSyncedAt: nowIso,
+              updatedAt: nowIso,
+            });
+            await store.updateSelection(selection.id, {
+              state: "selected",
+              lastError: null,
+              updatedAt: nowIso,
+            });
+            pushed += 1;
+          } else {
+            throw error;
+          }
         }
+        writeOps += 1;
+      } catch (error) {
+        await markSelectionError(selection.id, error);
+        throw error;
       }
-      writeOps += 1;
     }
 
     const nextToken = eventsResult.truncated ? null : eventsResult.nextSyncToken ?? null;

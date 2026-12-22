@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   loadAppModules: vi.fn(),
   loadDatesUpcoming: vi.fn(),
   loadDatesCalendar: vi.fn(),
+  loadDatesGoogleSyncedEventIds: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
@@ -18,6 +19,9 @@ vi.mock("@/lib/app/modules", () => ({ loadAppModules: mocks.loadAppModules }));
 vi.mock("@/lib/app/dates", () => ({
   loadDatesUpcoming: mocks.loadDatesUpcoming,
   loadDatesCalendar: mocks.loadDatesCalendar,
+}));
+vi.mock("@/lib/app/dates-google", () => ({
+  loadDatesGoogleSyncedEventIds: mocks.loadDatesGoogleSyncedEventIds,
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -95,6 +99,7 @@ beforeEach(() => {
   ]);
   mocks.loadDatesUpcoming.mockResolvedValue([]);
   mocks.loadDatesCalendar.mockResolvedValue([]);
+  mocks.loadDatesGoogleSyncedEventIds.mockResolvedValue([]);
 });
 
 describe("/app/dates", () => {
@@ -157,6 +162,24 @@ describe("/app/dates", () => {
     const html = await render();
     expect(html).toContain("No upcoming events.");
     expect(html).not.toContain("app-dates-card");
+  });
+
+  it("marks events synced to Google Calendar with a small indicator", async () => {
+    const syncedId = "10000000-0000-4000-8000-000000000001";
+    const otherId = "10000000-0000-4000-8000-000000000002";
+    mocks.loadDatesUpcoming.mockResolvedValue([
+      event({ id: syncedId, title: "Synced event" }),
+      event({ id: otherId, title: "Local event" }),
+    ]);
+    mocks.loadDatesGoogleSyncedEventIds.mockResolvedValue([syncedId]);
+
+    const html = await render();
+    expect(html).toContain('data-google-synced="true"');
+    expect(html).toContain("Google Calendar");
+    const syncedCard = html.slice(html.indexOf("Synced event") - 600, html.indexOf("Synced event"));
+    const localCard = html.slice(html.indexOf("Local event") - 600, html.indexOf("Local event"));
+    expect(syncedCard).toContain("app-dates-card-google");
+    expect(localCard).not.toContain("app-dates-card-google");
   });
 
   it("paints ranges and all-day events on every occupied day of the calendar", async () => {

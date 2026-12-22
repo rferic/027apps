@@ -135,6 +135,22 @@ describe("dates Google Calendar RLS", () => {
         [ana.id, eventId],
       );
       const linkId = String(linkRows[0]!.id);
+      const { rows: selectionRows } = await query(
+        c,
+        `insert into module_dates.dates_google_event_selections
+           (user_id, event_id, calendar_id, calendar_summary)
+         values ($1, $2, 'primary', 'Ana')
+         returning id`,
+        [ana.id, eventId],
+      );
+      const selectionId = String(selectionRows[0]!.id);
+      await query(
+        c,
+        `insert into module_dates.dates_google_event_selections
+           (user_id, event_id, calendar_id)
+         values ($1, $2, 'primary')`,
+        [luis.id, eventId],
+      );
 
       await c.query("savepoint as_ana");
       await impersonate(c, ana.id);
@@ -142,6 +158,13 @@ describe("dates Google Calendar RLS", () => {
       expect(ownConnections.rows).toEqual([{ user_id: ana.id, google_account_email: "ana@example.com" }]);
       const ownLinks = await query(c, "select id, event_id from module_dates.dates_google_links");
       expect(ownLinks.rows).toEqual([{ id: linkId, event_id: eventId }]);
+      const ownSelections = await query(
+        c,
+        "select id, user_id, calendar_id from module_dates.dates_google_event_selections",
+      );
+      expect(ownSelections.rows).toEqual([
+        { id: selectionId, user_id: ana.id, calendar_id: "primary" },
+      ]);
       const credentials = await query(c, "select * from module_dates.dates_google_credentials");
       expect(credentials.rows).toEqual([]);
       const states = await query(c, "select * from module_dates.dates_google_oauth_states");
@@ -162,6 +185,37 @@ describe("dates Google Calendar RLS", () => {
       await query(c, "delete from module_dates.dates_google_links where id = $1", [linkId]);
       const afterDelete = await query(c, "select count(*)::int as n from module_dates.dates_google_links");
       expect(afterDelete.rows[0]?.n).toBe(1);
+      await c.query("savepoint no_selection_insert");
+      await expect(
+        query(
+          c,
+          `insert into module_dates.dates_google_event_selections
+             (user_id, event_id, calendar_id)
+           values ($1, $2, 'primary')`,
+          [ana.id, eventId],
+        ),
+      ).rejects.toThrow(/row-level security|permission denied/i);
+      await c.query("rollback to savepoint no_selection_insert");
+      await query(
+        c,
+        "update module_dates.dates_google_event_selections set calendar_id = 'hacked' where user_id = $1",
+        [ana.id],
+      );
+      const afterSelectionUpdate = await query(
+        c,
+        "select calendar_id from module_dates.dates_google_event_selections",
+      );
+      expect(afterSelectionUpdate.rows[0]?.calendar_id).toBe("primary");
+      await query(
+        c,
+        "delete from module_dates.dates_google_event_selections where id = $1",
+        [selectionId],
+      );
+      const afterSelectionDelete = await query(
+        c,
+        "select count(*)::int as n from module_dates.dates_google_event_selections",
+      );
+      expect(afterSelectionDelete.rows[0]?.n).toBe(1);
       await query(c, "update module_dates.dates_google_credentials set claimed_at = now() where connection_id = $1", [anaConn]);
       await c.query("rollback to savepoint as_ana");
 
@@ -172,6 +226,11 @@ describe("dates Google Calendar RLS", () => {
       expect(luisConnections.rows).toEqual([{ google_account_email: "luis@example.com" }]);
       const luisLinks = await query(c, "select * from module_dates.dates_google_links");
       expect(luisLinks.rows).toEqual([]);
+      const luisSelections = await query(
+        c,
+        "select user_id, calendar_id from module_dates.dates_google_event_selections",
+      );
+      expect(luisSelections.rows).toEqual([{ user_id: luis.id, calendar_id: "primary" }]);
       await c.query("rollback to savepoint as_luis");
     });
   });
@@ -225,7 +284,12 @@ describe("dates Google Calendar RLS", () => {
         [ana.id],
       );
       const down = await readFile(resolve(ROOT, "sql/006-google-calendar.down.sql"), "utf8");
+      const selectionsDown = await readFile(
+        resolve(ROOT, "sql/007-google-event-selections.down.sql"),
+        "utf8",
+      );
       await c.query("set local search_path to module_dates");
+      await c.query(selectionsDown);
       await c.query(down);
       await c.query("set local search_path to public");
       const tables = await query(
@@ -240,6 +304,90 @@ describe("dates Google Calendar RLS", () => {
       );
       expect(googleEvents.rows[0]?.n).toBe(0);
       void admin;
+    });
+  });
+
+  it("backfills active 1.5.0 links as selections, skips tombstones and reverses 1.6.0 cleanly", async () => {
+    await inRollback(async (c) => {
+      await setup(c);
+      const ana = await createTestUser(c, { email: `backfill-${uniq()}@test.local` });
+      const { rows: eventRows } = await query(
+        c,
+        `insert into module_dates.dates_events
+           (title, kind, all_day, starts_on, starts_at, tz, created_by)
+         values ('Local', 'reminder', true, '2027-04-12', '2027-04-12T07:00:00Z', 'UTC', $1)
+         returning id`,
+        [ana.id],
+      );
+      const eventId = String(eventRows[0]!.id);
+      const { rows: deadEventRows } = await query(
+        c,
+        `insert into module_dates.dates_events
+           (title, kind, all_day, starts_on, starts_at, tz, created_by)
+         values ('Tombstoned', 'reminder', true, '2027-04-13', '2027-04-13T07:00:00Z', 'UTC', $1)
+         returning id`,
+        [ana.id],
+      );
+      const deadEventId = String(deadEventRows[0]!.id);
+      await query(
+        c,
+        `insert into module_dates.dates_google_connections
+           (user_id, google_account_email, calendar_id, calendar_summary)
+         values ($1, 'ana@example.com', 'family', 'Family')`,
+        [ana.id],
+      );
+      const { rows: linkRows } = await query(
+        c,
+        `insert into module_dates.dates_google_links
+           (user_id, event_id, calendar_id, google_event_id, synced_hash, deleted_at)
+         values ($1, $2, 'family', 'g-active', 'hash', null),
+                ($1, $3, 'family', 'g-dead', 'hash', now())
+         returning id, google_event_id`,
+        [ana.id, eventId, deadEventId],
+      );
+      expect(linkRows).toHaveLength(2);
+
+      // Re-run the 1.6.0 migration over existing 1.5.0 rows.
+      await c.query("set local search_path to module_dates");
+      await c.query("drop table module_dates.dates_google_event_selections");
+      const up = await readFile(resolve(ROOT, "sql/007-google-event-selections.sql"), "utf8");
+      await c.query(up);
+      await c.query("set local search_path to public");
+
+      const { rows: selections } = await query(
+        c,
+        `select user_id, event_id, calendar_id, calendar_summary, state
+           from module_dates.dates_google_event_selections`,
+      );
+      expect(selections).toEqual([
+        {
+          user_id: ana.id,
+          event_id: eventId,
+          calendar_id: "family",
+          calendar_summary: "Family",
+          state: "selected",
+        },
+      ]);
+
+      const down = await readFile(
+        resolve(ROOT, "sql/007-google-event-selections.down.sql"),
+        "utf8",
+      );
+      await c.query("set local search_path to module_dates");
+      await c.query(down);
+      await c.query("set local search_path to public");
+      const tables = await query(
+        c,
+        `select table_name from information_schema.tables
+          where table_schema = 'module_dates' and table_name = 'dates_google_event_selections'`,
+      );
+      expect(tables.rows).toEqual([]);
+      // Existing links and imported events are untouched by the 1.6.0 down.
+      const linksLeft = await query(
+        c,
+        "select count(*)::int as n from module_dates.dates_google_links",
+      );
+      expect(linksLeft.rows[0]?.n).toBe(2);
     });
   });
 });

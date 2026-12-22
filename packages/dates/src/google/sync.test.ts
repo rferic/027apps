@@ -6,6 +6,8 @@ import { FakeGooglePort, MemoryGoogleStore, testEncryption } from "./test-helper
 import { GoogleApiError } from "./types";
 
 const USER = "11111111-1111-4111-8111-111111111111";
+const USER2 = "22222222-2222-4222-8222-222222222222";
+const OTHER = "33333333-3333-4333-8333-333333333333";
 const NOW = new Date("2026-12-22T10:00:00.000Z");
 
 interface SetupResult {
@@ -52,6 +54,7 @@ describe("Google sync: Dates → Google", () => {
       notes: "Bring wine",
       reminderSpec: [{ value: 1, unit: "days" }],
     });
+    store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
 
     const first = await syncNowForUser(deps, USER);
     expect(first).toMatchObject({ status: "synced", pushed: 1, pulled: 0, deleted: 0 });
@@ -81,7 +84,7 @@ describe("Google sync: Dates → Google", () => {
 
   it("pushes a yearly birthday as a yearly all-day Google recurrence", async () => {
     const { store, port, deps } = await setup();
-    store.seedEvent({
+    const event = store.seedEvent({
       createdBy: USER,
       title: "Mum's birthday",
       kind: "birthday",
@@ -91,6 +94,7 @@ describe("Google sync: Dates → Google", () => {
       startsAt: "2027-04-12T07:00:00.000Z",
       reminderSpec: [{ value: 1, unit: "days" }],
     });
+    store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
     const outcome = await syncNowForUser(deps, USER);
     expect(outcome.pushed).toBe(1);
     expect(port.writes[0]!.input).toMatchObject({
@@ -114,6 +118,7 @@ describe("Google sync: Dates → Google", () => {
       syncedHash: eventSyncHash(event),
       googleUpdatedAt: "2026-12-20T10:00:00.000Z",
     });
+    store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
     port.addEvent({
       id: "g1",
       summary: "Dinner",
@@ -141,6 +146,7 @@ describe("Google sync: Dates → Google", () => {
       googleEventId: "g1",
       syncedHash: eventSyncHash(event),
     });
+    store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
     port.addEvent({
       id: "g1",
       summary: "Gone",
@@ -153,6 +159,167 @@ describe("Google sync: Dates → Google", () => {
     expect(outcome).toMatchObject({ status: "synced", pushed: 0, pulled: 0, deleted: 1 });
     expect(port.writes).toContainEqual({ op: "delete", calendarId: "primary", eventId: "g1" });
     expect(linkFor(store, USER)[0]!.deletedAt).toBe(NOW.toISOString());
+    expect(store.selections).toHaveLength(0);
+  });
+
+  it("never pushes an owned event without an explicit selection", async () => {
+    const { store, port, deps } = await setup();
+    store.seedEvent({
+      createdBy: USER,
+      title: "Not selected",
+      kind: "source",
+      startsAt: "2027-01-10T18:00:00.000Z",
+    });
+
+    const outcome = await syncNowForUser(deps, USER);
+    expect(outcome).toMatchObject({ status: "synced", pushed: 0, pulled: 0, deleted: 0 });
+    expect(port.writes).toHaveLength(0);
+    expect(linkFor(store, USER)).toHaveLength(0);
+  });
+
+  it("lets a participant sync a shared event to their own calendar with separate links per user", async () => {
+    const { store, port, deps } = await setup();
+    const encryption = testEncryption();
+    const secondRefresh = (await encryption.encrypt(
+      "refresh-token-2",
+      connectionEncryptionSlot(USER2),
+    ))!;
+    store.seedConnection({
+      userId: USER2,
+      refreshTokenEncrypted: secondRefresh,
+      calendarId: "ana@example.com",
+      calendarSummary: "Ana",
+    });
+    const shared = store.seedEvent({
+      createdBy: OTHER,
+      title: "Shared dinner",
+      startsAt: "2027-01-10T20:00:00.000Z",
+      participantIds: [USER, USER2],
+    });
+    store.seedSelection({ userId: USER, eventId: shared.id, calendarId: "primary" });
+    store.seedSelection({
+      userId: USER2,
+      eventId: shared.id,
+      calendarId: "family@group.calendar.google.com",
+      calendarSummary: "Family",
+    });
+
+    const first = await syncNowForUser(deps, USER);
+    expect(first).toMatchObject({ status: "synced", pushed: 1 });
+    expect(port.writes[0]).toMatchObject({ op: "insert", calendarId: "primary" });
+    // Each Google calendar is independent; emulate the fake's per-calendar list.
+    port.events.clear();
+
+    const second = await syncNowForUser(deps, USER2);
+    expect(second).toMatchObject({ status: "synced", pushed: 1 });
+    expect(port.writes[1]).toMatchObject({
+      op: "insert",
+      calendarId: "family@group.calendar.google.com",
+    });
+    expect(linkFor(store, USER)).toHaveLength(1);
+    expect(linkFor(store, USER2)).toHaveLength(1);
+    expect(linkFor(store, USER)[0]!.googleEventId).not.toBe(linkFor(store, USER2)[0]!.googleEventId);
+    expect(store.events.size).toBe(1);
+  });
+
+  it("moves a selected event to another calendar by deleting the old copy before inserting", async () => {
+    const { store, port, deps } = await setup();
+    const event = store.seedEvent({ createdBy: USER, title: "Move me" });
+    store.seedLink({
+      userId: USER,
+      eventId: event.id,
+      calendarId: "primary",
+      googleEventId: "g-old",
+      syncedHash: eventSyncHash(event),
+    });
+    store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
+    port.addEvent({
+      id: "g-old",
+      summary: "Move me",
+      start: { dateTime: "2027-01-10T09:00:00Z" },
+      end: { dateTime: "2027-01-10T10:00:00Z" },
+    });
+    await store.updateSelection(store.selections[0]!.id, {
+      calendarId: "family@group.calendar.google.com",
+      calendarSummary: "Family",
+      updatedAt: NOW.toISOString(),
+    });
+
+    const outcome = await syncNowForUser(deps, USER);
+    expect(outcome).toMatchObject({ status: "synced", pushed: 1 });
+    expect(port.writes.map((write) => write.op)).toEqual(["delete", "insert"]);
+    expect(port.writes[0]).toMatchObject({
+      op: "delete",
+      calendarId: "primary",
+      eventId: "g-old",
+    });
+    expect(port.writes[1]).toMatchObject({
+      op: "insert",
+      calendarId: "family@group.calendar.google.com",
+    });
+    const link = linkFor(store, USER)[0]!;
+    expect(link.calendarId).toBe("family@group.calendar.google.com");
+    expect(link.googleEventId).not.toBe("g-old");
+    expect(link.deletedAt).toBeNull();
+  });
+
+  it("removes only the user's Google copy and selection when they leave the shared event", async () => {
+    const { store, port, deps } = await setup();
+    const shared = store.seedEvent({
+      createdBy: OTHER,
+      title: "Shared",
+      participantIds: [USER],
+    });
+    store.seedLink({
+      userId: USER,
+      eventId: shared.id,
+      googleEventId: "g-shared",
+      syncedHash: eventSyncHash(shared),
+    });
+    store.seedSelection({ userId: USER, eventId: shared.id, calendarId: "primary" });
+    port.addEvent({
+      id: "g-shared",
+      summary: "Shared",
+      start: { dateTime: "2027-01-10T09:00:00Z" },
+      end: { dateTime: "2027-01-10T10:00:00Z" },
+    });
+    store.participants.delete(shared.id);
+
+    const outcome = await syncNowForUser(deps, USER);
+    expect(outcome).toMatchObject({ status: "synced", pushed: 0, deleted: 1 });
+    expect(port.writes).toContainEqual({
+      op: "delete",
+      calendarId: "primary",
+      eventId: "g-shared",
+    });
+    expect(store.events.get(shared.id)!.archivedAt).toBeNull();
+    expect(store.selections).toHaveLength(0);
+    expect(linkFor(store, USER)[0]!.deletedAt).toBe(NOW.toISOString());
+  });
+
+  it("marks the selection as error when its push fails and recovers on the next tick", async () => {
+    const { store, deps } = await setup();
+    const event = store.seedEvent({ createdBy: USER, title: "Retry" });
+    store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
+    const originalInsert = deps.port.insertEvent.bind(deps.port);
+    let fail = true;
+    deps.port.insertEvent = async (...args) => {
+      if (fail) {
+        fail = false;
+        throw new GoogleApiError(500, "backendError");
+      }
+      return originalInsert(...args);
+    };
+    const failed = await syncNowForUser(deps, USER);
+    expect(failed.status).toBe("error");
+    expect((await store.loadSelection(USER, event.id))!.state).toBe("error");
+    expect((await store.loadSelection(USER, event.id))!.lastError).toBe("google_error_500");
+    expect((await store.loadConnectionByUser(USER))!.lastError).toBe("google_error_500");
+
+    const recovered = await syncNowForUser(deps, USER);
+    expect(recovered).toMatchObject({ status: "synced", pushed: 1 });
+    expect((await store.loadSelection(USER, event.id))!.state).toBe("selected");
+    expect((await store.loadSelection(USER, event.id))!.lastError).toBeNull();
   });
 });
 
@@ -250,6 +417,11 @@ describe("Google sync: Google → Dates", () => {
       startsAt: "2027-04-12T07:00:00.000Z",
     });
     expect(linkFor(store, USER)).toHaveLength(3);
+    expect((await store.listSelections(USER)).map((selection) => selection.calendarId)).toEqual([
+      "primary",
+      "primary",
+      "primary",
+    ]);
     expect(port.writes).toHaveLength(0);
   });
 
@@ -329,6 +501,7 @@ describe("Google sync: Google → Dates", () => {
         syncedHash: eventSyncHash({ ...event, title: "Previously synced" }),
         googleUpdatedAt: "2026-12-20T10:00:00.000Z",
       });
+      store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
       port.addEvent({
         id: "g1",
         summary: "Google newer",
@@ -356,6 +529,7 @@ describe("Google sync: Google → Dates", () => {
         syncedHash: eventSyncHash({ ...event, title: "Previously synced" }),
         googleUpdatedAt: "2026-12-20T10:00:00.000Z",
       });
+      store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
       port.addEvent({
         id: "g1",
         summary: "Google older edit",
@@ -408,6 +582,7 @@ describe("Google sync: Google → Dates", () => {
         syncedHash: eventSyncHash(event),
         googleUpdatedAt: "2026-12-20T10:00:00.000Z",
       });
+      store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
       port.addEvent({
         id: "g1",
         summary: "Google tried to edit",
@@ -434,6 +609,7 @@ describe("Google sync: Google → Dates", () => {
         syncedHash: eventSyncHash(event),
         googleUpdatedAt: "2026-12-20T10:00:00.000Z",
       });
+      store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
       port.listResponses.push({
         items: [{ id: "g1", status: "cancelled", updated: "2026-12-21T10:00:00.000Z" }],
         nextSyncToken: "sync-2",

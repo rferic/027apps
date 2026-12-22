@@ -57,6 +57,7 @@ function mapEventsError(error: EventsDomainError): DomainError | null {
 function mapConnectionError(error: GoogleConnectionError): DomainError | null {
   const known: Record<string, DomainError> = {
     not_connected: new DomainError("not_found", "No Google Calendar connection"),
+    not_found: new DomainError("not_found", "Event not found"),
     invalid_calendar: new DomainError("validation_failed", "Choose one of your writable calendars", {
       field: "calendarId",
     }),
