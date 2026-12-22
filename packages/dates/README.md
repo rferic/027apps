@@ -34,7 +34,10 @@ all-day recurrences for that kind, and creates the Google Calendar sync tables
 `dates_google_oauth_states`, `dates_google_links`) with their RLS policies:
 the safe connection and link rows are readable only by their owner, the
 credential/state tables are service-role only, and authenticated clients have
-no write policy. Activating makes the module
+no write policy. The 1.6.0 migration adds `dates_google_event_selections` for
+explicit per-user, per-event opt-in (unique `(user_id, event_id)`, own-row
+SELECT RLS, no write policy) and backfills active 1.5.0 links as selections on
+their calendar (tombstoned links stay tombstones). Activating makes the module
 visible to the users it is granted to. Uninstalling reverses the migrations and
 drops the schema.
 
@@ -90,12 +93,20 @@ drops the schema.
   across the three time shapes, four reminders and linked/free-text
   participants) through Core's demo dataset only; the seed is idempotent and
   the clear removes only its fixed `Demo · …` titles.
-- Bidirectional Google Calendar sync (1.5.0, owner decision 232): each user
-  connects their own Google account through OAuth 2.0 (minimal scopes
-  `calendar.events`, `calendar.calendarlist.readonly`, `openid email`), picks
-  one writable calendar (default `primary`) and syncs both ways from the
-  existing 5-minute module-jobs tick or "Sync now". Tokens are encrypted with
-  the Core settings encryption port under a per-user slot and never returned to
+- Bidirectional Google Calendar sync (1.5.0, per-event opt-in 1.6.0, owner
+  decision 232 + item 238): each user connects their own Google account
+  through OAuth 2.0 (minimal scopes `calendar.events`,
+  `calendar.calendarlist.readonly`, `openid email`), picks one default
+  writable calendar (default `primary`, used for Google→Dates import and new
+  selections) and then explicitly selects any event they can see (as creator
+  or participant with a `user_id`) for their own account and a writable
+  calendar of their choice. Connecting no longer uploads every created event;
+  events without a selection are never pushed. Several users can sync the same
+  shared event to their own separate Google copies/calendars; unselecting
+  removes only that user's copy, and changing an event's calendar moves its
+  copy (delete old best-effort, then insert new). Sync runs from the existing
+  5-minute module-jobs tick or "Sync now". Tokens are encrypted with the Core
+  settings encryption port under a per-user slot and never returned to
   clients; refresh rejection marks the connection `needs_reauth`. Sync rules,
   conflict policy (last write wins), import window (past 1 year to next 2
   years), supported shapes (single events, all-day/timed ranges, yearly
@@ -105,7 +116,9 @@ drops the schema.
 - API `/api/v1/dates` with scopes `dates:read` and `dates:read_write`
   (range, upcoming, categories, detail, participant candidates,
   create/update/delete and leave with audience filtering, source date
-  protection and idempotent creation); see `docs/api.md`.
+  protection and idempotent creation), plus the Google Calendar connection
+  endpoints and `GET/POST/DELETE /api/v1/dates/{id}/google` for the caller's
+  per-event selection and sync state; see `docs/api.md`.
 - MCP `/mcp/dates` with one read tool (`dates_list_upcoming`) and three write
   tools (`dates_create`, `dates_update`, `dates_delete`), `audience: user`;
   writes reuse the REST use cases (same time-shape validation, idempotency,

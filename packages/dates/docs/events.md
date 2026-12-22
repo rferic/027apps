@@ -121,18 +121,25 @@ The 7-day window does not promise the exact set of the panel's calendar month.
 A resolver that fails is omitted by the Core and the dashboard keeps rendering.
 
 
-## Google Calendar sync (1.5.0, owner decision 232)
+## Google Calendar sync (1.5.0 + per-event opt-in 1.6.0, owner decision 232 / item 238)
 
-Each user connects their own Google account to one writable Google calendar.
-The sync runs on the existing 5-minute module-jobs tick (the maintenance
-endpoint claims each due connection independently, so late or concurrent ticks
-never overlap; stale claims expire after 15 minutes) and on demand through
-`POST /api/v1/dates/google/sync` or the PWA "Sync now" button.
+Each user connects their own Google account and picks a default writable
+Google calendar (used for Google→Dates import and as the default when
+selecting an event). Sync is **explicit per user and per event**: connecting
+the account never uploads existing events. Any event visible to the user (as
+creator or participant with a `user_id`) can be selected for that user's own
+Google account and any of their writable calendars from the event detail (PWA
+and `/api/v1/dates/{id}/google`); unselected events are never pushed. Several
+users can sync the same shared event independently, each to their own Google
+copy and calendar. The sync runs on the existing 5-minute module-jobs tick
+(the maintenance endpoint claims each due connection independently, so late or
+concurrent ticks never overlap; stale claims expire after 15 minutes) and on
+demand through `POST /api/v1/dates/google/sync` or the PWA "Sync now" button.
 
 ### Tables and token storage
 
 - `dates_google_connections` stores safe metadata per user (unique `user_id`,
-  Google account email, chosen `calendar_id`/`calendar_summary`, status
+  Google account email, default `calendar_id`/`calendar_summary`, status
   `connected|needs_reauth`, `last_sync_at`, `last_error`). RLS allows SELECT of
   the caller's own row and has no write policy; the API writes with the
   service role.
@@ -145,22 +152,35 @@ never overlap; stale claims expire after 15 minutes) and on demand through
   or redirect URL.
 - `dates_google_oauth_states` stores single-use OAuth state tokens (10-minute
   expiry, bound to the user), service-only like credentials.
-- `dates_google_links` maps a Dates event 1:1 to a Google event per calendar
-  (unique `(user_id, event_id)` and `(user_id, calendar_id, google_event_id)`)
-  with `google_etag`, `google_updated_at`, `synced_hash` and a `deleted_at`
-  tombstone. RLS allows SELECT of the caller's own rows and no writes.
+- `dates_google_event_selections` (1.6.0) stores each user's explicit opt-in:
+  unique `(user_id, event_id)`, chosen `calendar_id`/`calendar_summary`,
+  `state` (`selected` or `error`), bounded `last_error` and timestamps. RLS
+  allows SELECT of the caller's own rows and has no write policy.
+- `dates_google_links` maps a selected Dates event 1:1 to a Google event per
+  user and calendar (unique `(user_id, event_id)` and
+  `(user_id, calendar_id, google_event_id)`) with `google_etag`,
+  `google_updated_at`, `synced_hash` and a `deleted_at` tombstone. RLS allows
+  SELECT of the caller's own rows and no writes.
+
+The 1.6.0 migration backfills every active (non-tombstoned) 1.5.0 link as a
+selection for the same user and calendar, so events that were already synced
+keep syncing; tombstoned links remain tombstones without a selection. A
+selection without an active link is pending and is pushed on the next sync.
 
 A rejected/expired refresh token (`invalid_grant`) marks the connection
 `needs_reauth` with `last_error = reauth_required`; the UI translates it and
 offers Reconnect. Other Google errors are recorded as a bounded code
-(`google_error_<status>`) and never crash the tick.
+(`google_error_<status>`) on the connection and on the failing selection
+(`state = error`) and never crash the tick.
 
 ### Scope and mapping
 
-- **Only events created by the connection owner are synced.** Events shared
-  with the user as a participant are not pushed (their data never leaves the
-  user's own account) and Google attendees are ignored; participants are never
-  sent as Google attendees/invitations, so no emails are leaked either way.
+- **Only explicitly selected events are pushed.** An event is eligible when
+  the user is its creator or a participant with a `user_id`; selecting writes
+  one selection row for that user, so the creator and each participant may
+  sync the same shared event to separate Google copies/calendars. Google
+  attendees are ignored and participants are never sent as Google
+  attendees/invitations, so no emails are leaked either way.
 - **Dates → Google**: title → `summary`, notes → `description`, all-day events
   and inclusive ranges → Google dates (Google end date is exclusive), timed
   instants → a one-hour Google event in the event `tz`, timed ranges → their
@@ -172,13 +192,19 @@ offers Reconnect. Other Google errors are recorded as a bounded code
   stays in Dates). Source projections (`kind = 'source'`) are pushed as
   copies and are **authoritative**: Google-side edits or deletions of their
   copy are overwritten/recreated from Dates on the next sync.
-- **Google → Dates**: single events, all-day ranges and timed ranges import
-  with the reserved `google` kind (`kind = 'google'`, styled in the
-  catalogue); `description` → notes (truncated to the 2000-character limit);
-  explicit reminder overrides convert to hours/days when divisible (others are
-  skipped; Google calendar defaults are not imported); the event `timeZone`
-  (valid IANA) or the instance timezone becomes the event `tz`; editing or
-  deleting an imported event in Dates syncs back to Google.
+- **Google → Dates**: the connection's default calendar is imported as before.
+  Single events, all-day ranges and timed ranges import with the reserved
+  `google` kind (`kind = 'google'`, styled in the catalogue);
+  `description` → notes (truncated to the 2000-character limit); explicit
+  reminder overrides convert to hours/days when divisible (others are skipped;
+  Google calendar defaults are not imported); the event `timeZone` (valid IANA)
+  or the instance timezone becomes the event `tz`. Imported events are linked
+  and selected automatically; editing or deleting them in Dates syncs back to
+  Google. Google→Dates import covers only the connection's default calendar:
+  an event copied to a different per-event calendar keeps receiving Dates
+  edits and resolves Google-side edits on the next local change (last write
+  wins via `getEvent`), but pure Google-side edits in that other calendar are
+  not polled. Changing the default calendar re-imports from the new one.
 - **Import window**: non-recurring Google events are imported only when they
   overlap the past 1 year to next 2 years of the sync; yearly all-day
   recurrences are always accepted because they recur in the window. Events
@@ -199,11 +225,29 @@ offers Reconnect. Other Google errors are recorded as a bounded code
   last observed Google `updated`; our own writes update both, so the echo
   returned by Google on the next tick is skipped (incoming `updated` not newer
   than the stored one, and unchanged local hash means no push).
-- **Deletions propagate both ways**: a Google cancellation archives the local
-  event (cancelling scheduled reminders) and tombstones the link; archiving or
-  dismissing a local event deletes the Google event and tombstones the link.
-  Tombstoned links are never resurrected by a cancellation or a stale Google
-  echo; a local edit newer than a Google deletion recreates the event.
+- **Per-event calendar change**: selecting an event on another calendar moves
+  only that user's copy: the old Google event is deleted best-effort (404/410
+  are treated as already gone, any other failure aborts before inserting so no
+  duplicate is created), then the new copy is inserted in the chosen calendar
+  and the same link row is repointed. Repeating the selection on the same
+  calendar is idempotent.
+- **Unselect**: removing a selection deletes only that user's Google copy
+  (best-effort; works locally even when reauth is needed) and tombstones the
+  link so a stale Google echo cannot resurrect or re-import it. The local
+  event stays unchanged for everyone else; any other user's selection and link
+  are untouched. Re-selecting later creates a fresh Google copy.
+- **Local delete / leave**: archiving or dismissing an event deletes every
+  selected user's Google copy (best-effort), tombstones their links and
+  removes their selections; the local event remains the shared record. A
+  participant who leaves stops being in the audience, so their selection is
+  removed and their copy deleted on the next sync while the event stays for
+  the others.
+- **Google-side deletions**: a Google cancellation archives the local event
+  (cancelling scheduled reminders), removes the selection and tombstones that
+  user's link; removing a participant clears their own audience rights so
+  their other selections clean up on the next tick. Tombstoned links are never
+  resurrected by a cancellation or a stale Google echo; a local edit newer than
+  a Google deletion recreates the event for that selection.
 - **Idempotency/concurrency**: a single connection is claimed atomically
   (`claimed_at`; 15-minute stale window) so a user "Sync now" during a tick
   answers `busy`; Google pagination is bounded (10 pages of 250 events) and a
@@ -211,14 +255,15 @@ offers Reconnect. Other Google errors are recorded as a bounded code
   sync token (HTTP 410) falls back to a full scan. At most 100 Google writes
   run per connection per tick; the rest continue on the next tick.
 
-### Calendar change and disconnect
+### Default calendar change and disconnect
 
-- **Changing the calendar** starts a clean sync: the user's links are deleted,
-  previously imported `google` events are archived (cancelling reminders) and
-  the sync token is cleared. Local Dates events stay and are pushed to the new
-  calendar on the next sync. Scanning re-imports events from the new calendar
-  within the window.
+- **Changing the connection's default calendar** resets the import only:
+  previously imported `google` events owned by the user are archived
+  (cancelling reminders), their links and selections are removed and the sync
+  token is cleared, so the new calendar is scanned and imported within the
+  window. Explicit per-event selections stay on their chosen calendars.
 - **Disconnect** revokes the refresh token at Google when possible, deletes the
-  local connection and credentials and stops sync. Synced events and links are
-  kept (documented behavior), so reconnecting the same calendar resumes
-  without duplicating events; the user can delete events in Dates at any time.
+  local connection and credentials and stops sync. Synced events, links and
+  selections are kept (documented behavior), so reconnecting resumes the same
+  chosen calendars without duplicating copies; the user can unselect or delete
+  events in Dates at any time.

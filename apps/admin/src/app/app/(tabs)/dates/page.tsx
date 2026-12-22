@@ -4,6 +4,7 @@ import { DatesEventList } from "@/components/app/dates/event-list";
 import { DatesHeader } from "@/components/app/dates/header";
 import { DatesMonthCalendar } from "@/components/app/dates/month-calendar";
 import { loadDatesCalendar, loadDatesUpcoming } from "@/lib/app/dates";
+import { loadDatesGoogleSyncedEventIds } from "@/lib/app/dates-google";
 import { safeMonth } from "@/lib/app/dates-display";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
@@ -78,12 +79,14 @@ function DatesTabs({
 function DatesBody({
   tab,
   events,
+  googleSyncedIds,
   month,
   locale,
   tr,
 }: {
   tab: DatesTab;
   events: readonly EventView[];
+  googleSyncedIds: ReadonlySet<string>;
   month: string;
   locale: Locale;
   tr: Translator;
@@ -97,6 +100,7 @@ function DatesBody({
       locale={locale}
       tr={tr}
       emptyMessage={tr("No upcoming events.")}
+      googleSyncedIds={googleSyncedIds}
     />
   );
 }
@@ -116,8 +120,12 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
   ]);
   const tab = resolveTab(query);
   const month = safeMonth(firstValue(query.month));
-  const events = await loadEvents(user, tab, month);
+  const [events, syncedIds] = await Promise.all([
+    loadEvents(user, tab, month),
+    loadDatesGoogleSyncedEventIds(user),
+  ]);
   if (events === null) notFound();
+  const googleSyncedIds = new Set(syncedIds);
 
   const tr = pwaTranslator(locale);
   const title = appModuleFor(modules, "dates")?.name ?? tr("Dates");
@@ -145,7 +153,14 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
           {tr("Google Calendar")}
         </Link>
       </div>
-      <DatesBody tab={tab} events={events} month={month} locale={locale} tr={tr} />
+      <DatesBody
+        tab={tab}
+        events={events}
+        googleSyncedIds={googleSyncedIds}
+        month={month}
+        locale={locale}
+        tr={tr}
+      />
     </div>
   );
 }

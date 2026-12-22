@@ -81,7 +81,7 @@ describe("dates manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("dates");
     expect(parsed.name).toBe("Dates");
-    expect(parsed.version).toBe("1.5.0");
+    expect(parsed.version).toBe("1.6.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("fuchsia");    expect(parsed.scopes).toEqual(["dates:read", "dates:read_write"]);
@@ -200,7 +200,7 @@ describe("dates manifest", () => {
     }
   });
 
-  it("declares the 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0 and 1.5.0 migrations with matching digests", () => {
+  it("declares the 1.0.0 through 1.6.0 migrations with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -208,8 +208,10 @@ describe("dates manifest", () => {
       "1.3.0",
       "1.4.0",
       "1.5.0",
+      "1.6.0",
     ]);
-    const [foundation, source, widgets, demo, categories, google] = manifest.migrations;
+    const [foundation, source, widgets, demo, categories, google, selections] =
+      manifest.migrations;
     expect(foundation).toBeDefined();
     expect(foundation?.up).toBe("./sql/001-init.sql");
     expect(foundation?.down).toBe("./sql/001-init.down.sql");
@@ -240,6 +242,31 @@ describe("dates manifest", () => {
     expect(google?.down).toBe("./sql/006-google-calendar.down.sql");
     expect(sha(google!.up), "1.5.0 up").toBe(google?.digest);
     expect(sha(google!.down), "1.5.0 down").toBe(google?.down_digest);
+    expect(selections).toBeDefined();
+    expect(selections?.up).toBe("./sql/007-google-event-selections.sql");
+    expect(selections?.down).toBe("./sql/007-google-event-selections.down.sql");
+    expect(sha(selections!.up), "1.6.0 up").toBe(selections?.digest);
+    expect(sha(selections!.down), "1.6.0 down").toBe(selections?.down_digest);
+  });
+
+  it("ships the 1.6.0 per-event Google selection table, RLS and active-link backfill", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/007-google-event-selections.sql"), "utf8"));
+    expect(up).toContain("create table dates_google_event_selections");
+    expect(up).toContain("state text not null default 'selected' check (state in ('selected', 'error'))");
+    expect(up).toContain(
+      "create unique index dates_google_event_selections_user_event on dates_google_event_selections (user_id, event_id)",
+    );
+    expect(up).toContain("alter table dates_google_event_selections enable row level security");
+    expect(up).toContain(
+      "using (user_id = public.core_current_user_id())",
+    );
+    expect(up).toContain("insert into dates_google_event_selections");
+    expect(up).toContain("where l.user_id is not null and l.deleted_at is null");
+    expect(up).not.toMatch(/create policy[^;]*for (insert|update|delete|all)/i);
+    const down = flat(
+      await readFile(resolve(ROOT, "sql/007-google-event-selections.down.sql"), "utf8"),
+    );
+    expect(down).toContain("drop table if exists dates_google_event_selections");
   });
 
   it("ships the 1.5.0 Google Calendar sync tables, RLS and reserved google kind", async () => {

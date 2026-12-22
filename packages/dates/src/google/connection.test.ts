@@ -70,7 +70,7 @@ describe("Google connection lifecycle", () => {
     });
   });
 
-  it("changes calendar with a clean sync: clears links, archives imported events and resets the token", async () => {
+  it("changes calendar with a clean import: clears imported links/selections, archives imported events and resets the token but keeps explicit selections", async () => {
     const { store, deps } = await setup();
     const imported = store.seedEvent({ createdBy: USER, kind: "google", title: "Imported" });
     const local = store.seedEvent({ createdBy: USER, kind: "reminder", title: "Local" });
@@ -86,17 +86,32 @@ describe("Google connection lifecycle", () => {
       googleEventId: "g-2",
       syncedHash: eventSyncHash(local),
     });
+    store.seedSelection({
+      userId: USER,
+      eventId: imported.id,
+      calendarId: "primary",
+    });
+    store.seedSelection({
+      userId: USER,
+      eventId: local.id,
+      calendarId: "family@group.calendar.google.com",
+    });
 
     const view = await selectGoogleCalendar(deps, USER, "family@group.calendar.google.com");
     expect(view.calendarId).toBe("family@group.calendar.google.com");
     expect(view.calendarSummary).toBe("Family");
-    expect(await store.listLinks(USER)).toEqual([]);
+    const links = await store.listLinks(USER);
+    expect(links.map((link) => link.eventId)).toEqual([local.id]);
+    expect(links[0]!.calendarId).toBe("primary");
+    expect((await store.listSelections(USER)).map((selection) => selection.eventId)).toEqual([
+      local.id,
+    ]);
     expect(store.events.get(imported.id)!.archivedAt).toBe(NOW.toISOString());
     expect(store.events.get(local.id)!.archivedAt).toBeNull();
     expect((await store.loadConnectionByUser(USER))!.syncToken).toBeNull();
   });
 
-  it("treats the primary alias and its real id as the same calendar", async () => {
+  it("also keeps explicit selections when the primary alias resolves to the same calendar", async () => {
     const { store, deps } = await setup();
     const event = store.seedEvent({ createdBy: USER, kind: "google" });
     store.seedLink({
@@ -105,9 +120,11 @@ describe("Google connection lifecycle", () => {
       googleEventId: "g-1",
       syncedHash: eventSyncHash(event),
     });
+    store.seedSelection({ userId: USER, eventId: event.id, calendarId: "primary" });
     const view = await selectGoogleCalendar(deps, USER, "ana@example.com");
     expect(view.calendarId).toBe("ana@example.com");
     expect(await store.listLinks(USER)).toHaveLength(1);
+    expect(await store.listSelections(USER)).toHaveLength(1);
     expect(store.events.get(event.id)!.archivedAt).toBeNull();
   });
 

@@ -7,9 +7,15 @@ import {
   DatesReminders,
   DatesSourceCard,
 } from "@/components/app/dates/detail-sections";
+import { DatesGoogleEventSection } from "@/components/app/dates/google-event-section";
 import { DatesHeader } from "@/components/app/dates/header";
 import { CategoryChip } from "@027apps/dates/admin/components/category-style";
 import { loadDatesEventDetail } from "@/lib/app/dates";
+import { loadDatesEventGoogleContext } from "@/lib/app/dates-google";
+import {
+  googleErrorMessage,
+  googleOkMessage,
+} from "@/lib/app/dates-google-labels";
 import {
   eventCategoryStyle,
   eventTimeSummary,
@@ -21,6 +27,7 @@ import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
+import type { Translator } from "@/lib/app/types";
 
 /** Reads the session, the locale and one event per request. */
 export const instant = false;
@@ -29,6 +36,41 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface DateDetailPageProps {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{
+    google?: string | string[];
+    code?: string | string[];
+  }>;
+}
+
+function first(value: string | string[] | undefined): string | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+function GoogleEventNotice({
+  google,
+  code,
+  tr,
+}: {
+  google: string | null;
+  code: string | null;
+  tr: Translator;
+}) {
+  const kind = google === "error" ? "error" : google === "ok" ? "ok" : null;
+  if (!kind) return null;
+  const message =
+    kind === "ok"
+      ? googleOkMessage(code, tr)
+      : googleErrorMessage(code, tr);
+  if (!message) return null;
+  return (
+    <p
+      role={kind === "error" ? "alert" : "status"}
+      className={kind === "error" ? "app-form-error" : "app-dates-google-notice"}
+    >
+      {message}
+    </p>
+  );
 }
 
 /**
@@ -37,17 +79,20 @@ interface DateDetailPageProps {
  * and link to the origin module. Any audience edits, deletes and leaves; the
  * creator's leave is disabled with the domain error `owner_cannot_leave`.
  */
-export default async function DateDetailPage({ params }: DateDetailPageProps) {
+export default async function DateDetailPage({ params, searchParams }: DateDetailPageProps) {
   const user = await requireAppSession();
-  const [{ id }, locale, icon] = await Promise.all([
+  const [{ id }, locale, icon, query] = await Promise.all([
     params,
     requestLocale(),
     loadModuleIcon("dates"),
+    searchParams ??
+      Promise.resolve({} as { google?: string | string[]; code?: string | string[] }),
   ]);
   if (!UUID.test(id)) notFound();
 
   const detail = await loadDatesEventDetail(user, id);
   if (!detail) notFound();
+  const google = await loadDatesEventGoogleContext(user, id);
 
   const tr = pwaTranslator(locale);
   const { event } = detail;
@@ -67,6 +112,12 @@ export default async function DateDetailPage({ params }: DateDetailPageProps) {
         backLabel={tr("Back")}
         icon={icon}
         fallbackName={tr("Dates")}
+      />
+
+      <GoogleEventNotice
+        google={first(query.google)}
+        code={first(query.code)}
+        tr={tr}
       />
 
       <section className="app-dates-detail">
@@ -93,6 +144,17 @@ export default async function DateDetailPage({ params }: DateDetailPageProps) {
         </section>
 
         {source ? <DatesSourceCard info={source} /> : null}
+        {google ? (
+          <DatesGoogleEventSection
+            eventId={event.id}
+            configured={google.configured}
+            connection={google.connection}
+            calendars={google.calendars}
+            calendarError={google.calendarError}
+            sync={google.sync}
+            tr={tr}
+          />
+        ) : null}
         <DatesParticipants event={event} tr={tr} />
         <DatesReminders event={event} tr={tr} />
         <DatesNotes notes={event.notes} tr={tr} />

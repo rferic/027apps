@@ -394,6 +394,48 @@ export const googleDisconnectResponseSchema = component(
   z.object({ disconnected: z.boolean() }).strict(),
 );
 
+export const googleEventSyncStateSchema = component(
+  "GoogleEventSyncState",
+  z
+    .object({
+      selected: z.boolean(),
+      calendarId: z.string().nullable(),
+      calendarSummary: z.string().nullable(),
+      googleEventId: z.string().nullable(),
+      status: z.enum([
+        "not_connected",
+        "not_selected",
+        "pending",
+        "synced",
+        "needs_reauth",
+        "error",
+      ]),
+      lastError: z.string().nullable(),
+      lastSyncedAt: isoInstant.nullable(),
+    })
+    .strict(),
+);
+
+export const googleEventSelectSchema = component(
+  "GoogleEventSelect",
+  z
+    .object({
+      calendarId: z.string().trim().min(1).max(512).optional(),
+    })
+    .strict(),
+);
+
+export const googleEventSyncResponseSchema = component(
+  "GoogleEventSyncResponse",
+  z
+    .object({
+      configured: z.boolean(),
+      connection: googleConnectionSchema.nullable(),
+      sync: googleEventSyncStateSchema,
+    })
+    .strict(),
+);
+
 export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
@@ -524,7 +566,8 @@ export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "post",
     path: "/dates/google/calendar",
-    summary: "Selects the calendar to sync; changing it clears links, archives imported events and resets the token.",
+    summary:
+      "Selects the connection's default calendar (new selections and Google→Dates import); changing it archives the user's imported google events, removes their links/selections and resets the token while explicit per-event selections stay.",
     scopes: ["dates:read_write"],
     request: googleSelectCalendarSchema,
     response: googleSelectCalendarResponseSchema,
@@ -533,9 +576,38 @@ export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "post",
     path: "/dates/google/sync",
-    summary: "Runs the caller's Google Calendar sync now (busy when a cron tick holds the claim).",
+    summary:
+      "Runs the caller's Google Calendar sync now: pulls the default calendar and pushes only the caller's explicit per-event selections (busy when a cron tick holds the claim).",
     scopes: ["dates:read_write"],
     response: googleSyncResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/dates/{id}/google",
+    summary:
+      "The caller's own Google Calendar sync state for one visible event (selected, calendar, link/status); 404 when the event is not visible.",
+    scopes: ["dates:read"],
+    response: googleEventSyncResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/dates/{id}/google",
+    summary:
+      "Selects the caller's Google sync for one visible event on a writable calendar (defaults to the connection calendar); re-selecting another calendar moves the Google copy without duplicates.",
+    scopes: ["dates:read_write"],
+    request: googleEventSelectSchema,
+    response: googleEventSyncResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "delete",
+    path: "/dates/{id}/google",
+    summary:
+      "Removes only the caller's selection and Google copy (best-effort) with a link tombstone; the local event remains.",
+    scopes: ["dates:read_write"],
+    response: googleEventSyncResponseSchema,
     auth: "session",
   },
 ];
