@@ -114,6 +114,7 @@ internal fun filterPapers(
         DocumentExpiryRow(
             id = document.id,
             categoryKey = document.categoryKey,
+            title = document.title,
             subject = document.subject,
             expiresOn = document.expiresOn,
             state = document.state,
@@ -272,6 +273,7 @@ internal fun dueSoonPapers(
             DueSoonItem(
                 id = document.id,
                 categoryLabel = document.categoryLabel,
+                title = document.title,
                 subject = document.subject,
                 projection = projection,
                 categoryColor = style.color,
@@ -330,6 +332,7 @@ internal fun paperErrorLabel(cause: Throwable, strings: Strings): String {
 
 internal data class PaperFormState(
     val categoryKey: String = "",
+    val title: String = "",
     val subject: String = "",
     val issuer: String = "",
     val number: String = "",
@@ -339,6 +342,23 @@ internal data class PaperFormState(
 )
 
 internal enum class PaperFormIssue { CATEGORY_REQUIRED, INVALID_DATE }
+
+/** Limits the API enforces for the optional text fields (1.8.0 contract). */
+internal const val PAPER_TITLE_MAX_LENGTH = 120
+internal const val PAPER_SUBJECT_MAX_LENGTH = 60
+internal const val PAPER_ISSUER_MAX_LENGTH = 80
+
+/**
+ * Document name shown in lists, detail and due-soon: the stored `title`, or the
+ * localized category label when the title is absent (contract 1.8.0).
+ */
+internal fun paperDocumentName(title: String?, categoryLabel: String?): String =
+    title?.trim()?.takeIf { it.isNotEmpty() }
+        ?: categoryLabel?.trim()?.takeIf { it.isNotEmpty() }
+        ?: ""
+
+internal fun paperDocumentName(document: DocumentDto): String =
+    paperDocumentName(document.title, document.categoryLabel)
 
 private val PAPER_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
@@ -367,6 +387,7 @@ internal fun canOfferAlertsOnForm(expiresOn: String?, eventsAvailable: Boolean):
 
 internal fun paperFormFromDocument(document: DocumentDto): PaperFormState = PaperFormState(
     categoryKey = document.categoryKey,
+    title = document.title.orEmpty(),
     subject = document.subject.orEmpty(),
     issuer = document.issuer.orEmpty(),
     number = "",
@@ -380,6 +401,7 @@ internal fun paperCreateBody(
     eventsAvailable: Boolean,
 ): DocumentCreateBody = DocumentCreateBody(
     categoryKey = form.categoryKey.trim(),
+    title = form.title.trim().ifEmpty { null },
     subject = form.subject.trim().ifEmpty { null },
     issuer = form.issuer.trim().ifEmpty { null },
     number = normalizeDocumentNumberInput(form.number),
@@ -403,6 +425,7 @@ internal fun paperUpdateBody(
     eventsAvailable: Boolean,
 ): DocumentUpdateBody = DocumentUpdateBody(
     categoryKey = form.categoryKey.trim().ifEmpty { null } ?: original.categoryKey,
+    title = jsonTextOrNull(form.title),
     subject = jsonTextOrNull(form.subject),
     issuer = jsonTextOrNull(form.issuer),
     number = normalizeDocumentNumberInput(form.number)?.let(::JsonPrimitive),

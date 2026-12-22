@@ -8,15 +8,17 @@ import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.aztec.AztecWriter
+import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.papers.local.FakeAuthenticator
 import com.rferic.zero27apps.papers.local.FakeUnlockableCrypto
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
@@ -211,31 +213,139 @@ class PaperQrDialogsTest {
         return store to attachment
     }
 
+    private fun viewerDoc(
+        title: String = "Tarjeta de embarque",
+        subject: String? = "Vuelo MAD a LIS",
+    ) = DocumentDto(
+        id = "doc-1",
+        categoryKey = "personal.card",
+        categoryLabel = "Tarjeta",
+        categoryColor = "cyan",
+        categoryIcon = "id-card",
+        groupKey = "personal",
+        groupLabel = "Personal",
+        groupColor = "sky",
+        groupIcon = "user",
+        title = title,
+        subject = subject,
+        numberLast4 = "678Z",
+        expiresOn = "2027-01-15",
+        state = "pending",
+        daysLeft = 100,
+        expiryStatus = "ok",
+    )
+
     @Test
-    fun `attachment dialog reads the encrypted image and shows QR actions`() {
+    fun `QR viewer reads the encrypted image and shows the document header and actions`() {
         val (store, attachment) = qrStoreAndAttachment("https://example.com/ticket/42")
+        var edited = 0
 
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 CompositionLocalProvider(LocalStrings provides AppStrings.es) {
-                    PaperQrAttachmentDialog(
+                    PaperQrViewerDialog(
+                        document = viewerDoc(),
                         store = store,
-                        attachment = attachment,
+                        attachments = listOf(attachment),
                         onDismiss = {},
+                        onEdit = { edited++ },
                     )
                 }
             }
         }
         compose.waitForIdle()
         awaitText("Abrir enlace")
+        compose.onNodeWithText("Tarjeta de embarque").assertExists()
+        compose.onNodeWithText("Tarjeta").assertExists()
+        compose.onNodeWithText("Enlace web").assertExists()
         compose.onNodeWithText("QR detectado").assertExists()
         compose.onNodeWithText("Abrir enlace").assertExists()
         compose.onNodeWithText("Copiar contenido").assertExists()
         compose.onNodeWithText("Ver QR ampliado").assertExists()
+        compose.onNodeWithText("Editar").performClick()
+        compose.waitForIdle()
+        assertEquals(1, edited)
     }
 
     @Test
-    fun `attachment dialog decodes an Aztec boarding pass screenshot as copyable text`() {
+    fun `QR viewer selects between several files and explains a file without QR`() {
+        val (store, qrAttachment) = qrStoreAndAttachment("https://example.com/ticket/42")
+        val pdf = runBlocking {
+            store.add(
+                "doc-1",
+                PaperAttachmentInput(PaperAttachmentMimes.PDF, "%PDF-1.7".encodeToByteArray(), "reserva.pdf"),
+            )
+        }
+        assertTrue(!pdf.qr)
+        val attachments = runBlocking { store.listAttachments("doc-1") }
+        assertEquals(2, attachments.size)
+        assertEquals(
+            setOf(qrAttachment.attachmentId, pdf.attachmentId),
+            attachments.map { it.attachmentId }.toSet(),
+        )
+        val qrIndex = attachments.indexOfFirst { it.attachmentId == qrAttachment.attachmentId } + 1
+        var opened = 0
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperQrViewerDialog(
+                        document = viewerDoc(),
+                        store = store,
+                        attachments = attachments,
+                        initialAttachmentId = qrAttachment.attachmentId,
+                        onDismiss = {},
+                        onOpenDocument = { opened++ },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Abrir enlace")
+        compose.onNodeWithText("Archivo $qrIndex de 2").assertExists()
+        compose.onNodeWithText("reserva.pdf").assertExists()
+        compose.onNodeWithTag("paper-qr-file-${qrAttachment.attachmentId}").assertExists()
+        compose.onNodeWithTag("paper-qr-file-${pdf.attachmentId}").performScrollTo().performClick()
+        compose.waitForIdle()
+        awaitText("Este archivo no tiene QR")
+        assertTrue(
+            compose.onAllNodesWithText("Abrir enlace").fetchSemanticsNodes().isEmpty(),
+        )
+        compose.onNodeWithText("Ir a la ficha").performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `QR viewer explains a document without files and can open it`() {
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("viewer-empty-${System.nanoTime()}"),
+            crypto = FakeUnlockableCrypto(),
+            authenticator = FakeAuthenticator(),
+        )
+        var opened = 0
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperQrViewerDialog(
+                        document = viewerDoc(),
+                        store = store,
+                        attachments = emptyList(),
+                        onDismiss = {},
+                        onOpenDocument = { opened++ },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Este documento no tiene archivos")
+        compose.onNodeWithText("Ir a la ficha").performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `QR viewer decodes an Aztec boarding pass screenshot as copyable text`() {
         val content = "M1TEST/PASSENGER E1BCN0137MAD1000"
         val matrix = AztecWriter().encode(
             content,
@@ -274,9 +384,10 @@ class PaperQrDialogsTest {
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 CompositionLocalProvider(LocalStrings provides AppStrings.es) {
-                    PaperQrAttachmentDialog(
+                    PaperQrViewerDialog(
+                        document = viewerDoc(),
                         store = store,
-                        attachment = attachment,
+                        attachments = listOf(attachment),
                         onDismiss = {},
                     )
                 }
@@ -292,7 +403,7 @@ class PaperQrDialogsTest {
     }
 
     @Test
-    fun `attachment section shows the QR badge and opens the QR actions`() {
+    fun `attachment section shows the QR chip and opens the shared viewer`() {
         val (store, _) = qrStoreAndAttachment("https://example.com/ticket/42")
 
         compose.setContent {
@@ -301,24 +412,29 @@ class PaperQrDialogsTest {
                     PaperAttachmentSection(
                         documentId = "doc-1",
                         store = store,
-                        onTakePhoto = { _, _ -> },
+                        document = viewerDoc(),
+                        onTakePhoto = {},
                     )
                 }
             }
         }
         compose.waitForIdle()
-        awaitText("Acciones QR")
+        awaitText("ticket.jpg")
         compose.onNodeWithText("ticket.jpg").assertExists()
-        compose.onNodeWithText("QR").assertExists()
-        compose.onNodeWithText("Acciones QR").performClick()
+        compose.onNodeWithText("QR detectado", substring = true).assertExists()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Acciones QR").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithContentDescription("Acciones QR")[0].performClick()
         compose.waitForIdle()
         awaitText("Abrir enlace")
+        compose.onNodeWithText("Tarjeta de embarque").assertExists()
         compose.onNodeWithText("Copiar contenido").assertExists()
         compose.onNodeWithText("Ver QR ampliado").assertExists()
     }
 
     @Test
-    fun `attachment section offers the QR type pill switch`() {
+    fun `attachment section has no manual QR type switch`() {
         val store = PaperAttachmentStore(
             filesDir = temp.newFolder("qr-toggle-${System.nanoTime()}"),
             crypto = FakeUnlockableCrypto(),
@@ -330,17 +446,58 @@ class PaperQrDialogsTest {
                     PaperAttachmentSection(
                         documentId = "doc-1",
                         store = store,
-                        onTakePhoto = { _, _ -> },
+                        document = viewerDoc(),
+                        onTakePhoto = {},
                     )
                 }
             }
         }
         compose.waitForIdle()
-        awaitText("Es tipo QR")
-        val toggle = compose.onNodeWithText("Es tipo QR")
-        toggle.assertIsOff()
-        toggle.performClick()
+        awaitText("Hacer foto")
+        assertTrue(compose.onAllNodesWithText("Es tipo QR").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `attachment section deletes a file only after confirming in the sheet`() {
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("delete-sheet-${System.nanoTime()}"),
+            crypto = FakeUnlockableCrypto(),
+            authenticator = FakeAuthenticator(),
+        )
+        val attachment = runBlocking {
+            store.add(
+                "doc-1",
+                PaperAttachmentInput(PaperAttachmentMimes.PDF, "%PDF-1.7".encodeToByteArray(), "reserva.pdf"),
+            )
+        }
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperAttachmentSection(
+                        documentId = "doc-1",
+                        store = store,
+                        document = viewerDoc(),
+                        onTakePhoto = {},
+                    )
+                }
+            }
+        }
         compose.waitForIdle()
-        toggle.assertIsOn()
+        awaitText("reserva.pdf")
+        compose.onNodeWithTag("paper-attachment-delete-${attachment.attachmentId}").performClick()
+        compose.waitForIdle()
+        awaitText("¿Quitar este archivo?")
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitForIdle()
+        awaitText("reserva.pdf")
+        assertEquals(1, runBlocking { store.listAttachments("doc-1") }.size)
+
+        compose.onNodeWithTag("paper-attachment-delete-${attachment.attachmentId}").performClick()
+        compose.waitForIdle()
+        awaitText("¿Quitar este archivo?")
+        compose.onNodeWithText("Quitar").performClick()
+        compose.waitForIdle()
+        awaitText("No hay archivos en este teléfono.")
+        assertTrue(runBlocking { store.listAttachments("doc-1") }.isEmpty())
     }
 }

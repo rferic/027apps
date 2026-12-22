@@ -148,6 +148,21 @@ private val PAPER_ATTACHMENT_ICON_PATHS: Map<String, List<String>> = mapOf(
         "M8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
         "m21 15-5-5L5 21",
     ),
+    "camera" to listOf(
+        "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z",
+        "M12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+    ),
+    "trash" to listOf(
+        "M3 6h18",
+        "M8 6V4h8v2",
+        "M19 6l-1 14H6L5 6",
+        "M10 11v6",
+        "M14 11v6",
+    ),
+    "send" to listOf(
+        "m22 2-7 20-4-9-9-4Z",
+        "M22 2 11 13",
+    ),
 )
 
 private val paperIconCache = mutableMapOf<String, ImageVector>()

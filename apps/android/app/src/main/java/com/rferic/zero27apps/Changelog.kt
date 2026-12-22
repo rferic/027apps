@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.16",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: the detail and files list are redesigned, images detect their QR code automatically (the manual switch is gone), rows with a QR open a new viewer straight from the list, the form now asks for the document name, subject, issuer and number or reference, and there is a new Card category."),
+                "es" to listOf("Papeles: se rediseñan la ficha y la lista de archivos, las imágenes detectan su código QR automáticamente (desaparece el interruptor manual), las filas con QR abren un visor nuevo desde la lista, el formulario pide ahora nombre del documento, de quién o de qué es, quién lo emite y número o referencia, y hay una nueva categoría Tarjeta."),
+                "ca" to listOf("Papers: es redissenya la fitxa i la llista de fitxers, les imatges detecten el codi QR automàticament (desapareix l'interruptor manual), les files amb QR obren un visor nou des de la llista, el formulari demana ara nom del document, de qui o de què és, qui l'emet i número o referència, i hi ha una nova categoria Targeta."),
+                "gl" to listOf("Papeis: rediséñanse a ficha e a lista de ficheiros, as imaxes detectan o código QR automaticamente (desaparece o interruptor manual), as filas con QR abren un visor novo desde a lista, o formulario pide agora nome do documento, de quen ou de que é, quen o emite e número ou referencia, e hai unha nova categoría Tarxeta."),
+                "eu" to listOf("Paperak: fitxa eta fitxategien zerrenda berregin dira, irudiek QR kodea automatikoki detektatzen dute (etengailu eskuzkoa desagertu da), QR-a duten ilarak ikusle berri bat irekitzen dute zerrendatik, inprimakiak dokumentuaren izena, norena edo zeren da, nork ematen du eta zenbakia edo erreferentzia eskatzen ditu orain, eta Txartela kategoria berria dago."),
+                "pt" to listOf("Papéis: a ficha e a lista de ficheiros foram redesenhadas, as imagens detectam o código QR automaticamente (o interruptor manual desapareceu), as linhas com QR abrem um novo visualizador a partir da lista, o formulário pede agora nome do documento, de quem ou de que é, quem o emite e número ou referência, e há uma nova categoria Cartão."),
+                "fr" to listOf("Papiers : la fiche et la liste des fichiers sont repensées, les images détectent automatiquement leur code QR (l'interrupteur manuel disparaît), les lignes avec QR ouvrent une nouvelle visionneuse depuis la liste, le formulaire demande désormais le nom du document, à qui ou à quoi il appartient, qui l'a délivré et le numéro ou la référence, et une nouvelle catégorie Carte apparaît."),
+                "it" to listOf("Carte: la scheda e l'elenco file sono stati ridisegnati, le immagini rilevano automaticamente il codice QR (l'interruttore manuale non c'è più), le righe con QR aprono un nuovo visualizzatore dall'elenco, il modulo chiede ora nome del documento, di chi o di cosa è, chi lo rilascia e numero o riferimento, e c'è una nuova categoria Carta."),
+                "de" to listOf("Papiere: Fiche und Dateiliste sind neu gestaltet, Bilder erkennen ihren QR-Code automatisch (der manuelle Schalter entfällt), Zeilen mit QR öffnen direkt aus der Liste eine neue Ansicht, das Formular fragt jetzt nach Dokumentname, wem oder was es gehört, wer es ausgestellt hat und Nummer oder Referenz, und es gibt eine neue Kategorie Karte."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.15",
             date = "2026-12-22",
             notes = mapOf(

@@ -2,15 +2,9 @@ package com.rferic.zero27apps.ui.papers
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -72,72 +66,25 @@ class PaperAttachmentActionsTest {
     }
 
     @Test
-    fun `QR type is a switch pill that toggles on and off`() {
-        val checked = mutableStateOf(false)
-        compose.setContent {
-            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
-                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
-                    PaperAttachmentActions(
-                        attachmentsAvailable = true,
-                        canAddMore = true,
-                        onTakePhoto = {},
-                        onChooseFile = {},
-                        qrType = checked.value,
-                        onQrTypeChange = { checked.value = it },
-                    )
-                }
-            }
-        }
+    fun `both add actions are enabled touch targets in a two column grid`() {
+        render(available = true)
+        val takePhoto = compose.onNodeWithText("Hacer foto")
+        val chooseFile = compose.onNodeWithText("Elegir archivo")
+        takePhoto.assertIsEnabled()
+        chooseFile.assertIsEnabled()
+        takePhoto.assertHeightIsAtLeast(44.dp)
+        chooseFile.assertHeightIsAtLeast(44.dp)
+        takePhoto.performClick()
+        chooseFile.performClick()
         compose.waitForIdle()
-        val toggle = compose.onNodeWithText("Es tipo QR")
-        toggle.assertExists()
-        toggle.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
-        toggle.assertIsOff()
-        toggle.assertHeightIsAtLeast(44.dp)
-
-        toggle.performClick()
-        compose.waitForIdle()
-        assertEquals(true, checked.value)
-        toggle.assertIsOn()
-
-        toggle.performClick()
-        compose.waitForIdle()
-        assertEquals(false, checked.value)
-        toggle.assertIsOff()
+        assertEquals(1, taken)
+        assertEquals(1, chosen)
     }
 
     @Test
-    fun `without a screen lock the QR type toggle is disabled too`() {
-        renderWithQr(available = false)
-        val toggle = compose.onNodeWithText("Es tipo QR")
-        toggle.assertIsNotEnabled()
-        toggle.assertIsOff()
-        toggle.performClick()
-        compose.waitForIdle()
-        toggle.assertIsOff()
-    }
-
-    @Test
-    fun `at the attachment limit the QR type toggle is disabled too`() {
-        renderWithQr(available = true, canAddMore = false)
-        compose.onNodeWithText("Es tipo QR").assertIsNotEnabled()
-    }
-
-    private fun renderWithQr(available: Boolean, canAddMore: Boolean = true) {
-        compose.setContent {
-            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
-                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
-                    PaperAttachmentActions(
-                        attachmentsAvailable = available,
-                        canAddMore = canAddMore,
-                        onTakePhoto = {},
-                        onChooseFile = {},
-                        qrType = false,
-                        onQrTypeChange = {},
-                    )
-                }
-            }
-        }
-        compose.waitForIdle()
+    fun `there is no manual QR type toggle on the add surface`() {
+        render(available = true)
+        compose.onNodeWithText("Es tipo QR").assertDoesNotExist()
+        compose.onNodeWithText("This is a QR code").assertDoesNotExist()
     }
 }

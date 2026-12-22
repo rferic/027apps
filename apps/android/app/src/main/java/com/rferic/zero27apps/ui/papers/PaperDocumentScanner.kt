@@ -47,22 +47,20 @@ import kotlinx.coroutines.withContext
 @Composable
 fun rememberPaperDocumentScanner(
     onScanned: (List<PaperAttachmentInput>) -> Unit,
-    onFallbackCamera: (remainingSlots: Int, qrType: Boolean) -> Unit,
+    onFallbackCamera: (remainingSlots: Int) -> Unit,
     onError: (PaperAttachmentError) -> Unit,
-): (remainingSlots: Int, qrType: Boolean) -> Unit {
+): (remainingSlots: Int) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentOnScanned by rememberUpdatedState(onScanned)
     val currentOnFallback by rememberUpdatedState(onFallbackCamera)
     val currentOnError by rememberUpdatedState(onError)
     var pendingSlots by remember { mutableStateOf(0) }
-    var pendingQrType by remember { mutableStateOf(false) }
 
     val scannerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
         val slots = pendingSlots
-        val qrType = pendingQrType
         pendingSlots = 0
         if (result.resultCode != Activity.RESULT_OK) {
             return@rememberLauncherForActivityResult
@@ -79,7 +77,7 @@ fun rememberPaperDocumentScanner(
                 val pages = withContext(Dispatchers.IO) {
                     uris.map { uri -> readPage(context, uri) }
                 }
-                when (val outcome = PaperDocumentScan.fromScanResult(true, pages, slots, qrType)) {
+                when (val outcome = PaperDocumentScan.fromScanResult(true, pages, slots)) {
                     is PaperScanOutcome.Pages -> currentOnScanned(outcome.inputs)
                     PaperScanOutcome.Cancelled -> Unit
                     is PaperScanOutcome.Failed -> currentOnError(outcome.error)
@@ -92,7 +90,7 @@ fun rememberPaperDocumentScanner(
         }
     }
 
-    return { remainingSlots, qrType ->
+    return { remainingSlots ->
         val slots = remainingSlots.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
         val activity = context.findActivityOrNull()
         val playServicesAvailable = isPlayServicesAvailable(context)
@@ -102,7 +100,7 @@ fun rememberPaperDocumentScanner(
             activityResolved = activity != null,
         )
         if (fallback != null || activity == null) {
-            currentOnFallback(slots, qrType)
+            currentOnFallback(slots)
         } else {
             val options = GmsDocumentScannerOptions.Builder()
                 .setGalleryImportAllowed(true)
@@ -111,12 +109,11 @@ fun rememberPaperDocumentScanner(
                 .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
                 .build()
             pendingSlots = slots
-            pendingQrType = qrType
             var launched = false
             fun fallbackToCamera() {
                 if (launched) return
                 pendingSlots = 0
-                currentOnFallback(slots, qrType)
+                currentOnFallback(slots)
             }
             try {
                 val scanner = GmsDocumentScanning.getClient(options)

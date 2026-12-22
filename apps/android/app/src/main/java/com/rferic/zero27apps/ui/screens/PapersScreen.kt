@@ -54,10 +54,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -79,6 +82,7 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentException
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
+import com.rferic.zero27apps.papers.local.PaperDocumentAttachmentSummary
 import com.rferic.zero27apps.papers.local.PaperExportFilePicker
 import com.rferic.zero27apps.papers.local.PaperExportImport
 import com.rferic.zero27apps.papers.local.PaperExportImportException
@@ -98,6 +102,8 @@ import com.rferic.zero27apps.ui.papers.PaperCategoryPickerSheet
 import com.rferic.zero27apps.ui.papers.PaperDateField
 import com.rferic.zero27apps.ui.papers.PaperPassphraseDialog
 import com.rferic.zero27apps.ui.papers.PaperPendingAttachmentsSection
+import com.rferic.zero27apps.ui.papers.PaperQrGlyph
+import com.rferic.zero27apps.ui.papers.PaperQrViewerDialog
 import com.rferic.zero27apps.ui.papers.paperDateFormat
 import com.rferic.zero27apps.ui.papers.paperImportSummaryLines
 import com.rferic.zero27apps.ui.papers.rememberPaperDocumentScanner
@@ -198,27 +204,52 @@ fun PapersScreen(
     var scannerTargetForm by remember { mutableStateOf(false) }
     var cameraTargetForm by remember { mutableStateOf(false) }
     var cameraSlots by remember { mutableStateOf<Int?>(null) }
-    var cameraQrType by remember { mutableStateOf(false) }
     var pendingAdded by remember { mutableStateOf<List<PaperAttachment>?>(null) }
-    var pendingQrRequested by remember { mutableStateOf(false) }
     var pendingAttachmentError by remember { mutableStateOf<PaperAttachmentError?>(null) }
     var importUri by remember { mutableStateOf<Uri?>(null) }
     var importBusy by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
     var importLines by remember { mutableStateOf<List<String>>(emptyList()) }
-    var attachmentCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var attachmentSummaries by remember {
+        mutableStateOf<Map<String, PaperDocumentAttachmentSummary>>(emptyMap())
+    }
+    var qrViewerDocument by remember { mutableStateOf<DocumentDto?>(null) }
+    var qrViewerAttachments by remember { mutableStateOf<List<PaperAttachment>>(emptyList()) }
+    var qrViewerInitialId by remember { mutableStateOf<String?>(null) }
 
     fun refreshAttachmentCounts() {
         val targetStore = store
-        attachmentCounts = if (targetStore == null) {
+        attachmentSummaries = if (targetStore == null) {
             emptyMap()
         } else {
             try {
-                targetStore.attachmentCounts()
+                targetStore.attachmentSummaries()
             } catch (_: Exception) {
                 emptyMap()
             }
         }
+    }
+
+    fun openQrViewer(document: DocumentDto, initialAttachmentId: String? = null) {
+        val targetStore = store ?: return
+        scope.launch {
+            val listed = try {
+                targetStore.listAttachments(document.id)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            qrViewerAttachments = listed
+            qrViewerInitialId = initialAttachmentId
+                ?: listed.firstOrNull { it.qr }?.attachmentId
+                ?: listed.firstOrNull()?.attachmentId
+            qrViewerDocument = document
+        }
+    }
+
+    fun closeQrViewer() {
+        qrViewerDocument = null
+        qrViewerAttachments = emptyList()
+        qrViewerInitialId = null
     }
 
     fun appendPending(inputs: List<PaperAttachmentInput>) {
@@ -243,8 +274,8 @@ fun PapersScreen(
                     scope.launch {
                         try {
                             val added = targetStore.addAll(currentDocument.id, inputs)
-                            pendingQrRequested = inputs.any { it.qrType }
                             pendingAdded = added
+                            refreshAttachmentCounts()
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: PaperAttachmentException) {
@@ -256,15 +287,13 @@ fun PapersScreen(
                 }
             }
         },
-        onFallbackCamera = { slotsAvailable, markQr ->
+        onFallbackCamera = { slotsAvailable ->
             if (scannerTargetForm) {
                 cameraTargetForm = true
                 cameraSlots = slotsAvailable.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
-                cameraQrType = markQr
             } else if (detail != null) {
                 cameraTargetForm = false
                 cameraSlots = slotsAvailable.coerceIn(1, PAPER_MAX_ATTACHMENTS_PER_DOCUMENT)
-                cameraQrType = markQr
             }
         },
         onError = { error ->
@@ -512,7 +541,6 @@ fun PapersScreen(
                                 response.document.id,
                                 pending.map { it.input },
                             )
-                            pendingQrRequested = pending.any { it.input.qrType }
                             pendingAdded = added
                             refreshAttachmentCounts()
                         } catch (cancelled: CancellationException) {
@@ -954,8 +982,9 @@ fun PapersScreen(
                                 categoryOptions = categoryOptions,
                                 groupOptions = groupOptions,
                                 eventsAvailable = eventsAvailable,
-                                attachmentCount = attachmentCounts[document.id] ?: 0,
+                                attachmentSummary = attachmentSummaries[document.id],
                                 onClick = { openDetail(document.id) },
+                                onOpenQr = { openQrViewer(document) },
                             )
                         }
                     }
@@ -1126,8 +1155,9 @@ fun PapersScreen(
                                 categoryOptions = categoryOptions,
                                 groupOptions = groupOptions,
                                 eventsAvailable = eventsAvailable,
-                                attachmentCount = attachmentCounts[document.id] ?: 0,
+                                attachmentSummary = attachmentSummaries[document.id],
                                 onClick = { openDetail(document.id) },
+                                onOpenQr = { openQrViewer(document) },
                             )
                         }
                     }
@@ -1213,10 +1243,12 @@ fun PapersScreen(
                         current.groupIcon,
                         groupOptions,
                     )
+                    val summary = attachmentSummaries[current.id]
                     DocumentDetailFacts(
                         categoryLabel = current.categoryLabel,
                         groupLabel = current.groupLabel,
                         projection = projection,
+                        title = current.title,
                         subject = current.subject,
                         eventLinkAvailable = eventsAvailable && response.eventLink != null,
                         archived = current.archived,
@@ -1224,7 +1256,7 @@ fun PapersScreen(
                         categoryIcon = categoryStyle.icon,
                         groupColor = groupStyle.color,
                         groupIcon = groupStyle.icon,
-                        attachmentsCount = attachmentCounts[current.id] ?: 0,
+                        attachmentsCount = summary?.count ?: 0,
                         alertsSwitch = {
                             val linkStatus = response.eventLink?.status
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1282,24 +1314,22 @@ fun PapersScreen(
                     PaperAttachmentSection(
                         documentId = current.id,
                         store = store,
+                        document = current,
                         locale = locale,
-                        onTakePhoto = { slotsAvailable, markQr ->
+                        categoryColor = categoryStyle.color,
+                        categoryIcon = categoryStyle.icon,
+                        onTakePhoto = { slotsAvailable ->
                             if (store != null) {
                                 scannerTargetForm = false
-                                launchDocumentScanner(slotsAvailable, markQr)
+                                launchDocumentScanner(slotsAvailable)
                             }
                         },
                         modifier = Modifier.bringIntoViewRequester(attachmentBringIntoView),
                         pendingAdded = pendingAdded,
-                        pendingQrRequested = pendingQrRequested,
-                        onPendingAddedConsumed = {
-                            pendingAdded = null
-                            pendingQrRequested = false
-                        },
+                        onPendingAddedConsumed = { pendingAdded = null },
                         pendingError = pendingAttachmentError,
                         onPendingErrorConsumed = { pendingAttachmentError = null },
-                        documentSubject = current.subject,
-                        documentCategoryLabel = current.categoryLabel,
+                        onEditDocument = { openEdit(current) },
                         onAttachmentsChanged = { refreshAttachmentCounts() },
                     )
                     DocumentNumberReveal(
@@ -1474,20 +1504,37 @@ fun PapersScreen(
                     )
                 }
                 OutlinedTextField(
-                    value = form.subject,
-                    onValueChange = { form = form.copy(subject = it) },
-                    label = { Text(strings.paperSubject) },
+                    value = form.title,
+                    onValueChange = { form = form.copy(title = it.take(PAPER_TITLE_MAX_LENGTH)) },
+                    label = { Text(strings.paperTitle) },
+                    supportingText = {
+                        Text(strings.paperTitleHelp, fontSize = 11.sp, color = palette.mutedForeground)
+                    },
                     singleLine = true,
                     keyboardOptions = SentencesKeyboardOptions,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("paper-title"),
+                )
+                OutlinedTextField(
+                    value = form.subject,
+                    onValueChange = { form = form.copy(subject = it.take(PAPER_SUBJECT_MAX_LENGTH)) },
+                    label = { Text(strings.paperSubject) },
+                    supportingText = {
+                        Text(strings.paperSubjectHelp, fontSize = 11.sp, color = palette.mutedForeground)
+                    },
+                    singleLine = true,
+                    keyboardOptions = SentencesKeyboardOptions,
+                    modifier = Modifier.fillMaxWidth().testTag("paper-subject"),
                 )
                 OutlinedTextField(
                     value = form.issuer,
-                    onValueChange = { form = form.copy(issuer = it) },
+                    onValueChange = { form = form.copy(issuer = it.take(PAPER_ISSUER_MAX_LENGTH)) },
                     label = { Text(strings.paperIssuer) },
+                    supportingText = {
+                        Text(strings.paperIssuerHelp, fontSize = 11.sp, color = palette.mutedForeground)
+                    },
                     singleLine = true,
                     keyboardOptions = WordsKeyboardOptions,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("paper-issuer"),
                 )
                 DocumentNumberField(
                     value = form.number,
@@ -1550,10 +1597,10 @@ fun PapersScreen(
                         formAttachments = paperRemovePending(formAttachments, item.key)
                         formAttachmentError = null
                     },
-                    onTakePhoto = { slotsAvailable, qrType ->
+                    onTakePhoto = { slotsAvailable ->
                         if (store != null) {
                             scannerTargetForm = true
-                            launchDocumentScanner(slotsAvailable, qrType)
+                            launchDocumentScanner(slotsAvailable)
                         }
                     },
                     error = formAttachmentError,
@@ -1616,7 +1663,6 @@ fun PapersScreen(
                         PaperAttachmentInput(
                             PaperAttachmentMimes.JPEG,
                             photo.jpeg,
-                            qrType = cameraQrType,
                         )
                     }
                     if (cameraTargetForm) {
@@ -1631,7 +1677,6 @@ fun PapersScreen(
                                 com.rferic.zero27apps.papers.local.PaperAttachmentError.WRITE_FAILED,
                             )
                         val added = targetStore.addAll(document.document.id, inputs)
-                        pendingQrRequested = cameraQrType
                         pendingAdded = added
                         refreshAttachmentCounts()
                     }
@@ -1717,6 +1762,37 @@ fun PapersScreen(
                 TextButton(onClick = { showDeleteConfirm = false }) { Text(strings.cancel) }
             },
         )
+    }
+
+    qrViewerDocument?.let { viewerDoc ->
+        val viewerStore = store
+        if (viewerStore != null) {
+            val viewerCategoryStyle = paperCategoryStyle(
+                viewerDoc.categoryKey,
+                viewerDoc.categoryColor,
+                viewerDoc.categoryIcon,
+                categoryOptions,
+            )
+            PaperQrViewerDialog(
+                document = viewerDoc,
+                store = viewerStore,
+                attachments = qrViewerAttachments,
+                initialAttachmentId = qrViewerInitialId,
+                categoryColor = viewerCategoryStyle.color,
+                categoryIcon = viewerCategoryStyle.icon,
+                onDismiss = { closeQrViewer() },
+                onEdit = {
+                    closeQrViewer()
+                    detail = null
+                    cycles = emptyList()
+                    openEdit(viewerDoc)
+                },
+                onOpenDocument = {
+                    closeQrViewer()
+                    openDetail(viewerDoc.id)
+                },
+            )
+        }
     }
 }
 
@@ -1844,7 +1920,8 @@ private fun PaperDocumentRow(
     groupOptions: List<DocumentGroupOption>,
     eventsAvailable: Boolean,
     onClick: () -> Unit,
-    attachmentCount: Int = 0,
+    onOpenQr: (() -> Unit)? = null,
+    attachmentSummary: PaperDocumentAttachmentSummary? = null,
 ) {
     val categoryStyle = paperCategoryStyle(
         document.categoryKey,
@@ -1863,8 +1940,9 @@ private fun PaperDocumentRow(
         categoryStyle = categoryStyle,
         groupStyle = groupStyle,
         eventsAvailable = eventsAvailable,
-        attachmentCount = attachmentCount,
+        attachmentSummary = attachmentSummary,
         onClick = onClick,
+        onOpenQr = onOpenQr,
     )
 }
 
@@ -1875,54 +1953,82 @@ private fun PaperListRowCard(
     groupStyle: PaperStyle = PaperStyle(),
     eventsAvailable: Boolean,
     onClick: () -> Unit,
-    attachmentCount: Int = 0,
+    attachmentSummary: PaperDocumentAttachmentSummary? = null,
+    onOpenQr: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
+    val name = paperDocumentName(document)
+    val subject = document.subject?.trim()?.takeIf { it.isNotEmpty() && it != name }
+    val hasQr = attachmentSummary?.hasQr == true
+    val count = attachmentSummary?.count ?: 0
+    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .background(palette.surface, RoundedCornerShape(16.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(14.dp),
+            .background(palette.surface, shape)
+            .border(1.dp, palette.border, shape)
+            .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            PaperCategoryChip(
-                label = document.categoryLabel,
-                color = categoryStyle.color,
-                icon = categoryStyle.icon,
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                name,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.foreground,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            PaperCategoryChip(
-                label = document.groupLabel,
-                color = groupStyle.color,
-                icon = groupStyle.icon,
-                group = true,
-            )
-            document.subject?.takeIf { it.isNotBlank() }?.let { subject ->
+            subject?.let {
                 Text(
-                    subject,
-                    fontSize = 12.sp,
+                    it,
+                    fontSize = 12.5.sp,
                     color = palette.mutedForeground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                paperStateLabel(document.state, strings),
-                fontSize = 11.sp,
-                color = palette.mutedForeground,
-            )
-            if (eventsAvailable && document.alertsEnabled) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                if (name != document.categoryLabel) {
+                    PaperCategoryChip(
+                        label = document.categoryLabel,
+                        color = categoryStyle.color,
+                        icon = categoryStyle.icon,
+                    )
+                } else {
+                    PaperCategoryChip(
+                        label = document.groupLabel,
+                        color = groupStyle.color,
+                        icon = groupStyle.icon,
+                        group = true,
+                    )
+                }
                 Text(
-                    strings.paperAlertsOn,
+                    paperStateLabel(document.state, strings),
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.accent,
+                    color = palette.mutedForeground,
                 )
+                if (eventsAvailable && document.alertsEnabled) {
+                    Text(
+                        strings.paperAlertsOn,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.accent,
+                    )
+                }
             }
         }
         Column(
@@ -1930,12 +2036,51 @@ private fun PaperListRowCard(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             DocumentExpiryBadge(paperExpiryProjection(document))
-            if (attachmentCount > 0) {
+            if (hasQr && onOpenQr != null) {
+                PaperListQrButton(
+                    documentId = document.id,
+                    documentName = name,
+                    onClick = onOpenQr,
+                )
+            }
+            if (count > 0) {
                 PaperAttachmentBadge(
-                    count = attachmentCount,
+                    count = count,
                     modifier = Modifier.testTag("paper-attachment-badge-${document.id}"),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PaperListQrButton(
+    documentId: String,
+    documentName: String,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val shape = RoundedCornerShape(13.dp)
+    val description = strings.paperQrViewFor.replace("{document}", documentName)
+    Column(
+        modifier = Modifier
+            .size(width = 46.dp, height = 46.dp)
+            .background(palette.accent.copy(alpha = 0.13f), shape)
+            .border(1.dp, palette.accent.copy(alpha = 0.42f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .testTag("paper-qr-button-$documentId"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        PaperQrGlyph(tint = palette.accent, modifier = Modifier.size(20.dp))
+        Text(
+            strings.paperQrBadge,
+            fontSize = 8.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.6.sp,
+            color = palette.accent,
+        )
     }
 }

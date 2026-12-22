@@ -24,15 +24,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,135 +48,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
-import com.rferic.zero27apps.papers.local.PaperAttachment
-import com.rferic.zero27apps.papers.local.PaperAttachmentError
-import com.rferic.zero27apps.papers.local.PaperAttachmentException
-import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
-import com.rferic.zero27apps.papers.local.PaperAttachmentStore
-import com.rferic.zero27apps.papers.local.PaperImageDecoder
 import com.rferic.zero27apps.papers.local.PaperQrClassifier
 import com.rferic.zero27apps.papers.local.PaperQrContent
-import com.rferic.zero27apps.papers.local.PaperQrDecoder
 import com.rferic.zero27apps.papers.local.PaperQrGenerator
 import com.rferic.zero27apps.papers.local.PaperQrKind
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
-import kotlinx.coroutines.CancellationException
 
 private enum class PaperQrConfirmAction { OPEN_LINK, ADD_WALLET }
-
-/**
- * Reads the QR of one encrypted attachment after its unlock prompt and shows
- * the actions. The decrypted bytes are wiped and the payload is never logged.
- */
-@Composable
-fun PaperQrAttachmentDialog(
-    store: PaperAttachmentStore,
-    attachment: PaperAttachment,
-    onDismiss: () -> Unit,
-    onError: (PaperAttachmentError) -> Unit = {},
-) {
-    val strings = LocalStrings.current
-    val palette = LocalPalette.current
-    var content by remember(attachment.attachmentId) { mutableStateOf<String?>(null) }
-    var originalBitmap by remember(attachment.attachmentId) { mutableStateOf<Bitmap?>(null) }
-    var loading by remember(attachment.attachmentId) { mutableStateOf(true) }
-    var error by remember(attachment.attachmentId) { mutableStateOf<PaperAttachmentError?>(null) }
-
-    DisposableEffect(attachment.attachmentId) {
-        onDispose { originalBitmap?.recycle() }
-    }
-
-    LaunchedEffect(attachment.attachmentId) {
-        loading = true
-        error = null
-        content = null
-        try {
-            val stored = store.readAttachment(attachment.attachmentId)
-            val decoded = try {
-                if (stored.attachment.mime != PaperAttachmentMimes.PDF) {
-                    originalBitmap = runCatching {
-                        PaperImageDecoder.decode(stored.bytes)
-                    }.getOrNull()
-                }
-                PaperQrDecoder.decode(stored.bytes)
-            } finally {
-                stored.bytes.fill(0)
-            }
-            content = decoded
-            loading = false
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: PaperAttachmentException) {
-            error = failure.error
-            onError(failure.error)
-            loading = false
-        } catch (_: Exception) {
-            error = PaperAttachmentError.READ_FAILED
-            onError(PaperAttachmentError.READ_FAILED)
-            loading = false
-        }
-    }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = palette.surface,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    strings.paperQrDetected,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.foreground,
-                )
-                val failure = error
-                val qr = content
-                when {
-                    loading -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            CircularProgressIndicator(color = palette.accent)
-                            Text(
-                                strings.paperQrChecking,
-                                color = palette.mutedForeground,
-                                fontSize = 12.sp,
-                            )
-                        }
-                    }
-                    failure != null -> {
-                        Text(
-                            failure.userMessage(strings),
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 13.sp,
-                        )
-                    }
-                    qr == null -> {
-                        Text(
-                            strings.paperQrNoQrFound,
-                            color = palette.mutedForeground,
-                            fontSize = 13.sp,
-                        )
-                    }
-                    else -> {
-                        PaperQrActionsContent(content = qr, originalBitmap = originalBitmap)
-                    }
-                }
-                TextButton(onClick = onDismiss) { Text(strings.paperAttachmentClose) }
-            }
-        }
-    }
-}
 
 /**
  * QR content type, bounded preview and the explicit actions. Web links always
