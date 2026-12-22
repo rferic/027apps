@@ -72,6 +72,7 @@ export const documentSchema = component(
       group_label: z.string(),
       group_color: categoryColor,
       group_icon: categoryIcon,
+      title: z.string().nullable(),
       subject: z.string().nullable(),
       issuer: z.string().nullable(),
       number_last4: z.string().nullable(),
@@ -134,6 +135,7 @@ const renewalDocumentSchema = component(
       expires_on: isoDate.nullable(),
       renewed_at: isoStamp.nullable(),
       archived_at: isoStamp.nullable(),
+      number_last4: z.string().nullable(),
     })
     .strict(),
 );
@@ -149,6 +151,7 @@ export const documentRenewalCycleSchema = component(
       started_on: isoDate,
       finished_on: isoDate.nullable(),
       actor_id: uuid.nullable(),
+      number_last4: z.string().nullable(),
       created_at: isoStamp,
     })
     .strict(),
@@ -220,6 +223,7 @@ const documentCreateRequest = component(
   z
     .object({
       category_key: z.string().trim().min(1).max(64),
+      title: z.string().trim().max(120).nullable().optional(),
       subject: z.string().trim().max(60).nullable().optional(),
       issuer: z.string().trim().max(80).nullable().optional(),
       number: z.string().max(200).nullable().optional(),
@@ -236,6 +240,7 @@ const documentUpdateRequest = component(
   z
     .object({
       category_key: z.string().trim().min(1).max(64).optional(),
+      title: z.string().trim().max(120).nullable().optional(),
       subject: z.string().trim().max(60).nullable().optional(),
       issuer: z.string().trim().max(80).nullable().optional(),
       number: z.string().max(200).nullable().optional(),
@@ -257,6 +262,7 @@ const documentRenewalRequest = component(
     .object({
       action: z.enum(["start", "finish", "cancel"]),
       expires_on: isoDate.nullable().optional(),
+      number: z.string().max(200).nullable().optional(),
     })
     .strict()
     .superRefine((value, ctx) => {
@@ -361,7 +367,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "post",
     path: "/papers/{id}/renewal",
     summary:
-      "Start, finish or cancel a renewal cycle; finish requires a later expires_on and refuses an expiry that does not advance. Honours an optional Idempotency-Key.",
+      "Start, finish or cancel a renewal cycle; finish requires a later expires_on, refuses an expiry that does not advance and accepts an optional replacement number (omitted keeps the current number). Cycles record number_last4. Honours an optional Idempotency-Key.",
     scopes: ["papers:read_write"],
     request: documentRenewalRequest,
     response: documentRenewalResponseSchema,
@@ -399,7 +405,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers/categories",
     summary:
-      "Closed category catalogue (10 groups and 38 categories) with labels translated to the request locale and each group/category colour and icon.",
+      "Closed category catalogue (10 groups and 39 categories) with labels translated to the request locale and each group/category colour and icon.",
     scopes: ["papers:read"],
     query: categoriesQuery,
     response: documentCategoriesResponseSchema,

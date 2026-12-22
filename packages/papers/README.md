@@ -37,7 +37,7 @@ DDL (drops the legacy `paper_holders` table and `papers.holder_id` column,
 recreates the owner-only views/policies, widgets and holder-less demo hooks,
 preserving every document, owner, number and renewal).
 Activation makes it visible to the users it is granted to. Uninstalling
-reverses the migrations in reverse order (1.7.0 → 1.6.1 → 1.6.0 → 1.5.0 →
+reverses the migrations in reverse order (1.8.0 → 1.7.0 → 1.6.1 → 1.6.0 → 1.5.0 →
 1.4.0 → 1.3.0 → 1.2.0 → 1.1.0 → 1.0.0), drops the tables, views and widget
 functions without leaving anything behind, and calls no other module.
 
@@ -49,9 +49,10 @@ leave inaccessible null-owner rows.
 
 ## Capabilities
 
-- Closed category catalogue: 10 groups and 38 categories seeded in the module
+- Closed category catalogue: 10 groups and 39 categories seeded in the module
   schema (Personal and identity, Family and children, Health, Work, Home,
-  Vehicle, Education, Travel, Pets and Other), with `other.other` as the
+  Vehicle, Education, Travel, Pets and Other); 1.8.0 adds `personal.card`
+  (Card / Tarjeta), with `other.other` as the
   fallback that always exists. Migration 1.5.0 expands the 1.4.0 5 × 17 seed
   and maps the five moved keys (`personal.health_card` →
   `health.health_card`, `personal.vaccination_certificate` →
@@ -61,8 +62,10 @@ leave inaccessible null-owner rows.
   catalogue also carries each group and category's semantic `color` (an
   existing `--module-*` token name) and `icon` name, exposed by
   `/api/v1/papers/categories` and on document projections.
-- Documents carry a mandatory category, optional subject and issuer, dates,
-  renewal state, number metadata and a per-document alerts switch.
+- Documents carry a mandatory category, optional title (document name, max
+  120, fallback to the category label), subject (person or asset, max 60),
+  issuer, dates, renewal state, number metadata and a per-document alerts
+  switch.
 - Renewal state machine (`pending` / `in_progress` / `renewed`): explicit
   `start`, `cancel` and `finish` transitions only, no automatic transition;
   archiving never changes the state. `paper_renewals` keeps every cycle and a
@@ -81,8 +84,8 @@ leave inaccessible null-owner rows.
 - Documents list projection (`@027apps/papers/list.js`): expiry order by
   default (expired first, no-expiry last), ordering by category (group order,
   category order, expiry), filters by category, group (key or its categories),
-  state and expiry status, and `q` over subject and the translated category
-  name.
+  state and expiry status, and `q` over title, subject and the translated
+  category name.
 - Event bridge and alerts switch (`@027apps/papers/event-bridge.js` and the
   service): the optional EventLinkPort creates, updates, reads and removes the
   event linked to a document's expiry. The expiry travels as a date-only
@@ -125,7 +128,7 @@ leave inaccessible null-owner rows.
   panel manages metadata, never files.
 - Folder view and remembered view (panel, PWA and Android): the list's
   `All | By category` selector keeps the flat filtered list or browses the
-  closed 10 × 38 catalogue as folders (groups → categories with colour, icon
+  closed 10 × 39 catalogue as folders (groups → categories with colour, icon
   and own count; opening a category shows its filtered rows; breadcrumbs
   go up). Counts and rows reuse the caller's own filtered summaries, so no API
   change is needed. The panel/PWA persist the last view and opened folder in
@@ -142,8 +145,9 @@ leave inaccessible null-owner rows.
 - Demo hooks (1.4.0, owner-based since 1.6.0, operator-owned since 1.6.1,
   holder-less since 1.7.0): `seed_demo(ids)` and `clear_demo()` create and
   remove three neutral fictional documents (identity card, vehicle inspection
-  and travel insurance) and one closed renewal cycle; no files, numbers or
-  personal data are seeded. Since 1.6.1 the documents belong to the installing
+  and travel insurance) and one closed renewal cycle; the demo names live in
+  `title` (subject null) and `clear_demo` matches by title; no files, numbers
+  or personal data are seeded. Since 1.6.1 the documents belong to the installing
   admin (`ids.operator_id`) when the Core passes one, so the admin sees them in
   the owner-only panel, PWA and Android app while the demo accounts see
   nothing; without `operator_id` the 1.6.0 per-demo-user ownership is kept.

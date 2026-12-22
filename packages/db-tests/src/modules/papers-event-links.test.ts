@@ -282,7 +282,7 @@ describe("documents event links migration 1.2.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.7.0");
+      expect(upgraded.version).toBe("1.8.0");
       const { rows: kept } = await query(
         c,
         `select id, alerts_enabled from module_papers.papers where id = $1`,

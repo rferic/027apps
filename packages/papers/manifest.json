@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "cyan"
   },
-  "version": "1.7.0",
+  "version": "1.8.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -72,6 +72,13 @@
       "down": "./sql/009-remove-holders.down.sql",
       "digest": "sha256:f470c0bf47c0af593d9e173c5f24b68bdd9deca98c2b23305f2c2f3a848b0a3d",
       "down_digest": "sha256:1940eeb3d73ae9958ba79c56d796dda4bb25272462ad0ce91be9c17332e0c905"
+    },
+    {
+      "version": "1.8.0",
+      "up": "./sql/010-model-renewals.sql",
+      "down": "./sql/010-model-renewals.down.sql",
+      "digest": "sha256:63fbae2ae75d1b2e5d6f26250e59707700fa991fa2ace9b2649a4e8ae67a9a0f",
+      "down_digest": "sha256:10088a8fc154d2d3efa180242eacc7a3d1f0c3f6b70cc1ba3735ff137b4d9286"
     }
   ],
   "demo": {
@@ -106,7 +113,7 @@
     {
       "name": "papers_list",
       "kind": "read",
-      "description": "List your papers with their category, expiry, days left and alerts switch, filtered by category or group.",
+      "description": "List your papers with their name, category, subject, expiry, days left and alerts switch, filtered by category or group.",
       "scopes": [
         "papers:read"
       ],
@@ -120,7 +127,7 @@
     {
       "name": "papers_get",
       "kind": "read",
-      "description": "Get one of your papers with its category, subject, state, alerts switch and event link state; never the full number.",
+      "description": "Get one of your papers with its name, category, subject, issuer, state, alerts switch and event link state; never the full number.",
       "scopes": [
         "papers:read"
       ],
@@ -134,7 +141,7 @@
     {
       "name": "papers_create",
       "kind": "write",
-      "description": "Create a paper with a mandatory category from the catalogue, optional dates, number and alerts switch.",
+      "description": "Create a paper with a mandatory category from the catalogue, an optional name, subject, issuer, dates, number and alerts switch.",
       "scopes": [
         "papers:read_write"
       ],
@@ -147,7 +154,7 @@
     {
       "name": "papers_update",
       "kind": "write",
-      "description": "Edit one of your papers' category, dates, state, number or alerts switch with the same rules as the API.",
+      "description": "Edit one of your papers' name, category, subject, issuer, dates, state, number or alerts switch with the same rules as the API.",
       "scopes": [
         "papers:read_write"
       ],

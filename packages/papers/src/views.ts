@@ -30,6 +30,19 @@ export interface DocumentView extends DocumentSummary {
   band_label: string | null;
 }
 
+/**
+ * The name shown in lists, detail and widgets: the document's `title` when
+ * present, otherwise the localized category label (documents created before
+ * 1.8.0 or without a name).
+ */
+export function documentDisplayTitle(
+  document: Pick<DocumentSummary, "title">,
+  categoryLabel: string,
+): string {
+  const title = document.title?.trim();
+  return title && title.length > 0 ? title : categoryLabel;
+}
+
 export interface DocumentViewOptions {
   /** Request locale; falls back to English when unsupported. */
   locale?: string | null;

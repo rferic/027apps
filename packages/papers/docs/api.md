@@ -24,17 +24,17 @@ own 60-per-hour bucket.
 
 | Method | Path | Scope | What it does |
 |---|---|---|---|
-| GET | `/papers` | `papers:read` | The caller's own documents filtered (`category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `category_color`, `category_icon`, `group_key`, `group_label`, `group_color`, `group_icon`, `days_left`, `expiry_status`, `alerts_enabled`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). Never returns the full number, files or a shared-visibility field. |
-| POST | `/papers` | `papers:read_write` | Creates a document owned by the caller with a mandatory `category_key` (from the closed catalogue), optional dates, `number` and `alerts_enabled`; returns the document projection and `event_link` (`null` when the dates module is unavailable). A legacy `visibility` field from old Android builds is accepted and ignored. Optional `Idempotency-Key`. |
+| GET | `/papers` | `papers:read` | The caller's own documents filtered (`category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `category_color`, `category_icon`, `group_key`, `group_label`, `group_color`, `group_icon`, `title`, `subject`, `issuer`, `days_left`, `expiry_status`, `alerts_enabled`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). `q` searches `title`, `subject` and the translated category label. Never returns the full number, files or a shared-visibility field. |
+| POST | `/papers` | `papers:read_write` | Creates a document owned by the caller with a mandatory `category_key` (from the closed catalogue), optional `title` (trimmed 1..120), `subject`, `issuer`, dates, `number` and `alerts_enabled`; returns the document projection and `event_link` (`null` when the dates module is unavailable). A legacy `visibility` field from old Android builds is accepted and ignored. Optional `Idempotency-Key`. |
 | GET | `/papers/{id}` | `papers:read` | The caller's own document without the full number (`not_found` for another user's), with the category/group labels, colours and icons, the expiry projection, `alerts_enabled` and the link state (or `null` without events). |
-| PATCH | `/papers/{id}` | `papers:read_write` | Edits fields, category, expiry and the alerts switch of the caller's own document (on requires an expiry and an available port; off calls `remove` first; removing the expiry turns alerts off). A legacy `visibility` field is accepted and ignored. Optional `Idempotency-Key`. |
+| PATCH | `/papers/{id}` | `papers:read_write` | Edits `title`, `subject`, `issuer`, category, dates, number and the alerts switch of the caller's own document (on requires an expiry and an available port; off calls `remove` first; removing the expiry turns alerts off). A legacy `visibility` field is accepted and ignored. Optional `Idempotency-Key`. |
 | DELETE | `/papers/{id}` | `papers:read_write` | Deletes the document after unlinking the event (or keeps a pending removal when the bridge is unavailable). Optional `Idempotency-Key`; answers 204. |
 | GET | `/papers/{id}/number` | `papers:read` | The only path to the full number of the caller's own document: `Cache-Control: no-store`, never logged, 60 reveals per user per hour; another user's document is `not_found`. |
-| POST | `/papers/{id}/renewal` | `papers:read_write` | `{ action: "start" \| "finish" \| "cancel", expires_on? }`; `finish` requires a later date. Optional `Idempotency-Key`. |
+| POST | `/papers/{id}/renewal` | `papers:read_write` | `{ action: "start" \| "finish" \| "cancel", expires_on?, number? }`; `finish` requires a later date and accepts an optional replacement `number` (omitted/null/empty keeps the current number). Returns `{ document: { id, state, expires_on, renewed_at, archived_at, number_last4 }, cycle }` where `cycle.number_last4` is the masked snapshot of the number in effect for the closed cycle. Optional `Idempotency-Key`. |
 | POST | `/papers/{id}/archive` | `papers:read_write` | `{ archived: true \| false }`; archiving never changes `state`. Optional `Idempotency-Key`. |
 | POST | `/papers/{id}/event` | `papers:read_write` | Turns alerts on: requires an expiry and `available()`, creates (or regenerates a dismissed) link and seals `alerts_enabled = true`. Optional `Idempotency-Key`. |
 | DELETE | `/papers/{id}/event` | `papers:read_write` | Turns alerts off: calls `remove` and, only when it answers, deletes the link and sets `alerts_enabled = false`; a failure answers `event_link_sync_failed`. Optional `Idempotency-Key`. |
-| GET | `/papers/categories` | `papers:read` | Closed catalogue (10 groups, 38 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). Each group and category carries its semantic `color` (a `--module-*` token name) and `icon`; the style map is static package metadata and additive for older clients. |
+| GET | `/papers/categories` | `papers:read` | Closed catalogue (10 groups, 39 categories) with labels translated to the request locale (`locale` query or `Accept-Language`). Each group and category carries its semantic `color` (a `--module-*` token name) and `icon`; the style map is static package metadata and additive for older clients. |
 
 Writes are idempotent through the Core `withIdempotency` contract over
 `public.api_idempotency` when the client sends an `Idempotency-Key`: the same
@@ -74,8 +74,11 @@ machine behind `POST /papers/{id}/renewal` and `POST /papers/{id}/archive`:
 - `cancel`: `in_progress` to `pending`, closing the open cycle without a new
   expiry (`expires_after = null`).
 - `finish`: `in_progress` to `renewed` with a later `expires_on`; it closes the
-  cycle with `expires_before` / `expires_after` and sets `renewed_at`. Equal or
-  earlier dates are refused with `expiry_not_advanced`.
+  cycle with `expires_before` / `expires_after`, records the pre-renewal
+  `number_last4` on the cycle and sets `renewed_at`. With an optional `number`
+  the full number in `paper_numbers` and `papers.number_last4` are replaced;
+  without it the current number is kept. Equal or earlier dates are refused
+  with `expiry_not_advanced`.
 - Any other pair is refused with `invalid_renewal_transition`; an archived
   document is refused with `document_archived`.
 - Archive and unarchive only set or clear `archived_at`; they never change
@@ -113,8 +116,8 @@ document rows and the request locale/today:
 - Filters: `category_key` (unknown keys are rejected with
   `category_not_found`), `group_key` (a group key or the list of its category
   keys), `state`, `expiry_status` (its bands included), `include_archived`
-  (default false) and `q` over subject and the translated category label,
-  case- and accent-insensitive.
+  (default false) and `q` over `title`, `subject` and the translated category
+  label, case- and accent-insensitive.
 - Each projected item carries the localized category and group labels, the
   expiry projection, its label and its visual band.
 
@@ -124,6 +127,9 @@ The full number lives only in the separate `paper_numbers` table, which has
 RLS enabled and no policy for `authenticated`: only the service role reads it.
 The service normalizes it on write (trimmed, whitespace collapsed, uppercase,
 1–40 characters) and stores its last four characters in `papers.number_last4`.
+Since 1.8.0 each closed renewal cycle also snapshots `number_last4` in
+`paper_renewals` (the number in effect for that cycle, before a replacement
+number on finish); full old numbers are never stored per cycle.
 
 - `listDocumentSummaries` and `getDocumentSummary` select only `papers`
   columns and `number_last4`; their query never touches `paper_numbers`.
@@ -198,7 +204,10 @@ functions.
 ## Demo hooks
 
 Migration `1.4.0` (`sql/005-demo.sql`) registers `seed_demo` and `clear_demo` in
-the manifest `demo`. Migration `1.6.1` (`sql/008-demo-operator.sql`) made the
+the manifest `demo`; since 1.8.0 (`sql/010-model-renewals.sql`) the demo
+documents store `Demo · Identity card`, `Demo · Vehicle inspection` and
+`Demo · Travel insurance` in `title` (with `subject` null) and `clear_demo`
+matches by title. Migration `1.6.1` (`sql/008-demo-operator.sql`) made the
 demo documents and holders belong to the installing admin when the Core passes
 `ids.operator_id` (session installs from the panel or `POST /api/v1/demo`):
 `owner_id` plus `created_by`/`updated_by` take that user id, so the owner-only
@@ -303,7 +312,10 @@ introduced in 1.0.0, which added no access rule under the owner-only model:
 restored holder per owner for every existing document, so the column is
 `not null` again without losing rows.
 
-`down` reverses in strict order: 1.7.0 restores the holder table/column and
+`down` reverses in strict order: 1.8.0 restores the 1.7.0 widgets/demo hooks,
+reassigns `personal.card` documents to `other.other`, restores `subject` from
+`title`/`subject` and drops `papers.title` and `paper_renewals.number_last4`;
+1.7.0 restores the holder table/column and
 1.6.1 seed hooks; 1.6.1 restores the 1.6.0 `seed_demo` body (demo-user
 ownership); 1.6.0 restores the 1.5.0 visibility schema and owner columns are
 dropped; 1.5.0 restores the 1.4.0 catalogue and demo seed as described; 1.4.0
@@ -316,3 +328,32 @@ the module's settings, translations and registry row.
 Uninstalling documents never calls the dates port or another module (K5):
 event projections stay in the dates schema and that module hides orphans on
 read.
+
+## Title, renewal numbers and Card category (1.8.0)
+
+Migration `1.8.0` (`sql/010-model-renewals.sql`) separates a document's name
+from its subject and adds per-cycle renewal numbers:
+
+- `papers.title text` (nullable, trimmed 1..120) is the name shown in lists,
+  detail, due-soon, folders, widgets and search. Existing rows are backfilled
+  with `title = btrim(subject)` and `subject` is cleared; `subject` now means
+  the person or asset the document belongs to (optional, 1..60). Clients fall
+  back to the localized category label when `title` is null.
+- `paper_renewals.number_last4 text` (nullable, 1..4) snapshots the number in
+  effect for each cycle. Existing cycles inherit the document's current
+  `number_last4` as the best available snapshot. `start` and `cancel` record
+  the current last4; `finish` records the pre-renewal last4 and, when given a
+  replacement `number`, replaces `paper_numbers` and `papers.number_last4`.
+  The retention job still purges archived full numbers after 30 days and
+  leaves both `papers.number_last4` and cycle snapshots untouched.
+- The closed catalogue gains `personal.card` (Card / Tarjeta) in the personal
+  group, aligned to 10 groups × 39 categories; the generated catalogue and the
+  nine locales carry its colour (`cyan`) and icon (`id-card`).
+- `widget_summary` returns `coalesce(nullif(btrim(title), ''), category label)`
+  as its detail; `seed_demo` writes demo names in `title` with `subject` null
+  and `clear_demo` matches them by title. RLS is unchanged (owner-only).
+
+`sql/010-model-renewals.down.sql` restores the 1.7.0 widget and demo bodies,
+reassigns documents on `personal.card` to `other.other`, renumbers the 38-row
+catalogue, copies `title`/`subject` back into `subject` (truncated to 60) and
+drops the new columns without deleting rows.

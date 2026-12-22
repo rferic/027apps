@@ -29,7 +29,7 @@ import {
   type DocumentRenewalCycle,
   type DocumentSummary,
 } from "../../src/service";
-import { presentDocument, type DocumentView } from "../../src/views";
+import { documentDisplayTitle, presentDocument, type DocumentView } from "../../src/views";
 import { DocumentNumberReveal } from "../components/document-number-reveal";
 import {
   CatalogueFilterChips,
@@ -216,7 +216,20 @@ function DocumentForm({
           defaultValue={document?.category_key ?? ""}
         />
         <label className={FIELD}>
-          <span>{tr("Subject")}</span>
+          <span>{tr("Document name")}</span>
+          <input
+            type="text"
+            name="title"
+            maxLength={120}
+            defaultValue={document?.title ?? ""}
+            className={INPUT}
+          />
+          <span className="text-[11px] font-normal text-muted-foreground">
+            {tr("Shown in the list. If left empty, the category name is used.")}
+          </span>
+        </label>
+        <label className={FIELD}>
+          <span>{tr("Who or what does it belong to?")}</span>
           <input
             type="text"
             name="subject"
@@ -224,9 +237,12 @@ function DocumentForm({
             defaultValue={document?.subject ?? ""}
             className={INPUT}
           />
+          <span className="text-[11px] font-normal text-muted-foreground">
+            {tr("The person or item the document belongs to.")}
+          </span>
         </label>
         <label className={FIELD}>
-          <span>{tr("Issuer")}</span>
+          <span>{tr("Who issued it?")}</span>
           <input
             type="text"
             name="issuer"
@@ -234,9 +250,12 @@ function DocumentForm({
             defaultValue={document?.issuer ?? ""}
             className={INPUT}
           />
+          <span className="text-[11px] font-normal text-muted-foreground">
+            {tr("The organisation or person that issued it (optional).")}
+          </span>
         </label>
         <label className={FIELD}>
-          <span>{tr("Document number")}</span>
+          <span>{tr("Number or reference")}</span>
           <input
             type="text"
             name="number"
@@ -246,7 +265,7 @@ function DocumentForm({
             className={INPUT}
           />
           <span className="text-[11px] font-normal text-muted-foreground">
-            {tr("Stored apart from the rest of the document and shown only when you ask.")}
+            {tr("ID, policy, card… Can be left empty.")}
           </span>
           {mode === "edit" ? (
             <span className="text-[11px] font-normal text-muted-foreground">
@@ -341,6 +360,9 @@ function RenewalHistory({
                 {" → "}
                 {cycle.expires_after ? formatDay(cycle.expires_after, locale) : tr("In progress")}
               </span>
+              <span className="ml-2 text-muted-foreground" data-cycle-number={cycle.number_last4 ?? "none"}>
+                {tr("Number")}: {maskedDocumentNumber(cycle.number_last4) ?? tr("No number")}
+              </span>
               <span className="ml-2 text-muted-foreground">
                 {tr("Started")} {formatDay(cycle.started_on, locale)}
               </span>
@@ -426,8 +448,8 @@ function DocumentDetail({
   const showAlerts = canOfferAlertsSwitch(document, link !== null);
   const dueSoon = isDueSoon(expiry);
   const numberLabels = {
-    field: tr("Document number"),
-    hint: tr("Stored apart from the rest of the document and shown only when you ask."),
+    field: tr("Number or reference"),
+    hint: tr("ID, policy, card… Can be left empty."),
     reveal: tr("Reveal number"),
     hide: tr("Hide number"),
     failed: tr("The number could not be revealed. Try again."),
@@ -445,6 +467,9 @@ function DocumentDetail({
               icon={document.category_icon}
             />
           </h1>
+          <p className="text-sm font-semibold">
+            {documentDisplayTitle(document, document.category_label)}
+          </p>
           <p className="text-xs text-muted-foreground">
             <CategoryChip
               kind="group"
@@ -472,10 +497,18 @@ function DocumentDetail({
         data-document-detail="true"
         className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
       >
-        {document.subject ? <p className="text-sm">{document.subject}</p> : null}
+        <p className="text-base font-semibold">
+          {documentDisplayTitle(document, document.category_label)}
+        </p>
+        {document.subject ? (
+          <p className="text-sm">
+            {tr("Who or what does it belong to?")}:{" "}
+            <span className="font-semibold">{document.subject}</span>
+          </p>
+        ) : null}
         {document.issuer ? (
           <p className="text-sm text-muted-foreground">
-            {tr("Issuer")}: <span className="font-semibold">{document.issuer}</span>
+            {tr("Who issued it?")}: <span className="font-semibold">{document.issuer}</span>
           </p>
         ) : null}
         <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
@@ -554,6 +587,34 @@ function DocumentDetail({
                 {tr("New expiry date")}
                 <input type="date" name="expires_on" required className={INPUT} />
               </label>
+              <fieldset className="flex min-w-56 flex-col gap-1 text-xs">
+                <legend className="text-xs font-semibold">{tr("Does the number change?")}</legend>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="number_mode" value="keep" defaultChecked />
+                  <span>
+                    {tr("Keep the same number")}
+                    {document.number_last4 ? ` (${maskedDocumentNumber(document.number_last4)})` : ""}
+                  </span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="number_mode" value="change" />
+                  <span>{tr("Change the number")}</span>
+                </label>
+                <label className={FIELD}>
+                  {tr("New number")}
+                  <input
+                    type="text"
+                    name="number"
+                    maxLength={DOCUMENT_NUMBER_MAX_LENGTH}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className={INPUT}
+                  />
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {tr("The current number will be saved in the history.")}
+                  </span>
+                </label>
+              </fieldset>
               <button type="submit" className={CONTROL}>
                 {tr("Finish renewal")}
               </button>
@@ -626,7 +687,14 @@ function ListRow({
             icon={item.group.icon}
           />
         </span>
-        {document.subject ? <span className="text-xs">{document.subject}</span> : null}
+        <span className="text-sm font-semibold">
+          {documentDisplayTitle(document, item.category.label)}
+        </span>
+        {document.subject || document.issuer ? (
+          <span className="text-xs">
+            {[document.subject, document.issuer].filter(Boolean).join(" · ")}
+          </span>
+        ) : null}
         <span className="text-[11px] text-muted-foreground">
           {stateLabel(document.state, tr)}
           {document.number_last4 ? ` · ${maskedDocumentNumber(document.number_last4)}` : ""}

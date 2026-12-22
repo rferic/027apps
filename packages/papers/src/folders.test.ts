@@ -43,10 +43,10 @@ describe("buildPaperFolders", () => {
     expect(folders.reduce((sum, group) => sum + group.count, 0)).toBe(4);
   });
 
-  it("sums 38 categories across 10 groups and ignores keys outside the catalogue", () => {
+  it("sums 39 categories across 10 groups and ignores keys outside the catalogue", () => {
     const folders = buildPaperFolders(CATALOGUE, ["personal.dni", "not.a.category"]);
     expect(folders).toHaveLength(10);
-    expect(folders.reduce((sum, group) => sum + group.categories.length, 0)).toBe(38);
+    expect(folders.reduce((sum, group) => sum + group.categories.length, 0)).toBe(39);
     expect(folders.reduce((sum, group) => sum + group.count, 0)).toBe(1);
   });
 });
