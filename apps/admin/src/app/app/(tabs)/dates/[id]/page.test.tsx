@@ -7,12 +7,16 @@ const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
   loadModuleIcon: vi.fn(),
   loadDatesEventDetail: vi.fn(),
+  loadDatesEventGoogleContext: vi.fn(),
 }));
 
 vi.mock("@/lib/app/session", () => ({ requireAppSession: mocks.requireAppSession }));
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 vi.mock("@/lib/app/icons", () => ({ loadModuleIcon: mocks.loadModuleIcon }));
 vi.mock("@/lib/app/dates", () => ({ loadDatesEventDetail: mocks.loadDatesEventDetail }));
+vi.mock("@/lib/app/dates-google", () => ({
+  loadDatesEventGoogleContext: mocks.loadDatesEventGoogleContext,
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -74,17 +78,60 @@ function event(overrides: Partial<EventView> = {}): EventView {
   };
 }
 
-async function render(user = USER): Promise<string> {
+async function render(
+  user = USER,
+  query: Record<string, string> = {},
+): Promise<string> {
   mocks.requireAppSession.mockResolvedValue(user);
   return renderToStaticMarkup(
-    await DateDetailPage({ params: Promise.resolve({ id: EVENT_ID }) }),
+    await DateDetailPage({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve(query),
+    }),
   );
 }
+
+function googleContext(
+  overrides: Partial<{
+    configured: boolean;
+    connection: Record<string, unknown> | null;
+    calendars: Array<Record<string, unknown>>;
+    calendarError: string | null;
+    sync: Record<string, unknown>;
+  }> = {},
+) {
+  return {
+    configured: true,
+    connection: null,
+    calendars: [],
+    calendarError: null,
+    sync: {
+      selected: false,
+      calendarId: null,
+      calendarSummary: null,
+      googleEventId: null,
+      status: "not_selected",
+      lastError: null,
+      lastSyncedAt: null,
+    },
+    ...overrides,
+  };
+}
+
+const CONNECTION = {
+  googleAccountEmail: "ana@example.com",
+  calendarId: "ana@example.com",
+  calendarSummary: "Ana",
+  status: "connected",
+  lastSyncAt: null,
+  lastError: null,
+};
 
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
   mocks.loadModuleIcon.mockResolvedValue({ color: "fuchsia", svg: null });
   mocks.loadDatesEventDetail.mockResolvedValue({ event: event(), editorName: "Luis" });
+  mocks.loadDatesEventGoogleContext.mockResolvedValue(googleContext());
 });
 
 describe("/app/dates/[id]", () => {
@@ -175,5 +222,136 @@ describe("/app/dates/[id]", () => {
       DateDetailPage({ params: Promise.resolve({ id: EVENT_ID }) }),
     ).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(mocks.loadDatesEventDetail).not.toHaveBeenCalled();
+  });
+
+  it("shows the Google Calendar section with a connect link when not connected", async () => {
+    mocks.loadDatesEventGoogleContext.mockResolvedValue(googleContext());
+    const html = await render();
+    expect(html).toContain("Google Calendar");
+    expect(html).toContain(
+      "Connect your Google account to sync this event to a calendar you choose.",
+    );
+    expect(html).toContain('href="/app/dates/google"');
+    expect(html).toContain("Connect Google Calendar");
+    expect(html).not.toContain("Sync with Google Calendar");
+  });
+
+  it("shows the calendar chooser with the connection default when connected and not selected", async () => {
+    mocks.loadDatesEventGoogleContext.mockResolvedValue(
+      googleContext({
+        connection: CONNECTION,
+        calendars: [
+          { id: "ana@example.com", summary: "Ana", primary: true, accessRole: "owner" },
+          { id: "family@group.calendar.google.com", summary: "Family", primary: false, accessRole: "writer" },
+        ],
+      }),
+    );
+    const html = await render();
+    expect(html).toContain("Sync with Google Calendar");
+    expect(html).toContain('name="calendarId"');
+    expect(html).toContain("Ana (Primary)");
+    expect(html).toContain("Family");
+    expect(html).toContain("Sync event");
+    expect(html).toContain(`name="event" value="${EVENT_ID}"`);
+    expect(html).toMatch(/<option value="ana@example.com" selected="">/);
+  });
+
+  it("shows the synced calendar, change calendar and stop syncing actions", async () => {
+    mocks.loadDatesEventGoogleContext.mockResolvedValue(
+      googleContext({
+        connection: CONNECTION,
+        calendars: [
+          { id: "ana@example.com", summary: "Ana", primary: true, accessRole: "owner" },
+          { id: "family@group.calendar.google.com", summary: "Family", primary: false, accessRole: "writer" },
+        ],
+        sync: {
+          selected: true,
+          calendarId: "family@group.calendar.google.com",
+          calendarSummary: "Family",
+          googleEventId: "google-1",
+          status: "synced",
+          lastError: null,
+          lastSyncedAt: "2026-12-22T10:00:00.000Z",
+        },
+      }),
+    );
+    const html = await render(USER, { google: "ok", code: "google_synced" });
+    expect(html).toContain("In Google Calendar");
+    expect(html).toContain("Family");
+    expect(html).toContain("Change calendar");
+    expect(html).toContain("Save calendar");
+    expect(html).toContain("Stop syncing");
+    expect(html).toContain("Event synced with Google Calendar.");
+    expect(html).toMatch(/<option value="family@group.calendar.google.com" selected="">/);
+    expect(html).not.toContain("Sync with Google Calendar");
+  });
+
+  it("shows pending, error and needs-reauth states for a selected event", async () => {
+    mocks.loadDatesEventGoogleContext.mockResolvedValue(
+      googleContext({
+        connection: CONNECTION,
+        sync: {
+          selected: true,
+          calendarId: "primary",
+          calendarSummary: null,
+          googleEventId: null,
+          status: "pending",
+          lastError: null,
+          lastSyncedAt: null,
+        },
+      }),
+    );
+    const pending = await render();
+    expect(pending).toContain("Waiting for the next Google Calendar sync.");
+
+    mocks.loadDatesEventGoogleContext.mockResolvedValue(
+      googleContext({
+        connection: CONNECTION,
+        sync: {
+          selected: true,
+          calendarId: "primary",
+          calendarSummary: null,
+          googleEventId: null,
+          status: "error",
+          lastError: "google_error_500",
+          lastSyncedAt: null,
+        },
+      }),
+    );
+    const failed = await render();
+    expect(failed).toContain("google_error_500");
+
+    mocks.loadDatesEventGoogleContext.mockResolvedValue(
+      googleContext({
+        connection: { ...CONNECTION, status: "needs_reauth" },
+        sync: {
+          selected: true,
+          calendarId: "primary",
+          calendarSummary: null,
+          googleEventId: "google-1",
+          status: "needs_reauth",
+          lastError: "reauth_required",
+          lastSyncedAt: null,
+        },
+      }),
+    );
+    const reauth = await render();
+    expect(reauth).toContain(
+      "Google access expired. Reconnect Google Calendar to keep syncing.",
+    );
+    expect(reauth).toContain("Reconnect Google Calendar");
+    expect(reauth).toContain('role="alert"');
+    expect(reauth).not.toContain("Change calendar");
+  });
+
+  it("explains when Google Calendar sync is not configured", async () => {
+    mocks.loadDatesEventGoogleContext.mockResolvedValue(
+      googleContext({ configured: false }),
+    );
+    const html = await render();
+    expect(html).toContain(
+      "Google Calendar sync is not configured. Ask a super admin to add the OAuth client in Settings.",
+    );
+    expect(html).toContain("Open Google Calendar settings");
   });
 });

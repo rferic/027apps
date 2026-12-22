@@ -56,6 +56,7 @@ beforeEach(() => {
     connection: null,
     calendars: [],
     calendarError: null,
+    selectionCount: 0,
   });
 });
 
@@ -76,6 +77,7 @@ describe("/app/dates/google", () => {
       connection: null,
       calendars: [],
       calendarError: null,
+      selectionCount: 0,
     });
     const html = await render();
     expect(html).toContain("Ask a super admin to add the OAuth client in Settings.");
@@ -100,6 +102,7 @@ describe("/app/dates/google", () => {
         { id: "family@group.calendar.google.com", summary: "Family", primary: false, accessRole: "writer" },
       ],
       calendarError: null,
+      selectionCount: 3,
     });
     const html = await render({ google: "ok", code: "synced" });
     expect(html).toContain("ana@example.com");
@@ -113,7 +116,15 @@ describe("/app/dates/google", () => {
     expect(html).toContain("Sync now");
     expect(html).toContain("Disconnect Google Calendar");
     expect(html).toContain("Sync finished.");
-    expect(html).toContain("Only events you created are synced.");
+    expect(html).toContain("Default calendar");
+    expect(html).toContain(
+      "The default calendar for newly selected events and Google→Dates import.",
+    );
+    expect(html).toContain("Events synced to Google: 3");
+    expect(html).toContain(
+      "Choose events to sync from each event: open an event and use Google Calendar to select it and its calendar.",
+    );
+    expect(html).toContain("Only events you select are synced.");
   });
 
   it("shows the needs-reauth alert and reconnect button", async () => {
@@ -130,6 +141,7 @@ describe("/app/dates/google", () => {
       },
       calendars: [],
       calendarError: null,
+      selectionCount: 0,
     });
     const html = await render({ google: "error", code: "needs_reauth" });
     expect(html).toContain("Google access expired. Reconnect Google Calendar to keep syncing.");

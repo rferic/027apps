@@ -24,11 +24,13 @@ export function DatesEventList({
   locale,
   tr,
   emptyMessage,
+  googleSyncedIds,
 }: {
   events: readonly EventView[];
   locale: Locale;
   tr: Translator;
   emptyMessage: string;
+  googleSyncedIds?: ReadonlySet<string>;
 }) {
   if (events.length === 0) return <EmptyState message={emptyMessage} />;
 
@@ -47,6 +49,11 @@ export function DatesEventList({
                 color={style.color}
                 icon={style.icon}
               />
+              {googleSyncedIds?.has(event.id) ? (
+                <span className="app-dates-card-google" data-google-synced="true">
+                  {tr("Google Calendar")}
+                </span>
+              ) : null}
             </span>
             <span className="app-dates-card-title">{event.title}</span>
             <span className="app-dates-card-meta">{eventTimeSummary(event, locale, tr)}</span>

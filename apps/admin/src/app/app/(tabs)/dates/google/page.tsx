@@ -164,7 +164,7 @@ function CalendarSection({
         }));
   return (
     <section className="app-settings-section">
-      <h2 className="app-settings-title">{tr("Calendar to sync")}</h2>
+      <h2 className="app-settings-title">{tr("Default calendar")}</h2>
       {data.calendarError ? (
         <p className="app-settings-muted">{googleErrorMessage(data.calendarError, tr)}</p>
       ) : null}
@@ -189,13 +189,16 @@ function CalendarSection({
         </button>
       </form>
       <p className="app-settings-muted">
-        {tr("Changing the calendar clears the old links and imported events; your Dates events are pushed to the new calendar.")}
+        {tr("The default calendar for newly selected events and Google→Dates import. Each event chooses its own calendar when you sync it.")}
+      </p>
+      <p className="app-settings-muted">
+        {tr("Changing the default calendar archives imported Google events from the old calendar and resets import; your selected events stay on their calendars.")}
       </p>
     </section>
   );
 }
 
-function SyncSection({ tr }: { tr: Translator }) {
+function SyncSection({ selectionCount, tr }: { selectionCount: number; tr: Translator }) {
   return (
     <section className="app-settings-section">
       <h2 className="app-settings-title">{tr("Sync")}</h2>
@@ -210,7 +213,13 @@ function SyncSection({ tr }: { tr: Translator }) {
         </button>
       </form>
       <p className="app-settings-muted">
-        {tr("Only events you created are synced. Invitations are never sent and Google attendees are ignored. Disconnecting keeps your synced events in Dates.")}
+        {tr("Events synced to Google: {count}", { count: selectionCount })}
+      </p>
+      <p className="app-settings-muted">
+        {tr("Choose events to sync from each event: open an event and use Google Calendar to select it and its calendar.")}
+      </p>
+      <p className="app-settings-muted">
+        {tr("Only events you select are synced. Invitations are never sent and Google attendees are ignored. Disconnecting keeps your synced events in Dates.")}
       </p>
     </section>
   );
@@ -238,7 +247,7 @@ function GoogleBody({
     return (
       <section className="app-settings-section">
         <p className="app-settings-muted">
-          {tr("Connect your Google account to pick a calendar and sync both ways.")}
+          {tr("Connect your Google account to pick the default calendar for new selections and Google import, then choose events to sync from each event.")}
         </p>
         <ConnectForm label={tr("Connect Google Calendar")} />
       </section>
@@ -248,7 +257,7 @@ function GoogleBody({
     <>
       <ConnectionSection connection={data.connection} locale={locale} tr={tr} />
       <CalendarSection data={data} connection={data.connection} tr={tr} />
-      <SyncSection tr={tr} />
+      <SyncSection selectionCount={data.selectionCount} tr={tr} />
     </>
   );
 }
@@ -271,7 +280,7 @@ export default async function DatesGooglePage({ searchParams }: GooglePageProps)
     <div className="app-page app-dates app-dates-google">
       <DatesHeader
         title={tr("Google Calendar")}
-        subtitle={tr("Sync your Dates events with your own Google Calendar.")}
+        subtitle={tr("Connect once, then choose in each event whether to sync it to your own calendar.")}
         backHref="/app/dates"
         backLabel={tr("Back")}
         icon={icon}

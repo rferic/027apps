@@ -11,7 +11,11 @@ import { createGoogleCalendarClient } from "@027apps/dates/google/client.js";
 import { connectionEncryptionSlot } from "@027apps/dates/google/tokens.js";
 import { createPostgresGoogleStore } from "@027apps/dates/google/store-postgres.js";
 import type { GoogleSyncDeps } from "@027apps/dates/google/sync.js";
-import type { GoogleSyncStore } from "@027apps/dates/google/types.js";
+import {
+  GoogleConnectionError,
+  type GoogleCalendarPort,
+  type GoogleSyncStore,
+} from "@027apps/dates/google/types.js";
 
 export interface GoogleOAuthConfig {
   clientId: string;
@@ -80,6 +84,25 @@ export async function resolveGoogleOrigin(
   } catch {
     return fallbackOrigin.replace(/\/+$/, "");
   }
+}
+
+/** A port that never reaches Google, for local-only cleanup when OAuth is unconfigured. */
+export function createOfflineGooglePort(): GoogleCalendarPort {
+  const fail = async (): Promise<never> => {
+    throw new GoogleConnectionError("not_configured");
+  };
+  return {
+    exchangeCode: fail,
+    refreshAccessToken: fail,
+    revokeToken: fail,
+    userEmail: fail,
+    listCalendars: fail,
+    listEvents: fail,
+    getEvent: fail,
+    insertEvent: fail,
+    patchEvent: fail,
+    deleteEvent: fail,
+  };
 }
 
 export interface GoogleRuntimeOptions {

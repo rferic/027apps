@@ -6195,6 +6195,67 @@ button.app-action-row {
   font-size: 14px;
 }
 
+.app-dates-google-event {
+  min-width: 0;
+}
+
+.app-dates-google-event .app-btn,
+.app-dates-google-event .app-dates-link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google-state {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google-state span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-dates-google-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-google-details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.app-dates-google-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-dates-google-details[open] > summary {
+  margin-bottom: 8px;
+}
+
+.app-dates-card-google {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .app-dates-google .app-settings-section {
   min-width: 0;
 }
