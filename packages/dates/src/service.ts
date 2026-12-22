@@ -682,7 +682,11 @@ export async function updateEvent(
     const kind: EventKind = patch.kind === undefined ? event.kind : patch.kind;
     const kindChanged = kind !== event.kind;
     const recurrence: EventRecurrence =
-      kind === "source" ? event.recurrence : isAnnualKind(kind) ? "yearly" : "none";
+      kind === "source" || kind === "google"
+        ? event.recurrence
+        : isAnnualKind(kind)
+          ? "yearly"
+          : "none";
     const maxReminders = await readMaxReminders(db);
     const remindersChanged = patch.reminders !== undefined;
     const reminders = remindersChanged

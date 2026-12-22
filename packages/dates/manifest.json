@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "fuchsia"
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "contract": 1,
   "is_public": false,
   "app": {
@@ -47,6 +47,13 @@
       "down": "./sql/005-categories.down.sql",
       "digest": "sha256:ade42efc6ed5541677ec423e89c53b01ecadc593c324107d2fe1d0febed03c06",
       "down_digest": "sha256:aead97e7ad28a4baf06f5f5d29964d34eae5f80ce6e31ce84c167422036f5295"
+    },
+    {
+      "version": "1.5.0",
+      "up": "./sql/006-google-calendar.sql",
+      "down": "./sql/006-google-calendar.down.sql",
+      "digest": "sha256:9635e878813c794dd32d382fe493045873cc0927fe7be50db846e3e751e45702",
+      "down_digest": "sha256:b1576de7680dcd01ff4c5300b385931ffe6fd2ec0cf3aeef5edce448c53b56b2"
     }
   ],
   "demo": {

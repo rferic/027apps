@@ -141,6 +141,9 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
         <Link className="app-btn app-btn--primary" href="/app/dates/new">
           {tr("New event")}
         </Link>
+        <Link className="app-btn app-btn--ghost" href="/app/dates/google">
+          {tr("Google Calendar")}
+        </Link>
       </div>
       <DatesBody tab={tab} events={events} month={month} locale={locale} tr={tr} />
     </div>

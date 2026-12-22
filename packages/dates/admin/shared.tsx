@@ -383,6 +383,7 @@ export function EventForm({
 }: EventFormProps) {
   const editing = mode === "edit" && event !== undefined;
   const sourceManaged = editing && event.kind === "source";
+  const kindLocked = sourceManaged || (editing && event.kind === "google");
   const shape = editing ? timeShapeOf(event) : "all_day";
   const isCreator = !editing || event.created_by === context.caller.userId;
   const startLocal =
@@ -415,7 +416,7 @@ export function EventForm({
         <h1 className="text-base font-bold">{editing ? tr("Edit event") : tr("New event")}</h1>
       </header>
 
-      {sourceManaged ? (
+      {kindLocked ? (
         <p className="text-xs text-muted-foreground">
           {tr("Type")}: <KindBadge kind={event.kind} locale={context.locale} />
         </p>

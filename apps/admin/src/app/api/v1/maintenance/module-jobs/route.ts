@@ -1,6 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import { runDueModuleJobs, TICK_LOOKBACK_MINUTES } from "@027apps/core/modules/jobs.js";
+import { runGoogleSyncTick } from "@/lib/dates-google-tick";
+
+/** Room for up to five claimed Google connections inside one cron tick. */
+export const maxDuration = 60;
 
 /** Constant-time comparison that never throws on length mismatch. */
 function sameToken(left: string, right: string): boolean {
@@ -46,6 +50,13 @@ export async function GET(req: Request) {
   // `public`): it returns the notices it wants and the dispatcher enqueues them.
   // Publishing them here is what makes a 5-minute notice a push and not a row
   // waiting for somebody to open the app.
+  // Google Calendar sync rides the same 5-minute tick (owner decision 232):
+  // each connection is claimed independently so late ticks cannot overlap, and
+  // missing OAuth configuration is a silent no-op.
+  const google = await runGoogleSyncTick({
+    db: settingsDeps.db,
+    encryption: settingsDeps.encryption ?? null,
+  });
   await deps.afterWrite?.();
-  return Response.json({ executed: result.executed, failed: result.failed });
+  return Response.json({ executed: result.executed, failed: result.failed, google_sync: google });
 }

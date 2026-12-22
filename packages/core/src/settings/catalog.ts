@@ -213,6 +213,7 @@ export const SETTINGS_CATEGORIES: SettingCategoryMeta[] = [
   { categoryKey: 'rate_limit', label: 'Rate limits', help: 'Per-identity request limits (per minute).', icon: 'gauge', sortOrder: 50 },
   { categoryKey: 'invitations', label: 'Invitations', help: 'Who can join and how many people each member may bring.', icon: 'users', sortOrder: 60 },
   { categoryKey: 'backups', label: 'Backups', help: 'Scheduled logical backups and their retention.', icon: 'server', sortOrder: 70 },
+  { categoryKey: 'integrations', label: 'Integrations', help: 'External services such as Google Calendar.', icon: 'link', sortOrder: 80 },
 ];
 
 /** FCM keys that must be present when `notifications.push.provider = fcm`. */
@@ -491,6 +492,22 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
     superAdminOnly: false, readOnly: false,
     schema: intInRange(1, 365),
   },
+  {
+    key: 'integrations.google_client_id', category: 'integrations', type: 'string',
+    label: 'Google OAuth client ID',
+    help: 'Web client ID from Google Cloud Console. Authorized redirect URI: <instance origin>/api/v1/dates/google/callback.',
+    isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 10,
+    superAdminOnly: true, readOnly: false,
+    schema: z.string().min(1).max(512),
+  },
+  {
+    key: 'integrations.google_client_secret', category: 'integrations', type: 'string',
+    label: 'Google OAuth client secret',
+    help: 'Client secret of the Google OAuth web client (secret).',
+    isSecret: true, isPublic: false, mcpAccess: 'none', sortOrder: 20,
+    superAdminOnly: true, readOnly: false,
+    schema: z.string().min(1).max(512),
+  },
 ];
 
 const CATALOG_BY_KEY: Map<string, SettingMeta> = new Map(
@@ -537,4 +554,6 @@ export const CATALOG_DEFAULTS: Record<string, unknown> = {
   'backups.retention': 'standard',
   'backups.keep_last': 5,
   'backups.drill_stale_days': 90,
+  'integrations.google_client_id': null,
+  'integrations.google_client_secret': null,
 };

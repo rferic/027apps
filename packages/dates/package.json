@@ -20,7 +20,8 @@
     "./domain/*.js": "./src/domain/*.ts",
     "./panel.js": "./src/panel.ts",
     "./port.js": "./src/port.ts",
-    "./service.js": "./src/service.ts"
+    "./service.js": "./src/service.ts",
+    "./google/*.js": "./src/google/*.ts"
   },
   "dependencies": {
     "@027apps/core": "workspace:*",

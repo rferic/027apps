@@ -111,6 +111,16 @@ El disparador vive en `.github/workflows/module-jobs.yml`: pide un tick cada **5
 
 NotNow añade `job_due` con `*/5 * * * *` (planificaciones y vencimientos con hora) además del `job_hourly` de siempre; la cadencia no cambia. Un trabajo que avisa devuelve `notices` y el despachador los encola; el tick publica lo pendiente al terminar (`afterWrite`), así que el push sale en el mismo tick sin esperar a que alguien abra la app.
 
+El mismo tick de `/api/v1/maintenance/module-jobs` ejecuta la sincronización
+de Google Calendar de Dates (owner decision 232): lee los ajustes de
+integración `integrations.google_*`, reclama cada conexión con
+`dates_google_credentials.claimed_at` (ventana de 15 minutos), aplica los
+cambios incrementales con `syncToken` y registra `last_sync_at`/`last_error`;
+sin cliente OAuth configurado es un no-op y un fallo de una conexión nunca
+rompe el tick. Como máximo reclama 5 conexiones por tick (y 100 escrituras por
+conexión), con `maxDuration = 60` en la ruta y `--max-time 60` en el workflow.
+La respuesta incluye `google_sync` con el recuento.
+
 El **outbox de eventos no espera a este tick**: el door publica lo pendiente al terminar
 cualquier escritura correcta (`afterWrite`), así que realtime y push salen en el mismo
 segundo de la acción. El job `outbox.publish` sigue existiendo para reintentos, eventos

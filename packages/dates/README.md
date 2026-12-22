@@ -27,7 +27,14 @@ replaces `job_remind`/`job_reconcile` so archived events and dismissed source
 projections are never materialised or notified. The 1.4.0 migration replaces
 the closed `kind` check constraint with the 6-group, 18-category catalogue
 (keeping `source` reserved for projections); its down maps new categories to
-`reminder` and restores the 1.3.0 constraint. Activating makes the module
+`reminder` and restores the 1.3.0 constraint. The 1.5.0 migration adds the
+reserved `google` kind (events imported from Google Calendar), allows yearly
+all-day recurrences for that kind, and creates the Google Calendar sync tables
+(`dates_google_connections`, `dates_google_credentials`,
+`dates_google_oauth_states`, `dates_google_links`) with their RLS policies:
+the safe connection and link rows are readable only by their owner, the
+credential/state tables are service-role only, and authenticated clients have
+no write policy. Activating makes the module
 visible to the users it is granted to. Uninstalling reverses the migrations and
 drops the schema.
 
@@ -83,6 +90,18 @@ drops the schema.
   across the three time shapes, four reminders and linked/free-text
   participants) through Core's demo dataset only; the seed is idempotent and
   the clear removes only its fixed `Demo · …` titles.
+- Bidirectional Google Calendar sync (1.5.0, owner decision 232): each user
+  connects their own Google account through OAuth 2.0 (minimal scopes
+  `calendar.events`, `calendar.calendarlist.readonly`, `openid email`), picks
+  one writable calendar (default `primary`) and syncs both ways from the
+  existing 5-minute module-jobs tick or "Sync now". Tokens are encrypted with
+  the Core settings encryption port under a per-user slot and never returned to
+  clients; refresh rejection marks the connection `needs_reauth`. Sync rules,
+  conflict policy (last write wins), import window (past 1 year to next 2
+  years), supported shapes (single events, all-day/timed ranges, yearly
+  all-day `RRULE:FREQ=YEARLY`), source-projection precedence, attendee/privacy
+  rules and limitations are documented in `docs/events.md`; the Google Cloud
+  OAuth setup and instance settings in `docs/settings.md`.
 - API `/api/v1/dates` with scopes `dates:read` and `dates:read_write`
   (range, upcoming, categories, detail, participant candidates,
   create/update/delete and leave with audience filtering, source date

@@ -43,6 +43,8 @@ const SETTING_LABELS: Record<string, Translator> = {
   "backups.retention": (messages) => t("Retention", messages),
   "backups.keep_last": (messages) => t("Snapshots to keep", messages),
   "backups.drill_stale_days": (messages) => t("Drill staleness (days)", messages),
+  "integrations.google_client_id": (messages) => t("Google OAuth client ID", messages),
+  "integrations.google_client_secret": (messages) => t("Google OAuth client secret", messages),
 };
 
 /** One help line per setting key in the same catalog. */
@@ -112,6 +114,13 @@ const SETTING_HELPS: Record<string, Translator> = {
     t("Only for the last-n retention: how many snapshots restic keeps.", messages),
   "backups.drill_stale_days": (messages) =>
     t("Warn when the last successful restore drill is older than this.", messages),
+  "integrations.google_client_id": (messages) =>
+    t(
+      "Web client ID from Google Cloud Console. Authorized redirect URI: <instance origin>/api/v1/dates/google/callback.",
+      messages,
+    ),
+  "integrations.google_client_secret": (messages) =>
+    t("Client secret of the Google OAuth web client (secret).", messages),
 };
 
 const CATEGORY_LABELS: Record<string, Translator> = {
@@ -122,6 +131,7 @@ const CATEGORY_LABELS: Record<string, Translator> = {
   rate_limit: (messages) => t("Rate limits", messages),
   invitations: (messages) => t("Invitations", messages),
   backups: (messages) => t("Backups", messages),
+  integrations: (messages) => t("Integrations", messages),
 };
 
 const CATEGORY_HELPS: Record<string, Translator> = {
@@ -133,6 +143,7 @@ const CATEGORY_HELPS: Record<string, Translator> = {
   invitations: (messages) =>
     t("Who can join and how many people each member may bring.", messages),
   backups: (messages) => t("Scheduled logical backups and their retention.", messages),
+  integrations: (messages) => t("External services such as Google Calendar.", messages),
 };
 
 export function settingLabel(

@@ -373,8 +373,8 @@ function validateKindAndRecurrence(
   if (annualKind && effective !== "yearly") {
     throw validationError(`${kind} events must repeat yearly`, { field: "recurrence" });
   }
-  if (!annualKind && effective === "yearly") {
-    throw validationError("only birthday and anniversary events may repeat yearly", {
+  if (!annualKind && kind !== "google" && effective === "yearly") {
+    throw validationError("only birthday, anniversary and Google Calendar events may repeat yearly", {
       field: "recurrence",
     });
   }
