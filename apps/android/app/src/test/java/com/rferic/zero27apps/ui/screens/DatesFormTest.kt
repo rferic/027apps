@@ -1,0 +1,248 @@
+package com.rferic.zero27apps.ui.screens
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import com.rferic.zero27apps.data.DateEventDto
+import com.rferic.zero27apps.data.DateSourceDto
+import com.rferic.zero27apps.ui.i18n.AppStrings
+import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.theme.ThemePreference
+import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", sdk = [35], application = Application::class)
+class DatesFormTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val catalogue = DateCatalogueOptions(
+        groups = listOf(
+            DateGroupOption("family", "Familia", 1, "rose", "heart"),
+            DateGroupOption("health", "Salud", 2, "emerald", "stethoscope"),
+            DateGroupOption("general", "General", 3, "slate", "tag"),
+        ),
+        categories = listOf(
+            DateCategoryOption("birthday", "family", "Cumpleaños", 1, "rose", "cake"),
+            DateCategoryOption("anniversary", "family", "Aniversario", 2, "rose", "heart"),
+            DateCategoryOption("medical", "health", "Cita médica", 3, "emerald", "stethoscope"),
+            DateCategoryOption("reminder", "general", "Recordatorio", 4, "slate", "bell"),
+        ),
+        source = DateSourceOption("source", "Evento enlazado", "slate", "link"),
+    )
+
+    private fun render(
+        catalogue: DateCatalogueOptions = this.catalogue,
+        editing: DateEventDto? = null,
+        onSave: (DateEventDraft) -> Unit = {},
+    ) {
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                        DatesFormPane(
+                            editing = editing,
+                            userId = "u1",
+                            timezone = "Europe/Madrid",
+                            locale = "es",
+                            strings = AppStrings.es,
+                            candidates = emptyList(),
+                            catalogue = catalogue,
+                            serverError = null,
+                            onDismissError = {},
+                            onBack = {},
+                            onOpenOrigin = {},
+                            onSave = onSave,
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun awaitText(text: String) {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `type picker searches accents and groups, selects and forces annual kinds all day`() {
+        render()
+        awaitText("Recordatorio")
+
+        compose.onNodeWithTag("dates-shape-timed").assertExists()
+        compose.onNodeWithTag("dates-shape-range").assertExists()
+        compose.onNodeWithTag("dates-type-field").performClick()
+        compose.waitForIdle()
+        awaitText("Elegir un tipo")
+        awaitText("Cita médica")
+
+        compose.onNodeWithTag("dates-type-search").performTextInput("cumple")
+        compose.waitForIdle()
+        awaitText("Cumpleaños")
+        assertTrue(compose.onAllNodesWithTag("dates-type-reminder").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("dates-type-birthday").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithTag("dates-type-search").performTextClearance()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-type-search").performTextInput("cita medica")
+        compose.waitForIdle()
+        awaitText("Cita médica")
+        assertTrue(compose.onAllNodesWithText("Cumpleaños", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+
+        compose.onNodeWithTag("dates-type-search").performTextClearance()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-type-search").performTextInput("familia")
+        compose.waitForIdle()
+        awaitText("Cumpleaños")
+        awaitText("Aniversario")
+
+        compose.onNodeWithTag("dates-type-birthday").performScrollTo().performClick()
+        compose.waitForIdle()
+        awaitText("Cumpleaños")
+        assertTrue(compose.onAllNodesWithTag("dates-type-search").fetchSemanticsNodes().isEmpty())
+        // Annual kinds keep only the all-day shape option.
+        assertTrue(compose.onAllNodesWithTag("dates-shape-timed").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("dates-shape-all-day").assertIsSelected()
+    }
+
+    @Test
+    fun `time shape options select and reveal date and time picker fields`() {
+        render()
+        awaitText("Recordatorio")
+
+        compose.onNodeWithTag("dates-shape-all-day").assertIsSelected()
+        compose.onNodeWithTag("dates-starts-on").assertExists()
+
+        compose.onNodeWithTag("dates-shape-timed").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-shape-timed").assertIsSelected()
+        compose.onNodeWithTag("dates-start-date").assertExists()
+        compose.onNodeWithTag("dates-start-time").assertExists()
+
+        compose.onNodeWithTag("dates-shape-range").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-start-date").assertExists()
+        compose.onNodeWithTag("dates-start-time").assertExists()
+        compose.onNodeWithTag("dates-end-date").assertExists()
+        compose.onNodeWithTag("dates-end-time").assertExists()
+    }
+
+    @Test
+    fun `edit mode prefills the localized date and opens the date picker`() {
+        val allDay = DateEventDto(
+            id = "e1",
+            title = "Cumpleaños de Ana",
+            kind = "birthday",
+            allDay = true,
+            startsOn = "2026-12-13",
+            tz = "Europe/Madrid",
+        )
+        render(editing = allDay)
+        awaitText(formatCalendarDate("2026-12-13", "es"))
+        compose.onNodeWithTag("dates-type-field").assertExists()
+
+        compose.onNodeWithTag("dates-starts-on").performClick()
+        compose.waitForIdle()
+        awaitText("Elegir fecha")
+        awaitText("Aceptar")
+        compose.onNodeWithText("Aceptar").performClick()
+        compose.waitForIdle()
+        awaitText(formatCalendarDate("2026-12-13", "es"))
+    }
+
+    @Test
+    fun `edit mode prefills the local time and opens the time picker`() {
+        val timed = DateEventDto(
+            id = "e2",
+            title = "Cena",
+            kind = "reminder",
+            allDay = false,
+            startsAt = "2026-12-13T08:30:00Z",
+            tz = "Europe/Madrid",
+        )
+        render(editing = timed)
+        awaitText("09:30")
+        compose.onNodeWithTag("dates-start-time").performClick()
+        compose.waitForIdle()
+        awaitText("Elegir hora")
+        awaitText("Aceptar")
+        compose.onNodeWithText("Aceptar").performClick()
+        compose.waitForIdle()
+        awaitText("09:30")
+    }
+
+    @Test
+    fun `end date and time can be cleared in a range event`() {
+        val range = DateEventDto(
+            id = "e3",
+            title = "Viaje",
+            kind = "reminder",
+            allDay = false,
+            startsAt = "2026-12-13T08:30:00Z",
+            endsAt = "2026-12-14T17:00:00Z",
+            tz = "Europe/Madrid",
+        )
+        render(editing = range)
+        awaitText(formatCalendarDate("2026-12-14", "es"))
+
+        compose.onNodeWithTag("dates-end-date").performClick()
+        compose.waitForIdle()
+        awaitText("Borrar")
+        compose.onNodeWithText("Borrar").performClick()
+        compose.waitForIdle()
+        assertTrue(
+            compose.onAllNodesWithText(formatCalendarDate("2026-12-14", "es"), useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+
+        compose.onNodeWithTag("dates-end-time").performClick()
+        compose.waitForIdle()
+        awaitText("Elegir hora")
+        awaitText("Borrar")
+        compose.onNodeWithText("Borrar").performClick()
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("17:00", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `source events keep the read only badge and no type picker`() {
+        val source = DateEventDto(
+            id = "e4",
+            title = "Matrícula",
+            kind = "source",
+            allDay = true,
+            startsOn = "2026-12-13",
+            source = DateSourceDto("papers", "doc-1", "expires_on"),
+            tz = "Europe/Madrid",
+        )
+        render(editing = source)
+        awaitText("Evento enlazado")
+        assertTrue(compose.onAllNodesWithTag("dates-type-field").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("dates-starts-on").fetchSemanticsNodes().isEmpty())
+    }
+}

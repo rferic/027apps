@@ -52,6 +52,7 @@ import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.AiText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
@@ -699,6 +700,7 @@ private fun AiConnectorFormSheet(
             label = { Text(strings.aiName) },
             supportingText = { Text(strings.aiNameHint, fontSize = 11.sp) },
             singleLine = true,
+            keyboardOptions = WordsKeyboardOptions,
             modifier = Modifier.fillMaxWidth(),
         )
 

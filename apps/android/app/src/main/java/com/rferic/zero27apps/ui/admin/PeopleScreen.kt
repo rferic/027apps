@@ -42,6 +42,7 @@ import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -393,7 +394,7 @@ private fun PersonDetail(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(strings.adminConfirmName.replace("{name}", user.displayName))
-                    OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true)
+                    OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, keyboardOptions = WordsKeyboardOptions)
                 }
             },
             confirmButton = {

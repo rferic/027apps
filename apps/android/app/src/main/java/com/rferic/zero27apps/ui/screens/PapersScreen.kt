@@ -88,6 +88,8 @@ import com.rferic.zero27apps.papers.local.findFragmentActivity
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.papers.PaperAttachmentBadge
 import com.rferic.zero27apps.ui.papers.PaperAttachmentSection
@@ -1586,6 +1588,7 @@ fun PapersScreen(
                             onValueChange = { newHolderName = it },
                             label = { Text(strings.paperHolderName) },
                             singleLine = true,
+                            keyboardOptions = WordsKeyboardOptions,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
@@ -1599,6 +1602,7 @@ fun PapersScreen(
                     onValueChange = { form = form.copy(subject = it) },
                     label = { Text(strings.paperSubject) },
                     singleLine = true,
+                    keyboardOptions = SentencesKeyboardOptions,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -1606,6 +1610,7 @@ fun PapersScreen(
                     onValueChange = { form = form.copy(issuer = it) },
                     label = { Text(strings.paperIssuer) },
                     singleLine = true,
+                    keyboardOptions = WordsKeyboardOptions,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 DocumentNumberField(

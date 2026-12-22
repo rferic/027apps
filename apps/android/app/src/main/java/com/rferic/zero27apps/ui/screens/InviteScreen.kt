@@ -49,6 +49,7 @@ import com.rferic.zero27apps.ui.InviteError
 import com.rferic.zero27apps.ui.InviteState
 import com.rferic.zero27apps.ui.components.BrandTile
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.components.EyeIcon
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -244,6 +245,7 @@ fun InviteScreen(
                             // A new email means a new account: the identity stays
                             // editable even after the "already registered" answer.
                             enabled = !state.pending,
+                            keyboardOptions = WordsKeyboardOptions,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))

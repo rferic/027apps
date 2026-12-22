@@ -72,6 +72,7 @@ import com.rferic.zero27apps.ui.InviteMembersState
 import com.rferic.zero27apps.ui.JoinCodeState
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.migration.joinCodeQrContent
@@ -718,6 +719,7 @@ private fun RequestForm(onSubmit: (Int, String?) -> Unit) {
             value = reason,
             onValueChange = { reason = it.take(280) },
             label = { Text(strings.inviteRequestReason) },
+            keyboardOptions = SentencesKeyboardOptions,
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
         )

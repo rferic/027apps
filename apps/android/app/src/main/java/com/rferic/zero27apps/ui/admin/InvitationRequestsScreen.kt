@@ -36,6 +36,7 @@ import com.rferic.zero27apps.data.AdminInvitationRequestDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
@@ -155,6 +156,7 @@ private fun RequestRow(
                     value = reason,
                     onValueChange = { reason = it },
                     singleLine = false,
+                    keyboardOptions = SentencesKeyboardOptions,
                     label = { Text(strings.adminRequestReason) },
                 )
             },
