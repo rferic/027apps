@@ -135,6 +135,17 @@
   background: color-mix(in srgb, var(--dates-tone) 10%, var(--surface));
   padding: 1px 4px 1px 4px;
   color: var(--foreground);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.dates-calendar-event:hover {
+  background: color-mix(in srgb, var(--dates-tone) 18%, var(--surface));
+}
+
+.dates-calendar-event:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .dates-calendar-event .dates-calendar-event-glyph {

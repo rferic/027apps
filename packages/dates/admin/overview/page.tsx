@@ -45,12 +45,46 @@ function shiftMonth(month: string, delta: number): string {
 }
 
 function monthLabel(month: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
+  const label = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
     month: "long",
     year: "numeric",
   }).format(new Date(`${month}-01T12:00:00.000Z`));
+  if (!label) return label;
+  return `${label.slice(0, 1).toLocaleUpperCase(locale)}${label.slice(1)}`;
 }
+
+/** Short weekday names, Monday first, in the request language. */
+function weekdayLabels(locale: string): string[] {
+  const monday = Date.UTC(2024, 0, 1, 12);
+  return Array.from({ length: 7 }, (_, index) =>
+    new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short" }).format(
+      new Date(monday + index * 24 * 60 * 60 * 1000),
+    ),
+  );
+}
+
+/** The day of the month as a localized number (`22`), never the ISO date. */
+function dayNumber(date: string, locale: string): string {
+  const day = Number(date.slice(8, 10));
+  try {
+    return new Intl.NumberFormat(locale).format(day);
+  } catch {
+    return String(day);
+  }
+}
+
+/** Index (0 = Monday) of a calendar date in the Monday-first weekday labels. */
+function weekdayIndex(date: string): number {
+  return (new Date(`${date}T12:00:00.000Z`).getUTCDay() + 6) % 7;
+}
+
+const PRIMARY_BUTTON =
+  "inline-flex min-h-10 items-center justify-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const SECONDARY_BUTTON =
+  "inline-flex min-h-10 items-center justify-center rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const ICON_BUTTON =
+  "inline-flex h-10 w-10 items-center justify-center rounded-control border border-border bg-surface text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function dayLabel(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
@@ -143,6 +177,56 @@ function CalendarLegend({
   );
 }
 
+function Chevron({ direction }: { direction: "left" | "right" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={direction === "left" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+    </svg>
+  );
+}
+
+function CalendarEventChip({
+  event,
+  locale,
+}: {
+  event: EventView;
+  locale: string;
+}) {
+  const kind = kindLabel(event.kind, locale);
+  const time = event.allDay ? null : formatEventTime(event.startsAt, event.tz, locale);
+  const tooltip = time ? `${kind} · ${time} · ${event.title}` : `${kind} · ${event.title}`;
+  return (
+    <a
+      href={`/panel/dates?event=${encodeURIComponent(event.id)}`}
+      data-event-kind={event.kind}
+      title={tooltip}
+      className={`dates-calendar-event dates-tone-${event.category.color} min-h-5 w-full min-w-0 text-[11px] leading-4 no-underline`}
+    >
+      <span className="dates-calendar-event-glyph">
+        <CategoryGlyph icon={event.category.icon} size={12} />
+      </span>
+      <span className="sr-only">{kind}</span>
+      {time ? (
+        <span className="flex-none text-[10px] font-medium tabular-nums text-muted-foreground">
+          {time}
+        </span>
+      ) : null}
+      <span className="dates-calendar-event-title flex-1">{event.title}</span>
+    </a>
+  );
+}
+
 function CalendarView({
   context,
   events,
@@ -158,97 +242,179 @@ function CalendarView({
   const byDate = new Map(calendarMonth(events, month).map((day) => [day.date, day.events]));
   const weeks: Array<Array<string | null>> = [];
   for (let index = 0; index < cells.length; index += 7) weeks.push(cells.slice(index, index + 7));
+  const weekdays = weekdayLabels(context.locale);
+  const today = new Date().toISOString().slice(0, 10);
+  const todayMonth = today.slice(0, 7);
+  const monthTitle = monthLabel(month, context.locale);
+  const agendaDays = cells.filter(
+    (date): date is string =>
+      date !== null && (date === today || (byDate.get(date)?.length ?? 0) > 0),
+  );
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-base font-bold">{tr("Calendar")}</h1>
           <p className="text-xs text-muted-foreground">{tr("Your events and the ones shared with you.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`/panel/dates?month=${shiftMonth(month, -1)}`}
-            aria-label={tr("Previous month")}
-            className="inline-flex min-h-9 items-center rounded-control border border-border bg-surface px-3 text-xs font-semibold"
-          >
-            ←
+          <a href={`/panel/dates?month=${todayMonth}`} className={SECONDARY_BUTTON}>
+            {tr("Today")}
           </a>
-          <span className="min-w-36 text-center text-xs font-semibold">{monthLabel(month, context.locale)}</span>
-          <a
-            href={`/panel/dates?month=${shiftMonth(month, 1)}`}
-            aria-label={tr("Next month")}
-            className="inline-flex min-h-9 items-center rounded-control border border-border bg-surface px-3 text-xs font-semibold"
-          >
-            →
-          </a>
-          <a
-            href="/panel/dates/upcoming"
-            className="inline-flex min-h-9 items-center rounded-control border border-border bg-surface px-3 text-xs font-semibold"
-          >
+          <a href="/panel/dates/upcoming" className={SECONDARY_BUTTON}>
             {tr("Upcoming")}
           </a>
-          <a
-            href="/panel/dates?new=1"
-            className="inline-flex min-h-9 items-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground"
-          >
+          <a href="/panel/dates?new=1" className={PRIMARY_BUTTON}>
             {tr("New event")}
           </a>
         </div>
       </header>
-      <div className="overflow-x-auto rounded-card border border-border bg-surface p-2">
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav className="flex min-w-0 items-center gap-1.5" aria-label={tr("Calendar")}>
+          <a
+            href={`/panel/dates?month=${shiftMonth(month, -1)}`}
+            aria-label={tr("Previous month")}
+            className={ICON_BUTTON}
+          >
+            <Chevron direction="left" />
+          </a>
+          <h2 className="min-w-0 px-1 text-sm font-bold text-foreground sm:text-base" aria-live="polite">
+            {monthTitle}
+          </h2>
+          <a
+            href={`/panel/dates?month=${shiftMonth(month, 1)}`}
+            aria-label={tr("Next month")}
+            className={ICON_BUTTON}
+          >
+            <Chevron direction="right" />
+          </a>
+        </nav>
+        <CalendarLegend events={events} locale={context.locale} tr={tr} />
+      </div>
+
+      <div className="hidden overflow-hidden rounded-card border border-border bg-surface md:block">
         <table className="w-full table-fixed border-collapse text-xs">
-          <caption className="sr-only">{monthLabel(month, context.locale)}</caption>
+          <caption className="sr-only">{monthTitle}</caption>
+          <thead>
+            <tr className="bg-muted">
+              {weekdays.map((weekday) => (
+                <th
+                  key={weekday}
+                  scope="col"
+                  className="border-b border-border px-2 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+                >
+                  {weekday}
+                </th>
+              ))}
+            </tr>
+          </thead>
           <tbody>
-            {weeks.map((week, weekIndex) => (
-              <tr key={weekIndex}>
-                {week.map((date, dayIndex) => (
-                  <td
-                    key={`${weekIndex}-${dayIndex}`}
-                    {...(date ? { "data-date": date } : {})}
-                    className="h-24 w-[14.28%] border border-border p-1 align-top"
-                  >
-                    {date ? (
-                      <>
-                        <span className="block text-[11px] font-semibold text-muted-foreground">
-                          {date}
-                        </span>
-                        <ul className="mt-1 flex flex-col gap-1">
-                          {(byDate.get(date) ?? []).map((event) => (
-                            <li key={`${date}-${event.id}`}>
-                              <a
-                                href={`/panel/dates?event=${encodeURIComponent(event.id)}`}
-                                data-event-kind={event.kind}
-                                className={`dates-calendar-event dates-tone-${event.category.color}`}
+            {weeks.map((week, weekIndex) => {
+              const lastRow = weekIndex === weeks.length - 1;
+              return (
+                <tr key={weekIndex}>
+                  {week.map((date, dayIndex) => {
+                    const isToday = date !== null && date === today;
+                    const dayEvents = date ? (byDate.get(date) ?? []) : [];
+                    const classes = [
+                      "h-24 align-top p-1.5",
+                      lastRow ? "" : "border-b border-border",
+                      dayIndex < 6 ? "border-r border-border" : "",
+                      date === null ? "bg-muted/40" : isToday ? "bg-accent/5" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ");
+                    return (
+                      <td
+                        key={`${weekIndex}-${dayIndex}`}
+                        {...(date ? { "data-date": date } : {})}
+                        {...(isToday ? { "data-today": "true" } : {})}
+                        className={classes}
+                      >
+                        {date ? (
+                          <>
+                            <div className="mb-1 flex items-center">
+                              <time
+                                dateTime={date}
+                                aria-current={isToday ? "date" : undefined}
+                                className={
+                                  isToday
+                                    ? "inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-foreground"
+                                    : "inline-flex h-6 min-w-6 items-center justify-center px-1 text-[11px] font-semibold text-muted-foreground"
+                                }
                               >
-                                <span className="dates-calendar-event-glyph">
-                                  <CategoryGlyph icon={event.category.icon} size={11} />
-                                </span>
-                                <span className="dates-calendar-event-label">
-                                  {kindLabel(event.kind, context.locale)}
-                                </span>
-                                <span className="dates-calendar-event-title">
-                                  {event.title}
-                                </span>
-                                {!event.allDay ? (
-                                  <span className="ml-1 flex-none font-normal text-muted-foreground">
-                                    {formatEventTime(event.startsAt, event.tz, context.locale)}
-                                  </span>
-                                ) : null}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    ) : null}
-                  </td>
-                ))}
-              </tr>
-            ))}
+                                {dayNumber(date, context.locale)}
+                              </time>
+                            </div>
+                            <ul className="flex min-w-0 flex-col gap-1">
+                              {dayEvents.map((event) => (
+                                <li key={`${date}-${event.id}`} className="min-w-0">
+                                  <CalendarEventChip event={event} locale={context.locale} />
+                                </li>
+                              ))}
+                            </ul>
+                          </>
+                        ) : null}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      <CalendarLegend events={events} locale={context.locale} tr={tr} />
+
+      <div className="flex flex-col gap-2 md:hidden" data-calendar-agenda="true">
+        {agendaDays.map((date) => {
+          const isToday = date === today;
+          const dayEvents = byDate.get(date) ?? [];
+          return (
+            <article
+              key={date}
+              data-agenda-date={date}
+              {...(isToday ? { "data-today": "true" } : {})}
+              className={`flex flex-col gap-2 rounded-card border p-3 ${
+                isToday ? "border-accent/50 bg-accent/5" : "border-border bg-surface"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {weekdays[weekdayIndex(date)]}
+                </span>
+                <time
+                  dateTime={date}
+                  aria-current={isToday ? "date" : undefined}
+                  className={
+                    isToday
+                      ? "inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-accent-foreground"
+                      : "text-sm font-semibold text-foreground"
+                  }
+                >
+                  {dayNumber(date, context.locale)}
+                </time>
+                {isToday ? (
+                  <span className="rounded-full border border-accent/40 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                    {tr("Today")}
+                  </span>
+                ) : null}
+              </div>
+              {dayEvents.length > 0 ? (
+                <ul className="flex min-w-0 flex-col gap-1.5">
+                  {dayEvents.map((event) => (
+                    <li key={`${date}-${event.id}`} className="min-w-0">
+                      <CalendarEventChip event={event} locale={context.locale} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </article>
+          );
+        })}
+      </div>
+
       {events.length === 0 ? (
         <p className="text-xs text-muted-foreground">{tr("No events this month.")}</p>
       ) : null}

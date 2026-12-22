@@ -237,12 +237,13 @@ function context(
   db: FakeDb,
   searchParams: Record<string, string> = {},
   caller: string = OWNER,
+  locale: string = "en",
 ): ModulePageContext {
   return {
     moduleKey: "dates",
     caller: { kind: "session", userId: caller, role: "admin" },
     db,
-    locale: "en",
+    locale,
     messages: {},
     searchParams,
   };
@@ -329,6 +330,114 @@ describe("Events panel calendar", () => {
       await EventsOverviewPage({ context: context(db, { month: "2026-04" }), actions }),
     );
     expect(cell(html, "2026-04-12")).toContain("Ana&#x27;s birthday");
+  });
+
+  it("renders a Monday-first weekday header, localized day numbers and the today marker", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const month = today.slice(0, 7);
+    const db = new FakeDb([
+      event({ startsOn: today, startsAt: `${today}T07:00:00.000Z` }),
+    ]);
+    const html = renderToStaticMarkup(
+      await EventsOverviewPage({ context: context(db, { month }), actions }),
+    );
+    const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    for (const weekday of weekdays) {
+      expect(html, weekday).toContain(`>${weekday}</th>`);
+    }
+    expect(html).toContain('scope="col"');
+    expect(html).toContain("<thead>");
+    expect(html.indexOf(">Mon</th>")).toBeLessThan(html.indexOf(">Sun</th>"));
+    const todayCell = cell(html, today);
+    const dayNumber = Number(today.slice(8, 10));
+    expect(todayCell).toContain('aria-current="date"');
+    expect(todayCell).toContain('data-today="true"');
+    expect(todayCell).toContain(`>${dayNumber}</time>`);
+    expect(todayCell).not.toContain(`>${today}<`);
+    const otherDate = `${month}-${today.endsWith("-01") ? "02" : "01"}`;
+    const otherNumber = Number(otherDate.slice(8, 10));
+    const other = cell(html, otherDate);
+    expect(other).toContain(`>${otherNumber}</time>`);
+    expect(other).not.toContain('data-today="true"');
+  });
+
+  it("localizes the weekday header and capitalizes the month title in Spanish", async () => {
+    const db = new FakeDb([]);
+    const html = renderToStaticMarkup(
+      await EventsOverviewPage({
+        context: context(db, { month: "2026-04" }, OWNER, "es"),
+        actions,
+      }),
+    );
+    expect(html).toContain(">lun</th>");
+    expect(html).toContain(">dom</th>");
+    expect(html).toContain(">Abril de 2026</h2>");
+    expect(html).toContain("No events this month.");
+  });
+
+  it("links to the current month with a Today action and keeps the month navigation", async () => {
+    const todayMonth = new Date().toISOString().slice(0, 7);
+    const db = new FakeDb([]);
+    const html = renderToStaticMarkup(
+      await EventsOverviewPage({ context: context(db, { month: "2026-04" }), actions }),
+    );
+    expect(html).toContain(`href="/panel/dates?month=${todayMonth}"`);
+    expect(html).toContain(">Today</a>");
+    expect(html).toContain('aria-label="Previous month"');
+    expect(html).toContain('aria-label="Next month"');
+    expect(html).toContain('href="/panel/dates/upcoming"');
+    expect(html).toContain(">April 2026</h2>");
+    expect(html).toContain("No events this month.");
+  });
+
+  it("renders timed events as coloured chips with time, title and tooltip", async () => {
+    const db = new FakeDb([
+      event({
+        id: "10000000-0000-4000-8000-000000000006",
+        title: "Shared dinner",
+        allDay: false,
+        startsOn: null,
+        startsAt: "2026-04-12T17:30:00.000Z",
+        endsAt: null,
+      }),
+    ]);
+    const html = renderToStaticMarkup(
+      await EventsOverviewPage({ context: context(db, { month: "2026-04" }), actions }),
+    );
+    const day = cell(html, "2026-04-12");
+    expect(day).toContain('href="/panel/dates?event=10000000-0000-4000-8000-000000000006"');
+    expect(day).toContain("dates-calendar-event");
+    expect(day).toContain("dates-tone-");
+    expect(day).toContain("19:30");
+    expect(day).toContain("dates-calendar-event-title");
+    expect(day).toContain("Shared dinner");
+    expect(day).toContain('data-event-kind="reminder"');
+    expect(day).toMatch(/title="Reminder · 19:30 · Shared dinner"/);
+  });
+
+  it("renders a mobile agenda with weekday, day number, today marker and events", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const month = today.slice(0, 7);
+    const db = new FakeDb([
+      event({ startsOn: today, startsAt: `${today}T07:00:00.000Z` }),
+    ]);
+    const html = renderToStaticMarkup(
+      await EventsOverviewPage({ context: context(db, { month }), actions }),
+    );
+    const agendaStart = html.indexOf('data-calendar-agenda="true"');
+    expect(agendaStart).toBeGreaterThan(-1);
+    const agenda = html.slice(agendaStart);
+    expect(agenda).toContain(`data-agenda-date="${today}"`);
+    expect(agenda).toContain('data-today="true"');
+    expect(agenda).toContain("href=\"/panel/dates?event=10000000-0000-4000-8000-000000000001\"");
+    expect(agenda).toContain("Cumple");
+    expect(agenda).toContain("Today");
+    const weekday = new Intl.DateTimeFormat("en", {
+      timeZone: "UTC",
+      weekday: "short",
+    }).format(new Date(`${today}T12:00:00.000Z`));
+    expect(agenda).toContain(`>${weekday}</span>`);
+    expect(agenda).toContain(`>${Number(today.slice(8, 10))}</time>`);
   });
 });
 
