@@ -495,7 +495,7 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
   {
     key: 'integrations.google_client_id', category: 'integrations', type: 'string',
     label: 'Google OAuth client ID',
-    help: 'Web client ID from Google Cloud Console. GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the deployment environment override this setting. Authorized redirect URI: <instance origin>/api/v1/dates/google/callback.',
+    help: 'Web client ID from Google Cloud Console. Authorized redirect URI: <instance origin>/api/v1/dates/google/callback.',
     isSecret: false, isPublic: false, mcpAccess: 'none', sortOrder: 10,
     superAdminOnly: true, readOnly: false,
     schema: z.string().min(1).max(512),
@@ -503,7 +503,7 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
   {
     key: 'integrations.google_client_secret', category: 'integrations', type: 'string',
     label: 'Google OAuth client secret',
-    help: 'Client secret of the Google OAuth web client (secret). GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the deployment environment override this setting.',
+    help: 'Client secret of the Google OAuth web client (secret).',
     isSecret: true, isPublic: false, mcpAccess: 'none', sortOrder: 20,
     superAdminOnly: true, readOnly: false,
     schema: z.string().min(1).max(512),

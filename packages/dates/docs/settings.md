@@ -25,8 +25,7 @@ settings category. Resolution is centralized in
    `integrations.google_client_id` (non-secret string) and
    `integrations.google_client_secret` (secret, encrypted with
    `SETTINGS_ENCRYPTION_KEY`), editable only by a `super_admin` under Panel →
-   Settings → Integrations. The panel help text notes that the deployment
-   environment variables override them.
+   Settings → Integrations. Deployment environment variables override them:
 
 Partial configuration is never treated as configured: if only one of
 `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` is set, or only one stored setting

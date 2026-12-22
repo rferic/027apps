@@ -116,14 +116,11 @@ const SETTING_HELPS: Record<string, Translator> = {
     t("Warn when the last successful restore drill is older than this.", messages),
   "integrations.google_client_id": (messages) =>
     t(
-      "Web client ID from Google Cloud Console. GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the deployment environment override this setting. Authorized redirect URI: <instance origin>/api/v1/dates/google/callback.",
+      "Web client ID from Google Cloud Console. Authorized redirect URI: <instance origin>/api/v1/dates/google/callback.",
       messages,
     ),
   "integrations.google_client_secret": (messages) =>
-    t(
-      "Client secret of the Google OAuth web client (secret). GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the deployment environment override this setting.",
-      messages,
-    ),
+    t("Client secret of the Google OAuth web client (secret).", messages),
 };
 
 const CATEGORY_LABELS: Record<string, Translator> = {
