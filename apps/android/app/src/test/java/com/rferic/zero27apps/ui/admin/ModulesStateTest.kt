@@ -143,6 +143,13 @@ class ModulesStateTest {
     }
 
     @Test
+    fun `free text module settings capitalize while currency and unit codes stay as typed`() {
+        assertTrue(Modules.capitalizesTextSetting("display_name"))
+        assertFalse(Modules.capitalizesTextSetting("default_currency"))
+        assertFalse(Modules.capitalizesTextSetting("default_reminder_unit"))
+    }
+
+    @Test
     fun `a job run maps to its label`() {
         assertEquals("adminJobOk", Modules.jobStatusKey("ok"))
         assertEquals("adminJobError", Modules.jobStatusKey("error"))
