@@ -160,6 +160,54 @@ describe("WidgetCards", () => {
     expect(html).not.toContain("{title}");
   });
 
+  it("translates the papers renewal widget and its category label with the module locales", () => {
+    const papersWidget: AppWidget = {
+      key: "papers.summary",
+      type: "summary",
+      moduleKey: "papers",
+      title: "Next renewal",
+      icon: "file",
+      order: 40,
+      data: { value: "4", label: "Next renewal", detail: "Passport" },
+    };
+    const papersModule: AppModule = {
+      key: "papers",
+      name: "Papeles",
+      version: "1.5.0",
+      state: "active",
+      actions: [],
+      color: "cyan",
+      iconSvg: null,
+    };
+    const messages = new Map<string, Record<string, string>>([
+      [
+        "papers",
+        {
+          "Next renewal": "Próxima renovación",
+          "No expiry date": "Sin caducidad",
+          Passport: "Pasaporte",
+        },
+      ],
+    ]);
+
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[papersWidget]}
+        modules={new Map([["papers", papersModule]])}
+        tr={tr}
+        locale="es"
+        oweHome={null}
+        translations={messages}
+      />,
+    );
+
+    expect(html).toContain("Papeles");
+    expect(html).toContain("Próxima renovación");
+    expect(html).toContain("Pasaporte");
+    expect(html).not.toContain(">Next renewal<");
+    expect(html).not.toContain(">Passport<");
+  });
+
   it("paints the module's own icon on the card instead of its initial", () => {
     const html = renderOwe(oweModule());
 
