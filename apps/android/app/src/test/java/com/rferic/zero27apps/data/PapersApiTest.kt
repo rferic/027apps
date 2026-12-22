@@ -237,16 +237,16 @@ class PapersApiTest {
     }
 
     @Test
-    fun `renewal sends the action and only sends expires_on for finish`() = runTest {
+    fun `renewal sends the action, finish expiry and optional replacement number`() = runTest {
         val bodies = mutableListOf<String>()
         val engine = MockEngine { req ->
             bodies += (req.body as TextContent).text
             respond(
                 content = """{"cycle":{"id":"c1","document_id":"$id","expires_before":"2027-01-15",
                     "expires_after":"2029-01-15","started_on":"2026-12-21","finished_on":"2026-12-21",
-                    "actor_id":"$id","created_at":"2026-12-21T00:00:00Z"},
+                    "actor_id":"$id","number_last4":"678Z","created_at":"2026-12-21T00:00:00Z"},
                     "document":{"id":"$id","state":"renewed","expires_on":"2029-01-15",
-                    "renewed_at":"2026-12-21T00:00:00Z","archived_at":null}}""",
+                    "renewed_at":"2026-12-21T00:00:00Z","archived_at":null,"number_last4":"1234"}}""",
                 status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
@@ -255,15 +255,22 @@ class PapersApiTest {
 
         val start = api.paperRenewal(id, "start")
         val finish = api.paperRenewal(id, "finish", "2029-01-15")
+        val changed = api.paperRenewal(id, "finish", "2029-01-15", "NEW 1234")
 
         assertEquals(HttpMethod.Post, engine.requestHistory.first().method)
         assertEquals("/api/v1/papers/$id/renewal", engine.requestHistory.first().url!!.encodedPath)
         assertTrue(bodies[0].contains("\"action\":\"start\""))
         assertFalse(bodies[0].contains("expires_on"))
+        assertFalse(bodies[0].contains("number"))
         assertTrue(bodies[1].contains("\"action\":\"finish\""))
         assertTrue(bodies[1].contains("\"expires_on\":\"2029-01-15\""))
+        assertFalse(bodies[1].contains("\"number\""))
+        assertTrue(bodies[2].contains("\"number\":\"NEW 1234\""))
         assertEquals("renewed", finish.document.state)
         assertEquals("2029-01-15", start.cycle.expiresAfter)
+        assertEquals("678Z", finish.cycle.numberLast4)
+        assertEquals("678Z", changed.cycle.numberLast4)
+        assertEquals("1234", changed.document.numberLast4)
     }
 
     @Test

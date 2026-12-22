@@ -304,3 +304,24 @@ diseño.
   `personal.card` (Tarjeta/Card, color `cyan`, icono `id-card`) al mapa de etiquetas de widgets y a
   la prueba del catálogo (10 grupos × 39 categorías). Sin cambios de backend; 0.27.16 con entrada
   en `Changelog.kt` en los nueve idiomas y prueba unitaria/Robolectric en verde.
+- **Renovaciones Android con archivos por ciclo, número e historial (2026-12-23, 0.27.17).** La
+  ficha Android renueva con una hoja en dos pasos según el mockup aprobado (`renovaciones.html`):
+  caducidad nueva con el selector Material; «¿Cambia el número?» (mantener o escribir uno nuevo,
+  normalizado como el formulario); «Archivos de la renovación» («Usar los actuales», «Hacer foto»
+  con el escáner/ CameraX y «Elegir archivo», varios archivos, tope de 20 por documento y 20 MB por
+  archivo); «Archivos del ciclo anterior» (conservar en el historial por defecto o eliminarlos
+  conservando fechas y número); y resumen antes de confirmar. Al finalizar se envía el `number`
+  opcional a `POST /api/v1/papers/{id}/renewal`; un trámite `in_progress` termina sin volver a
+  llamar a `start` y cancelar mantiene su acción. El índice local de adjuntos añade `cycleId`
+  (`null` = ciclo actual; el id de la renovación cerrada para los archivos del historial) y guarda
+  los ciclos devueltos por la API (`cycles`) para que el historial sobreviva al reabrir la ficha;
+  la migración de metadatos antiguos y las copias cifradas anteriores (sin `cycleId`) cargan como
+  ciclo actual. «Usar los actuales» + conservar duplica los blobs cifrados para el ciclo nuevo y
+  etiqueta los originales con el id cerrado; + eliminar mantiene las mismas filas como actuales.
+  Archivos nuevos quedan en el ciclo actual y los antiguos se etiquetan o borran según la
+  respuesta. La ficha muestra solo los archivos actuales; el historial pinta tarjetas por ciclo
+  (más reciente primero) con fechas, estado, `number_last4` enmascarado y sus archivos propios
+  (abrir, enviar, visor QR también para ciclos antiguos y borrar). Borrar documento y
+  `pruneOrphans` limpian también ciclos y archivos de todos los ciclos. Cadenas nuevas en los
+  nueve idiomas, 0.27.17 con entrada en `Changelog.kt` y 1010 pruebas unitarias/Robolectric en
+  verde; sin cambios de backend, BD ni PWA.

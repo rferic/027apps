@@ -1912,12 +1912,13 @@ class ApiClient(
         documentId: String,
         action: String,
         expiresOn: String? = null,
+        number: String? = null,
     ): DocumentRenewalResponse =
         read(
             request(
                 HttpMethod.Post,
                 "/api/v1/papers/$documentId/renewal",
-                DocumentRenewalBody(action, expiresOn),
+                DocumentRenewalBody(action, expiresOn, number),
                 headers = idempotency(),
             ),
         )

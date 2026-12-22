@@ -6,12 +6,17 @@ import com.rferic.zero27apps.data.DocumentCategoryDto
 import com.rferic.zero27apps.data.DocumentCreateBody
 import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.DocumentGroupDto
+import com.rferic.zero27apps.data.DocumentRenewalCycleDto
 import com.rferic.zero27apps.data.DocumentUpdateBody
 import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
+import com.rferic.zero27apps.papers.local.PaperAttachment
 import com.rferic.zero27apps.papers.local.PaperAttachmentError
 import com.rferic.zero27apps.papers.local.PaperAttachmentException
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
+import com.rferic.zero27apps.papers.local.PaperOldCycleFilesAction
+import com.rferic.zero27apps.papers.local.PaperRenewalCycleRecord
+import com.rferic.zero27apps.papers.local.PaperRenewalFilesSource
 import com.rferic.zero27apps.ui.i18n.Strings
 import java.time.LocalDate
 import java.util.Locale
@@ -528,3 +533,198 @@ internal fun paperAttachmentsCountLabel(count: Int, strings: Strings): String =
     } else {
         strings.paperAttachmentsCountMany.replace("{count}", count.toString())
     }
+
+// --- Renewal flow, per-cycle files and history ---------------------------
+
+/** Whether finishing a renewal keeps the current number or replaces it. */
+internal enum class PaperRenewalNumberMode { KEEP, CHANGE }
+
+/** Why the two-step renewal sheet cannot advance or finish yet. */
+internal enum class PaperRenewalIssue {
+    INVALID_DATE,
+    EXPIRY_NOT_ADVANCED,
+    NUMBER_REQUIRED,
+    FILES_REQUIRED,
+    TOO_MANY_FILES,
+}
+
+/** State of the two-step renewal sheet (step 1 expiry, step 2 number/files/summary). */
+internal data class PaperRenewalDraft(
+    val step: Int = 1,
+    val expiry: String = "",
+    val numberMode: PaperRenewalNumberMode = PaperRenewalNumberMode.KEEP,
+    val newNumber: String = "",
+    val filesSource: PaperRenewalFilesSource = PaperRenewalFilesSource.USE_CURRENT,
+    val pickedFiles: List<PaperPendingAttachment> = emptyList(),
+    val nextKey: Int = 0,
+    val oldFilesAction: PaperOldCycleFilesAction = PaperOldCycleFilesAction.KEEP,
+)
+
+/**
+ * Default expiry suggested when the renewal sheet opens: one year after the
+ * later of the current expiry and today, so it always passes the API rule that
+ * the new expiry must advance. Falls back to empty when unreadable.
+ */
+internal fun paperRenewalDefaultExpiry(currentExpiresOn: String?, today: String): String {
+    val todayDate = runCatching { LocalDate.parse(today) }.getOrNull() ?: return ""
+    val current = currentExpiresOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val base = if (current != null && current.isAfter(todayDate)) current else todayDate
+    return base.plusYears(1).toString()
+}
+
+/** Validates the new expiry: a real `YYYY-MM-DD` day later than the current
+ * expiry (the API's `expiry_not_advanced` rule), so the sheet can explain it
+ * before calling the server.
+ */
+internal fun paperRenewalExpiryIssue(expiry: String, currentExpiresOn: String?): PaperRenewalIssue? {
+    val value = expiry.trim()
+    if (!isPaperDateOrBlank(value) || value.isEmpty()) return PaperRenewalIssue.INVALID_DATE
+    if (currentExpiresOn != null && value <= currentExpiresOn) {
+        return PaperRenewalIssue.EXPIRY_NOT_ADVANCED
+    }
+    return null
+}
+
+/** Changing the number requires a non-empty normalized value; keeping never does. */
+internal fun paperRenewalNumberIssue(
+    mode: PaperRenewalNumberMode,
+    newNumber: String,
+): PaperRenewalIssue? {
+    if (mode == PaperRenewalNumberMode.CHANGE && normalizeDocumentNumberInput(newNumber) == null) {
+        return PaperRenewalIssue.NUMBER_REQUIRED
+    }
+    return null
+}
+
+/** Number of files a document will hold after the renewal with these choices. */
+internal fun paperRenewalTotalAfter(
+    totalExisting: Int,
+    currentCycleCount: Int,
+    filesSource: PaperRenewalFilesSource,
+    newFileCount: Int,
+    oldFilesAction: PaperOldCycleFilesAction,
+): Int {
+    val total = totalExisting.coerceAtLeast(0)
+    val current = currentCycleCount.coerceIn(0, total)
+    val history = total - current
+    val added = newFileCount.coerceAtLeast(0)
+    return when (filesSource) {
+        PaperRenewalFilesSource.USE_CURRENT -> when (oldFilesAction) {
+            PaperOldCycleFilesAction.KEEP -> history + current * 2 + added
+            PaperOldCycleFilesAction.DELETE -> history + current + added
+        }
+        PaperRenewalFilesSource.NEW_FILES -> when (oldFilesAction) {
+            PaperOldCycleFilesAction.KEEP -> total + added
+            PaperOldCycleFilesAction.DELETE -> history + added
+        }
+    }
+}
+
+/** Remaining slots for new photos/files when the user adds files in the renewal. */
+internal fun paperRenewalFileSlots(
+    totalExisting: Int,
+    currentCycleCount: Int,
+    oldFilesAction: PaperOldCycleFilesAction,
+): Int {
+    val total = totalExisting.coerceAtLeast(0)
+    val current = currentCycleCount.coerceIn(0, total)
+    val base = when (oldFilesAction) {
+        PaperOldCycleFilesAction.KEEP -> total
+        PaperOldCycleFilesAction.DELETE -> total - current
+    }
+    return (PAPER_MAX_ATTACHMENTS_PER_DOCUMENT - base).coerceAtLeast(0)
+}
+
+/** File selection rule: new files must be chosen and the 20-file document limit kept. */
+internal fun paperRenewalFilesIssue(
+    filesSource: PaperRenewalFilesSource,
+    newFileCount: Int,
+    totalExisting: Int,
+    currentCycleCount: Int,
+    oldFilesAction: PaperOldCycleFilesAction,
+): PaperRenewalIssue? {
+    if (filesSource == PaperRenewalFilesSource.NEW_FILES && newFileCount <= 0) {
+        return PaperRenewalIssue.FILES_REQUIRED
+    }
+    val totalAfter = paperRenewalTotalAfter(
+        totalExisting = totalExisting,
+        currentCycleCount = currentCycleCount,
+        filesSource = filesSource,
+        newFileCount = newFileCount,
+        oldFilesAction = oldFilesAction,
+    )
+    if (totalAfter > PAPER_MAX_ATTACHMENTS_PER_DOCUMENT) {
+        return PaperRenewalIssue.TOO_MANY_FILES
+    }
+    return null
+}
+
+/** Replacement number sent on finish; `null` keeps the current one. */
+internal fun paperRenewalFinishNumber(
+    mode: PaperRenewalNumberMode,
+    newNumber: String,
+): String? = when (mode) {
+    PaperRenewalNumberMode.KEEP -> null
+    PaperRenewalNumberMode.CHANGE -> normalizeDocumentNumberInput(newNumber)
+}
+
+internal fun paperRenewalIssueLabel(issue: PaperRenewalIssue, strings: Strings): String = when (issue) {
+    PaperRenewalIssue.INVALID_DATE -> strings.paperRenewalErrorDate
+    PaperRenewalIssue.EXPIRY_NOT_ADVANCED -> strings.paperErrorExpiryNotAdvanced
+    PaperRenewalIssue.NUMBER_REQUIRED -> strings.paperRenewalErrorNumber
+    PaperRenewalIssue.FILES_REQUIRED -> strings.paperRenewalErrorFiles
+    PaperRenewalIssue.TOO_MANY_FILES -> strings.paperAttachmentTooMany
+}
+
+/** Maps an API renewal cycle to the local cycle record saved with the files. */
+internal fun paperRenewalCycleRecord(cycle: DocumentRenewalCycleDto): PaperRenewalCycleRecord =
+    PaperRenewalCycleRecord(
+        id = cycle.id,
+        documentId = cycle.documentId,
+        expiresBefore = cycle.expiresBefore,
+        expiresAfter = cycle.expiresAfter,
+        startedOn = cycle.startedOn,
+        finishedOn = cycle.finishedOn,
+        numberLast4 = cycle.numberLast4,
+    )
+
+/** Upserts a cycle at the front (newest first) without duplicating its id. */
+internal fun paperUpsertCycle(
+    cycles: List<PaperRenewalCycleRecord>,
+    cycle: PaperRenewalCycleRecord,
+): List<PaperRenewalCycleRecord> =
+    listOf(cycle) + cycles.filterNot { it.id == cycle.id }
+
+/** Card title: the cycle's expiry year, or the generic fallback when unknown. */
+internal fun paperCycleTitle(cycle: PaperRenewalCycleRecord, strings: Strings): String {
+    val year = cycle.expiresBefore?.take(4)?.takeIf { it.length == 4 }
+        ?: cycle.startedOn.take(4).takeIf { it.length == 4 }
+    return if (year != null) {
+        strings.paperHistoryCycle.replace("{year}", year)
+    } else {
+        strings.paperHistoryCycleFallback
+    }
+}
+
+/** Masked number of a cycle (`•••• 1234`) or the localized "No number". */
+internal fun paperCycleNumberLabel(numberLast4: String?, strings: Strings): String =
+    maskedDocumentNumber(numberLast4) ?: strings.documentNumberEmpty
+
+/** Closed cycles show the renewed state; an open one stays in progress. */
+internal fun paperCycleStateLabel(cycle: PaperRenewalCycleRecord, strings: Strings): String =
+    if (cycle.finishedOn.isNullOrBlank()) strings.paperInProgress else strings.paperRenewed
+
+/** Current-cycle files (`cycleId = null`) versus files grouped by closed cycle id. */
+internal data class PaperAttachmentCycleGroups(
+    val current: List<PaperAttachment>,
+    val byCycle: Map<String, List<PaperAttachment>>,
+)
+
+internal fun groupPaperAttachmentsByCycle(
+    attachments: List<PaperAttachment>,
+): PaperAttachmentCycleGroups {
+    val ordered = attachments.sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+    val current = ordered.filter { it.cycleId == null }
+    val byCycle = ordered.filter { it.cycleId != null }.groupBy { it.cycleId!! }
+    return PaperAttachmentCycleGroups(current = current, byCycle = byCycle)
+}

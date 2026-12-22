@@ -46,6 +46,7 @@ data class PaperExportedAttachment(
     val size: Long,
     val createdAt: Long,
     val originalName: String? = null,
+    val cycleId: String? = null,
 )
 
 internal data class PaperExportItem(
@@ -529,6 +530,7 @@ object PaperExportContainer {
         try {
             PaperAttachmentPaths.requireDocumentId(metadata.documentId)
             PaperAttachmentPaths.requireAttachmentId(metadata.attachmentId)
+            metadata.cycleId?.let { PaperAttachmentPaths.requireCycleId(it) }
         } catch (error: PaperAttachmentException) {
             throw PaperExportImportException(PaperExportImportError.INVALID_FORMAT, error)
         }
@@ -557,6 +559,7 @@ object PaperExportContainer {
         size = size,
         createdAt = createdAt,
         originalName = originalName,
+        cycleId = cycleId,
     )
 
     private fun encryptChunk(cipher: Cipher, bytes: ByteArray, output: OutputStream) {

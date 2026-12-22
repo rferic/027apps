@@ -106,26 +106,13 @@ class PaperAttachmentStore(
     suspend fun addAll(
         documentId: String,
         inputs: List<PaperAttachmentInput>,
+        cycleId: String? = null,
     ): List<PaperAttachment> {
         PaperAttachmentPaths.requireDocumentId(documentId)
+        cycleId?.let { PaperAttachmentPaths.requireCycleId(it) }
         if (inputs.isEmpty()) return emptyList()
         requireStorageAvailable()
-        val prepared = inputs.map { input ->
-            if (input.bytes.isEmpty()) throw PaperAttachmentException(PaperAttachmentError.EMPTY_FILE)
-            val mime = PaperAttachmentMimes.normalize(input.mime)
-                ?.takeIf(PaperAttachmentMimes::isAccepted)
-                ?: throw PaperAttachmentException(PaperAttachmentError.UNSUPPORTED_TYPE)
-            if (input.bytes.size.toLong() > PAPER_MAX_ATTACHMENT_BYTES) {
-                throw PaperAttachmentException(PaperAttachmentError.FILE_TOO_LARGE)
-            }
-            val originalName = input.originalName
-                ?.trim()
-                ?.substringAfterLast('/')
-                ?.substringAfterLast('\\')
-                ?.takeIf { it.isNotEmpty() }
-                ?.take(PAPER_MAX_ORIGINAL_NAME_LENGTH)
-            PreparedAttachment(mime, input.bytes, originalName)
-        }
+        val prepared = prepareInputs(inputs)
         return crypto.withUnlockedKey { key ->
             val index = loadUnlockedIndex(key)
             val existing = index.attachments.count { it.documentId == documentId }
@@ -150,6 +137,7 @@ class PaperAttachmentStore(
                         createdAt = clock(),
                         originalName = item.originalName,
                         qr = qrFlagFor(item.mime, item.bytes),
+                        cycleId = cycleId,
                     )
                     val encrypted = PaperEncryptedBlob.seal(key, item.bytes)
                     val file = PaperAttachmentPaths.attachmentFile(rootDir, documentId, attachmentId)
@@ -173,6 +161,25 @@ class PaperAttachmentStore(
         }
     }
 
+    /** Validates and normalizes inputs before any encrypted file is written. */
+    private fun prepareInputs(inputs: List<PaperAttachmentInput>): List<PreparedAttachment> =
+        inputs.map { input ->
+            if (input.bytes.isEmpty()) throw PaperAttachmentException(PaperAttachmentError.EMPTY_FILE)
+            val mime = PaperAttachmentMimes.normalize(input.mime)
+                ?.takeIf(PaperAttachmentMimes::isAccepted)
+                ?: throw PaperAttachmentException(PaperAttachmentError.UNSUPPORTED_TYPE)
+            if (input.bytes.size.toLong() > PAPER_MAX_ATTACHMENT_BYTES) {
+                throw PaperAttachmentException(PaperAttachmentError.FILE_TOO_LARGE)
+            }
+            val originalName = input.originalName
+                ?.trim()
+                ?.substringAfterLast('/')
+                ?.substringAfterLast('\\')
+                ?.takeIf { it.isNotEmpty() }
+                ?.take(PAPER_MAX_ORIGINAL_NAME_LENGTH)
+            PreparedAttachment(mime, input.bytes, originalName)
+        }
+
     /**
      * Lists one document's attachments from the metadata index. Never unlocks
      * the store, never asks for authentication and works even when the device
@@ -185,6 +192,232 @@ class PaperAttachmentStore(
             .attachments
             .filter { it.documentId == documentId }
             .sortedWith(compareBy<PaperAttachment>({ it.createdAt }, { it.attachmentId }))
+    }
+
+    /**
+     * Renewal cycles kept locally for one document, newest first. Reads only
+     * the metadata index, so listing the history never asks for the screen lock.
+     */
+    fun listCycles(documentId: String): List<PaperRenewalCycleRecord> {
+        PaperAttachmentPaths.requireDocumentId(documentId)
+        return readMetadataIndex()
+            .cycles
+            .filter { it.documentId == documentId }
+    }
+
+    /** Upserts one API renewal cycle and returns the document's cycles, newest first. */
+    suspend fun saveRenewalCycle(
+        documentId: String,
+        cycle: PaperRenewalCycleRecord,
+    ): List<PaperRenewalCycleRecord> {
+        PaperAttachmentPaths.requireDocumentId(documentId)
+        requireCycleFor(documentId, cycle)
+        requireStorageAvailable()
+        return crypto.withUnlockedKey { key ->
+            val index = loadUnlockedIndex(key)
+            val cycles = listOf(cycle) + index.cycles.filterNot { it.id == cycle.id }
+            writeMetadataIndex(index.copy(cycles = cycles))
+            cycles.filter { it.documentId == documentId }
+        }
+    }
+
+    /**
+     * Applies the local half of a renewal after the API accepted it, under one
+     * unlock: stores the closed cycle, moves, duplicates or deletes the current
+     * cycle's files per the owner's answer and writes the new cycle's files as
+     * current (`cycleId = null`). The metadata index is replaced atomically;
+     * files created for a failed operation are removed again, and deleted
+     * files go only after the index no longer references them.
+     */
+    suspend fun applyRenewal(plan: PaperRenewalPlan): List<PaperAttachment> {
+        val documentId = plan.documentId
+        PaperAttachmentPaths.requireDocumentId(documentId)
+        requireCycleFor(documentId, plan.cycle)
+        PaperAttachmentPaths.requireCycleId(plan.closedCycleId)
+        val prepared = prepareInputs(plan.newInputs)
+        requireStorageAvailable()
+        return crypto.withUnlockedKey { key ->
+            val index = loadUnlockedIndex(key)
+            val current = index.attachments.filter {
+                it.documentId == documentId && it.cycleId == null
+            }
+            val history = index.attachments.filter {
+                it.documentId == documentId && it.cycleId != null
+            }
+            val others = index.attachments.filterNot { it.documentId == documentId }
+            val added = prepared.map { item ->
+                val attachmentId = newAttachmentId()
+                PaperAttachmentPaths.requireAttachmentId(attachmentId)
+                val attachment = PaperAttachment(
+                    documentId = documentId,
+                    attachmentId = attachmentId,
+                    kind = PaperAttachmentMimes.kindOf(item.mime),
+                    mime = item.mime,
+                    size = item.bytes.size.toLong(),
+                    createdAt = clock(),
+                    originalName = item.originalName,
+                    qr = qrFlagFor(item.mime, item.bytes),
+                    cycleId = null,
+                )
+                PendingFileWrite(attachment, PaperEncryptedBlob.seal(key, item.bytes))
+            }
+            val duplicated = if (
+                plan.filesSource == PaperRenewalFilesSource.USE_CURRENT &&
+                plan.oldFilesAction == PaperOldCycleFilesAction.KEEP
+            ) {
+                current.map { source ->
+                    val attachmentId = newAttachmentId()
+                    PaperAttachmentPaths.requireAttachmentId(attachmentId)
+                    val sourceFile = PaperAttachmentPaths.attachmentFile(
+                        rootDir,
+                        documentId,
+                        source.attachmentId,
+                    )
+                    if (!sourceFile.exists()) {
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED)
+                    }
+                    val encrypted = try {
+                        sourceFile.readBytes()
+                    } catch (error: IOException) {
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED, error)
+                    }
+                    PendingFileWrite(
+                        source.copy(
+                            attachmentId = attachmentId,
+                            createdAt = clock(),
+                            cycleId = null,
+                        ),
+                        encrypted,
+                    )
+                }
+            } else {
+                emptyList()
+            }
+            val deleted = if (
+                plan.oldFilesAction == PaperOldCycleFilesAction.DELETE &&
+                !(plan.filesSource == PaperRenewalFilesSource.USE_CURRENT)
+            ) {
+                current
+            } else {
+                emptyList()
+            }
+            val nextCurrent = when {
+                plan.filesSource == PaperRenewalFilesSource.USE_CURRENT &&
+                    plan.oldFilesAction == PaperOldCycleFilesAction.KEEP ->
+                    // Originals move to the closed cycle; copies keep the current cycle.
+                    duplicated.map { it.attachment } + added.map { it.attachment }
+                plan.filesSource == PaperRenewalFilesSource.USE_CURRENT ->
+                    // The same rows keep serving the new current cycle.
+                    current + added.map { it.attachment }
+                plan.oldFilesAction == PaperOldCycleFilesAction.KEEP ->
+                    added.map { it.attachment }
+                else -> added.map { it.attachment }
+            }
+            val tagged = if (plan.oldFilesAction == PaperOldCycleFilesAction.KEEP) {
+                current.map { it.copy(cycleId = plan.closedCycleId) }
+            } else {
+                emptyList()
+            }
+            val finalDocumentAttachments = history + tagged + nextCurrent
+            if (finalDocumentAttachments.size > PAPER_MAX_ATTACHMENTS_PER_DOCUMENT) {
+                throw PaperAttachmentException(PaperAttachmentError.TOO_MANY_ATTACHMENTS)
+            }
+            val pendingFiles = duplicated + added
+            val documentDir = PaperAttachmentPaths.documentDir(rootDir, documentId)
+            val createdFiles = mutableListOf<File>()
+            try {
+                if (pendingFiles.isNotEmpty()) {
+                    if (!documentDir.exists() && !documentDir.mkdirs()) {
+                        throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED)
+                    }
+                    for (pending in pendingFiles) {
+                        val file = PaperAttachmentPaths.attachmentFile(
+                            rootDir,
+                            documentId,
+                            pending.attachment.attachmentId,
+                        )
+                        try {
+                            writeFileAtomically(file, pending.bytes)
+                        } catch (error: IOException) {
+                            throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED, error)
+                        }
+                        createdFiles += file
+                    }
+                }
+                val cycles = listOf(plan.cycle) + index.cycles.filterNot { it.id == plan.cycle.id }
+                writeMetadataIndex(
+                    index.copy(
+                        attachments = others + finalDocumentAttachments,
+                        cycles = cycles,
+                    ),
+                )
+            } catch (error: PaperAttachmentException) {
+                cleanupCreatedFiles(documentDir, createdFiles)
+                throw error
+            } catch (error: Exception) {
+                cleanupCreatedFiles(documentDir, createdFiles)
+                throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED, error)
+            }
+            if (deleted.isNotEmpty()) {
+                for (item in deleted) {
+                    val file = PaperAttachmentPaths.attachmentFile(
+                        rootDir,
+                        documentId,
+                        item.attachmentId,
+                    )
+                    if (file.exists()) fileDeleter(file)
+                }
+                if (documentDir.list()?.isEmpty() == true) documentDir.delete()
+            }
+            (others + finalDocumentAttachments)
+                .filter { it.documentId == documentId }
+                .sortedWith(compareBy<PaperAttachment>({ it.createdAt }, { it.attachmentId }))
+        }
+    }
+
+    /**
+     * Deletes every attachment of one document for one cycle (`null` is the
+     * current cycle) under a single unlock. Returns how many entries were
+     * removed; the encrypted files are deleted after the index stops listing them.
+     */
+    suspend fun deleteAttachmentsForCycle(documentId: String, cycleId: String?): Int {
+        PaperAttachmentPaths.requireDocumentId(documentId)
+        cycleId?.let { PaperAttachmentPaths.requireCycleId(it) }
+        requireStorageAvailable()
+        if (!metaFile.exists() && !legacyIndexFile.exists()) return 0
+        return crypto.withUnlockedKey { key ->
+            val index = loadUnlockedIndex(key)
+            val removed = index.attachments.filter {
+                it.documentId == documentId && it.cycleId == cycleId
+            }
+            if (removed.isEmpty()) return@withUnlockedKey 0
+            val remaining = index.attachments.filterNot {
+                it.documentId == documentId && it.cycleId == cycleId
+            }
+            writeMetadataIndex(index.copy(attachments = remaining))
+            for (item in removed) {
+                val file = PaperAttachmentPaths.attachmentFile(
+                    rootDir,
+                    documentId,
+                    item.attachmentId,
+                )
+                if (file.exists()) fileDeleter(file)
+            }
+            val documentDir = PaperAttachmentPaths.documentDir(rootDir, documentId)
+            if (remaining.none { it.documentId == documentId } &&
+                documentDir.list()?.isEmpty() == true
+            ) {
+                documentDir.delete()
+            }
+            removed.size
+        }
+    }
+
+    private fun requireCycleFor(documentId: String, cycle: PaperRenewalCycleRecord) {
+        if (cycle.documentId != documentId) {
+            throw PaperAttachmentException(PaperAttachmentError.INVALID_DOCUMENT_ID)
+        }
+        PaperAttachmentPaths.requireCycleId(cycle.id)
     }
 
     /** Decrypts one attachment in memory; no clear text is written anywhere. */
@@ -312,10 +545,14 @@ class PaperAttachmentStore(
             crypto.withUnlockedKey { key ->
                 val index = loadUnlockedIndex(key)
                 val removed = index.attachments.filter { it.documentId == documentId }
+                val removedCycles = index.cycles.filter { it.documentId == documentId }
                 removedEntries = removed.size
-                if (removed.isNotEmpty()) {
+                if (removed.isNotEmpty() || removedCycles.isNotEmpty()) {
                     val remaining = index.attachments.filterNot { it.documentId == documentId }
-                    writeMetadataIndex(index.copy(attachments = remaining))
+                    val remainingCycles = index.cycles.filterNot { it.documentId == documentId }
+                    writeMetadataIndex(
+                        index.copy(attachments = remaining, cycles = remainingCycles),
+                    )
                 }
             }
         }
@@ -395,6 +632,7 @@ class PaperAttachmentStore(
             val attachment = entry.attachment
             PaperAttachmentPaths.requireDocumentId(attachment.documentId)
             PaperAttachmentPaths.requireAttachmentId(attachment.attachmentId)
+            attachment.cycleId?.let { PaperAttachmentPaths.requireCycleId(it) }
             val mime = PaperAttachmentMimes.normalize(attachment.mime)
                 ?.takeIf { it == attachment.mime && PaperAttachmentMimes.isAccepted(it) }
                 ?: throw PaperAttachmentException(PaperAttachmentError.UNSUPPORTED_TYPE)
@@ -534,8 +772,9 @@ class PaperAttachmentStore(
                 if (dir.list()?.isEmpty() == true) dir.delete()
             }
         }
-        if (kept.size != index.attachments.size) {
-            writeMetadataIndex(index.copy(attachments = kept))
+        val keptCycles = index.cycles.filter { it.documentId in visibleDocumentIds }
+        if (kept.size != index.attachments.size || keptCycles.size != index.cycles.size) {
+            writeMetadataIndex(index.copy(attachments = kept, cycles = keptCycles))
         }
         return removedEntries + orphanFiles
     }
@@ -592,7 +831,7 @@ class PaperAttachmentStore(
 
     private fun writeMetadataIndex(index: PaperAttachmentIndex) {
         val file = metaFile
-        if (index.attachments.isEmpty()) {
+        if (index.attachments.isEmpty() && index.cycles.isEmpty()) {
             if (file.exists() && !file.delete()) {
                 throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED)
             }
@@ -663,6 +902,11 @@ class PaperAttachmentStore(
     )
 
     private data class ValidatedRestored(
+        val attachment: PaperAttachment,
+        val bytes: ByteArray,
+    )
+
+    private data class PendingFileWrite(
         val attachment: PaperAttachment,
         val bytes: ByteArray,
     )

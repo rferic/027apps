@@ -102,6 +102,7 @@ data class DocumentRenewalCycleDto(
     @SerialName("started_on") val startedOn: String = "",
     @SerialName("finished_on") val finishedOn: String? = null,
     @SerialName("actor_id") val actorId: String? = null,
+    @SerialName("number_last4") val numberLast4: String? = null,
     @SerialName("created_at") val createdAt: String = "",
 )
 
@@ -112,6 +113,7 @@ data class DocumentRenewalDocumentDto(
     @SerialName("expires_on") val expiresOn: String? = null,
     @SerialName("renewed_at") val renewedAt: String? = null,
     @SerialName("archived_at") val archivedAt: String? = null,
+    @SerialName("number_last4") val numberLast4: String? = null,
 )
 
 @Serializable
@@ -171,6 +173,7 @@ data class DocumentUpdateBody(
 data class DocumentRenewalBody(
     val action: String,
     @SerialName("expires_on") val expiresOn: String? = null,
+    val number: String? = null,
 )
 
 @Serializable

@@ -91,6 +91,7 @@ fun PaperAttachmentSection(
     categoryColor: String = "",
     categoryIcon: String = "",
     onEditDocument: (() -> Unit)? = null,
+    refreshKey: Int = 0,
     onAttachmentsChanged: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
@@ -101,6 +102,7 @@ fun PaperAttachmentSection(
         LocalConfiguration.current.locales[0].toLanguageTag()
     }
     var attachments by remember(documentId) { mutableStateOf<List<PaperAttachment>>(emptyList()) }
+    var totalCount by remember(documentId) { mutableStateOf(0) }
     var loading by remember(documentId) { mutableStateOf(store != null) }
     var needsMigration by remember(documentId) { mutableStateOf(store?.needsMetadataMigration() == true) }
     var migrating by remember(documentId) { mutableStateOf(false) }
@@ -111,11 +113,12 @@ fun PaperAttachmentSection(
     var sharing by remember(documentId) { mutableStateOf(false) }
     val available = store?.attachmentsAvailable() == true
 
-    LaunchedEffect(documentId, store) {
+    LaunchedEffect(documentId, store, refreshKey) {
         val currentStore = store
         needsMigration = currentStore?.needsMetadataMigration() == true
         if (currentStore == null) {
             attachments = emptyList()
+            totalCount = 0
             loading = false
             error = null
             return@LaunchedEffect
@@ -123,15 +126,19 @@ fun PaperAttachmentSection(
         loading = true
         error = null
         try {
-            attachments = currentStore.listAttachments(documentId)
+            val all = currentStore.listAttachments(documentId)
+            totalCount = all.size
+            attachments = all.filter { it.cycleId == null }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: PaperAttachmentException) {
             error = failure.error
             attachments = emptyList()
+            totalCount = 0
         } catch (_: Exception) {
             error = PaperAttachmentError.READ_FAILED
             attachments = emptyList()
+            totalCount = 0
         } finally {
             loading = false
         }
@@ -145,9 +152,16 @@ fun PaperAttachmentSection(
             val listed = currentStore?.let {
                 runCatching { it.listAttachments(documentId) }.getOrNull()
             }
-            attachments = listed ?: (attachments + added)
-                .distinctBy { it.attachmentId }
-                .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+            if (listed != null) {
+                totalCount = listed.size
+                attachments = listed.filter { it.cycleId == null }
+            } else {
+                val currentAdded = added.filter { it.cycleId == null }
+                attachments = (attachments + currentAdded)
+                    .distinctBy { it.attachmentId }
+                    .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+                totalCount = maxOf(totalCount, currentAdded.size)
+            }
             needsMigration = currentStore?.needsMetadataMigration() == true
             onAttachmentsChanged()
         }
@@ -174,9 +188,16 @@ fun PaperAttachmentSection(
                 val picked = PaperFilePicker.readSelection(context, uri)
                 val added = currentStore.add(documentId, picked.toInput())
                 val listed = runCatching { currentStore.listAttachments(documentId) }.getOrNull()
-                attachments = listed ?: (attachments + added)
-                    .distinctBy { it.attachmentId }
-                    .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+                if (listed != null) {
+                    totalCount = listed.size
+                    attachments = listed.filter { it.cycleId == null }
+                } else {
+                    attachments = (attachments + added)
+                        .filter { it.cycleId == null }
+                        .distinctBy { it.attachmentId }
+                        .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
+                    totalCount = maxOf(totalCount, attachments.size)
+                }
                 needsMigration = currentStore.needsMetadataMigration()
                 onAttachmentsChanged()
             } catch (cancelled: CancellationException) {
@@ -196,6 +217,7 @@ fun PaperAttachmentSection(
             try {
                 currentStore.deleteAttachment(attachment.attachmentId)
                 attachments = attachments.filterNot { it.attachmentId == attachment.attachmentId }
+                totalCount = (totalCount - 1).coerceAtLeast(0)
                 onAttachmentsChanged()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -216,7 +238,9 @@ fun PaperAttachmentSection(
             try {
                 currentStore.migrateMetadata()
                 needsMigration = currentStore.needsMetadataMigration()
-                attachments = currentStore.listAttachments(documentId)
+                val all = currentStore.listAttachments(documentId)
+                totalCount = all.size
+                attachments = all.filter { it.cycleId == null }
                 onAttachmentsChanged()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -483,10 +507,10 @@ fun PaperAttachmentSection(
         }
         PaperAttachmentActions(
             attachmentsAvailable = available,
-            canAddMore = attachments.size < PAPER_MAX_ATTACHMENTS_PER_DOCUMENT,
+            canAddMore = totalCount < PAPER_MAX_ATTACHMENTS_PER_DOCUMENT,
             onTakePhoto = {
                 if (store != null) {
-                    onTakePhoto(PAPER_MAX_ATTACHMENTS_PER_DOCUMENT - attachments.size)
+                    onTakePhoto(PAPER_MAX_ATTACHMENTS_PER_DOCUMENT - totalCount)
                 }
             },
             onChooseFile = { picker.launch(PaperFilePicker.openDocumentIntent()) },

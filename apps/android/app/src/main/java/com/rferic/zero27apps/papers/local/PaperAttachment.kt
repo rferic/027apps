@@ -35,12 +35,62 @@ data class PaperAttachment(
     val createdAt: Long,
     val originalName: String? = null,
     val qr: Boolean = false,
+    /**
+     * Renewal cycle this file belongs to: `null` is the current cycle, and a
+     * closed renewal id keeps the file under that cycle in the history.
+     */
+    val cycleId: String? = null,
+)
+
+/**
+ * One renewal cycle returned by the Papers API and kept next to the local
+ * attachment metadata so the detail's history can render its dates, state and
+ * masked number after reopening the document. Never leaves the phone.
+ */
+@Serializable
+data class PaperRenewalCycleRecord(
+    val id: String,
+    val documentId: String,
+    val expiresBefore: String? = null,
+    val expiresAfter: String? = null,
+    val startedOn: String = "",
+    val finishedOn: String? = null,
+    val numberLast4: String? = null,
 )
 
 @Serializable
 internal data class PaperAttachmentIndex(
     val version: Int = 1,
     val attachments: List<PaperAttachment> = emptyList(),
+    val cycles: List<PaperRenewalCycleRecord> = emptyList(),
+)
+
+/** Where the new cycle's files come from during a renewal. */
+enum class PaperRenewalFilesSource {
+    /** Reuse the files already in the current cycle. */
+    USE_CURRENT,
+
+    /** Use the newly picked photos or files. */
+    NEW_FILES,
+}
+
+/** What happens to the files of the cycle being closed. */
+enum class PaperOldCycleFilesAction {
+    /** Tag them with the closed cycle id so the history keeps them. */
+    KEEP,
+
+    /** Delete them from the phone; the cycle keeps its dates and number. */
+    DELETE,
+}
+
+/** One renewal to apply to the local store after the API accepted it. */
+data class PaperRenewalPlan(
+    val documentId: String,
+    val cycle: PaperRenewalCycleRecord,
+    val closedCycleId: String,
+    val filesSource: PaperRenewalFilesSource,
+    val oldFilesAction: PaperOldCycleFilesAction,
+    val newInputs: List<PaperAttachmentInput> = emptyList(),
 )
 
 class PaperAttachmentInput(
@@ -120,6 +170,7 @@ object PaperAttachmentMimes {
 internal object PaperAttachmentPaths {
     private val DOCUMENT_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
     private val ATTACHMENT_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+    private val CYCLE_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
     private const val APP_DIR = "027apps"
     private const val PAPERS_DIR = "papers"
@@ -157,6 +208,12 @@ internal object PaperAttachmentPaths {
 
     fun requireAttachmentId(attachmentId: String) {
         if (!ATTACHMENT_ID.matches(attachmentId) || attachmentId.contains("..")) {
+            throw PaperAttachmentException(PaperAttachmentError.INVALID_ATTACHMENT_ID)
+        }
+    }
+
+    fun requireCycleId(cycleId: String) {
+        if (!CYCLE_ID.matches(cycleId) || cycleId.contains("..")) {
             throw PaperAttachmentException(PaperAttachmentError.INVALID_ATTACHMENT_ID)
         }
     }
