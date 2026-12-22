@@ -40,24 +40,29 @@ export function DueSoonBlock({
         {items.map((item) => (
           <li
             key={item.id}
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 last:border-0 last:pb-0"
+            className="border-b border-border pb-2 last:border-0 last:pb-0"
           >
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold">
-                <CategoryChip
-                  label={item.categoryLabel}
-                  color={item.categoryColor}
-                  icon={item.categoryIcon}
-                />
+            <a
+              href={`/panel/papers/papers?document=${encodeURIComponent(item.id)}`}
+              className="flex flex-wrap items-center justify-between gap-2 text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-semibold">
+                  <CategoryChip
+                    label={item.categoryLabel}
+                    color={item.categoryColor}
+                    icon={item.categoryIcon}
+                  />
+                </span>
+                {item.subject ? (
+                  <span className="truncate text-xs text-muted-foreground">{item.subject}</span>
+                ) : null}
+                {item.holderLabel ? (
+                  <span className="truncate text-xs text-muted-foreground">{item.holderLabel}</span>
+                ) : null}
               </span>
-              {item.subject ? (
-                <span className="truncate text-xs text-muted-foreground">{item.subject}</span>
-              ) : null}
-              {item.holderLabel ? (
-                <span className="truncate text-xs text-muted-foreground">{item.holderLabel}</span>
-              ) : null}
-            </span>
-            <DocumentExpiryBadge expiry={item.expiry} locale={locale} />
+              <DocumentExpiryBadge expiry={item.expiry} locale={locale} />
+            </a>
           </li>
         ))}
       </ul>

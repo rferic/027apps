@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -50,8 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -155,6 +158,7 @@ fun PapersScreen(
     var listError by remember { mutableStateOf<String?>(null) }
     var groupFilter by remember { mutableStateOf<String?>(null) }
     var categoryFilter by remember { mutableStateOf<String?>(null) }
+    var search by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(DocumentSort.EXPIRY) }
     var viewMode by remember { mutableStateOf(initialViewPreference.view) }
     var folderGroupKey by remember { mutableStateOf(initialViewPreference.groupKey) }
@@ -603,6 +607,7 @@ fun PapersScreen(
                 documents,
                 groupFilter,
                 categoryFilter,
+                search,
                 sort,
                 categoryOptions,
                 groupOptions,
@@ -611,6 +616,7 @@ fun PapersScreen(
                 filterPapers(
                     documents,
                     DocumentListQuery(
+                        q = search.trim().ifEmpty { null },
                         categoryKey = categoryFilter,
                         groupKey = groupFilter,
                         sort = sort,
@@ -856,8 +862,33 @@ fun PapersScreen(
                         }
                     }
                 } else {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        label = { Text(strings.documentSearch) },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (search.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { search = "" },
+                                    modifier = Modifier.testTag("papers-search-clear"),
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = strings.close,
+                                        tint = palette.mutedForeground,
+                                    )
+                                }
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("papers-search"),
+                    )
                     DocumentDueSoonBlock(
                         items = dueSoon,
+                        onOpen = { id -> openDetail(id) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(palette.surface, RoundedCornerShape(16.dp))

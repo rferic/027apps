@@ -55,6 +55,12 @@ describe("PWA due-soon block", () => {
     expect(html).toContain("Ana&#x27;s passport");
     expect(html).toContain("Expires today");
     expect(html).not.toMatch(FORBIDDEN);
+
+    const anchor = html.slice(html.indexOf("<a "), html.indexOf("</a>") + 4);
+    expect(anchor).toContain('class="app-doc-due-soon-link"');
+    expect(anchor).toContain('href="/app/papers/one"');
+    expect(anchor).toContain("Ana&#x27;s passport");
+    expect(anchor).toContain("Expires today");
   });
 });
 

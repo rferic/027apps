@@ -16,8 +16,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.getOrNull
 import com.rferic.zero27apps.data.ApiClient
@@ -632,6 +634,74 @@ class PapersScreenTest {
 
         compose.onNodeWithText("Orden de categoría").performClick()
         assertTrue(compose.onAllNodesWithText("Orden de categoría").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `search box filters the list ignoring accents and the clear button restores it`() {
+        val otherId = "22222222-2222-4222-8222-222222222222"
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    subject = "Coche de Ana",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                ),
+                doc(
+                    id = otherId,
+                    category = dni,
+                    subject = "Pasaporte de Ana",
+                    expiresOn = null,
+                    daysLeft = null,
+                    expiryStatus = "none",
+                    state = "pending",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Coche de Ana")
+        awaitText("Pasaporte de Ana")
+        awaitText("Buscar documentos")
+
+        compose.onNodeWithTag("papers-search").performTextInput("vehiculo")
+        awaitGone("Pasaporte de Ana")
+        assertTrue(compose.onAllNodesWithText("Coche de Ana").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithTag("papers-search").performTextClearance()
+        compose.onNodeWithTag("papers-search").performTextInput("pasaporte")
+        awaitGone("Coche de Ana")
+        assertTrue(compose.onAllNodesWithText("Pasaporte de Ana").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithTag("papers-search").performTextClearance()
+        awaitText("Coche de Ana")
+        assertTrue(compose.onAllNodesWithText("Pasaporte de Ana").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `tapping a row in the due soon block opens that document`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    subject = "Coche de Ana",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 5,
+                    expiryStatus = "due_7",
+                    bandDays = 7,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Por vencer")
+        compose.onNodeWithTag("due-soon-row-$docId").performClick()
+        awaitText("Número de documento")
+        assertTrue(api.requests.contains(HttpMethod.Get to "/api/v1/papers/$docId"))
     }
 
     @Test
