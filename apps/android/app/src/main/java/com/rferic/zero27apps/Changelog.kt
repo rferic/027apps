@@ -21,7 +21,7 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
-            version = "0.27.12",
+            version = "0.27.13",
             date = "2026-12-22",
             notes = mapOf(
                 "en" to listOf("Papers: boarding passes and tickets that use Aztec codes (such as Vueling) are now detected and decoded in screenshots, and their QR actions show the content to preview or copy."),
@@ -33,6 +33,21 @@ object Changelog {
                 "fr" to listOf("Papiers : les cartes d'embarquement et billets qui utilisent des codes Aztec (comme Vueling) sont désormais détectés et décodés dans les captures, et leurs actions QR affichent le contenu pour le voir ou le copier."),
                 "it" to listOf("Carte: le carte d'imbarco e i biglietti che usano codici Aztec (come Vueling) ora vengono rilevati e decodificati negli screenshot, e le loro azioni QR mostrano il contenuto per visualizzarlo o copiarlo."),
                 "de" to listOf("Papiere: Bordkarten und Tickets mit Aztec-Codes (etwa Vueling) werden jetzt in Screenshots erkannt und decodiert, und ihre QR-Aktionen zeigen den Inhalt zum Ansehen oder Kopieren."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.12",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Android: free-text fields in instance and module settings now also start capitalized, so no prose input is left without capitalization."),
+                "es" to listOf("Android: los campos de texto libre de los ajustes de instancia y módulos también empiezan en mayúscula, para que ningún campo de texto quede sin capitalizar."),
+                "ca" to listOf("Android: els camps de text lliure dels ajustos d'instància i mòduls també comencen en majúscula, perquè cap camp de text quedi sense capitalitzar."),
+                "gl" to listOf("Android: os campos de texto libre dos axustes de instancia e módulos tamén comezan en maiúscula, para que ningún campo de texto quede sen capitalizar."),
+                "eu" to listOf("Android: instantzia eta moduluen ezarpenetako testu libreko eremuek ere maiuskularekin hasten dira, testu-eremu bat bera ere maiuskularik gabe ez geratzeko."),
+                "pt" to listOf("Android: os campos de texto livre das definições de instância e módulos também começam em maiúscula, para que nenhum campo de texto fique sem capitalizar."),
+                "fr" to listOf("Android : les champs de texte libre des paramètres d'instance et de modules commencent aussi par une majuscule, afin qu'aucun champ de texte ne reste sans capitalisation."),
+                "it" to listOf("Android: anche i campi di testo libero delle impostazioni di istanza e moduli iniziano con la maiuscola, così nessun campo di testo resta senza capitalizzazione."),
+                "de" to listOf("Android: Freitextfelder in Instanz- und Moduleinstellungen beginnen jetzt ebenfalls mit einem Großbuchstaben, damit kein Textfeld ohne Großschreibung bleibt."),
             ),
         ),
         ChangelogEntry(

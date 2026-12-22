@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -52,6 +53,7 @@ import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -472,7 +474,19 @@ private fun EditSettingDialog(
                         palette = palette,
                         onSelect = { text = it },
                     )
-                    else -> OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+                    else -> OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        singleLine = true,
+                        keyboardOptions = if (
+                            kind == Modules.SettingKind.TEXT &&
+                            Modules.capitalizesTextSetting(setting.key)
+                        ) {
+                            SentencesKeyboardOptions
+                        } else {
+                            KeyboardOptions.Default
+                        },
+                    )
                 }
             }
         },
