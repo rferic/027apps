@@ -17,7 +17,6 @@ import {
   deleteDocument,
   disableDocumentAlerts,
   enableDocumentAlerts,
-  getDefaultDocumentVisibility,
   getDocumentDetail,
   instanceToday,
   isDocumentEventLinkAvailable,
@@ -104,20 +103,13 @@ async function safeAvailability(deps: DocumentsDeps, userId: string): Promise<bo
   }
 }
 
-async function safeDefaultVisibility(deps: DocumentsDeps): Promise<"household" | "private"> {
-  try {
-    return await getDefaultDocumentVisibility(deps.db);
-  } catch {
-    return "household";
-  }
-}
-
 async function safeHistory(
   deps: DocumentsDeps,
+  userId: string,
   documentId: string,
 ): Promise<DocumentRenewalCycle[]> {
   try {
-    return await listRenewalHistory(deps, documentId);
+    return await listRenewalHistory(deps, userId, documentId);
   } catch {
     return [];
   }
@@ -424,7 +416,7 @@ export async function loadPaperDetail(
       instanceToday(deps, deps.db),
       getDocumentDetail(deps, user.id, documentId),
     ]);
-    const cycles = await safeHistory(deps, documentId);
+    const cycles = await safeHistory(deps, user.id, documentId);
     return {
       view: presentDocument(detail.document, { locale, today }),
       link: detail.event_link,
@@ -440,10 +432,9 @@ export async function loadPaperDetail(
 export interface PaperCreateFormData {
   holders: DocumentHolderListItem[];
   available: boolean;
-  defaultVisibility: "household" | "private";
 }
 
-/** The holders, default visibility and event availability for the create form. */
+/** The caller's holders and event availability for the create form. */
 export async function loadPaperCreateForm(
   user: PanelUser,
   locale: string,
@@ -451,12 +442,11 @@ export async function loadPaperCreateForm(
   const access = await paperAccess(user, locale, "read");
   if (!access) return null;
   const { deps } = access;
-  const [holders, available, defaultVisibility] = await Promise.all([
+  const [holders, available] = await Promise.all([
     safeHolders(deps, user.id),
     safeAvailability(deps, user.id),
-    safeDefaultVisibility(deps),
   ]);
-  return { holders, available, defaultVisibility };
+  return { holders, available };
 }
 
 export interface PaperEditFormData {

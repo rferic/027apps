@@ -54,7 +54,6 @@ export default async function NewPaperPage() {
           issuer: "",
           issuedOn: "",
           expiresOn: "",
-          visibility: data.defaultVisibility,
           alertsEnabled: false,
           hasNumber: false,
           archived: false,

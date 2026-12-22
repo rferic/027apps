@@ -63,19 +63,19 @@ class ModulesStateTest {
     @Test
     fun `a select setting shows the option label and keeps an unknown value visible`() {
         val options = listOf(
-            AdminModuleSettingOptionDto(value = "household", label = "Hogar"),
-            AdminModuleSettingOptionDto(value = "private", label = "Privado"),
+            AdminModuleSettingOptionDto(value = "compact", label = "Compacta"),
+            AdminModuleSettingOptionDto(value = "full", label = "Completa"),
         )
-        val select = setting(key = "papers.default_visibility", value = JsonPrimitive("private"))
+        val select = setting(key = "sample.view_mode", value = JsonPrimitive("full"))
             .copy(options = options)
-        assertEquals(Modules.SettingKind.SELECT, Modules.settingKind("papers", select))
-        assertEquals("Privado", Modules.settingText(select))
-        assertEquals("Privado", Modules.selectLabel(select))
+        assertEquals(Modules.SettingKind.SELECT, Modules.settingKind("sample", select))
+        assertEquals("Completa", Modules.settingText(select))
+        assertEquals("Completa", Modules.selectLabel(select))
 
         // A stored value the manifest no longer offers stays visible instead of
         // pretending to be another option.
         val legacy = select.copy(value = JsonPrimitive("shared"))
-        assertEquals(Modules.SettingKind.SELECT, Modules.settingKind("papers", legacy))
+        assertEquals(Modules.SettingKind.SELECT, Modules.settingKind("sample", legacy))
         assertEquals("shared", Modules.settingText(legacy))
 
         // No stored value shows a dash, never an empty option.
@@ -85,8 +85,8 @@ class ModulesStateTest {
 
         // The write stays a JSON string with the option's stored value.
         assertEquals(
-            JsonPrimitive("private"),
-            Modules.settingValue(Modules.SettingKind.SELECT, "private", false),
+            JsonPrimitive("full"),
+            Modules.settingValue(Modules.SettingKind.SELECT, "full", false),
         )
     }
 

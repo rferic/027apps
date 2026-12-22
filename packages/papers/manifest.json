@@ -2,11 +2,11 @@
   "key": "papers",
   "name": "Papers",
   "branding": {
-    "description": "Family papers, their holders and when each one expires.",
+    "description": "Personal papers, their holders and when each one expires.",
     "icon": "assets/icon.svg",
     "color": "cyan"
   },
-  "version": "1.5.0",
+  "version": "1.6.0",
   "contract": 1,
   "is_public": false,
   "migrations": [
@@ -51,44 +51,19 @@
       "down": "./sql/006-catalogue-expand.down.sql",
       "digest": "sha256:0800a2e15bda3ae29d31d52a0f4c18715e078987079d22a9778733244239d0a6",
       "down_digest": "sha256:cb244b4f9795a99ef46d984a2af83180e66c46454bf5177a4861f5ec57884a7b"
+    },
+    {
+      "version": "1.6.0",
+      "up": "./sql/007-owner-only.sql",
+      "down": "./sql/007-owner-only.down.sql",
+      "digest": "sha256:29f6f09d04afdeda500c706efc74188661e7513182e9349088995bf857edf00d",
+      "down_digest": "sha256:c6d3588fa431343d861f070cf037b07972103bf4ba597e45660d44a12ae20534"
     }
   ],
   "demo": {
     "seed_fn": "seed_demo",
     "clear_fn": "clear_demo"
   },
-  "settings": [
-    {
-      "category": "papers",
-      "label": "Papers",
-      "icon": "file",
-      "sort_order": 95,
-      "settings": [
-        {
-          "key": "default_visibility",
-          "type": "string",
-          "control": "select",
-          "options": [
-            {
-              "value": "household",
-              "label": "Household"
-            },
-            {
-              "value": "private",
-              "label": "Private"
-            }
-          ],
-          "default": "household",
-          "label": "Default visibility",
-          "help": "household or private.",
-          "is_public": false,
-          "is_secret": false,
-          "mcp_access": "none",
-          "sort_order": 10
-        }
-      ]
-    }
-  ],
   "i18n": [
     "en",
     "es",
@@ -105,7 +80,7 @@
     "papers:read_write"
   ],
   "mcp": {
-    "description": "Family papers, their holders and when each one expires.",
+    "description": "Personal papers, their holders and when each one expires.",
     "questions": [
       "Which papers expire in the next three months?",
       "When does my passport expire?",
@@ -117,7 +92,7 @@
     {
       "name": "papers_list",
       "kind": "read",
-      "description": "List visible papers with their category, holder, expiry, days left and alerts switch, filtered by category or group.",
+      "description": "List your papers with their category, holder, expiry, days left and alerts switch, filtered by category or group.",
       "scopes": [
         "papers:read"
       ],
@@ -131,7 +106,7 @@
     {
       "name": "papers_get",
       "kind": "read",
-      "description": "Get one visible paper with its category, subject, state, alerts switch and event link state; never the full number.",
+      "description": "Get one of your papers with its category, subject, state, alerts switch and event link state; never the full number.",
       "scopes": [
         "papers:read"
       ],
@@ -158,7 +133,7 @@
     {
       "name": "papers_update",
       "kind": "write",
-      "description": "Edit a paper's category, dates, state, visibility, number or alerts switch with the same rules as the API.",
+      "description": "Edit one of your papers' category, dates, state, number or alerts switch with the same rules as the API.",
       "scopes": [
         "papers:read_write"
       ],

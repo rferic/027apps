@@ -1,5 +1,4 @@
 {
-  "A private document needs a holder linked to a user.": "Un document privat necessita un titular vinculat a un usuari.",
   "Academic certificate": "Certificat d'estudis",
   "Academic degree": "Títol acadèmic",
   "Add a holder first.": "Afegeix primer un titular.",
@@ -34,7 +33,6 @@
   "Create document": "Crea document",
   "Criminal record certificate": "Antecedents penals",
   "Custody or guardianship": "Custòdia o tutela",
-  "Default visibility": "Visibilitat per defecte",
   "Delete": "Esborra",
   "Deleted.": "Esborrada.",
   "Display name": "Nom visible",
@@ -71,7 +69,6 @@
   "Holders": "Titulars",
   "Home": "Habitatge",
   "Home insurance": "Assegurança de la llar",
-  "Household": "Llar",
   "Identity card": "DNI",
   "In progress": "En tràmit",
   "In progress {in_progress} · Expired {expired}": "En tràmit {in_progress} · Caducats {expired}",
@@ -115,7 +112,6 @@
   "Pet insurance": "Assegurança de mascota",
   "Pets": "Mascotes",
   "Previous": "Anterior",
-  "Private": "Privat",
   "Removal pending": "Baixa pendent",
   "Remove number": "Treu el número",
   "Renew: {document}": "Renovar: {document}",
@@ -162,11 +158,9 @@
   "Veterinary record": "Cartilla veterinària",
   "View": "Vista",
   "Visa": "Visat",
-  "Visibility": "Visibilitat",
   "Work": "Treball",
   "Work history report": "Vida laboral",
   "You cannot do that.": "No pots fer això.",
-  "household or private.": "Llar o privat.",
   "{document} expires in {days} days": "{document} caduca en {days} dies",
   "≤ {days} days": "≤ {days} dies"
 }

@@ -47,7 +47,7 @@ const holderRow = {
 };
 
 describe("holder use cases", () => {
-  it("lists holders with the visible document count and orders active holders first", async () => {
+  it("lists only the caller's holders with their document count and orders active holders first", async () => {
     const { db, calls } = fakeDb(() => [{ ...holderRow, document_count: 2 }]);
     const holders = await listHolders({ db, now: () => new Date("2026-12-20T12:00:00.000Z") }, ACTOR);
 
@@ -63,7 +63,8 @@ describe("holder use cases", () => {
         document_count: 2,
       },
     ]);
-    expect(calls[0]!.sql).toContain("d.visibility = 'household' or h.user_id = $1");
+    expect(calls[0]!.sql).toContain("where h.owner_id = $1");
+    expect(calls[0]!.sql).toContain("d.holder_id = h.id and d.owner_id = $1");
     expect(calls[0]!.sql).toContain("order by (h.archived_at is not null) asc");
     expect(calls[0]!.params).toEqual([ACTOR]);
   });
@@ -77,6 +78,7 @@ describe("holder use cases", () => {
     );
     expect(holder.display_name).toBe("Ana");
     expect(calls[0]!.sql).toContain("insert into module_papers.paper_holders");
+    expect(calls[0]!.sql).toContain("owner_id");
     expect(calls[0]!.params).toEqual([
       "Ana",
       null,
@@ -136,29 +138,17 @@ describe("holder use cases", () => {
       USER,
       "2026-12-20T12:00:00.000Z",
       "2026-12-20T12:00:00.000Z",
+      ACTOR,
     ]);
   });
 
-  it("refuses to unlink or relink a holder with private documents", async () => {
-    const { db } = fakeDb((sql) => {
-      if (sql.includes("for update")) return [holderRow];
-      if (sql.includes("visibility = 'private'")) return [{ "?column?": 1 }];
-      return [];
-    });
-    expect(
-      await codeOf(() => updateHolder({ db }, ACTOR, HOLDER, { user_id: null })),
-    ).toBe("private_requires_holder_user");
-    expect(
-      await codeOf(() => updateHolder({ db }, ACTOR, HOLDER, { user_id: OTHER_USER })),
-    ).toBe("private_requires_holder_user");
-  });
-
-  it("allows relinking a holder that has no private documents", async () => {
+  it("relinks or unlinks a holder without changing ownership or document access", async () => {
+    let updatedSql = "";
     let updatedParams: unknown[] = [];
     const { db } = fakeDb((sql, params) => {
       if (sql.includes("for update")) return [holderRow];
-      if (sql.includes("visibility = 'private'")) return [];
       if (sql.includes("update module_papers.paper_holders")) {
+        updatedSql = sql;
         updatedParams = params;
         return [{ ...holderRow, user_id: OTHER_USER }];
       }
@@ -166,7 +156,25 @@ describe("holder use cases", () => {
     });
     const holder = await updateHolder({ db }, ACTOR, HOLDER, { user_id: OTHER_USER });
     expect(holder.user_id).toBe(OTHER_USER);
+    expect(updatedSql).toContain("where id = $1 and owner_id = $6");
     expect(updatedParams[2]).toBe(OTHER_USER);
+    expect(updatedParams[5]).toBe(ACTOR);
+    expect(updatedSql).not.toContain("visibility");
+  });
+
+  it("updates and deletes only the caller's own holders", async () => {
+    const { db, calls } = fakeDb((sql) => {
+      if (sql.includes("for update")) return [];
+      return [];
+    });
+    expect(await codeOf(() => updateHolder({ db }, ACTOR, HOLDER, { archived: true }))).toBe(
+      "not_found",
+    );
+    expect(await codeOf(() => deleteHolder({ db }, ACTOR, HOLDER))).toBe("not_found");
+    expect(calls[0]!.sql).toContain("where id = $1 and owner_id = $2");
+    expect(calls[0]!.params).toEqual([HOLDER, ACTOR]);
+    expect(calls[1]!.sql).toContain("where id = $1 and owner_id = $2");
+    expect(calls[1]!.params).toEqual([HOLDER, ACTOR]);
   });
 
   it("rejects an empty patch and a malformed holder id", async () => {
@@ -197,5 +205,6 @@ describe("holder use cases", () => {
       deleted: true,
     });
     expect(empty.calls.at(-1)!.sql).toContain("delete from module_papers.paper_holders");
+    expect(empty.calls.at(-1)!.sql).toContain("owner_id = $2");
   });
 });

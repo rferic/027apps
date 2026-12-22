@@ -89,7 +89,6 @@ function documentSummary(id = DOCUMENT) {
     issued_on: null,
     expires_on: null,
     state: "pending",
-    visibility: "household",
     archived_at: null,
     renewed_at: null,
     alerts_enabled: false,
@@ -185,8 +184,7 @@ describe("panel document actions", () => {
           category_key: "personal.dni",
           subject: " Pasaporte de Ana ",
           expires_on: "2027-03-01",
-          visibility: "household",
-          alerts_enabled: "true",
+                alerts_enabled: "true",
         }),
       ),
     ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=created`);
@@ -203,8 +201,7 @@ describe("panel document actions", () => {
         category_key: "personal.dni",
         subject: "Pasaporte de Ana",
         expires_on: "2027-03-01",
-        visibility: "household",
-        alerts_enabled: true,
+            alerts_enabled: true,
         locale: "es",
       }),
     );

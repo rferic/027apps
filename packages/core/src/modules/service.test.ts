@@ -535,10 +535,10 @@ describe("module settings in the reader's language", () => {
   it("exposes a select setting with its options localized in the reader's language", async () => {
     const selectSetting = {
       ...SETTING,
-      key: "owe_no.default_visibility",
-      label: "Default visibility",
-      help: "household or private.",
-      value: "household",
+      key: "owe_no.default_mode",
+      label: "Default mode",
+      help: "compact or full.",
+      value: "compact",
     };
     const manifest = {
       key: "owe-no",
@@ -555,16 +555,16 @@ describe("module settings in the reader's language", () => {
           sort_order: 10,
           settings: [
             {
-              key: "default_visibility",
+              key: "default_mode",
               type: "string",
               control: "select",
               options: [
-                { value: "household", label: "Household" },
-                { value: "private", label: "Private" },
+                { value: "compact", label: "Compact" },
+                { value: "full", label: "Full" },
               ],
-              default: "household",
-              label: "Default visibility",
-              help: "household or private.",
+              default: "compact",
+              label: "Default mode",
+              help: "compact or full.",
               is_public: false,
               is_secret: false,
               mcp_access: "none",
@@ -589,10 +589,10 @@ describe("module settings in the reader's language", () => {
         if (path.endsWith("manifest.json")) return JSON.stringify(manifest);
         if (path.endsWith("/locales/es.json")) {
           return JSON.stringify({
-            "Default visibility": "Visibilidad por defecto",
-            "household or private.": "Hogar o privado.",
-            Household: "Hogar",
-            Private: "Privado",
+            "Default mode": "Modo por defecto",
+            "compact or full.": "Compacto o completo.",
+            Compact: "Compacto",
+            Full: "Completo",
           });
         }
         throw new Error(`missing ${path}`);
@@ -602,14 +602,14 @@ describe("module settings in the reader's language", () => {
     const settings = await getModuleSettings(deps, admin, "owe-no", "es");
 
     expect(settings[0]).toMatchObject({
-      key: "owe_no.default_visibility",
-      label: "Visibilidad por defecto",
-      help: "Hogar o privado.",
-      value: "household",
+      key: "owe_no.default_mode",
+      label: "Modo por defecto",
+      help: "Compacto o completo.",
+      value: "compact",
       control: "select",
       options: [
-        { value: "household", label: "Hogar" },
-        { value: "private", label: "Privado" },
+        { value: "compact", label: "Compacto" },
+        { value: "full", label: "Completo" },
       ],
     });
   });
@@ -620,8 +620,8 @@ describe("module settings in the reader's language", () => {
         {} as ModulesDeps,
         admin,
         "owe-no",
-        { key: "default_visibility", value: "shared" },
-        { type: "string", options: [{ value: "household" }, { value: "private" }] },
+        { key: "default_mode", value: "shared" },
+        { type: "string", options: [{ value: "compact" }, { value: "full" }] },
       ),
     ).rejects.toMatchObject({ code: "validation_failed" });
   });

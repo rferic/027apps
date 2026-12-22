@@ -39,9 +39,6 @@ export interface PaperLabels extends DocumentListLabels {
   issuer: string;
   issuedOn: string;
   expiresOn: string;
-  visibility: string;
-  household: string;
-  private: string;
   documentNumber: string;
   numberHint: string;
   removeNumber: string;
@@ -88,7 +85,6 @@ export function paperErrorLabels(
     category_not_found: tr("That category does not exist."),
     invalid_renewal_transition: tr("That renewal step is not allowed right now."),
     document_archived: tr("An archived document cannot be changed that way."),
-    private_requires_holder_user: tr("A private document needs a holder linked to a user."),
     event_link_unavailable: unavailable,
     event_link_no_access: unavailable,
     event_link_invalid_input: unavailable,
@@ -119,10 +115,6 @@ export function paperStateLabel(state: DocumentState | string, tr: Translator): 
     default:
       return tr("Pending");
   }
-}
-
-export function paperVisibilityLabel(visibility: string, tr: Translator): string {
-  return visibility === "private" ? tr("Private") : tr("Household");
 }
 
 export function paperLinkStatusLabel(
@@ -180,9 +172,6 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     issuer: tr("Issuer"),
     issuedOn: tr("Issued on"),
     expiresOn: tr("Expires on"),
-    visibility: tr("Visibility"),
-    household: tr("Household"),
-    private: tr("Private"),
     documentNumber: tr("Document number"),
     numberHint: tr("Stored apart from the rest of the document and shown only when you ask."),
     removeNumber: tr("Remove number"),

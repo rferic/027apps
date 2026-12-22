@@ -225,8 +225,8 @@ async function setup(c: ClientBase) {
   const luis = await session(c, "user", "luis");
   const { rows: holders } = await query(
     c,
-    `insert into module_papers.paper_holders (display_name, user_id, created_by)
-     values ('Ana', $1, $1), ('Luis', $2, $2)
+    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
+     values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
      returning id, display_name`,
     [ana.userId, luis.userId],
   );
@@ -290,7 +290,7 @@ describe("documents event links migration 1.2.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.5.0");
+      expect(upgraded.version).toBe("1.6.0");
       const { rows: kept } = await query(
         c,
         `select id, alerts_enabled from module_papers.papers where id = $1`,
@@ -373,28 +373,28 @@ describe("documents event links migration 1.2.0", () => {
       const { rows: docs } = await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, visibility, created_by)
+           (holder_id, category_key, expires_on, owner_id, created_by)
          values
-           ($1, 'personal.dni', '2034-01-02', 'household', $3),
-           ($2, 'personal.passport', '2034-01-02', 'private', $4)
-         returning id, visibility`,
+           ($1, 'personal.dni', '2034-01-02', $3, $3),
+           ($2, 'personal.passport', '2034-01-02', $4, $4)
+         returning id, owner_id`,
         [holderId("Ana"), holderId("Luis"), ana.userId, luis.userId],
       );
-      const householdId = String(docs.find((row) => row.visibility === "household")!.id);
-      const privateId = String(docs.find((row) => row.visibility === "private")!.id);
+      const anaDocId = String(docs.find((row) => row.owner_id === ana.userId)!.id);
+      const luisDocId = String(docs.find((row) => row.owner_id === luis.userId)!.id);
       await query(
         c,
         `insert into module_papers.paper_event_links
            (record_id, document_id, synced_expires_on, created_by)
          values ($1, $2, '2034-01-02', $5), ($3, $4, '2034-01-02', $6)`,
-        [householdId, householdId, privateId, privateId, ana.userId, luis.userId],
+        [anaDocId, anaDocId, luisDocId, luisDocId, ana.userId, luis.userId],
       );
       await c.query("savepoint duplicate_record");
       await expect(
         c.query(
           `insert into module_papers.paper_event_links (record_id, document_id)
            values ($1, null)`,
-          [householdId],
+          [anaDocId],
         ),
       ).rejects.toThrow();
       await c.query("rollback to savepoint duplicate_record");
@@ -417,10 +417,10 @@ describe("documents event links migration 1.2.0", () => {
       ).rejects.toThrow();
       await c.query("rollback to savepoint bad_last_error");
 
-      // Authenticated RLS: sees the link of a visible document only; no writes.
+      // Authenticated RLS: sees the link of an owned document only; no writes.
       await impersonate(c, ana.userId);
       const seen = (await query(c, "select record_id from module_papers.paper_event_links")).rows;
-      expect(seen.map((row) => String(row.record_id))).toEqual([householdId]);
+      expect(seen.map((row) => String(row.record_id))).toEqual([anaDocId]);
       await c.query("savepoint authenticated_link_insert");
       await expect(
         c.query(`insert into module_papers.paper_event_links (record_id) values ($1)`, [
@@ -430,25 +430,25 @@ describe("documents event links migration 1.2.0", () => {
       await c.query("rollback to savepoint authenticated_link_insert");
       const updated = await c.query(
         "update module_papers.paper_event_links set last_error = 'x' where record_id = $1",
-        [householdId],
+        [anaDocId],
       );
       expect(updated.rowCount).toBe(0);
       const deleted = await c.query(
         "delete from module_papers.paper_event_links where record_id = $1",
-        [householdId],
+        [anaDocId],
       );
       expect(deleted.rowCount).toBe(0);
       await c.query("reset role");
 
       // Deleting the document sets document_id to null while the link row
       // (with its copied record_id) survives for a pending removal.
-      await query(c, "delete from module_papers.papers where id = $1", [householdId]);
+      await query(c, "delete from module_papers.papers where id = $1", [anaDocId]);
       const kept = await query(
         c,
         "select record_id, document_id from module_papers.paper_event_links where record_id = $1",
-        [householdId],
+        [anaDocId],
       );
-      expect(kept.rows).toEqual([{ record_id: householdId, document_id: null }]);
+      expect(kept.rows).toEqual([{ record_id: anaDocId, document_id: null }]);
     });
   });
 });
@@ -566,7 +566,7 @@ describe("documents event bridge use cases", () => {
     });
   });
 
-  it("updates only the date when expiry changes, ignores visibility edits and never rewrites title or reminders", async () => {
+  it("updates only the date when expiry changes and never rewrites title or reminders", async () => {
     await inRollback(async (c) => {
       const { ana, holderId } = await setup(c);
       const spy = createPortSpy();
@@ -585,11 +585,9 @@ describe("documents event bridge use cases", () => {
       const edited = await updateDocument(deps, ana.userId, id, {
         expires_on: "2028-04-15",
         subject: "Coche nueva",
-        visibility: "private",
       });
       expect(edited.document).toMatchObject({
         expires_on: "2028-04-15",
-        visibility: "private",
         subject: "Coche nueva",
         alerts_enabled: true,
       });
@@ -616,9 +614,9 @@ describe("documents event bridge use cases", () => {
         last_error: null,
       });
 
-      // Visibility/archive-like edits do not push to the event (C6).
+      // Metadata edits that do not change the expiry do not push to the event (C6).
       spy.clearCalls();
-      await updateDocument(deps, ana.userId, id, { visibility: "household", subject: "Otro" });
+      await updateDocument(deps, ana.userId, id, { subject: "Otro" });
       expect(spy.calls.filter((call) => call.method === "update")).toHaveLength(0);
       expect(spy.calls.filter((call) => call.method === "create")).toHaveLength(0);
     });
@@ -1103,8 +1101,8 @@ describe("documents event bridge use cases", () => {
       const deps = documentsDeps(c, { port: spy.port });
       const { rows: holders } = await query(
         c,
-        `insert into module_papers.paper_holders (display_name, user_id, created_by)
-         values ('Ana', $1, $1) returning id`,
+        `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
+         values ('Ana', $1, $1, $1) returning id`,
         [ana.userId],
       );
       const created = await createDocument(deps, ana.userId, {

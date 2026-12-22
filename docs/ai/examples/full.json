@@ -47,16 +47,16 @@
           "sort_order": 20
         },
         {
-          "key": "default_visibility",
+          "key": "default_mode",
           "type": "string",
           "control": "select",
           "options": [
-            { "value": "household", "label": "Household" },
-            { "value": "private", "label": "Private" }
+            { "value": "compact", "label": "Compact" },
+            { "value": "full", "label": "Full" }
           ],
-          "default": "household",
-          "label": "Default visibility",
-          "help": "Visibility a new item starts with.",
+          "default": "compact",
+          "label": "Default mode",
+          "help": "Mode a new item starts with.",
           "is_public": false,
           "is_secret": false,
           "mcp_access": "none",

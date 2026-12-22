@@ -9,6 +9,17 @@ plan: docs/tasks/sprint-28-documentos/spec.md
 
 # Sprint 28 — Documentos y renovaciones
 
+> **Actualización 2026-12-22 (migración 1.6.0, Papers solo propietario).** El propietario
+> considera el «Hogar» compartido un defecto: los adjuntos viven solo en el móvil del dueño y
+> compartir documentos entre usuarios no tiene sentido. Se eliminan `papers.visibility`, el ajuste
+> `default_visibility`, la vista compartida, la regla `private_requires_holder_user`, los widgets
+> por visibilidad y todos los textos/formularios de visibilidad. Cada documento y titular tiene
+> `owner_id` (backfill desde `created_by` y, si falta, el `user_id` del titular; filas sin
+> candidato quedan `null` e invisibles para todos). Todo el texto de este sprint sobre
+> `household`/`private` es histórico; la fuente vigente es
+> [`packages/papers/README.md`](../../../packages/papers/README.md) y
+> [`packages/papers/docs/api.md`](../../../packages/papers/docs/api.md).
+
 La familia pierde renovaciones porque la fecha de caducidad vive en la cabeza de alguien, en un
 cajón o en un correo que nadie encuentra. Este sprint diseña un módulo que registra el documento
 —DNI, pasaporte, carnet de conducir, ITV, seguro, visado— con su titular, su número, su emisor y
@@ -79,7 +90,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 02 | Manifest, paquete y migración 1.0.0 | Titulares, **catálogo cerrado de categorías sembrado (ampliado en 1.5.0 a 10 grupos × 38 categorías)**, documentos con categoría obligatoria, sujeto opcional, estados, visibilidad, RLS por vista de titular, locales, sin `requires` y **sin `events`**; `expires_on` nullable | Instalar, activar y desinstalar limpio; un `private` no se ve desde otro usuario; 10 grupos y 38 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; una categoría desconocida se rechaza; el manifest no declara eventos; sin caducidad es un documento válido |
+| 02 | Manifest, paquete y migración 1.0.0 | Titulares, **catálogo cerrado de categorías sembrado (ampliado en 1.5.0 a 10 grupos × 38 categorías)**, documentos con categoría obligatoria, sujeto opcional, estados, RLS por vista de titular, locales, sin `requires` y **sin `events`**; `expires_on` nullable | Instalar, activar y desinstalar limpio; **desde 1.6.0 documentos y titulares son solo del propietario**; 10 grupos y 38 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; una categoría desconocida se rechaza; el manifest no declara eventos; sin caducidad es un documento válido |
 | 03 | Números de documento en tabla aparte | `document_numbers`, `number_last4`, ruta de revelado `no-store`, sin números en listados, logs ni en el título del evento | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado se limita a 60/hora |
 | 04 | Máquina de estados e historial (1.1.0) | `pending` / `in_progress` / `renewed`, `document_renewals`, archivar sin cambiar estado, ninguna transición automática | Tabla de transiciones en verde, válidas e inválidas; renovar conserva el ciclo; una caducidad que no avanza se rechaza |
 | 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo | Proyección de lectura (caducado, por vencer, al día, sin caducidad), orden de la lista y por categoría, búsqueda por nombre de categoría, bloque en panel y detalle | Tabla de bandas en verde; la etiqueta no se persiste ni la escribe ningún job; filtros y orden por categoría en verde; sin el puerto ninguna cadena nombra eventos ni promete avisos; un documento sin caducidad no muestra interruptor |
@@ -112,7 +123,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
 
 | # | Tarea | Entregable | Aceptación |
 |---|---|---|---|
-| 15 | Branding, landing, docs del paquete, demo y auditoría | Nombre público, color e icono definitivos; catálogo de `docs/ai/landing.md` en su PR; docs del paquete, demo y auditoría de seguridad | El branding sustituye el `name`, el color y el icono provisionales del manifest y de la landing en el mismo PR; la landing solo afirma lo entregado (registro y visibilidad, alertas opt-in en Eventos y archivos cifrados solo en la app Android); auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
+| 15 | Branding, landing, docs del paquete, demo y auditoría | Nombre público, color e icono definitivos; catálogo de `docs/ai/landing.md` en su PR; docs del paquete, demo y auditoría de seguridad | El branding sustituye el `name`, el color y el icono provisionales del manifest y de la landing en el mismo PR; la landing solo afirma lo entregado (registro solo del propietario, alertas opt-in en Eventos y archivos cifrados solo en la app Android); auditoría sin hallazgos altos abiertos; `verify-local.sh` ejecutado |
 
 ## Reglas del sprint
 
@@ -168,7 +179,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   evento y de MCP; retención a 30 días del número de un documento archivado.
 - **`private` no tiene excepción de administración:** el panel usa el mismo servicio y tampoco ve lo
   que el llamante no puede ver.
-- **La RLS no conoce concesiones de módulo y no debe:** aísla por visibilidad y titularidad; el
+- **La RLS no conoce concesiones de módulo y no debe:** desde 1.6.0 aísla por propietario (`owner_id`); el
   acceso al módulo lo controla la puerta de la API, como en OweNo y NotNow.
 - **Desinstalar documentos no llama a nadie.** No hay hook tras el commit; las proyecciones del
   evento se ocultan en lectura, no se borran. Los archivos locales no se tocan desde el servidor:
@@ -209,7 +220,7 @@ diseño.
   de Dates. La spec histórica habla de `documents`; el código vigente
   usa `papers`.
 - **Landing y docs.** `docs/ai/landing.md`, `/` y `/self-host` presentan Papers con lo entregado
-  (catálogo cerrado de 10 grupos × 38 categorías, titulares, visibilidad `household`/`private`,
+  (catálogo cerrado de 10 grupos × 38 categorías, titulares, **solo propietario desde 1.6.0**,
   caducidad opcional con bandas 60/30/7 y bloque «por vencer», renovación, alertas opt-in a través
   de Dates y archivos cifrados solo en la app Android mientras panel y PWA conservan metadatos) en
   los nueve idiomas; la ficha usa el icono P en `cyan` con fallback a `assets/icon.svg` y texto,

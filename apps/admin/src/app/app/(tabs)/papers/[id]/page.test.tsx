@@ -56,7 +56,6 @@ function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
     issued_on: "2026-01-01",
     expires_on: "2026-12-25",
     state: "pending",
-    visibility: "household",
     archived_at: null,
     renewed_at: null,
     alerts_enabled: false,
@@ -140,7 +139,8 @@ describe("/app/papers/[id]", () => {
     expect(html).toContain('data-category-icon="user"');
     expect(html).toContain("Government");
     expect(html).toContain("Pending");
-    expect(html).toContain("Household");
+    expect(html).not.toContain("Household");
+    expect(html).not.toContain("Visibility");
     expect(html).toContain("Jan 1, 2026");
     expect(html).toContain("Dec 25, 2026");
     expect(html).toContain("Expires in 5 days");

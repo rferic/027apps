@@ -1,5 +1,4 @@
 {
-  "A private document needs a holder linked to a user.": "Un document privé nécessite un titulaire lié à un utilisateur.",
   "Academic certificate": "Certificat de scolarité",
   "Academic degree": "Diplôme universitaire",
   "Add a holder first.": "Ajoutez d'abord un titulaire.",
@@ -34,7 +33,6 @@
   "Create document": "Créer le document",
   "Criminal record certificate": "Casier judiciaire",
   "Custody or guardianship": "Garde ou tutelle",
-  "Default visibility": "Visibilité par défaut",
   "Delete": "Supprimer",
   "Deleted.": "Supprimée.",
   "Display name": "Nom affiché",
@@ -71,7 +69,6 @@
   "Holders": "Titulaires",
   "Home": "Logement",
   "Home insurance": "Assurance habitation",
-  "Household": "Foyer",
   "Identity card": "Carte d'identité",
   "In progress": "En cours",
   "In progress {in_progress} · Expired {expired}": "En cours {in_progress} · Expirés {expired}",
@@ -115,7 +112,6 @@
   "Pet insurance": "Assurance animaux",
   "Pets": "Animaux",
   "Previous": "Précédent",
-  "Private": "Privé",
   "Removal pending": "Suppression en attente",
   "Remove number": "Supprimer le numéro",
   "Renew: {document}": "Renouveler : {document}",
@@ -162,11 +158,9 @@
   "Veterinary record": "Carnet de santé vétérinaire",
   "View": "Vue",
   "Visa": "Visa",
-  "Visibility": "Visibilité",
   "Work": "Travail",
   "Work history report": "Relevé de carrière",
   "You cannot do that.": "Vous ne pouvez pas faire cela.",
-  "household or private.": "Foyer ou privé.",
   "{document} expires in {days} days": "{document} expire dans {days} jours",
   "≤ {days} days": "≤ {days} jours"
 }

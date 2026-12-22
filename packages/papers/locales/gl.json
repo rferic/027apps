@@ -1,5 +1,4 @@
 {
-  "A private document needs a holder linked to a user.": "Un documento privado precisa un titular vinculado a un usuario.",
   "Academic certificate": "Certificado de estudos",
   "Academic degree": "Título académico",
   "Add a holder first.": "Engade primeiro un titular.",
@@ -34,7 +33,6 @@
   "Create document": "Crear documento",
   "Criminal record certificate": "Antecedentes penais",
   "Custody or guardianship": "Custodia ou tutela",
-  "Default visibility": "Visibilidade por defecto",
   "Delete": "Borrar",
   "Deleted.": "Borrada.",
   "Display name": "Nome visíbel",
@@ -71,7 +69,6 @@
   "Holders": "Titulares",
   "Home": "Vivenda",
   "Home insurance": "Seguro do fogar",
-  "Household": "Fogar",
   "Identity card": "DNI",
   "In progress": "En trámite",
   "In progress {in_progress} · Expired {expired}": "En trámite {in_progress} · Caducados {expired}",
@@ -115,7 +112,6 @@
   "Pet insurance": "Seguro de mascota",
   "Pets": "Mascotas",
   "Previous": "Anterior",
-  "Private": "Privado",
   "Removal pending": "Baixa pendente",
   "Remove number": "Quitar número",
   "Renew: {document}": "Renovar: {document}",
@@ -162,11 +158,9 @@
   "Veterinary record": "Cartilla veterinaria",
   "View": "Vista",
   "Visa": "Visado",
-  "Visibility": "Visibilidade",
   "Work": "Traballo",
   "Work history report": "Vida laboral",
   "You cannot do that.": "Non podes facer iso.",
-  "household or private.": "Fogar ou privado.",
   "{document} expires in {days} days": "{document} caduca en {days} días",
   "≤ {days} days": "≤ {days} días"
 }

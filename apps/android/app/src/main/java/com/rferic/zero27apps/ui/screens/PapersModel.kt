@@ -318,7 +318,6 @@ internal fun paperErrorLabel(cause: Throwable, strings: Strings): String {
         "expiry_not_advanced" -> strings.paperErrorExpiryNotAdvanced
         "invalid_renewal_transition" -> strings.paperErrorRenewal
         "document_archived" -> strings.paperErrorArchived
-        "private_requires_holder_user" -> strings.paperErrorPrivateHolder
         "holder_has_documents" -> strings.paperErrorHolderDocuments
         "conflict" -> strings.paperErrorConflict
         "not_found" -> strings.paperErrorNotFound

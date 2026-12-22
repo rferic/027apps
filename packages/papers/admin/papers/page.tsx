@@ -21,7 +21,6 @@ import { buildPaperFolders, resolvePaperFolderPath } from "../../src/folders";
 import type { PaperViewMode } from "../../src/preferences";
 import { DOCUMENT_NUMBER_MAX_LENGTH, DOCUMENT_NUMBER_RETENTION_DAYS, maskedDocumentNumber } from "../../src/numbers";
 import {
-  getDefaultDocumentVisibility,
   getDocumentDetail,
   instanceToday,
   isDocumentEventLinkAvailable,
@@ -63,7 +62,6 @@ import {
   singleParam,
   textParam,
   uuidParam,
-  visibilityLabel,
   pageParam,
   type Translate,
 } from "../components/helpers";
@@ -148,20 +146,13 @@ async function safeAvailability(
   }
 }
 
-async function safeDefaultVisibility(db: ModulePageContext["db"]): Promise<"household" | "private"> {
-  try {
-    return await getDefaultDocumentVisibility(db);
-  } catch {
-    return "household";
-  }
-}
-
 async function safeHistory(
   deps: { db: ModulePageContext["db"] },
+  userId: string,
   documentId: string,
 ): Promise<DocumentRenewalCycle[]> {
   try {
-    return await listRenewalHistory(deps, documentId);
+    return await listRenewalHistory(deps, userId, documentId);
   } catch {
     return [];
   }
@@ -193,7 +184,6 @@ function DocumentForm({
   catalogue,
   holders,
   document,
-  defaultVisibility,
   eventLinkAvailable,
   actions,
   error,
@@ -205,7 +195,6 @@ function DocumentForm({
   catalogue: CatalogueOptions;
   holders: DocumentHolderListItem[];
   document?: DocumentView;
-  defaultVisibility: "household" | "private";
   eventLinkAvailable: boolean;
   actions: DocumentPanelActions;
   error: string | null;
@@ -330,17 +319,6 @@ function DocumentForm({
             defaultValue={document?.expires_on ?? ""}
             className={INPUT}
           />
-        </label>
-        <label className={FIELD}>
-          <span>{tr("Visibility")}</span>
-          <select
-            name="visibility"
-            defaultValue={document?.visibility ?? defaultVisibility}
-            className={INPUT}
-          >
-            <option value="household">{tr("Household")}</option>
-            <option value="private">{tr("Private")}</option>
-          </select>
         </label>
         {showAlertsOnForm ? (
           <div data-alerts-switch="true" className="flex flex-col gap-1">
@@ -559,10 +537,6 @@ function DocumentDetail({
           <div>
             <dt className="text-muted-foreground">{tr("State")}</dt>
             <dd className="font-semibold">{stateLabel(document.state, tr)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">{tr("Visibility")}</dt>
-            <dd className="font-semibold">{visibilityLabel(document.visibility, tr)}</dd>
           </div>
           {document.issued_on ? (
             <div>
@@ -1228,9 +1202,8 @@ export default async function DocumentsPanelPage({
 
   if (newMode) {
     const userId = context.caller.userId;
-    const [holders, defaultVisibility, available] = await Promise.all([
+    const [holders, available] = await Promise.all([
       safeHolders(deps, userId),
-      safeDefaultVisibility(context.db),
       safeAvailability(deps, userId),
     ]);
     return (
@@ -1240,7 +1213,6 @@ export default async function DocumentsPanelPage({
         tr={tr}
         catalogue={catalogueOptions(context)}
         holders={holders}
-        defaultVisibility={defaultVisibility}
         eventLinkAvailable={available}
         actions={actions}
         error={error}
@@ -1267,9 +1239,8 @@ export default async function DocumentsPanelPage({
       throw caught;
     }
     const view = presentDocument(detail.document, { locale: context.locale, today });
-    const [holders, defaultVisibility, available] = await Promise.all([
+    const [holders, available] = await Promise.all([
       safeHolders(deps, context.caller.userId),
-      safeDefaultVisibility(context.db),
       safeAvailability(deps, context.caller.userId),
     ]);
     return (
@@ -1280,7 +1251,6 @@ export default async function DocumentsPanelPage({
         catalogue={catalogueOptions(context)}
         holders={holders}
         document={view}
-        defaultVisibility={defaultVisibility}
         eventLinkAvailable={available}
         actions={actions}
         error={error}
@@ -1307,7 +1277,7 @@ export default async function DocumentsPanelPage({
       throw caught;
     }
     const view = presentDocument(detail.document, { locale: context.locale, today });
-    const cycles = await safeHistory(deps, documentId);
+    const cycles = await safeHistory(deps, context.caller.userId, documentId);
     return (
       <DocumentDetail
         context={context}

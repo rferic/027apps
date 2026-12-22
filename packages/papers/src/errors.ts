@@ -13,7 +13,6 @@ export type DocumentsErrorCode =
   | "category_not_found"
   | "invalid_renewal_transition"
   | "document_archived"
-  | "private_requires_holder_user"
   | "event_link_unavailable"
   | "event_link_no_access"
   | "event_link_invalid_input"

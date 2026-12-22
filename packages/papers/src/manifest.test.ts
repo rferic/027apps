@@ -22,7 +22,7 @@ type Manifest = {
   is_public: boolean;
   branding: { color: string; icon: string; description: string };
   migrations: { version: string; up: string; down: string; digest: string; down_digest: string }[];
-  settings: {
+  settings?: {
     category: string;
     label: string;
     icon?: string;
@@ -74,7 +74,7 @@ describe("papers manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("papers");
     expect(parsed.name).toBe("Papers");
-    expect(parsed.version).toBe("1.5.0");
+    expect(parsed.version).toBe("1.6.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("cyan");
@@ -103,7 +103,7 @@ describe("papers manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets, 1.4.0 demo and 1.5.0 catalogue migrations with matching digests and safe SQL", async () => {
+  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets, 1.4.0 demo, 1.5.0 catalogue and 1.6.0 owner-only migrations with matching digests and safe SQL", async () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -111,6 +111,7 @@ describe("papers manifest", () => {
       "1.3.0",
       "1.4.0",
       "1.5.0",
+      "1.6.0",
     ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
@@ -130,6 +131,9 @@ describe("papers manifest", () => {
     const catalogue = manifest.migrations[5]!;
     expect(catalogue.up).toBe("./sql/006-catalogue-expand.sql");
     expect(catalogue.down).toBe("./sql/006-catalogue-expand.down.sql");
+    const ownerOnly = manifest.migrations[6]!;
+    expect(ownerOnly.up).toBe("./sql/007-owner-only.sql");
+    expect(ownerOnly.down).toBe("./sql/007-owner-only.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -251,86 +255,41 @@ describe("papers manifest", () => {
     expect(down).toContain("drop function if exists job_retention();");
   });
 
-  it("declares only the default_visibility setting under the papers category", () => {
-    expect(manifest.settings).toHaveLength(1);
-    expect(manifest.settings[0]!.category).toBe("papers");
-    expect(manifest.settings[0]!.icon).toBe("file");
-    expect(manifest.settings[0]!.settings).toHaveLength(1);
-    expect(manifest.settings[0]!.settings[0]).toMatchObject({
-      key: "default_visibility",
-      type: "string",
-      control: "select",
-      options: [
-        { value: "household", label: "Household" },
-        { value: "private", label: "Private" },
-      ],
-      default: "household",
-      label: "Default visibility",
-      help: "household or private.",
-    });
-  });
-
-  it("translates the visibility label, help and option labels in every locale", () => {
-    const labels: Record<string, string> = {
-      en: "Default visibility",
-      es: "Visibilidad por defecto",
-      ca: "Visibilitat per defecte",
-      it: "Visibilità predefinita",
-      fr: "Visibilité par défaut",
-      de: "Standard-Sichtbarkeit",
-      pt: "Visibilidade predefinida",
-      gl: "Visibilidade por defecto",
-      eu: "Ikusgarritasun lehenetsia",
-    };
-    const helps: Record<string, string> = {
-      en: "household or private.",
-      es: "Hogar o privado.",
-      ca: "Llar o privat.",
-      it: "Famiglia o privato.",
-      fr: "Foyer ou privé.",
-      de: "Haushalt oder privat.",
-      pt: "Casa ou privado.",
-      gl: "Fogar ou privado.",
-      eu: "Etxea edo pribatua.",
-    };
-    const households: Record<string, string> = {
-      en: "Household",
-      es: "Hogar",
-      ca: "Llar",
-      it: "Famiglia",
-      fr: "Foyer",
-      de: "Haushalt",
-      pt: "Casa",
-      gl: "Fogar",
-      eu: "Etxea",
-    };
-    const privates: Record<string, string> = {
-      en: "Private",
-      es: "Privado",
-      ca: "Privat",
-      it: "Privato",
-      fr: "Privé",
-      de: "Privat",
-      pt: "Privado",
-      gl: "Privado",
-      eu: "Pribatua",
-    };
-    const setting = manifest.settings[0]!.settings[0]!;
+  it("declares no module settings after removing default_visibility", () => {
+    expect(manifest.settings ?? []).toEqual([]);
     for (const locale of LOCALES) {
       const copy = JSON.parse(
         readFileSync(resolve(ROOT, "locales", `${locale}.json`), "utf8"),
       ) as Record<string, string>;
-      expect(copy[setting.label!], `${locale} label`).toBe(labels[locale]);
-      expect(copy[setting.help!], `${locale} help`).toBe(helps[locale]);
-      for (const option of setting.options!) {
-        const expected = option.value === "household" ? households[locale] : privates[locale];
-        expect(copy[option.label], `${locale} ${option.value}`).toBe(expected);
-      }
-      if (locale !== "en") {
-        // No mixed English key may survive in a translated help.
-        expect(copy[setting.help!], `${locale} help`).not.toMatch(/\bhousehold\b/i);
+      for (const key of [
+        "Default visibility",
+        "Visibility",
+        "Household",
+        "Private",
+        "household or private.",
+        "A private document needs a holder linked to a user.",
+      ]) {
+        expect(copy[key], `${locale} ${key}`).toBeUndefined();
       }
     }
+  });
+
+  it("ships the 1.6.0 owner-only migration and its reversible down", async () => {
+    const up = await readFile(resolve(ROOT, "sql/007-owner-only.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/007-owner-only.down.sql"), "utf8");
+    expect(up).toContain("add column owner_id uuid references public.profiles(id) on delete set null");
+    expect(up).toContain("update papers d");
+    expect(up).toContain("coalesce(d.created_by, h.user_id)");
+    expect(up).toContain("alter table papers drop column visibility");
+    expect(up).toContain("using (owner_id = public.core_current_user_id())");
+    expect(up).toContain("where d.owner_id = uid");
+    expect(up).not.toContain("d.visibility = 'household'");
+    expect(up).not.toContain("h.user_id = uid");
+    expect(up).not.toContain("private_requires_holder_user");
+    expect(down).toContain("add column visibility text not null default 'household'");
+    expect(down).toContain("d.visibility = 'household'");
+    expect(down).toContain("drop column owner_id");
+    expect(down).not.toMatch(/drop table/i);
   });
 
   it("documents every capability in its file and covers every declared scope and setting", async () => {
@@ -342,7 +301,7 @@ describe("papers manifest", () => {
     const api = await readFile(resolve(ROOT, manifest.docs.api!), "utf8");
     for (const scope of manifest.scopes) expect(api).toContain(scope);
     const settings = await readFile(resolve(ROOT, manifest.docs.settings!), "utf8");
-    for (const group of manifest.settings) {
+    for (const group of manifest.settings ?? []) {
       for (const setting of group.settings) expect(settings).toContain(setting.key);
     }
   });

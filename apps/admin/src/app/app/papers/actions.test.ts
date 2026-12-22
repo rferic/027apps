@@ -183,7 +183,6 @@ describe("createDocumentAction", () => {
       number: "12345678Z",
       issued_on: "2026-01-01",
       expires_on: "2036-01-01",
-      visibility: "private",
       alerts_enabled: true,
     });
   });
@@ -236,7 +235,6 @@ describe("updateDocumentAction", () => {
       issuer: "Gobierno",
       issued_on: "2026-01-01",
       expires_on: null,
-      visibility: "household",
     });
   });
 
@@ -265,13 +263,21 @@ describe("updateDocumentAction", () => {
     );
   });
 
-  it("refuses a malformed id or visibility and reports the domain code", async () => {
+  it("refuses a malformed id and ignores any legacy visibility field", async () => {
     await expect(
       updateDocumentAction(INITIAL, updateForm({ document: "bad" })),
     ).resolves.toEqual({ status: "error", failure: "validation_failed" });
+    mocks.updatePaper.mockClear();
     await expect(
-      updateDocumentAction(INITIAL, updateForm({ visibility: "public" })),
-    ).resolves.toEqual({ status: "error", failure: "validation_failed" });
+      updateDocumentAction(INITIAL, updateForm({ visibility: "household" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.updatePaper).toHaveBeenCalledWith(
+      USER,
+      "es",
+      DOCUMENT,
+      expect.not.objectContaining({ visibility: expect.anything() }),
+    );
+    mocks.updatePaper.mockClear();
     mocks.updatePaper.mockRejectedValueOnce(
       new DocumentsDomainError("event_link_sync_failed", "remove failed"),
     );

@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   listHolders: vi.fn(),
   isDocumentEventLinkAvailable: vi.fn(),
   instanceToday: vi.fn(),
-  getDefaultDocumentVisibility: vi.fn(),
   getDocumentDetail: vi.fn(),
   listRenewalHistory: vi.fn(),
   createDocument: vi.fn(),
@@ -36,7 +35,6 @@ vi.mock("@027apps/papers/service.js", async (importOriginal) => ({
   listRenewalHistory: mocks.listRenewalHistory,
   instanceToday: mocks.instanceToday,
   isDocumentEventLinkAvailable: mocks.isDocumentEventLinkAvailable,
-  getDefaultDocumentVisibility: mocks.getDefaultDocumentVisibility,
   createDocument: mocks.createDocument,
   updateDocument: mocks.updateDocument,
   deleteDocument: mocks.deleteDocument,
@@ -89,7 +87,6 @@ function summary(overrides: Partial<DocumentSummary> & { id: string }): Document
     issued_on: null,
     expires_on: null,
     state: "pending",
-    visibility: "household",
     archived_at: null,
     renewed_at: null,
     alerts_enabled: false,
@@ -139,7 +136,6 @@ beforeEach(() => {
   ]);
   mocks.isDocumentEventLinkAvailable.mockResolvedValue(false);
   mocks.instanceToday.mockResolvedValue(TODAY);
-  mocks.getDefaultDocumentVisibility.mockResolvedValue("household");
   mocks.listRenewalHistory.mockResolvedValue([]);
   mocks.createDocument.mockResolvedValue({ document: DUE_SOON, event_link: null });
   mocks.updateDocument.mockResolvedValue({ document: DUE_SOON, event_link: null });
@@ -448,21 +444,23 @@ describe("loadPaperDetail", () => {
 });
 
 describe("loadPaperCreateForm and loadPaperEditForm", () => {
-  it("returns holders, default visibility and availability for the create form", async () => {
+  it("returns the caller's holders and event availability for the create form", async () => {
     mocks.isDocumentEventLinkAvailable.mockResolvedValue(true);
-    mocks.getDefaultDocumentVisibility.mockResolvedValue("private");
     const data = await loadPaperCreateForm(USER, "es");
     expect(data).toEqual({
       holders: [expect.objectContaining({ display_name: "Ana" })],
       available: true,
-      defaultVisibility: "private",
     });
   });
 
-  it("falls back to household visibility when the setting cannot be read", async () => {
-    mocks.getDefaultDocumentVisibility.mockRejectedValue(new Error("boom"));
-    const data = await loadPaperCreateForm(USER, "es");
-    expect(data!.defaultVisibility).toBe("household");
+  it("passes the caller to the renewal history use case", async () => {
+    mocks.getDocumentDetail.mockResolvedValue({ document: DUE_SOON, event_link: null });
+    await loadPaperDetail(USER, "es", DOCUMENT);
+    expect(mocks.listRenewalHistory).toHaveBeenCalledWith(
+      expect.objectContaining({ db: mocks.db }),
+      USER.id,
+      DOCUMENT,
+    );
   });
 
   it("returns the edited document and event availability, or null when missing", async () => {

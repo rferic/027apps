@@ -10,7 +10,8 @@ const isoDate = z.iso.date();
 const nullableDate = isoDate.nullable().optional();
 
 export const documentStateSchema = z.enum(["pending", "in_progress", "renewed"]);
-export const documentVisibilitySchema = z.enum(["household", "private"]);
+/** Deprecated client field from the removed shared-visibility model: accepted and ignored. */
+const legacyVisibilitySchema = z.string().max(32).optional();
 export const documentExpiryStatusSchema = z.enum([
   "none",
   "expired",
@@ -45,7 +46,7 @@ export const createDocumentSchema = z
     number: z.string().max(200).nullable().optional(),
     issued_on: nullableDate,
     expires_on: nullableDate,
-    visibility: documentVisibilitySchema.optional(),
+    visibility: legacyVisibilitySchema,
     state: documentStateSchema.optional(),
     alerts_enabled: z.boolean().optional(),
   })
@@ -59,7 +60,7 @@ export const updateDocumentSchema = z
     number: z.string().max(200).nullable().optional(),
     issued_on: nullableDate,
     expires_on: nullableDate,
-    visibility: documentVisibilitySchema.optional(),
+    visibility: legacyVisibilitySchema,
     state: documentStateSchema.optional(),
     alerts_enabled: z.boolean().optional(),
   })

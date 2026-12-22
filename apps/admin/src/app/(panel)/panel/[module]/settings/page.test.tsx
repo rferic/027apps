@@ -444,10 +444,10 @@ describe("ModuleSettingsPage", () => {
       settings: [
         {
           ...SETTING,
-          key: "inventory.default_visibility",
-          label: "Default visibility",
-          help: "household or private.",
-          value: "household",
+          key: "inventory.default_mode",
+          label: "Default mode",
+          help: "compact or full.",
+          value: "compact",
         },
       ],
     });
@@ -462,16 +462,16 @@ describe("ModuleSettingsPage", () => {
           sort_order: 10,
           settings: [
             {
-              key: "default_visibility",
+              key: "default_mode",
               type: "string",
               control: "select",
               options: [
-                { value: "household", label: "Household" },
-                { value: "private", label: "Private" },
+                { value: "compact", label: "Compact" },
+                { value: "full", label: "Full" },
               ],
-              default: "household",
-              label: "Default visibility",
-              help: "household or private.",
+              default: "compact",
+              label: "Default mode",
+              help: "compact or full.",
               is_public: false,
               is_secret: false,
               mcp_access: "none",
@@ -485,9 +485,9 @@ describe("ModuleSettingsPage", () => {
     const html = renderToStaticMarkup(await render());
 
     expect(html).toContain("<select");
-    expect(html).toContain('value="household" selected=""');
-    expect(html).toContain(">Household</option>");
-    expect(html).toContain(">Private</option>");
+    expect(html).toContain('value="compact" selected=""');
+    expect(html).toContain(">Compact</option>");
+    expect(html).toContain(">Full</option>");
   });
 
   it("offers an update when the package is newer or its manifest changed at the same version", async () => {

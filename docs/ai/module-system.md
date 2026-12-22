@@ -192,7 +192,7 @@ Ejemplo completo:
   opcional. Un setting con `is_secret: true` **no declara `default`** ni puede ser público:
   su valor llega por el gestor de secretos.
 - Un setting `type: "string"` puede declarar `control: "select"` con `options`
-  (`[{ "value": "household", "label": "Household" }]`): `value` no vacío y único, `label` en
+  (`[{ "value": "compact", "label": "Compact" }]`): `value` no vacío y único, `label` en
   inglés; si declara `default`, debe ser uno de esos `value`. El panel lo pinta como selector
   y la API expone `control: "select"` con sus `options` ya localizadas; un valor guardado que
   ya no está en `options` se muestra tal cual y se corrige eligiendo uno. `control: "number"`

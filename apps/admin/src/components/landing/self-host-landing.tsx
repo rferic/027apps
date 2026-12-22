@@ -137,7 +137,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
                 <ModuleLogo moduleKey="papers" size={20} />
               </div>
               <h3>{t("Papers")}</h3>
-              <p>{t("Family papers with closed categories, holders, expiry dates, opt-in alerts and files encrypted only on Android.")}</p>
+              <p>{t("Personal papers with closed categories, holders, expiry dates, opt-in alerts and files encrypted only on Android.")}</p>
             </article>
             <article className="module">
               <div className="ico">

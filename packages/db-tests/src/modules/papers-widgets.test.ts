@@ -12,7 +12,7 @@ import {
 } from "@027apps/core/modules/service.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
-/** Documents 1.3.0 widgets, with the 1.4.0 visibility-filtered panel metric. */
+/** Documents 1.6.0 owner-only widgets: every count belongs to one user. */
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../papers");
 const email = (name: string) => `documents-widgets-${name}-${Date.now()}-${Math.random()}@test.local`;
 
@@ -78,28 +78,28 @@ async function widget(c: ClientBase, fn: "widget_metric" | "widget_summary", uid
   return rows[0]!.data as Record<string, unknown>;
 }
 
-describe("documents dashboard widgets (1.3.0)", () => {
-  it("declares the panel and app widgets in the manifest with their 1.3.0 functions", async () => {
-    const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
-    expect(manifest.version).toBe("1.5.0");
-    expect(manifest.dashboard_widgets.map((entry: { key: string }) => entry.key)).toEqual([
-      "papers.summary",
-      "papers.metric",
-    ]);
-    const down = await readFile(resolve(ROOT, "sql/004-widgets.down.sql"), "utf8");
-    expect(down).toContain("drop function if exists widget_summary(uuid);");
-    expect(down).toContain("drop function if exists widget_metric(uuid);");
-  });
-
-  it("counts visible documents only in the 60-day window, in progress and expired for the panel metric", async () => {
+describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
+  it("counts only the caller's own documents in the 60-day window, in progress and expired for the panel metric", async () => {
     await inRollback(async (c) => {
-      await install(c);
+      const manifest = await install(c);
+      expect(manifest.version).toBe("1.6.0");
+      expect(manifest.dashboard_widgets.map((entry: { key: string }) => entry.key)).toEqual([
+        "papers.summary",
+        "papers.metric",
+      ]);
+      const up = await readFile(resolve(ROOT, "sql/007-owner-only.sql"), "utf8");
+      expect(up).toContain("where d.owner_id = uid");
+      expect(up).not.toContain("d.visibility = 'household'");
+      const down = await readFile(resolve(ROOT, "sql/007-owner-only.down.sql"), "utf8");
+      expect(down).toContain("d.visibility = 'household'");
+      expect(down).toContain("h.user_id = uid");
+
       const ana = await session(c, "user", "ana");
       const luis = await session(c, "user", "luis");
       const { rows: holders } = await query(
         c,
-        `insert into module_papers.paper_holders (display_name, user_id)
-         values ('Ana', $1), ('Luis', $2)
+        `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
+         values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
          returning id, display_name`,
         [ana.userId, luis.userId],
       );
@@ -108,33 +108,33 @@ describe("documents dashboard widgets (1.3.0)", () => {
       await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, state, visibility)
+           (holder_id, category_key, expires_on, state, owner_id, created_by)
          values
-           ($1, 'personal.dni', current_date + 5, 'pending', 'household'),
-           ($1, 'personal.passport', current_date + 60, 'in_progress', 'household'),
-           ($1, 'personal.driving_licence', current_date + 61, 'pending', 'household'),
-           ($1, 'vehicle.insurance', current_date - 1, 'pending', 'household'),
-           ($1, 'home.lease', null, 'pending', 'household')`,
-        [anaHolder],
+           ($1, 'personal.dni', current_date + 5, 'pending', $2, $2),
+           ($1, 'personal.passport', current_date + 60, 'in_progress', $2, $2),
+           ($1, 'personal.driving_licence', current_date + 61, 'pending', $2, $2),
+           ($1, 'vehicle.insurance', current_date - 1, 'pending', $2, $2),
+           ($1, 'home.lease', null, 'pending', $2, $2)`,
+        [anaHolder, ana.userId],
       );
       // Archived documents never count.
       await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, state, visibility, archived_at)
-         values ($1, 'home.insurance', current_date + 5, 'pending', 'household', now())`,
-        [anaHolder],
+           (holder_id, category_key, expires_on, state, owner_id, created_by, archived_at)
+         values ($1, 'home.insurance', current_date + 5, 'pending', $2, $2, now())`,
+        [anaHolder, ana.userId],
       );
-      // Luis's private documents must not leak into Ana's (or the panel's) metric.
+      // Luis's documents must never leak into Ana's metric, even the active ones.
       await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, state, visibility)
+           (holder_id, category_key, expires_on, state, owner_id, created_by)
          values
-           ($1, 'personal.passport', current_date + 10, 'in_progress', 'private'),
-           ($1, 'vehicle.insurance', current_date - 3, 'pending', 'private'),
-           ($1, 'home.lease', current_date + 80, 'pending', 'private')`,
-        [luisHolder],
+           ($1, 'personal.passport', current_date + 10, 'in_progress', $2, $2),
+           ($1, 'vehicle.insurance', current_date - 3, 'pending', $2, $2),
+           ($1, 'home.lease', current_date + 80, 'pending', $2, $2)`,
+        [luisHolder, luis.userId],
       );
 
       const anaData = await widget(c, "widget_metric", ana.userId);
@@ -143,25 +143,36 @@ describe("documents dashboard widgets (1.3.0)", () => {
       expect(anaData.detail).toBe("In progress {in_progress} · Expired {expired}");
       expect(anaData.params).toEqual({ in_progress: 1, expired: 1 });
 
-      // The same visibility rule holds with no user context (service caller).
-      expect(await widget(c, "widget_metric", null)).toEqual(anaData);
+      // With no user context nothing is counted (never the whole instance).
+      expect(await widget(c, "widget_metric", null)).toEqual({
+        value: 0,
+        label: "Renewals in window",
+        detail: "In progress {in_progress} · Expired {expired}",
+        params: { in_progress: 0, expired: 0 },
+      });
 
-      // Luis sees the household documents plus his own three private ones.
+      // Luis counts only his own three documents.
       const luisData = await widget(c, "widget_metric", luis.userId);
-      expect(luisData.value).toBe(3);
-      expect(luisData.params).toEqual({ in_progress: 2, expired: 2 });
+      expect(luisData.value).toBe(1);
+      expect(luisData.params).toEqual({ in_progress: 1, expired: 1 });
+
+      const other = await session(c, "user", "other");
+      expect(await widget(c, "widget_metric", other.userId)).toMatchObject({
+        value: 0,
+        params: { in_progress: 0, expired: 0 },
+      });
     });
   });
 
-  it("returns the next visible renewal and days left for the app summary", async () => {
+  it("returns the next renewal only among the caller's own documents for the app summary", async () => {
     await inRollback(async (c) => {
       await install(c);
       const ana = await session(c, "user", "ana");
       const luis = await session(c, "user", "luis");
       const { rows: holders } = await query(
         c,
-        `insert into module_papers.paper_holders (display_name, user_id)
-         values ('Ana', $1), ('Luis', $2)
+        `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
+         values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
          returning id, display_name`,
         [ana.userId, luis.userId],
       );
@@ -170,29 +181,100 @@ describe("documents dashboard widgets (1.3.0)", () => {
       await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, visibility)
+           (holder_id, category_key, expires_on, owner_id, created_by)
          values
-           ($1, 'personal.dni', current_date + 12, 'household'),
-           ($1, 'personal.passport', current_date + 4, 'private'),
-           ($2, 'vehicle.insurance', current_date + 2, 'private'),
-           ($1, 'home.lease', current_date - 3, 'household')`,
-        [anaHolder, luisHolder],
+           ($1, 'personal.dni', current_date + 12, $3, $3),
+           ($1, 'personal.passport', current_date + 4, $3, $3),
+           ($2, 'vehicle.insurance', current_date + 2, $4, $4),
+           ($1, 'home.lease', current_date - 3, $3, $3)`,
+        [anaHolder, luisHolder, ana.userId, luis.userId],
       );
 
       const anaSummary = await widget(c, "widget_summary", ana.userId);
       expect(anaSummary).toEqual({ value: 4, label: "Next renewal", detail: "Passport" });
 
-      // Luis sees the household DNI (12 days) and his own private car policy (2).
+      // Luis sees only his own car policy, never Ana's closer passport.
       const luisSummary = await widget(c, "widget_summary", luis.userId);
-      expect(luisSummary).toEqual({
-        value: 2,
-        label: "Next renewal",
-        detail: "Vehicle insurance",
-      });
+      expect(luisSummary).toEqual({ value: 2, label: "Next renewal", detail: "Vehicle insurance" });
 
       const other = await session(c, "user", "other");
-      const otherSummary = await widget(c, "widget_summary", other.userId);
-      expect(otherSummary).toEqual({ value: 12, label: "Next renewal", detail: "Identity card" });
+      expect(await widget(c, "widget_summary", other.userId)).toEqual({
+        value: 0,
+        label: "No expiry date",
+      });
+      expect(await widget(c, "widget_summary", null)).toEqual({
+        value: 0,
+        label: "No expiry date",
+      });
+    });
+  });
+
+  it("seeds and clears demo data per owner without touching real users' documents", async () => {
+    await inRollback(async (c) => {
+      await install(c);
+      const ana = await session(c, "user", "ana");
+      const luis = await session(c, "user", "luis");
+      const marta = await session(c, "user", "marta");
+      const real = await session(c, "user", "real");
+      const { rows: realHolders } = await query(
+        c,
+        `insert into module_papers.paper_holders (display_name, owner_id, created_by)
+         values ('Real holder', $1, $1) returning id`,
+        [real.userId],
+      );
+      const { rows: realDocs } = await query(
+        c,
+        `insert into module_papers.papers
+           (holder_id, category_key, subject, owner_id, created_by)
+         values ($1, 'personal.dni', 'Demo · Identity card', $2, $2)
+         returning id`,
+        [realHolders[0]!.id, real.userId],
+      );
+      const ids = {
+        users: [{ id: ana.userId }, { id: luis.userId }, { id: marta.userId }],
+      };
+      const { rows: seeded } = await query(
+        c,
+        "select module_papers.seed_demo($1::jsonb) as result",
+        [JSON.stringify(ids)],
+      );
+      expect(seeded[0]!.result).toEqual({ documents: 3, holders: 3, renewals: 1 });
+      const { rows: second } = await query(
+        c,
+        "select module_papers.seed_demo($1::jsonb) as result",
+        [JSON.stringify(ids)],
+      );
+      expect(second[0]!.result).toEqual({ documents: 0, holders: 0, renewals: 0 });
+
+      // Each demo user owns exactly one holder and one document.
+      for (const [user, label] of [
+        [ana, "Identity card"],
+        [luis, "Vehicle inspection"],
+        [marta, "Travel insurance"],
+      ] as const) {
+        const { rows: docs } = await query(
+          c,
+          `select subject from module_papers.papers where owner_id = $1`,
+          [user.userId],
+        );
+        expect(docs.map((row) => row.subject)).toEqual([`Demo · ${label}`]);
+        const { rows: holders } = await query(
+          c,
+          `select count(*)::int as total from module_papers.paper_holders where owner_id = $1`,
+          [user.userId],
+        );
+        expect(holders[0]!.total).toBe(1);
+      }
+
+      const { rows: cleared } = await query(c, "select module_papers.clear_demo() as result");
+      expect(cleared[0]!.result).toEqual({ documents: 3, holders: 3 });
+      // The real user's row with the same fixed subject survives the demo clear.
+      const { rows: realAfter } = await query(
+        c,
+        "select id from module_papers.papers where id = $1",
+        [realDocs[0]!.id],
+      );
+      expect(realAfter).toHaveLength(1);
     });
   });
 });

@@ -114,7 +114,6 @@ Every error from `/api/v1` uses the same envelope:
 | `category_not_found` | 400 | The category key is not in the closed Papers catalogue | No — use a seeded category |
 | `invalid_renewal_transition` | 409 | The requested renewal action is not valid from the document's current state (Papers module) | Usually no — refresh and decide |
 | `document_archived` | 409 | An archived document cannot be renewed or have alerts enabled (Papers module) | No — unarchive it first |
-| `private_requires_holder_user` | 400 | A private document requires a holder linked to a user, and such a holder cannot be unlinked or deleted away (Papers module) | No — link the holder to a user |
 | `alerts_require_expiry` | 400 | The alerts switch was turned on for a document without an expiry date (Papers module) | No — set an expiry first |
 | `event_link_unavailable` | 503 | The dates module is not installed, active or accessible to the caller, so its link cannot be used (Papers module) | No — the document still works without it |
 | `event_link_no_access` | 403 | Reserved in the Papers/Dates port; not emitted in v1 | No |

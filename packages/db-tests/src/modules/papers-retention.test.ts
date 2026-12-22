@@ -127,8 +127,8 @@ async function setup(c: ClientBase): Promise<Setup> {
   const ana = await session(c, "user", "ana");
   const { rows: holders } = await query(
     c,
-    `insert into module_papers.paper_holders (display_name, user_id, created_by)
-     values ('Ana', $1, $1) returning id`,
+    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
+     values ('Ana', $1, $1, $1) returning id`,
     [ana.userId],
   );
   return { manifest, admin, superAdmin, ana, holderId: String(holders[0]!.id) };
@@ -264,7 +264,7 @@ describe("documents retention job", () => {
 });
 
 describe("documents clean down and uninstall (K5)", () => {
-  it("reverses 1.5.0 -> 1.4.0 -> 1.3.0 -> 1.2.0 -> 1.1.0 -> 1.0.0 without leftovers and without deleting another module's events", async () => {
+  it("reverses 1.6.0 -> 1.5.0 -> 1.4.0 -> 1.3.0 -> 1.2.0 -> 1.1.0 -> 1.0.0 without leftovers and without deleting another module's events", async () => {
     await inRollback(async (c) => {
       const env = await setup(c);
       const archived = await createArchivedWithNumber(c, env, new Date(Date.now() - 40 * DAY));
