@@ -69,7 +69,6 @@ describe("panel due-soon block", () => {
             categoryColor: "sky" as const,
             categoryIcon: "id-card" as const,
             subject: "Pasaporte de Ana",
-            holderLabel: "Ana",
             expiry: expiryOf("2026-12-25"),
           },
         ]}
@@ -81,7 +80,6 @@ describe("panel due-soon block", () => {
     expect(html).toContain('data-category-color="sky"');
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain("Pasaporte de Ana");
-    expect(html).toContain("Ana");
     expect(html).toContain("Caduca en 5 días");
     expect(html).toContain("≤ 7 días");
     expect(visibleText(html)).not.toMatch(FORBIDDEN);
@@ -135,11 +133,10 @@ describe("panel document detail facts", () => {
     groupColor: "sky" as const,
     groupIcon: "user" as const,
     subject: "Pasaporte de Ana",
-    holderLabel: "Ana",
     locale: "es",
   };
 
-  it("shows category with group, subject, holder and the due-soon line", () => {
+  it("shows category with group, subject and the due-soon line", () => {
     const html = renderToStaticMarkup(
       <DocumentDetailFacts {...base} expiry={expiryOf("2026-12-25")} />,
     );
@@ -148,7 +145,6 @@ describe("panel document detail facts", () => {
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-color="sky"');
     expect(html).toContain("Pasaporte de Ana");
-    expect(html).toContain("Ana");
     expect(html).toContain('data-due-soon="true"');
     expect(html).toContain("Por vencer");
     expect(html).toContain("Caduca en 5 días");

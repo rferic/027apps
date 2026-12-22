@@ -21,13 +21,11 @@ import java.io.File
 /**
  * Contract of the Android Papers client against `/api/v1/papers` (sprint 28
  * T10): filters, detail projection, create/edit bodies including clearing a
- * date with an explicit null, renewal, archive, alerts switch, holders and
- * catalogue. The module has no file routes: nothing here sends or reads file
+ * date with an explicit null, renewal, archive, alerts switch and catalogue. The module has no file routes: nothing here sends or reads file
  * bytes or attachments.
  */
 class PapersApiTest {
     private val id = "11111111-1111-4111-8111-111111111111"
-    private val holderId = "22222222-2222-4222-8222-222222222222"
 
     private fun client(engine: MockEngine): ApiClient =
         ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
@@ -47,7 +45,7 @@ class PapersApiTest {
         events: String? = null,
     ): String {
         val eventPart = if (events == null) "null" else events
-        return """{"document":{"id":"$idValue","holder_id":"$holderId","holder_name":"Ana",
+        return """{"document":{"id":"$idValue",
             "category_key":"vehicle.insurance","category_label":"Seguro de vehículo",
             "category_color":"rose","category_icon":"shield",
             "group_key":"vehicle","group_label":"Vehículo",
@@ -66,7 +64,7 @@ class PapersApiTest {
         val engine = MockEngine { req ->
             url = req.url
             respond(
-                content = """{"documents":[{"id":"$id","holder_id":"$holderId","holder_name":"Ana",
+                content = """{"documents":[{"id":"$id",
                     "category_key":"vehicle.insurance","category_label":"Seguro de vehículo",
                     "category_color":"rose","category_icon":"shield",
                     "group_key":"vehicle","group_label":"Vehículo",
@@ -87,7 +85,6 @@ class PapersApiTest {
             groupKey = "vehicle",
             sort = "category",
             locale = "es",
-            holderId = holderId,
             q = "coche de ana",
         )
 
@@ -97,7 +94,6 @@ class PapersApiTest {
         assertEquals("vehicle", url!!.parameters["group_key"])
         assertEquals("category", url!!.parameters["sort"])
         assertEquals("es", url!!.parameters["locale"])
-        assertEquals(holderId, url!!.parameters["holder_id"])
         assertEquals("coche de ana", url!!.parameters["q"])
         assertNull(url!!.parameters["include_archived"])
         val document = page.documents.single()
@@ -113,56 +109,35 @@ class PapersApiTest {
         assertEquals(30, document.bandDays)
         assertTrue(document.alertsEnabled)
         assertEquals("next", page.nextCursor)
-        assertEquals("Ana", document.holderName)
     }
 
     @Test
-    fun `categories and holders come from their routes with the locale`() = runTest {
-        val paths = mutableListOf<String>()
+    fun `categories come from their route with the locale`() = runTest {
+        var path = ""
+        var query = ""
         val engine = MockEngine { req ->
-            paths += req.url.toString()
-            val content = when {
-                req.url!!.encodedPath.endsWith("/categories") ->
-                    """{"categories":[{"key":"personal.dni","group_key":"personal",
-                        "sort_order":1,"label":"DNI","is_fallback":false,
-                        "color":"sky","icon":"id-card"}],
-                        "groups":[{"key":"personal","label":"Personal","sort_order":1,
-                        "color":"sky","icon":"user"}],"locale":"es"}"""
-                req.url!!.encodedPath.endsWith("/holders") && req.method == HttpMethod.Get ->
-                    """{"holders":[{"id":"$holderId","display_name":"Ana","user_id":null,
-                        "archived_at":null,"document_count":2}],"next_cursor":null}"""
-                else ->
-                    """{"holder":{"id":"$holderId","display_name":"Luis","user_id":null,
-                        "archived_at":null,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}}"""
-            }
+            path = req.url.encodedPath
+            query = req.url.encodedQuery
             respond(
-                content = content,
-                status = if (req.method == HttpMethod.Post) HttpStatusCode.Created else HttpStatusCode.OK,
+                content = """{"categories":[{"key":"personal.dni","group_key":"personal",
+                    "sort_order":1,"label":"DNI","is_fallback":false,
+                    "color":"sky","icon":"id-card"}],
+                    "groups":[{"key":"personal","label":"Personal","sort_order":1,
+                    "color":"sky","icon":"user"}],"locale":"es"}""",
+                status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
         }
-        val api = client(engine)
-
-        val catalogue = api.paperCategories("es")
+        val catalogue = client(engine).paperCategories("es")
         assertEquals("DNI", catalogue.categories.single().label)
         assertEquals("sky", catalogue.categories.single().color)
         assertEquals("id-card", catalogue.categories.single().icon)
         assertEquals("Personal", catalogue.groups.single().label)
         assertEquals("sky", catalogue.groups.single().color)
         assertEquals("user", catalogue.groups.single().icon)
-        val holders = api.paperHolders("es")
-        assertEquals("Ana", holders.single().displayName)
-        assertEquals(2, holders.single().documentCount)
-        val created = api.paperHolderCreate("Luis")
-        assertEquals("Luis", created.displayName)
-
-        assertTrue(paths[0].contains("/api/v1/papers/categories"))
-        assertTrue(paths[0].contains("locale=es"))
-        assertTrue(paths[1].contains("/api/v1/papers/holders"))
-        assertTrue(paths[2].contains("/api/v1/papers/holders"))
-        assertEquals(HttpMethod.Post, engine.requestHistory[2].method)
-        val body = (engine.requestHistory[2].body as TextContent).text
-        assertTrue(body.contains("\"display_name\":\"Luis\""))
+        assertEquals("/api/v1/papers/categories", path)
+        assertTrue(query.contains("locale=es"))
+        assertEquals(HttpMethod.Get, engine.requestHistory.single().method)
     }
 
     @Test
@@ -190,7 +165,7 @@ class PapersApiTest {
     }
 
     @Test
-    fun `create posts the mandatory holder and category with an idempotency key`() = runTest {
+    fun `create posts the mandatory category with an idempotency key`() = runTest {
         var bodyText = ""
         var key = ""
         val engine = MockEngine { req ->
@@ -208,7 +183,6 @@ class PapersApiTest {
 
         val response = client(engine).paperCreate(
             DocumentCreateBody(
-                holderId = holderId,
                 categoryKey = "personal.dni",
                 subject = "Ana",
                 expiresOn = "2027-01-15",
@@ -220,7 +194,6 @@ class PapersApiTest {
         assertEquals(HttpMethod.Post, request.method)
         assertEquals("/api/v1/papers", request.url!!.encodedPath)
         assertTrue(key.isNotBlank())
-        assertTrue(bodyText.contains("\"holder_id\":\"$holderId\""))
         assertTrue(bodyText.contains("\"category_key\":\"personal.dni\""))
         assertTrue(bodyText.contains("\"subject\":\"Ana\""))
         assertTrue(bodyText.contains("\"expires_on\":\"2027-01-15\""))
@@ -271,7 +244,7 @@ class PapersApiTest {
             respond(
                 content = """{"cycle":{"id":"c1","document_id":"$id","expires_before":"2027-01-15",
                     "expires_after":"2029-01-15","started_on":"2026-12-21","finished_on":"2026-12-21",
-                    "actor_id":"$holderId","created_at":"2026-12-21T00:00:00Z"},
+                    "actor_id":"$id","created_at":"2026-12-21T00:00:00Z"},
                     "document":{"id":"$id","state":"renewed","expires_on":"2029-01-15",
                     "renewed_at":"2026-12-21T00:00:00Z","archived_at":null}}""",
                 status = HttpStatusCode.OK,

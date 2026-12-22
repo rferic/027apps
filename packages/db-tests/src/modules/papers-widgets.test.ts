@@ -82,7 +82,7 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
   it("counts only the caller's own documents in the 60-day window, in progress and expired for the panel metric", async () => {
     await inRollback(async (c) => {
       const manifest = await install(c);
-      expect(manifest.version).toBe("1.6.1");
+      expect(manifest.version).toBe("1.7.0");
       expect(manifest.dashboard_widgets.map((entry: { key: string }) => entry.key)).toEqual([
         "papers.summary",
         "papers.metric",
@@ -96,45 +96,36 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
 
       const ana = await session(c, "user", "ana");
       const luis = await session(c, "user", "luis");
-      const { rows: holders } = await query(
-        c,
-        `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
-         values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
-         returning id, display_name`,
-        [ana.userId, luis.userId],
-      );
-      const anaHolder = String(holders.find((h) => h.display_name === "Ana")!.id);
-      const luisHolder = String(holders.find((h) => h.display_name === "Luis")!.id);
       await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, state, owner_id, created_by)
+           (category_key, expires_on, state, owner_id, created_by)
          values
-           ($1, 'personal.dni', current_date + 5, 'pending', $2, $2),
-           ($1, 'personal.passport', current_date + 60, 'in_progress', $2, $2),
-           ($1, 'personal.driving_licence', current_date + 61, 'pending', $2, $2),
-           ($1, 'vehicle.insurance', current_date - 1, 'pending', $2, $2),
-           ($1, 'home.lease', null, 'pending', $2, $2)`,
-        [anaHolder, ana.userId],
+           ('personal.dni', current_date + 5, 'pending', $1, $1),
+           ('personal.passport', current_date + 60, 'in_progress', $1, $1),
+           ('personal.driving_licence', current_date + 61, 'pending', $1, $1),
+           ('vehicle.insurance', current_date - 1, 'pending', $1, $1),
+           ('home.lease', null, 'pending', $1, $1)`,
+        [ana.userId],
       );
       // Archived documents never count.
       await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, state, owner_id, created_by, archived_at)
-         values ($1, 'home.insurance', current_date + 5, 'pending', $2, $2, now())`,
-        [anaHolder, ana.userId],
+           (category_key, expires_on, state, owner_id, created_by, archived_at)
+         values ('home.insurance', current_date + 5, 'pending', $1, $1, now())`,
+        [ana.userId],
       );
       // Luis's documents must never leak into Ana's metric, even the active ones.
       await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, state, owner_id, created_by)
+           (category_key, expires_on, state, owner_id, created_by)
          values
-           ($1, 'personal.passport', current_date + 10, 'in_progress', $2, $2),
-           ($1, 'vehicle.insurance', current_date - 3, 'pending', $2, $2),
-           ($1, 'home.lease', current_date + 80, 'pending', $2, $2)`,
-        [luisHolder, luis.userId],
+           ('personal.passport', current_date + 10, 'in_progress', $1, $1),
+           ('vehicle.insurance', current_date - 3, 'pending', $1, $1),
+           ('home.lease', current_date + 80, 'pending', $1, $1)`,
+        [luis.userId],
       );
 
       const anaData = await widget(c, "widget_metric", ana.userId);
@@ -169,25 +160,16 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
       await install(c);
       const ana = await session(c, "user", "ana");
       const luis = await session(c, "user", "luis");
-      const { rows: holders } = await query(
-        c,
-        `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
-         values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
-         returning id, display_name`,
-        [ana.userId, luis.userId],
-      );
-      const anaHolder = String(holders.find((h) => h.display_name === "Ana")!.id);
-      const luisHolder = String(holders.find((h) => h.display_name === "Luis")!.id);
       await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, expires_on, owner_id, created_by)
+           (category_key, expires_on, owner_id, created_by)
          values
-           ($1, 'personal.dni', current_date + 12, $3, $3),
-           ($1, 'personal.passport', current_date + 4, $3, $3),
-           ($2, 'vehicle.insurance', current_date + 2, $4, $4),
-           ($1, 'home.lease', current_date - 3, $3, $3)`,
-        [anaHolder, luisHolder, ana.userId, luis.userId],
+           ('personal.dni', current_date + 12, $1, $1),
+           ('personal.passport', current_date + 4, $1, $1),
+           ('vehicle.insurance', current_date + 2, $2, $2),
+           ('home.lease', current_date - 3, $1, $1)`,
+        [ana.userId, luis.userId],
       );
 
       const anaSummary = await widget(c, "widget_summary", ana.userId);
@@ -216,19 +198,13 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
       const luis = await session(c, "user", "luis");
       const marta = await session(c, "user", "marta");
       const real = await session(c, "user", "real");
-      const { rows: realHolders } = await query(
-        c,
-        `insert into module_papers.paper_holders (display_name, owner_id, created_by)
-         values ('Real holder', $1, $1) returning id`,
-        [real.userId],
-      );
       const { rows: realDocs } = await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, subject, owner_id, created_by)
-         values ($1, 'personal.dni', 'Demo · Identity card', $2, $2)
+           (category_key, subject, owner_id, created_by)
+         values ('personal.dni', 'Real document', $1, $1)
          returning id`,
-        [realHolders[0]!.id, real.userId],
+        [real.userId],
       );
       const ids = {
         users: [{ id: ana.userId }, { id: luis.userId }, { id: marta.userId }],
@@ -238,15 +214,15 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
         "select module_papers.seed_demo($1::jsonb) as result",
         [JSON.stringify(ids)],
       );
-      expect(seeded[0]!.result).toEqual({ documents: 3, holders: 3, renewals: 1 });
+      expect(seeded[0]!.result).toEqual({ documents: 3, renewals: 1 });
       const { rows: second } = await query(
         c,
         "select module_papers.seed_demo($1::jsonb) as result",
         [JSON.stringify(ids)],
       );
-      expect(second[0]!.result).toEqual({ documents: 0, holders: 0, renewals: 0 });
+      expect(second[0]!.result).toEqual({ documents: 0, renewals: 0 });
 
-      // Each demo user owns exactly one holder and one document.
+      // Each demo user owns exactly one document.
       for (const [user, label] of [
         [ana, "Identity card"],
         [luis, "Vehicle inspection"],
@@ -258,17 +234,11 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
           [user.userId],
         );
         expect(docs.map((row) => row.subject)).toEqual([`Demo · ${label}`]);
-        const { rows: holders } = await query(
-          c,
-          `select count(*)::int as total from module_papers.paper_holders where owner_id = $1`,
-          [user.userId],
-        );
-        expect(holders[0]!.total).toBe(1);
       }
 
       const { rows: cleared } = await query(c, "select module_papers.clear_demo() as result");
-      expect(cleared[0]!.result).toEqual({ documents: 3, holders: 3 });
-      // The real user's row with the same fixed subject survives the demo clear.
+      expect(cleared[0]!.result).toEqual({ documents: 3 });
+      // Another user's document with a different subject survives the clear.
       const { rows: realAfter } = await query(
         c,
         "select id from module_papers.papers where id = $1",

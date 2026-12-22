@@ -15,9 +15,9 @@ import { requestLocale } from "@/lib/request-locale";
 export const instant = false;
 
 /**
- * New paper: mandatory holder and category from the seeded catalogue, optional
- * subject, number and dates, and the alerts switch only once an expiry date is
- * entered and the event port is available. No file input exists.
+ * New paper: mandatory category from the seeded catalogue, optional subject,
+ * number and dates, and the alerts switch only once an expiry date is entered
+ * and the event port is available. No file input exists.
  */
 export default async function NewPaperPage() {
   // Resolve the request first: `requireAppSession` waits for `connection()`.
@@ -47,8 +47,6 @@ export default async function NewPaperPage() {
       <PaperForm
         mode="create"
         initial={{
-          holderId: "",
-          holderName: null,
           categoryKey: "",
           subject: "",
           issuer: "",
@@ -60,7 +58,6 @@ export default async function NewPaperPage() {
         }}
         groups={catalogue.groups}
         categories={catalogue.categories}
-        holders={data.holders}
         eventLinkAvailable={data.available}
         labels={labels}
         cancelHref="/app/papers"

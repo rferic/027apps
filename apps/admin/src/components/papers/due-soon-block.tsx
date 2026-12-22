@@ -12,7 +12,6 @@ export interface DueSoonItem {
   categoryColor?: DocumentCategoryColor;
   categoryIcon?: DocumentCategoryIcon;
   subject?: string | null;
-  holderLabel?: string | null;
   expiry: ExpiryProjection;
 }
 
@@ -56,9 +55,6 @@ export function DueSoonBlock({
                 </span>
                 {item.subject ? (
                   <span className="truncate text-xs text-muted-foreground">{item.subject}</span>
-                ) : null}
-                {item.holderLabel ? (
-                  <span className="truncate text-xs text-muted-foreground">{item.holderLabel}</span>
                 ) : null}
               </span>
               <DocumentExpiryBadge expiry={item.expiry} locale={locale} />

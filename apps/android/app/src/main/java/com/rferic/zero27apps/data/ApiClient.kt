@@ -1847,13 +1847,11 @@ class ApiClient(
         sort: String? = null,
         includeArchived: Boolean = false,
         locale: String? = null,
-        holderId: String? = null,
         q: String? = null,
         limit: Int? = null,
         cursor: String? = null,
     ): DocumentListResponse {
         val query = buildList {
-            holderId?.let { add("holder_id=${it.encodeURLParameter()}") }
             categoryKey?.let { add("category_key=${it.encodeURLParameter()}") }
             groupKey?.let { add("group_key=${it.encodeURLParameter()}") }
             if (includeArchived) add("include_archived=true")
@@ -1875,37 +1873,6 @@ class ApiClient(
                 "/api/v1/papers/categories?locale=${locale.encodeURLParameter()}",
             ),
         )
-
-    /** Holders with their visible document count; follows the cursor to the end. */
-    suspend fun paperHolders(locale: String? = null): List<DocumentHolderDto> {
-        val holders = mutableListOf<DocumentHolderDto>()
-        var cursor: String? = null
-        var pages = 0
-        do {
-            val query = buildList {
-                add("limit=100")
-                locale?.let { add("locale=${it.encodeURLParameter()}") }
-                cursor?.let { add("cursor=${it.encodeURLParameter()}") }
-            }.joinToString("&")
-            val page: DocumentHoldersResponse =
-                read(request(HttpMethod.Get, "/api/v1/papers/holders?$query"))
-            holders += page.holders
-            cursor = page.nextCursor
-            pages++
-        } while (cursor != null && pages < 50)
-        return holders
-    }
-
-    /** Quick holder creation from the document form. */
-    suspend fun paperHolderCreate(displayName: String): DocumentHolderDto =
-        read<DocumentHolderResponse>(
-            request(
-                HttpMethod.Post,
-                "/api/v1/papers/holders",
-                DocumentHolderCreateBody(displayName),
-                headers = idempotency(),
-            ),
-        ).holder
 
     /** One document's detail with its expiry projection and event link (null without events). */
     suspend fun paper(documentId: String): DocumentResponse =

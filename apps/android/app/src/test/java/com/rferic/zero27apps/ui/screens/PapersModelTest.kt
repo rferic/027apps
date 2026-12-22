@@ -41,7 +41,6 @@ class PapersModelTest {
         category: String = "personal.dni",
         group: String = "personal",
         subject: String? = null,
-        holder: String? = "Ana",
         expiresOn: String? = null,
         daysLeft: Int? = null,
         expiryStatus: String = "none",
@@ -55,8 +54,6 @@ class PapersModelTest {
         groupIcon: String = "",
     ) = DocumentDto(
         id = id,
-        holderId = "h1",
-        holderName = holder,
         categoryKey = category,
         categoryLabel = category,
         categoryColor = categoryColor,
@@ -173,7 +170,6 @@ class PapersModelTest {
         val items = dueSoonPapers(documents)
         assertEquals(listOf("today", "window"), items.map { it.id })
         assertEquals(ExpiryStatus.DUE_7, items.first().projection.status)
-        assertEquals("Ana", items.first().holderLabel)
     }
 
     @Test
@@ -331,16 +327,13 @@ class PapersModelTest {
     }
 
     @Test
-    fun `form requires a holder, a category and valid ISO dates`() {
+    fun `form requires a category and valid ISO dates`() {
         val valid = PaperFormState(
-            holderId = "h1",
             categoryKey = "personal.dni",
             expiresOn = "2027-01-15",
         )
         assertNull(paperFormIssue(valid))
         assertEquals(PaperFormIssue.CATEGORY_REQUIRED, paperFormIssue(valid.copy(categoryKey = "")))
-        assertEquals(PaperFormIssue.HOLDER_REQUIRED, paperFormIssue(valid.copy(holderId = "")))
-        assertEquals(PaperFormIssue.CATEGORY_REQUIRED, paperFormIssue(valid.copy(holderId = "", categoryKey = "")))
         assertEquals(PaperFormIssue.INVALID_DATE, paperFormIssue(valid.copy(expiresOn = "15/01/2027")))
         assertEquals(PaperFormIssue.INVALID_DATE, paperFormIssue(valid.copy(issuedOn = "2026-02-30")))
         assertNull(paperFormIssue(valid.copy(expiresOn = "")))
@@ -357,7 +350,6 @@ class PapersModelTest {
     @Test
     fun `create body normalizes the number and only sends alerts when offered`() {
         val form = PaperFormState(
-            holderId = "h1",
             categoryKey = "personal.dni",
             subject = "  Ana  ",
             issuer = " ",
@@ -367,7 +359,6 @@ class PapersModelTest {
             alertsEnabled = true,
         )
         val body = paperCreateBody(form, eventsAvailable = true)
-        assertEquals("h1", body.holderId)
         assertEquals("personal.dni", body.categoryKey)
         assertEquals("Ana", body.subject)
         assertNull(body.issuer)
@@ -381,8 +372,8 @@ class PapersModelTest {
         val noExpiry = paperCreateBody(form.copy(expiresOn = ""), eventsAvailable = true)
         assertNull(noExpiry.expiresOn)
         assertNull(noExpiry.alertsEnabled)
-        assertEquals(DocumentCreateBody(holderId = "h1", categoryKey = "personal.dni"), paperCreateBody(
-            PaperFormState(holderId = "h1", categoryKey = "personal.dni"),
+        assertEquals(DocumentCreateBody(categoryKey = "personal.dni"), paperCreateBody(
+            PaperFormState(categoryKey = "personal.dni"),
             eventsAvailable = false,
         ))
     }
@@ -398,7 +389,6 @@ class PapersModelTest {
         val updated = paperUpdateBody(
             original = original,
             form = PaperFormState(
-                holderId = original.holderId,
                 categoryKey = "vehicle.inspection",
                 subject = "",
                 issuer = "Mapfre",
@@ -420,7 +410,6 @@ class PapersModelTest {
         val keepAlerts = paperUpdateBody(
             original = original,
             form = PaperFormState(
-                holderId = original.holderId,
                 categoryKey = original.categoryKey,
                 expiresOn = "2027-01-15",
                 alertsEnabled = true,
@@ -433,7 +422,6 @@ class PapersModelTest {
         val noEvents = paperUpdateBody(
             original = original,
             form = PaperFormState(
-                holderId = original.holderId,
                 categoryKey = original.categoryKey,
                 expiresOn = "2027-01-15",
                 alertsEnabled = true,
@@ -461,7 +449,6 @@ class PapersModelTest {
             alerts = true,
         ).copy(issuer = "Gobierno", issuedOn = "2020-05-01")
         val form = paperFormFromDocument(original)
-        assertEquals(original.holderId, form.holderId)
         assertEquals("personal.dni", form.categoryKey)
         assertEquals("Pasaporte", form.subject)
         assertEquals("Gobierno", form.issuer)

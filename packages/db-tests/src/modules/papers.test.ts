@@ -77,27 +77,18 @@ async function setup(c: ClientBase) {
   const luis = await session(c, "user", "luis");
   const adminMember = await session(c, "admin", "admin-member");
 
-  const { rows: holderRows } = await query(
-    c,
-    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
-     values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2), ('Casa', null, $1, $1)
-     returning id, display_name`,
-    [ana.userId, luis.userId],
-  );
-  const holderId = (name: string) =>
-    String(holderRows.find((row) => row.display_name === name)!.id);
   const { rows: docRows } = await query(
     c,
     `insert into module_papers.papers
-       (holder_id, category_key, subject, issuer, number_last4, issued_on, expires_on, state, owner_id, created_by)
+       (category_key, subject, issuer, number_last4, issued_on, expires_on, state, owner_id, created_by)
      values
-       ($1, 'personal.dni', null, 'Policía', '1234', '2024-01-02', '2034-01-02', 'pending', $3, $3),
-       ($1, 'personal.passport', null, 'Policía', '5678', '2025-03-04', '2035-03-04', 'pending', $3, $3),
-       ($2, 'vehicle.insurance', 'Coche de Luis', 'Seguros SL', '9999', '2025-01-01', '2027-01-01', 'pending', $4, $4),
-       ($2, 'home.lease', null, null, null, '2026-01-01', '2027-01-01', 'in_progress', $4, $4),
-       ($5, 'other.other', null, null, null, null, null, 'pending', $3, $3)
-     returning id, holder_id, category_key`,
-    [holderId("Ana"), holderId("Luis"), ana.userId, luis.userId, holderId("Casa")],
+       ('personal.dni', null, 'Policía', '1234', '2024-01-02', '2034-01-02', 'pending', $1, $1),
+       ('personal.passport', null, 'Policía', '5678', '2025-03-04', '2035-03-04', 'pending', $1, $1),
+       ('vehicle.insurance', 'Coche de Luis', 'Seguros SL', '9999', '2025-01-01', '2027-01-01', 'pending', $2, $2),
+       ('home.lease', null, null, null, '2026-01-01', '2027-01-01', 'in_progress', $2, $2),
+       ('other.other', null, null, null, null, null, 'pending', $1, $1)
+     returning id, category_key`,
+    [ana.userId, luis.userId],
   );
   const docId = (category: string) =>
     String(docRows.find((row) => row.category_key === category)!.id);
@@ -114,7 +105,6 @@ async function setup(c: ClientBase) {
     ana,
     luis,
     adminMember,
-    holderId,
     docId,
   };
 }
@@ -133,7 +123,6 @@ describe("documents package", () => {
       expect(tables.map((row) => row.table_name)).toEqual([
         "paper_categories",
         "paper_event_links",
-        "paper_holders",
         "paper_numbers",
         "paper_renewals",
         "papers",
@@ -149,7 +138,7 @@ describe("documents package", () => {
           where t.table_schema = 'module_papers' and t.table_type = 'BASE TABLE'
           order by t.table_name`,
       );
-      expect(rls).toHaveLength(6);
+      expect(rls).toHaveLength(5);
       expect(rls.every((row) => row.enabled === true)).toBe(true);
 
       const { rows: groups } = await query(
@@ -213,7 +202,7 @@ describe("documents package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'papers'",
       );
-      expect(registry[0]!.version).toBe("1.6.1");
+      expect(registry[0]!.version).toBe("1.7.0");
       expect(registry[0]!.public_names).toEqual({
         en: "Papers",
         es: "Papeles",
@@ -240,7 +229,24 @@ describe("documents package", () => {
         "1.5.0",
         "1.6.0",
         "1.6.1",
+        "1.7.0",
       ]);
+
+      // Holders are gone: no table, no view and no holder_id column.
+      const { rows: holderTables } = await query(
+        c,
+        `select table_name from information_schema.tables
+          where table_schema = 'module_papers'
+            and table_name in ('paper_holders', 'my_paper_holders')`,
+      );
+      expect(holderTables).toEqual([]);
+      const { rows: holderColumns } = await query(
+        c,
+        `select column_name from information_schema.columns
+          where table_schema = 'module_papers' and table_name = 'papers'
+            and column_name = 'holder_id'`,
+      );
+      expect(holderColumns).toEqual([]);
 
       const { rows: settings } = await query(
         c,
@@ -287,23 +293,13 @@ describe("documents package", () => {
     });
   });
 
-  it("isolates documents and holders by owner and hides numbers from authenticated callers", async () => {
+  it("isolates documents by owner and hides numbers from authenticated callers", async () => {
     await inRollback(async (c) => {
-      const { ana, luis, adminMember, holderId, docId } = await setup(c);
+      const { ana, luis, adminMember, docId } = await setup(c);
       const anaDocs = [docId("personal.dni"), docId("personal.passport"), docId("other.other")].sort();
       const luisDocs = [docId("vehicle.insurance"), docId("home.lease")].sort();
 
       await impersonate(c, ana.userId);
-      const anaHolders = (await query(c, "select id, display_name from module_papers.paper_holders")).rows;
-      expect(anaHolders.map((row) => String(row.display_name)).sort()).toEqual(["Ana", "Casa"]);
-      expect(anaHolders.map((row) => String(row.id)).sort()).toEqual(
-        [holderId("Ana"), holderId("Casa")].sort(),
-      );
-      expect(
-        (await query(c, "select id from module_papers.my_paper_holders")).rows
-          .map((row) => String(row.id))
-          .sort(),
-      ).toEqual([holderId("Ana"), holderId("Casa")].sort());
       const anaVisible = (
         await query(c, "select id from module_papers.papers")
       ).rows.map((row) => String(row.id)).sort();
@@ -355,30 +351,17 @@ describe("documents package", () => {
       await c.query("savepoint document_insert");
       await expect(
         c.query(
-          `insert into module_papers.papers (holder_id, category_key)
-           values ($1, 'personal.dni')`,
-          [holderId("Ana")],
+          `insert into module_papers.papers (category_key, owner_id)
+           values ('personal.dni', $1)`,
+          [ana.userId],
         ),
       ).rejects.toThrow();
       await c.query("rollback to savepoint document_insert");
-      const holdersUpdate = await c.query(
-        "update module_papers.paper_holders set display_name = 'Hacked' where id = $1",
-        [holderId("Ana")],
-      );
-      expect(holdersUpdate.rowCount).toBe(0);
-      await c.query("savepoint holder_insert");
-      await expect(
-        c.query(
-          "insert into module_papers.paper_holders (display_name) values ('Blocked')",
-        ),
-      ).rejects.toThrow();
-      await c.query("rollback to savepoint holder_insert");
 
       await c.query("reset role");
       await impersonate(c, adminMember.userId);
       // The administration role is not an exception: foreign documents stay hidden.
       expect((await query(c, "select id from module_papers.papers")).rows).toEqual([]);
-      expect((await query(c, "select id from module_papers.paper_holders")).rows).toEqual([]);
       expect(
         (await query(c, "select document_id from module_papers.paper_numbers")).rows,
       ).toHaveLength(0);
@@ -388,10 +371,6 @@ describe("documents package", () => {
       expect(
         (await query(c, "select id from module_papers.papers")).rows.map((row) => String(row.id)).sort(),
       ).toEqual(luisDocs);
-      expect(
-        (await query(c, "select id from module_papers.paper_holders")).rows
-          .map((row) => String(row.id)),
-      ).toEqual([holderId("Luis")]);
       expect(
         (await query(c, "select document_id from module_papers.paper_numbers")).rows,
       ).toHaveLength(0);
@@ -408,67 +387,35 @@ describe("documents package", () => {
     });
   });
 
-  it("enforces the closed catalogue, state, owner-scoped holder names and date constraints", async () => {
+  it("enforces the closed catalogue, state and date constraints", async () => {
     await inRollback(async (c) => {
-      const { ana, luis, holderId } = await setup(c);
+      const { ana } = await setup(c);
 
       // A category outside the closed catalogue is rejected.
       await c.query("savepoint unknown_category");
       await expect(
         c.query(
-          "insert into module_papers.papers (holder_id, category_key) values ($1, 'personal.unknown')",
-          [holderId("Ana")],
+          "insert into module_papers.papers (category_key, owner_id) values ('personal.unknown', $1)",
+          [ana.userId],
         ),
       ).rejects.toThrow();
       await c.query("rollback to savepoint unknown_category");
 
-      // Active holder names are unique per owner case-insensitively; another
-      // owner may reuse the name and archiving frees it for its owner.
-      await c.query("savepoint duplicate_holder");
-      await expect(
-        c.query(
-          "insert into module_papers.paper_holders (display_name, owner_id) values ('  ana ', $1)",
-          [ana.userId],
-        ),
-      ).rejects.toThrow();
-      await c.query("rollback to savepoint duplicate_holder");
-      await expect(
-        query(
-          c,
-          "insert into module_papers.paper_holders (display_name, owner_id) values ('Ana', $1) returning id",
-          [luis.userId],
-        ),
-      ).resolves.toBeDefined();
-      await query(c, "update module_papers.paper_holders set archived_at = now() where display_name = 'Ana' and owner_id = $1", [ana.userId]);
-      await expect(
-        query(c, "insert into module_papers.paper_holders (display_name, owner_id) values ('Ana', $1)", [ana.userId]),
-      ).resolves.toBeDefined();
-
-      // A holder with documents cannot be deleted.
-      await c.query("savepoint holder_restrict");
-      await expect(
-        c.query("delete from module_papers.paper_holders where id = $1", [holderId("Luis")]),
-      ).rejects.toThrow();
-      await c.query("rollback to savepoint holder_restrict");
-
       // Closed state, date order, and the state invariants.
       const badDocuments = [
-        "insert into module_papers.papers (holder_id, category_key, state) values ($H, 'other.other', 'done')",
-        "insert into module_papers.papers (holder_id, category_key, issued_on, expires_on) values ($H, 'other.other', '2030-01-02', '2030-01-01')",
-        "insert into module_papers.papers (holder_id, category_key, state) values ($H, 'other.other', 'renewed')",
-        "insert into module_papers.papers (holder_id, category_key, state, renewed_at) values ($H, 'other.other', 'renewed', now())",
-        "insert into module_papers.papers (holder_id, category_key, state) values ($H, 'other.other', 'in_progress')",
-        "insert into module_papers.papers (holder_id, category_key, subject) values ($H, 'other.other', '   ')",
-        "insert into module_papers.papers (holder_id, category_key, subject) values ($H, 'other.other', '" + "x".repeat(61) + "')",
-        "insert into module_papers.papers (holder_id, category_key, issuer) values ($H, 'other.other', '" + "x".repeat(81) + "')",
-        "insert into module_papers.papers (holder_id, category_key, number_last4) values ($H, 'other.other', '12345')",
+        "insert into module_papers.papers (category_key, state) values ('other.other', 'done')",
+        "insert into module_papers.papers (category_key, issued_on, expires_on) values ('other.other', '2030-01-02', '2030-01-01')",
+        "insert into module_papers.papers (category_key, state) values ('other.other', 'renewed')",
+        "insert into module_papers.papers (category_key, state, renewed_at) values ('other.other', 'renewed', now())",
+        "insert into module_papers.papers (category_key, state) values ('other.other', 'in_progress')",
+        "insert into module_papers.papers (category_key, subject) values ('other.other', '   ')",
+        "insert into module_papers.papers (category_key, subject) values ('other.other', '" + "x".repeat(61) + "')",
+        "insert into module_papers.papers (category_key, issuer) values ('other.other', '" + "x".repeat(81) + "')",
+        "insert into module_papers.papers (category_key, number_last4) values ('other.other', '12345')",
       ];
       for (const [index, sql] of badDocuments.entries()) {
         await c.query(`savepoint bad_document_${index}`);
-        await expect(
-          c.query(sql.replace("$H", `'${holderId("Ana")}'`)),
-          sql,
-        ).rejects.toThrow();
+        await expect(c.query(sql), sql).rejects.toThrow();
         await c.query(`rollback to savepoint bad_document_${index}`);
       }
 
@@ -477,10 +424,10 @@ describe("documents package", () => {
       const { rows: renewed } = await query(
         c,
         `insert into module_papers.papers
-           (holder_id, category_key, state, expires_on, renewed_at, owner_id)
-         values ($1, 'other.other', 'renewed', '2036-01-01', now(), $2)
+           (category_key, state, expires_on, renewed_at, owner_id)
+         values ('other.other', 'renewed', '2036-01-01', now(), $1)
          returning id`,
-        [holderId("Ana"), ana.userId],
+        [ana.userId],
       );
       const renewedId = String(renewed[0]!.id);
       await query(
@@ -540,7 +487,7 @@ describe("documents package", () => {
       const oldId = (key: string) => String(oldDocs.find((row) => row.category_key === key)!.id);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.6.1");
+      expect(upgraded.version).toBe("1.7.0");
 
       const { rows: counts } = await query(
         c,
@@ -553,9 +500,8 @@ describe("documents package", () => {
       const { rows: moved } = await query(
         c,
         `select id, category_key from module_papers.papers
-          where holder_id = $1 and category_key <> 'other.other'
+          where category_key <> 'other.other'
           order by id`,
-        [holderId],
       );
       const byId = new Map(moved.map((row) => [String(row.id), String(row.category_key)]));
       expect(byId.get(oldId("personal.health_card"))).toBe("health.health_card");
@@ -568,15 +514,16 @@ describe("documents package", () => {
       // Documents on brand-new categories make the rollback the tricky case.
       const { rows: newDocs } = await query(
         c,
-        `insert into module_papers.papers (holder_id, category_key, owner_id)
-         values ($1, 'work.payslip', $2), ($1, 'pets.insurance', $2), ($1, 'family.family_book', $2)
+        `insert into module_papers.papers (category_key, owner_id)
+         values ('work.payslip', $1), ('pets.insurance', $1), ('family.family_book', $1)
          returning id, category_key`,
-        [holderId, admin.userId],
+        [admin.userId],
       );
       const newId = (key: string) => String(newDocs.find((row) => row.category_key === key)!.id);
 
-      // The downgrade chain reverses 1.6.0 first, then 1.5.0.
+      // The downgrade chain reverses 1.7.0, then 1.6.0, then 1.5.0.
       await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.down.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/007-owner-only.down.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/006-catalogue-expand.down.sql"), "utf8"));
       await c.query("reset search_path");
@@ -591,8 +538,7 @@ describe("documents package", () => {
 
       const { rows: afterDown } = await query(
         c,
-        `select id, category_key from module_papers.papers where holder_id = $1`,
-        [holderId],
+        `select id, category_key from module_papers.papers`,
       );
       const keyOf = (id: string) => String(afterDown.find((row) => String(row.id) === id)!.category_key);
       // Moved categories map back; brand-new categories fall back to other.other.

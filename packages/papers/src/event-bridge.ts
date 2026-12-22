@@ -205,7 +205,7 @@ export function documentEventSource(recordId: string): EventLinkSource {
 
 /**
  * Event title: `Renew: {category label}` in the creator's locale. It never
- * carries the holder, subject or document number because the push travels
+ * carries the subject or document number because the push travels
  * with this title (spec §7.4, §8.1).
  */
 export function documentEventTitle(

@@ -107,7 +107,6 @@ interface Setup {
   admin: Caller;
   superAdmin: Caller;
   ana: Caller & { kind: "session"; userId: string; email: string };
-  holderId: string;
 }
 
 async function setup(c: ClientBase): Promise<Setup> {
@@ -125,13 +124,7 @@ async function setup(c: ClientBase): Promise<Setup> {
   await activateModule(moduleDeps(c), admin, "papers");
 
   const ana = await session(c, "user", "ana");
-  const { rows: holders } = await query(
-    c,
-    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
-     values ('Ana', $1, $1, $1) returning id`,
-    [ana.userId],
-  );
-  return { manifest, admin, superAdmin, ana, holderId: String(holders[0]!.id) };
+  return { manifest, admin, superAdmin, ana };
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -145,7 +138,6 @@ async function createArchivedWithNumber(
   const createDeps = documentsDeps(c, () => baseNow);
   const number = `RET-${Math.random().toString(36).slice(2, 6).toUpperCase()}-1234`;
   const created = await createDocument(createDeps, setup.ana.userId, {
-    holder_id: setup.holderId,
     category_key: "personal.dni",
     expires_on: "2036-01-02",
   });
@@ -264,7 +256,7 @@ describe("documents retention job", () => {
 });
 
 describe("documents clean down and uninstall (K5)", () => {
-  it("reverses 1.6.1 -> 1.6.0 -> 1.5.0 -> 1.4.0 -> 1.3.0 -> 1.2.0 -> 1.1.0 -> 1.0.0 without leftovers and without deleting another module's events", async () => {
+  it("reverses 1.7.0 -> 1.6.1 -> 1.6.0 -> 1.5.0 -> 1.4.0 -> 1.3.0 -> 1.2.0 -> 1.1.0 -> 1.0.0 without leftovers and without deleting another module's events", async () => {
     await inRollback(async (c) => {
       const env = await setup(c);
       const archived = await createArchivedWithNumber(c, env, new Date(Date.now() - 40 * DAY));
@@ -302,6 +294,7 @@ describe("documents clean down and uninstall (K5)", () => {
 
       await c.query("set local search_path = module_papers, public");
       for (const file of [
+        "sql/009-remove-holders.down.sql",
         "sql/008-demo-operator.down.sql",
         "sql/007-owner-only.down.sql",
         "sql/006-catalogue-expand.down.sql",

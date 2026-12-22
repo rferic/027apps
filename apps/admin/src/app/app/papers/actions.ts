@@ -82,7 +82,6 @@ const optionalDate = z
   .transform((value) => (value === "" ? null : value));
 
 const createFormSchema = z.object({
-  holder_id: z.uuid(),
   category_key: z.string().trim().min(1).max(64),
   subject: nullableText(60),
   issuer: nullableText(80),
@@ -139,7 +138,6 @@ function createInput(
 ): CreateDocumentInput {
   const { alerts_present, alerts_enabled, ...fields } = parsed;
   return {
-    holder_id: fields.holder_id,
     category_key: fields.category_key,
     subject: fields.subject,
     issuer: fields.issuer,
@@ -168,7 +166,7 @@ function updateInput(parsed: z.output<typeof updateFormSchema>): UpdateDocumentI
   };
 }
 
-/** Creates a document from the PWA form: category and holder are mandatory. */
+/** Creates a document from the PWA form: category is mandatory. */
 export async function createDocumentAction(
   _previous: PaperActionState,
   formData: FormData,
@@ -177,7 +175,6 @@ export async function createDocumentAction(
   const block = await appWriteBlock(user.id);
   if (block) return blocked(block);
   const parsed = createFormSchema.safeParse({
-    holder_id: formText(formData, "holder_id"),
     category_key: formText(formData, "category_key"),
     subject: formText(formData, "subject"),
     issuer: formText(formData, "issuer"),

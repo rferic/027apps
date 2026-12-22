@@ -17,15 +17,7 @@ import { DocumentNumberField } from "./document-number-field";
 
 const INITIAL_STATE: PaperActionState = { status: "idle" };
 
-export interface PaperFormHolder {
-  id: string;
-  display_name: string;
-  archived_at: string | null;
-}
-
 export interface PaperFormInitial {
-  holderId: string;
-  holderName: string | null;
   categoryKey: string;
   subject: string;
   issuer: string;
@@ -38,9 +30,6 @@ export interface PaperFormInitial {
 
 export type PaperFormLabels = Pick<
   PaperLabels,
-  | "holder"
-  | "chooseHolder"
-  | "addHolderFirst"
   | "category"
   | "selectCategory"
   | "subject"
@@ -79,43 +68,6 @@ function CategoryField({
       categories={categories}
       defaultValue={initial.categoryKey}
     />
-  );
-}
-
-function HolderField({
-  mode,
-  initial,
-  holders,
-  labels,
-}: {
-  mode: "create" | "edit";
-  initial: PaperFormInitial;
-  holders: readonly PaperFormHolder[];
-  labels: PaperFormLabels;
-}) {
-  if (mode === "edit") {
-    return (
-      <p className="app-member-note">
-        {labels.holder}: <strong>{initial.holderName ?? ""}</strong>
-      </p>
-    );
-  }
-  const active = holders.filter((holder) => holder.archived_at === null);
-  return (
-    <label className="app-field">
-      <span className="app-field-label">{labels.holder}</span>
-      <select name="holder_id" required defaultValue={initial.holderId} className="app-input">
-        <option value="">{labels.chooseHolder}</option>
-        {active.map((holder) => (
-          <option key={holder.id} value={holder.id}>
-            {holder.display_name}
-          </option>
-        ))}
-      </select>
-      {active.length === 0 ? (
-        <span className="app-member-note">{labels.addHolderFirst}</span>
-      ) : null}
-    </label>
   );
 }
 
@@ -223,7 +175,6 @@ export function PaperForm({
   initial,
   groups,
   categories,
-  holders,
   eventLinkAvailable,
   labels,
   cancelHref,
@@ -233,7 +184,6 @@ export function PaperForm({
   initial: PaperFormInitial;
   groups: readonly DocumentFilterOption[];
   categories: readonly DocumentCategoryFilterOption[];
-  holders: readonly PaperFormHolder[];
   eventLinkAvailable: boolean;
   labels: PaperFormLabels;
   cancelHref: string;
@@ -254,7 +204,6 @@ export function PaperForm({
         {labels.filesNotice}
       </p>
 
-      <HolderField mode={mode} initial={initial} holders={holders} labels={labels} />
       <CategoryField
         initial={initial}
         groups={groups}

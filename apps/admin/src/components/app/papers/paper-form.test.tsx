@@ -11,23 +11,8 @@ vi.mock("@/app/app/papers/actions", () => ({
 
 const LABELS = paperLabels((text) => text);
 const CATALOGUE = documentListCatalogueOptions("en");
-const HOLDERS = [
-  {
-    id: "44444444-4444-4444-8444-444444444444",
-    display_name: "Ana",
-    archived_at: null,
-  },
-  {
-    id: "55555555-5555-4555-8555-555555555555",
-    display_name: "Retired",
-    archived_at: "2026-01-01T00:00:00.000Z",
-  },
-];
-
 function initial(overrides: Partial<PaperFormInitial> = {}): PaperFormInitial {
   return {
-    holderId: "",
-    holderName: null,
     categoryKey: "",
     subject: "",
     issuer: "",
@@ -52,7 +37,6 @@ function renderForm(overrides: {
       initial={initial(overrides.initial)}
       groups={CATALOGUE.groups}
       categories={CATALOGUE.categories}
-      holders={HOLDERS}
       eventLinkAvailable={overrides.eventLinkAvailable ?? false}
       labels={LABELS}
       cancelHref="/app/papers"
@@ -61,11 +45,10 @@ function renderForm(overrides: {
 }
 
 describe("PWA PaperForm", () => {
-  it("requires category and holder and never offers a file input", () => {
+  it("requires category and never offers a file input", () => {
     const html = renderForm();
 
     expect(html).toContain('data-document-form="create"');
-    expect(html).toMatch(/<select[^>]*name="holder_id"[^>]*required/);
     expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")[^>]*required/);
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-icon="shield"');
@@ -78,7 +61,6 @@ describe("PWA PaperForm", () => {
     expect(html).toContain("Payslip");
     expect(html).toContain("Pets");
     expect(html).toContain("Pet insurance");
-    expect(html).not.toContain("Retired");
     expect(html).not.toContain('type="file"');
     expect(html).toContain("Files are stored only on the Android app");
   });
@@ -111,8 +93,6 @@ describe("PWA PaperForm", () => {
     const html = renderForm({
       mode: "edit",
       initial: {
-        holderId: "44444444-4444-4444-8444-444444444444",
-        holderName: "Ana",
         categoryKey: "personal.dni",
         hasNumber: true,
         expiresOn: "2030-01-01",

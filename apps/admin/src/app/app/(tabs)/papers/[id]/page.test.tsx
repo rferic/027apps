@@ -47,8 +47,6 @@ const FORBIDDEN = /event|aviso|alert|notific|recordator|reminder/i;
 function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
   return {
     id: DOCUMENT,
-    holder_id: "44444444-4444-4444-8444-444444444444",
-    holder_name: "Ana",
     category_key: "personal.passport",
     subject: "Passport",
     issuer: "Government",

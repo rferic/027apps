@@ -15,9 +15,8 @@ import type { Caller } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import { clearDemo, seedDemo, type DemoDeps } from "@027apps/core/demo/service.js";
 import { listDocumentSummaries } from "@027apps/papers/service.js";
-import { listHolders } from "@027apps/papers/holders.js";
 
-/** Papers 1.6.1: demo documents and holders belong to the installing operator. */
+/** Papers 1.7.0: holder-less demo documents owned by the installing operator. */
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../papers");
 const email = (name: string) => `documents-demo-${name}-${Date.now()}-${Math.random()}@test.local`;
 
@@ -145,7 +144,6 @@ async function papersCounts(c: ClientBase) {
     c,
     `select
        (select count(*)::int from module_papers.papers) as documents,
-       (select count(*)::int from module_papers.paper_holders) as holders,
        (select count(*)::int from module_papers.paper_renewals) as renewals`,
   );
   return rows[0];
@@ -156,12 +154,21 @@ async function widget(c: ClientBase, fn: "widget_metric" | "widget_summary", uid
   return rows[0]!.data as Record<string, unknown>;
 }
 
-describe("Papers 1.6.1 operator-owned demo data", () => {
+async function hasHoldersSchema(c: ClientBase): Promise<boolean> {
+  const { rows } = await query(
+    c,
+    `select 1 from information_schema.tables
+      where table_schema = 'module_papers' and table_name = 'paper_holders'`,
+  );
+  return rows.length > 0;
+}
+
+describe("Papers 1.7.0 operator-owned demo data", () => {
   it("seeds operator-owned demo papers visible only to the operator, repeats as a no-op and clears cleanly", async () => {
     await inRollback(async (c) => {
       await enableDemo(c);
       const { manifest, admin } = await installLatest(c);
-      expect(manifest.version).toBe("1.6.1");
+      expect(manifest.version).toBe("1.7.0");
       const other = await session(c, "user", "other");
       const deps = demoDeps(c);
       const docsDeps = documentsDeps(c);
@@ -170,44 +177,17 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
       expect(seeded.seeded).toBe(true);
       expect(seeded.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
         documents: 3,
-        holders: 3,
         renewals: 1,
       });
 
-      // Holder names and their informational user link stay the demo accounts;
-      // ownership and authorship belong to the installing admin.
+      // Ownership and authorship belong to the installing admin, without holders.
       const { rows: demoUsers } = await query(
         c,
         `select id, email from auth.users
           where email in ('demo.ana@example.test', 'demo.luis@example.test', 'demo.marta@example.test')`,
       );
       const demoId = (address: string) => String(demoUsers.find((row) => row.email === address)!.id);
-      const { rows: holders } = await query(
-        c,
-        `select display_name, user_id, owner_id, created_by
-           from module_papers.paper_holders
-          order by display_name`,
-      );
-      expect(holders).toEqual([
-        {
-          display_name: "Ana Demo",
-          user_id: demoId("demo.ana@example.test"),
-          owner_id: admin.userId,
-          created_by: admin.userId,
-        },
-        {
-          display_name: "Luis Demo",
-          user_id: demoId("demo.luis@example.test"),
-          owner_id: admin.userId,
-          created_by: admin.userId,
-        },
-        {
-          display_name: "Marta Demo",
-          user_id: demoId("demo.marta@example.test"),
-          owner_id: admin.userId,
-          created_by: admin.userId,
-        },
-      ]);
+      expect(await hasHoldersSchema(c)).toBe(false);
 
       const { rows: documents } = await query(
         c,
@@ -251,8 +231,8 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
       );
       expect(renewals).toEqual([{ total: 1 }]);
 
-      // The operator sees the three documents and holders in their own lists
-      // and widgets; the demo accounts and any other user see none of them.
+      // The operator sees the three documents in their own lists and widgets;
+      // the demo accounts and any other user see none of them.
       expect(
         (await listDocumentSummaries(docsDeps, admin.userId)).map((row) => row.subject).sort(),
       ).toEqual([
@@ -260,9 +240,6 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
         "Demo · Travel insurance",
         "Demo · Vehicle inspection",
       ]);
-      expect(
-        (await listHolders(docsDeps, admin.userId)).map((holder) => holder.display_name).sort(),
-      ).toEqual(["Ana Demo", "Luis Demo", "Marta Demo"]);
       expect(await widget(c, "widget_summary", admin.userId)).toMatchObject({
         value: 12,
         label: "Next renewal",
@@ -280,7 +257,6 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
         other.userId,
       ]) {
         expect(await listDocumentSummaries(docsDeps, outsider)).toEqual([]);
-        expect(await listHolders(docsDeps, outsider)).toEqual([]);
         expect(await widget(c, "widget_summary", outsider)).toEqual({
           value: 0,
           label: "No expiry date",
@@ -292,43 +268,54 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
       }
       await impersonate(c, demoId("demo.ana@example.test"));
       expect((await query(c, "select id from module_papers.papers")).rows).toEqual([]);
-      expect((await query(c, "select id from module_papers.paper_holders")).rows).toEqual([]);
       await c.query("reset role");
 
       // A repeated seed for the same operator is a no-op and keeps ownership.
       const again = await seedDemo(deps, { operatorId: admin.userId });
       expect(again.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
         documents: 0,
-        holders: 0,
         renewals: 0,
       });
-      expect(await papersCounts(c)).toEqual({ documents: 3, holders: 3, renewals: 1 });
+      expect(await papersCounts(c)).toEqual({ documents: 3, renewals: 1 });
       const { rows: ownersAfterRepeat } = await query(
         c,
-        `select distinct owner_id from module_papers.papers
-         union select distinct owner_id from module_papers.paper_holders`,
+        "select distinct owner_id from module_papers.papers",
       );
       expect(ownersAfterRepeat).toEqual([{ owner_id: admin.userId }]);
 
-      // Clearing removes the operator-owned rows and their demo accounts.
+      // A real document with another subject survives the demo clear.
+      await query(
+        c,
+        `insert into module_papers.papers (category_key, subject, owner_id, created_by)
+         values ('other.other', 'Real document', $1, $1)`,
+        [other.userId],
+      );
+
+      // Clearing removes the operator-owned demo rows by their fixed subjects.
       const cleared = await clearDemo(deps);
       expect(cleared.seeded).toBe(false);
-      expect(await papersCounts(c)).toEqual({ documents: 0, holders: 0, renewals: 0 });
+      expect(await papersCounts(c)).toEqual({ documents: 1, renewals: 0 });
+      expect(
+        (await query(c, "select subject from module_papers.papers")).rows,
+      ).toEqual([{ subject: "Real document" }]);
 
       // Installing again under the operator works after the clear.
       const reinstalled = await seedDemo(deps, { operatorId: admin.userId });
       expect(reinstalled.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
         documents: 3,
-        holders: 3,
         renewals: 1,
       });
-      expect(await papersCounts(c)).toEqual({ documents: 3, holders: 3, renewals: 1 });
+      expect(await papersCounts(c)).toEqual({ documents: 4, renewals: 1 });
       const { rows: ownersAfterReinstall } = await query(
         c,
-        `select distinct owner_id from module_papers.papers
-         union select distinct owner_id from module_papers.paper_holders`,
+        `select owner_id, count(*)::int as total from module_papers.papers group by owner_id order by owner_id`,
       );
-      expect(ownersAfterReinstall).toEqual([{ owner_id: admin.userId }]);
+      expect(ownersAfterReinstall).toEqual(
+        [
+          { owner_id: admin.userId, total: 3 },
+          { owner_id: other.userId, total: 1 },
+        ].sort((a, b) => a.owner_id.localeCompare(b.owner_id)),
+      );
     });
   });
 
@@ -355,18 +342,7 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
         "select module_papers.seed_demo($1::jsonb) as result",
         [JSON.stringify(legacyIds)],
       );
-      expect(legacyResult[0]!.result).toEqual({ documents: 3, holders: 3, renewals: 1 });
-      const { rows: legacyHolders } = await query(
-        c,
-        `select display_name, user_id, owner_id, created_by
-           from module_papers.paper_holders
-          order by display_name`,
-      );
-      expect(legacyHolders).toEqual([
-        { display_name: "Ana Demo", user_id: ana.userId, owner_id: ana.userId, created_by: ana.userId },
-        { display_name: "Luis Demo", user_id: luis.userId, owner_id: luis.userId, created_by: luis.userId },
-        { display_name: "Marta Demo", user_id: marta.userId, owner_id: marta.userId, created_by: marta.userId },
-      ]);
+      expect(legacyResult[0]!.result).toEqual({ documents: 3, renewals: 1 });
       const { rows: legacyDocs } = await query(
         c,
         `select owner_id, created_by, updated_by from module_papers.papers order by owner_id`,
@@ -384,19 +360,18 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
         "select module_papers.seed_demo($1::jsonb) as result",
         [JSON.stringify({ ...legacyIds, operator_id: admin.userId })],
       );
-      expect(operatorResult[0]!.result).toEqual({ documents: 3, holders: 3, renewals: 1 });
+      expect(operatorResult[0]!.result).toEqual({ documents: 3, renewals: 1 });
       const { rows: operatorOwners } = await query(
         c,
-        `select distinct owner_id from module_papers.papers
-         union select distinct owner_id from module_papers.paper_holders`,
+        "select distinct owner_id from module_papers.papers",
       );
       expect(operatorOwners).toEqual([{ owner_id: admin.userId }]);
       await query(c, "select module_papers.clear_demo()");
-      expect(await papersCounts(c)).toEqual({ documents: 0, holders: 0, renewals: 0 });
+      expect(await papersCounts(c)).toEqual({ documents: 0, renewals: 0 });
     });
   });
 
-  it("re-owns upgraded 1.6.0 demo rows after clear and reinstall without orphans", async () => {
+  it("upgrades from the 1.6.0 demo rows, drops holders, keeps documents and re-owns after clear and reinstall", async () => {
     await inRollback(async (c) => {
       await enableDemo(c);
       const current = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as {
@@ -432,27 +407,27 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
       expect(oldOwners.map((row) => row.owner_id)).not.toContain(admin.userId);
       expect(await listDocumentSummaries(docsDeps, admin.userId)).toEqual([]);
 
-      // Applying 1.6.1 upgrades the module but does not rewrite existing rows.
+      // Applying 1.7.0 drops holders and keeps the existing documents and owners.
       const manifest = current as Record<string, unknown>;
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.6.1");
+      expect(upgraded.version).toBe("1.7.0");
+      expect(await hasHoldersSchema(c)).toBe(false);
+      expect(await papersCounts(c)).toEqual({ documents: 3, renewals: 1 });
       expect(await listDocumentSummaries(docsDeps, admin.userId)).toEqual([]);
 
-      // Clear removes the old demo-owned rows and accounts; installing again
-      // creates one operator-owned set, with no orphans left behind.
+      // Clear removes the old demo-owned rows and installing again creates one
+      // operator-owned set, with no orphans left behind.
       await clearDemo(deps);
-      expect(await papersCounts(c)).toEqual({ documents: 0, holders: 0, renewals: 0 });
+      expect(await papersCounts(c)).toEqual({ documents: 0, renewals: 0 });
       const fresh = await seedDemo(deps, { operatorId: admin.userId });
       expect(fresh.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
         documents: 3,
-        holders: 3,
         renewals: 1,
       });
-      expect(await papersCounts(c)).toEqual({ documents: 3, holders: 3, renewals: 1 });
+      expect(await papersCounts(c)).toEqual({ documents: 3, renewals: 1 });
       const { rows: freshOwners } = await query(
         c,
-        `select distinct owner_id from module_papers.papers
-         union select distinct owner_id from module_papers.paper_holders`,
+        "select distinct owner_id from module_papers.papers",
       );
       expect(freshOwners).toEqual([{ owner_id: admin.userId }]);
       expect((await listDocumentSummaries(docsDeps, admin.userId)).map((row) => row.subject).sort()).toEqual([
@@ -460,15 +435,10 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
         "Demo · Travel insurance",
         "Demo · Vehicle inspection",
       ]);
-      expect((await listHolders(docsDeps, admin.userId)).map((holder) => holder.display_name).sort()).toEqual([
-        "Ana Demo",
-        "Luis Demo",
-        "Marta Demo",
-      ]);
     });
   });
 
-  it("restores the 1.6.0 fallback with the 1.6.1 down SQL and re-applies the operator seed", async () => {
+  it("restores the holder demo hooks with the 1.7.0 down SQL and re-applies the holder-less 1.7.0 seed", async () => {
     await inRollback(async (c) => {
       await installLatest(c);
       const ana = await session(c, "user", "down-ana");
@@ -484,9 +454,13 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
         operator_id: admin.userId,
       };
 
+      // 1.7.0 down restores 1.6.1 holders and seed; 1.6.1 down restores the
+      // 1.6.0 demo-user ownership fallback.
       await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.down.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/008-demo-operator.down.sql"), "utf8"));
       await c.query("reset search_path");
+      expect(await hasHoldersSchema(c)).toBe(true);
       await query(c, "select module_papers.seed_demo($1::jsonb)", [JSON.stringify(ids)]);
       const { rows: downOwners } = await query(
         c,
@@ -497,14 +471,16 @@ describe("Papers 1.6.1 operator-owned demo data", () => {
       );
       await query(c, "select module_papers.clear_demo()");
 
+      // Re-apply the migrations in order to reach 1.7.0 again.
       await c.query("set local search_path = module_papers, public");
       await c.query(await readFile(resolve(ROOT, "sql/008-demo-operator.sql"), "utf8"));
+      await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.sql"), "utf8"));
       await c.query("reset search_path");
+      expect(await hasHoldersSchema(c)).toBe(false);
       await query(c, "select module_papers.seed_demo($1::jsonb)", [JSON.stringify(ids)]);
       const { rows: upOwners } = await query(
         c,
-        `select distinct owner_id from module_papers.papers
-         union select distinct owner_id from module_papers.paper_holders`,
+        "select distinct owner_id from module_papers.papers",
       );
       expect(upOwners).toEqual([{ owner_id: admin.userId }]);
     });

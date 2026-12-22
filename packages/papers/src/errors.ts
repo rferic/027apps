@@ -8,7 +8,6 @@ export type DocumentsErrorCode =
   | "forbidden"
   | "not_found"
   | "conflict"
-  | "holder_has_documents"
   | "expiry_not_advanced"
   | "category_not_found"
   | "invalid_renewal_transition"

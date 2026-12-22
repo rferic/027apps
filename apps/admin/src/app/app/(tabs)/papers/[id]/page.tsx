@@ -86,7 +86,6 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
         groupColor={view.group_color}
         groupIcon={view.group_icon}
         subject={view.subject}
-        holderLabel={view.holder_name ? `${labels.holder}: ${view.holder_name}` : null}
         expiry={expiry}
         locale={locale}
         eventLinkAvailable={alertsAvailable}

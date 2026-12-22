@@ -126,7 +126,6 @@ internal data class DocumentExpiryRow(
     val id: String,
     val categoryKey: String,
     val subject: String? = null,
-    val holderName: String? = null,
     val expiresOn: String? = null,
     val state: String? = null,
     val archived: Boolean = false,
@@ -232,7 +231,7 @@ internal fun listDocuments(
         val expiry = projectExpiry(row.expiresOn, today)
         if (query.expiryStatus != null && expiry.status != query.expiryStatus) return@mapNotNull null
         if (needle.isNotEmpty()) {
-            val haystack = listOf(row.holderName, row.subject, category.label)
+            val haystack = listOf(row.subject, category.label)
                 .joinToString("\n") { searchKey(it) }
             if (!haystack.contains(needle)) return@mapNotNull null
         }
@@ -264,7 +263,6 @@ internal data class DueSoonItem(
     val id: String,
     val categoryLabel: String,
     val subject: String? = null,
-    val holderLabel: String? = null,
     val projection: ExpiryProjection,
     val categoryColor: String = "",
     val categoryIcon: String = "",
@@ -340,9 +338,6 @@ internal fun DocumentDueSoonBlock(
                     item.subject?.let { subject ->
                         Text(subject, fontSize = 12.sp, color = palette.mutedForeground)
                     }
-                    item.holderLabel?.let { holder ->
-                        Text(holder, fontSize = 12.sp, color = palette.mutedForeground)
-                    }
                 }
                 DocumentExpiryBadge(item.projection)
             }
@@ -351,7 +346,7 @@ internal fun DocumentDueSoonBlock(
 }
 
 /**
- * Detail facts: category with group, subject, holder, expiry badge and the
+ * Detail facts: category with group, subject, expiry badge and the
  * due-soon line. The alerts slot is only composed with an expiry date, a
  * non-archived document and an available event port.
  */
@@ -361,7 +356,6 @@ internal fun DocumentDetailFacts(
     groupLabel: String,
     projection: ExpiryProjection,
     subject: String? = null,
-    holderLabel: String? = null,
     eventLinkAvailable: Boolean = false,
     archived: Boolean = false,
     alertsSwitch: (@Composable () -> Unit)? = null,
@@ -388,7 +382,6 @@ internal fun DocumentDetailFacts(
             group = true,
         )
         subject?.let { Text(it, fontSize = 14.sp, color = palette.foreground) }
-        holderLabel?.let { Text(it, fontSize = 12.sp, color = palette.mutedForeground) }
         DocumentExpiryBadge(projection)
         if (attachmentsCount > 0) {
             PaperAttachmentBadge(

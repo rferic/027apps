@@ -1,15 +1,14 @@
 # Papers
 
-Personal papers, their holders and when each one expires. The technical module
-key is `papers`, the public name is Papers (es Papeles), its branding is cyan
-(`#0E7490` / `#22D3EE`) with the P folder icon, and its panel route is
-`/panel/papers`.
+Personal papers and when each one expires. The technical module key is `papers`,
+the public name is Papers (es Papeles), its branding is cyan (`#0E7490` /
+`#22D3EE`) with the P folder icon, and its panel route is `/panel/papers`.
 
-Documents and holders are strictly **owner-only**: every row belongs to one
-user (`owner_id`), and only that owner can list, read, update, archive,
-delete, renew, reveal, toggle alerts or see it in widgets, folders, due-soon
-lists, panel pages and MCP tools. There is no shared or household visibility
-setting.
+Documents are strictly **owner-only**: every row belongs to one user
+(`owner_id`), and only that owner can list, read, update, archive, delete,
+renew, reveal, toggle alerts or see it in widgets, folders, due-soon lists,
+panel pages and MCP tools. There is no shared or household visibility setting
+and no holder concept: a paper belongs directly to its owner.
 
 ## Requirements
 
@@ -21,29 +20,32 @@ setting.
 ## Install and activate
 
 Install it from the panel (`Modules → Install`) and activate it. Installing
-runs the 1.0.0 DDL (holders, the initial 5 × 17 category catalogue, documents,
-renewal state, the separate document number table and RLS), the 1.1.0 DDL
+runs the 1.0.0 DDL (the initial 5 × 17 category catalogue, documents, renewal
+state, the separate document number table and RLS), the 1.1.0 DDL
 (`paper_renewals`, the append-only cycle history with its RLS, and the daily
 `job_retention` function), the 1.2.0 DDL (`paper_event_links` and
 `papers.alerts_enabled` with the `alerts_enabled => expires_on is not null`
 check), the 1.3.0 DDL (`widget_metric` and `widget_summary`), the 1.4.0 DDL
 (the Core demo hooks `seed_demo`/`clear_demo`), the 1.5.0 DDL (the expanded
 closed 10 × 38 category catalogue remapping the five moved keys), the 1.6.0
-DDL (`owner_id` on documents and holders, backfilled from `created_by` and the
+DDL (`owner_id` on documents backfilled from `created_by` and the legacy
 holder's linked `user_id`, owner-only views/policies, owner-only widgets and
-demo hooks, and the removal of `papers.visibility`), and the 1.6.1 DDL
-(`seed_demo` assigns the demo holders and documents to the installing admin
-carried in `ids.operator_id`, falling back to the demo users when absent).
+demo hooks, and the removal of `papers.visibility`), the 1.6.1 DDL
+(`seed_demo` assigns the demo documents to the installing admin carried in
+`ids.operator_id`, falling back to the demo users when absent), and the 1.7.0
+DDL (drops the legacy `paper_holders` table and `papers.holder_id` column,
+recreates the owner-only views/policies, widgets and holder-less demo hooks,
+preserving every document, owner, number and renewal).
 Activation makes it visible to the users it is granted to. Uninstalling
-reverses the migrations in reverse order (1.6.1 → 1.6.0 → 1.5.0 → 1.4.0 →
-1.3.0 → 1.2.0 → 1.1.0 → 1.0.0), drops the six tables, their views and widget
+reverses the migrations in reverse order (1.7.0 → 1.6.1 → 1.6.0 → 1.5.0 →
+1.4.0 → 1.3.0 → 1.2.0 → 1.1.0 → 1.0.0), drops the tables, views and widget
 functions without leaving anything behind, and calls no other module.
 
-Rows that predate 1.6.0 and have neither `created_by` nor a holder linked to a
-user keep `owner_id is null`: RLS and the service treat a null owner as
-belonging to nobody, so a legacy orphan is never silently shared. Profile
-deletes keep `on delete set null` (module FK convention) and likewise leave
-inaccessible null-owner rows.
+Rows that predate 1.6.0 and have neither `created_by` nor a legacy holder
+linked to a user keep `owner_id is null`: RLS and the service treat a null
+owner as belonging to nobody, so a legacy orphan is never silently shared.
+Profile deletes keep `on delete set null` (module FK convention) and likewise
+leave inaccessible null-owner rows.
 
 ## Capabilities
 
@@ -59,11 +61,8 @@ inaccessible null-owner rows.
   catalogue also carries each group and category's semantic `color` (an
   existing `--module-*` token name) and `icon` name, exposed by
   `/api/v1/papers/categories` and on document projections.
-- Holders with an optional informational linked user, scoped by owner: a user
-  only lists, edits, archives or deletes their own holders, active names are
-  unique per owner, and a linked `user_id` never grants access or transfers
-  ownership. Documents carry a mandatory category, optional subject and issuer,
-  dates, renewal state, number metadata and a per-document alerts switch.
+- Documents carry a mandatory category, optional subject and issuer, dates,
+  renewal state, number metadata and a per-document alerts switch.
 - Renewal state machine (`pending` / `in_progress` / `renewed`): explicit
   `start`, `cancel` and `finish` transitions only, no automatic transition;
   archiving never changes the state. `paper_renewals` keeps every cycle and a
@@ -82,14 +81,14 @@ inaccessible null-owner rows.
 - Documents list projection (`@027apps/papers/list.js`): expiry order by
   default (expired first, no-expiry last), ordering by category (group order,
   category order, expiry), filters by category, group (key or its categories),
-  state and expiry status, and `q` over holder, subject and the translated
-  category name.
+  state and expiry status, and `q` over subject and the translated category
+  name.
 - Event bridge and alerts switch (`@027apps/papers/event-bridge.js` and the
   service): the optional EventLinkPort creates, updates, reads and removes the
   event linked to a document's expiry. The expiry travels as a date-only
   `startsAt` (`YYYY-MM-DD`) so the event is all-day with its derived 09:00
   anchor in `localization.timezone`; only future 60/30/7 reminders are sent and
-  the title is `Renew: {category label}` without holder, subject or number.
+  the title is `Renew: {category label}` without subject or number.
   `alerts_enabled` starts off; enabling requires an expiry and `available()`
   and creates/updates the event before responding; disabling or removing the
   expiry calls `remove(source)` (a failure keeps the link and switch, or leaves
@@ -111,18 +110,16 @@ inaccessible null-owner rows.
   (`DocumentRetentionNotice`); the PWA and Android surfaces do not. Garbage
   collection of events is the dates module's job: uninstalling documents calls
   nobody (K5) and only its own `down` migrations remove its schema objects.
-- Panel pages (`/panel/papers`, `/panel/papers/papers`,
-  `/panel/papers/holders`): every page shows only the signed-in user's own
-  documents and holders. The overview shows the 60-day due-soon block, what is
-  in progress and what is expired; the documents page filters by category,
-  group, holder, state and expiry band, orders by expiry or category, shows
+- Panel pages (`/panel/papers`, `/panel/papers/papers`): every page shows only
+  the signed-in user's own documents. The overview shows the 60-day due-soon
+  block, what is in progress and what is expired; the documents page filters by
+  category, group, state and expiry band, orders by expiry or category, shows
   `days_left`, the localized expiry band and only the masked number, and opens
   the detail (`?document=<id>`) with category/group/subject, the reveal
   button, renewal history, renewal/archive/delete actions and the alerts switch
   only with an expiry and an available event port; the create/edit forms
   require a category grouped by the ten catalogue groups and ask about the
-  event only when the port is available. The holders page creates, renames,
-  links, archives and deletes empty holders. Every page uses the module service
+  event only when the port is available. Every page uses the module service
   (same owner-only rules as the API), mentions events only when the port is
   available, and states that files are stored only on the Android app: the
   panel manages metadata, never files.
@@ -142,18 +139,16 @@ inaccessible null-owner rows.
   caller's next renewal with its days left and category label. Both return
   English keys translated by the module locales and never mention files or
   promise reminders. With a null uid nothing is counted.
-- Demo hooks (1.4.0, owner-based since 1.6.0, operator-owned since 1.6.1):
-  `seed_demo(ids)` and `clear_demo()` create and remove three neutral fictional
-  documents (identity card, vehicle inspection and travel insurance), three
-  demo holders and one closed renewal cycle; no files, numbers or personal data
-  are seeded. Since 1.6.1 the holders and documents belong to the installing
+- Demo hooks (1.4.0, owner-based since 1.6.0, operator-owned since 1.6.1,
+  holder-less since 1.7.0): `seed_demo(ids)` and `clear_demo()` create and
+  remove three neutral fictional documents (identity card, vehicle inspection
+  and travel insurance) and one closed renewal cycle; no files, numbers or
+  personal data are seeded. Since 1.6.1 the documents belong to the installing
   admin (`ids.operator_id`) when the Core passes one, so the admin sees them in
   the owner-only panel, PWA and Android app while the demo accounts see
-  nothing; the holders keep their informational `user_id` link to the demo
-  accounts, and without `operator_id` the 1.6.0 per-demo-user ownership is
-  kept. The seed is idempotent and the clear removes only the fixed demo rows
-  belonging to the demo holders (whatever their owner), never a real user's
-  rows.
+  nothing; without `operator_id` the 1.6.0 per-demo-user ownership is kept.
+  The seed is idempotent and the clear removes only the fixed demo subjects,
+  never a real user's rows.
 - MCP tools (`papers_list`, `papers_get`, `papers_create`, `papers_update`
   and the optional `papers_delete`): read tools use `papers:read`, write tools
   use `papers:read_write`, all go through the same use cases as the API (zod
@@ -163,7 +158,7 @@ inaccessible null-owner rows.
   create and update schemas tolerate a legacy `visibility` field from older
   Android builds and ignore it. See [`docs/mcp.md`](docs/mcp.md).
 - Settings: none (`manifest.settings` declares no module settings; the old
-  `papers.default_visibility` setting is removed in 1.6.0).
+  `papers.default_visibility` setting was removed in 1.6.0).
 - Locales: English, Spanish, Catalan, Italian, French, German, Portuguese,
   Galician and Basque labels for categories, states, expiry copy and panel
   pages, including the short list label and the `≤ 7/30/60` band labels.
@@ -171,6 +166,6 @@ inaccessible null-owner rows.
 The API routes live under `/api/v1/papers` with `papers:read` and
 `papers:read_write`, strict zod validation, the ADR 0007 envelope, optional
 `Idempotency-Key` replay through Core `withIdempotency`, cursor pagination for
-the paper and holder lists, a strict JSON-only contract with no file routes
-and an OpenAPI registry kept in step by `pnpm check:openapi`. See
+the paper list, a strict JSON-only contract with no file routes and an OpenAPI
+registry kept in step by `pnpm check:openapi`. See
 [`docs/api.md`](docs/api.md).

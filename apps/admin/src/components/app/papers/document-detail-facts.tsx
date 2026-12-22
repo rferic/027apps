@@ -15,7 +15,7 @@ import { DocumentExpiryBadge } from "./document-expiry-badge";
 
 /**
  * PWA document detail facts: category with its group and style, optional
- * subject and holder, expiry label and the due-soon line. The alerts slot
+ * subject, expiry label and the due-soon line. The alerts slot
  * stays hidden without an expiry, without the event port or on an archived
  * document.
  */
@@ -27,7 +27,6 @@ export function DocumentDetailFacts({
   groupColor,
   groupIcon,
   subject,
-  holderLabel,
   expiry,
   locale,
   eventLinkAvailable = false,
@@ -41,7 +40,6 @@ export function DocumentDetailFacts({
   groupColor?: DocumentCategoryColor;
   groupIcon?: DocumentCategoryIcon;
   subject?: string | null;
-  holderLabel?: string | null;
   expiry: ExpiryProjection;
   locale: string;
   eventLinkAvailable?: boolean;
@@ -69,7 +67,6 @@ export function DocumentDetailFacts({
         </span>
       </div>
       {subject ? <p className="app-member-note">{subject}</p> : null}
-      {holderLabel ? <p className="app-member-note">{holderLabel}</p> : null}
       <div>
         <DocumentExpiryBadge expiry={expiry} locale={locale} />
       </div>

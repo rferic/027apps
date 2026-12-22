@@ -13,26 +13,15 @@ const service = vi.hoisted(() => ({
   isDocumentEventLinkAvailable: vi.fn(),
 }));
 
-const holders = vi.hoisted(() => ({
-  listHolders: vi.fn(),
-}));
-
 vi.mock("@027apps/papers/service.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@027apps/papers/service.js")>()),
   ...service,
 }));
 
-vi.mock("@027apps/papers/holders.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@027apps/papers/holders.js")>()),
-  ...holders,
-}));
-
 import DocumentsOverview from "@027apps/papers/admin/overview/page";
 import DocumentsPanelPage from "@027apps/papers/admin/papers/page";
-import DocumentsHoldersPage from "@027apps/papers/admin/holders/page";
 
 const USER = "33333333-3333-4333-8333-333333333333";
-const HOLDER = "44444444-4444-4444-8444-444444444444";
 const DOCUMENT = "11111111-1111-4111-8111-111111111111";
 const TODAY = "2026-12-20";
 const FORBIDDEN = /event|aviso|alert|notific|recordator|reminder/i;
@@ -63,8 +52,6 @@ function visible(html: string): string {
 
 function summary(overrides: Partial<DocumentSummary> & { id: string }): DocumentSummary {
   return {
-    holder_id: HOLDER,
-    holder_name: "Ana",
     category_key: "personal.dni",
     subject: null,
     issuer: null,
@@ -104,19 +91,6 @@ const NO_EXPIRY = summary({
   category_key: "other.other",
 });
 
-const HOLDERS = [
-  {
-    id: HOLDER,
-    display_name: "Ana",
-    user_id: USER,
-    archived_at: null,
-    created_by: USER,
-    created_at: "2026-12-20T00:00:00.000Z",
-    updated_at: "2026-12-20T00:00:00.000Z",
-    document_count: 2,
-  },
-];
-
 function detailOf(
   document: DocumentSummary,
   link: DocumentDetailResult["event_link"] = null,
@@ -142,7 +116,6 @@ beforeEach(() => {
     },
   ]);
   service.isDocumentEventLinkAvailable.mockResolvedValue(false);
-  holders.listHolders.mockResolvedValue(HOLDERS);
 });
 
 describe("documents panel overview", () => {
@@ -328,7 +301,6 @@ describe("documents panel create and edit forms", () => {
     expect(html).toContain("Trabajo");
     expect(html).toContain("Nómina");
     expect(html).toContain("Mascotas");
-    expect(html).toContain("Elegir un titular");
     expect(html).toContain("Los archivos solo se guardan en la app Android");
     expect(html).not.toContain('name="alerts_enabled"');
     expect(html).not.toContain("data-alerts-switch");
@@ -458,25 +430,6 @@ describe("documents panel alerts switch on detail", () => {
     );
     expect(html).toContain("Evento descartado");
     expect(html).toContain('name="alerts_enabled"');
-  });
-});
-
-describe("documents panel holders", () => {
-  it("lists holders with create, link, archive and delete forms", async () => {
-    const html = renderToStaticMarkup(
-      await DocumentsHoldersPage({ context: context(await spanish()), actions: {} }),
-    );
-    expect(html).toContain("Titulares");
-    expect(html).toContain("Ana");
-    expect(html).toContain("Documentos: 2");
-    expect(html).toContain('name="display_name"');
-    expect(html).toContain('name="user_id"');
-    expect(html).toContain("Añadir titular");
-    expect(html).toContain("Archivar");
-    expect(html).toContain("Borrar");
-    expect(html).toContain("Los archivos solo se guardan en la app Android");
-    expect(html).not.toContain('<input type="file"');
-    expect(visible(html)).not.toMatch(FORBIDDEN);
   });
 });
 

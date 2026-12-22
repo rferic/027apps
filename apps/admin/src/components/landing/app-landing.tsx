@@ -325,9 +325,9 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                   <strong>05</strong>{" / "}{t("Papers").toUpperCase()}
                 </p>
                 <h3>{t("Every paper, and when it expires.")}</h3>
-                <p>{t("Personal papers, their holders and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.")}</p>
+                <p>{t("Personal papers and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.")}</p>
                 <ul className="check-list">
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Closed catalogue of 10 groups and 38 categories, holders and owner-only access")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Closed catalogue of 10 groups and 38 categories and owner-only access")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Optional expiry date with 60/30/7-day bands, due-soon list and renewal history")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Opt-in alerts through Dates; reminders belong to the linked event")}</li>
                   <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata")}</li>
@@ -341,7 +341,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 >
                   <ModuleLogo moduleKey="papers" size={72} />
                   <strong style={s("font-size: 14px; letter-spacing: -0.01em")}>{t("Papers")}</strong>
-                  <span style={s("font-size: 11px; color: var(--muted)")}>{t("Personal papers, their holders and when each one expires.")}</span>
+                  <span style={s("font-size: 11px; color: var(--muted)")}>{t("Personal papers and when each one expires.")}</span>
                 </div>
               </div>
             </article>

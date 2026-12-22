@@ -45,7 +45,6 @@ function PaperRowView({
             />
           </span>
           {row.subject ? <span className="app-doc-row-subject">{row.subject}</span> : null}
-          {row.holderName ? <span className="app-member-note">{row.holderName}</span> : null}
           <span className="app-doc-row-meta">
             <span>{paperStateLabel(row.state, tr)}</span>
             {row.numberLast4 ? (

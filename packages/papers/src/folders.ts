@@ -4,7 +4,7 @@ import type { DocumentCategoryColor, DocumentCategoryIcon } from "./catalogue.ge
 /**
  * Paper folders built from the closed catalogue. Counts are derived from the
  * already-loaded visible documents after the non-folder filters (search,
- * holder, state, expiry band, archived) and keep the catalogue order; empty
+ * state, expiry band, archived) and keep the catalogue order; empty
  * categories stay visible with count 0.
  */
 export interface PaperFolderCategory {

@@ -56,8 +56,6 @@ export default async function EditPaperPage({ params }: EditPaperPageProps) {
         mode="edit"
         documentId={view.id}
         initial={{
-          holderId: view.holder_id,
-          holderName: view.holder_name,
           categoryKey: view.category_key,
           subject: view.subject ?? "",
           issuer: view.issuer ?? "",
@@ -69,7 +67,6 @@ export default async function EditPaperPage({ params }: EditPaperPageProps) {
         }}
         groups={catalogue.groups}
         categories={catalogue.categories}
-        holders={[]}
         eventLinkAvailable={data.available}
         labels={labels}
         cancelHref={`/app/papers/${view.id}`}

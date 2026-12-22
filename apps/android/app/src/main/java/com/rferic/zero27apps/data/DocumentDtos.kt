@@ -16,8 +16,6 @@ data class DocumentNumberDto(val number: String)
 @Serializable
 data class DocumentDto(
     val id: String = "",
-    @SerialName("holder_id") val holderId: String = "",
-    @SerialName("holder_name") val holderName: String? = null,
     @SerialName("category_key") val categoryKey: String = "",
     @SerialName("category_label") val categoryLabel: String = "",
     @SerialName("category_color") val categoryColor: String = "",
@@ -95,24 +93,6 @@ data class DocumentCatalogueResponse(
 )
 
 @Serializable
-data class DocumentHolderDto(
-    val id: String = "",
-    @SerialName("display_name") val displayName: String = "",
-    @SerialName("user_id") val userId: String? = null,
-    @SerialName("archived_at") val archivedAt: String? = null,
-    @SerialName("document_count") val documentCount: Int = 0,
-)
-
-@Serializable
-data class DocumentHoldersResponse(
-    val holders: List<DocumentHolderDto> = emptyList(),
-    @SerialName("next_cursor") val nextCursor: String? = null,
-)
-
-@Serializable
-data class DocumentHolderResponse(val holder: DocumentHolderDto)
-
-@Serializable
 data class DocumentRenewalCycleDto(
     val id: String = "",
     @SerialName("document_id") val documentId: String = "",
@@ -158,7 +138,6 @@ data class DocumentArchiveResponse(val document: DocumentArchiveDocumentDto)
  */
 @Serializable
 data class DocumentCreateBody(
-    @SerialName("holder_id") val holderId: String,
     @SerialName("category_key") val categoryKey: String,
     val subject: String? = null,
     val issuer: String? = null,
@@ -193,6 +172,3 @@ data class DocumentRenewalBody(
 
 @Serializable
 data class DocumentArchiveBody(val archived: Boolean)
-
-@Serializable
-data class DocumentHolderCreateBody(@SerialName("display_name") val displayName: String)

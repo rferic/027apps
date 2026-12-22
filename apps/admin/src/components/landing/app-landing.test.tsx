@@ -158,7 +158,7 @@ describe("landing platform entry", () => {
 
     expect(html).toContain("Five modules today: OweNo, NotNow, Finances, Dates and Papers.");
     expect(html).toContain("Every paper, and when it expires.");
-    expect(html).toContain("Closed catalogue of 10 groups and 38 categories, holders and owner-only access");
+    expect(html).toContain("Closed catalogue of 10 groups and 38 categories and owner-only access");
     expect(html).toContain(
       "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history",
     );
@@ -177,7 +177,7 @@ describe("landing platform entry", () => {
 
     expect(html).toContain("01–14 / INCLUDED");
     expect(html).toContain(
-      "Personal papers with closed categories, holders, expiry dates, opt-in alerts and files encrypted only on Android.",
+      "Personal papers with closed categories, expiry dates, opt-in alerts and files encrypted only on Android.",
     );
     expect(html).toContain("var(--module-cyan)");
   });

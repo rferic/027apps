@@ -67,8 +67,6 @@ describe("Papers API file contract", () => {
         "/papers/{id}/archive",
         "/papers/{id}/event",
         "/papers/categories",
-        "/papers/holders",
-        "/papers/holders/{id}",
       ].sort(),
     );
     expect(OPENAPI.paths["/papers/{id}/file"]).toBeUndefined();

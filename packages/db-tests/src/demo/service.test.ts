@@ -464,8 +464,6 @@ describe("demo data", () => {
       const counts = `select
           (select count(*)::int from module_papers.papers d
             where d.subject like 'Demo · %') as documents,
-          (select count(*)::int from module_papers.paper_holders h
-            where h.display_name in ('Ana Demo', 'Luis Demo', 'Marta Demo')) as holders,
           (select count(*)::int from module_papers.paper_renewals r
              join module_papers.papers d on d.id = r.document_id
             where d.subject like 'Demo · %') as renewals,
@@ -477,26 +475,24 @@ describe("demo data", () => {
       expect(seeded.seeded).toBe(true);
       expect(seeded.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
         documents: 3,
-        holders: 3,
         renewals: 1,
       });
       const { rows: after } = await query(c, counts);
-      expect(after[0]).toMatchObject({ documents: 3, holders: 3, renewals: 1, numbers: 0 });
+      expect(after[0]).toMatchObject({ documents: 3, renewals: 1, numbers: 0 });
 
       // A second seed leaves the demo papers alone and reports zero created.
       const again = await seedDemo(deps);
       expect(again.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
         documents: 0,
-        holders: 0,
         renewals: 0,
       });
       const { rows: still } = await query(c, counts);
-      expect(still[0]).toMatchObject({ documents: 3, holders: 3, renewals: 1, numbers: 0 });
+      expect(still[0]).toMatchObject({ documents: 3, renewals: 1, numbers: 0 });
 
       const cleared = await clearDemo(deps);
       expect(cleared.seeded).toBe(false);
       const { rows: left } = await query(c, counts);
-      expect(left[0]).toMatchObject({ documents: 0, holders: 0, renewals: 0, numbers: 0 });
+      expect(left[0]).toMatchObject({ documents: 0, renewals: 0, numbers: 0 });
     });
   });
 

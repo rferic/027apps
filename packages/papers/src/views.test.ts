@@ -9,8 +9,6 @@ const TODAY = "2026-12-20";
 function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
   return {
     id: "11111111-1111-4111-8111-111111111111",
-    holder_id: "22222222-2222-4222-8222-222222222222",
-    holder_name: "Ana",
     category_key: "vehicle.insurance",
     subject: "Coche de Ana",
     issuer: "Seguros",
@@ -47,7 +45,6 @@ describe("document views", () => {
       band_label: "≤ 30 días",
       alerts_enabled: true,
       number_last4: "678Z",
-      holder_name: "Ana",
     });
     expect(view).not.toHaveProperty("number");
     expect(view).not.toHaveProperty("files");

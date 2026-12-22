@@ -505,8 +505,6 @@ export async function listRenewalHistory(
  */
 export interface DocumentSummary {
   id: string;
-  holder_id: string;
-  holder_name: string | null;
   category_key: string;
   subject: string | null;
   issuer: string | null;
@@ -570,7 +568,7 @@ interface DocumentEventLinkRow {
   updated_at: string;
 }
 
-const DOCUMENT_SUMMARY_SELECT = `d.id, d.holder_id, h.display_name as holder_name,
+const DOCUMENT_SUMMARY_SELECT = `d.id,
   d.category_key, d.subject, d.issuer,
   d.number_last4,
   to_char(d.issued_on, 'YYYY-MM-DD') as issued_on,
@@ -578,7 +576,7 @@ const DOCUMENT_SUMMARY_SELECT = `d.id, d.holder_id, h.display_name as holder_nam
   d.state, d.archived_at, d.renewed_at, d.alerts_enabled,
   d.created_at, d.updated_at`;
 
-const DOCUMENT_SUMMARY_RETURNING = `id, holder_id, category_key, subject, issuer,
+const DOCUMENT_SUMMARY_RETURNING = `id, category_key, subject, issuer,
   number_last4,
   to_char(issued_on, 'YYYY-MM-DD') as issued_on,
   to_char(expires_on, 'YYYY-MM-DD') as expires_on,
@@ -594,14 +592,9 @@ const LINK_COLUMNS_L = `l.id, l.record_id, l.document_id, l.source_field,
   l.removal_requested_at, l.dismissed_at, l.last_error, l.created_by,
   l.created_at, l.updated_at`;
 
-function toSummary(
-  row: Record<string, unknown>,
-  holderName: string | null | undefined = undefined,
-): DocumentSummary {
+function toSummary(row: Record<string, unknown>): DocumentSummary {
   return {
     id: String(row.id),
-    holder_id: String(row.holder_id),
-    holder_name: holderName === undefined ? nullableText(row.holder_name) : holderName,
     category_key: String(row.category_key),
     subject: nullableText(row.subject),
     issuer: nullableText(row.issuer),
@@ -954,7 +947,6 @@ async function reconcileListEventLinks(
     const { rows: docRows } = await db.query(
       `select ${DOCUMENT_SUMMARY_SELECT}
          from module_papers.papers d
-         join module_papers.paper_holders h on h.id = d.holder_id
         where d.id = ($1)::uuid
           and d.owner_id = $2`,
       [link.document_id, actor],
@@ -985,7 +977,6 @@ export async function listDocumentSummaries(
     const { rows } = await db.query(
       `select ${DOCUMENT_SUMMARY_SELECT}
          from module_papers.papers d
-         join module_papers.paper_holders h on h.id = d.holder_id
         where d.owner_id = $1
         order by d.created_at desc, d.id desc`,
       [actor],
@@ -1027,7 +1018,6 @@ export async function getDocumentDetail(
     const { rows } = await db.query(
       `select ${DOCUMENT_SUMMARY_SELECT}
          from module_papers.papers d
-         join module_papers.paper_holders h on h.id = d.holder_id
         where d.id = $1
           and d.owner_id = $2`,
       [id, actor],
@@ -1199,23 +1189,6 @@ function parseState(value: unknown): DocumentState {
   return value;
 }
 
-async function loadHolder(
-  db: QueryClient,
-  holderId: string,
-  actorId: string,
-): Promise<{ id: string; display_name: string }> {
-  const { rows } = await db.query(
-    `select id, display_name
-       from module_papers.paper_holders
-      where id = $1 and owner_id = $2
-      for share`,
-    [holderId, actorId],
-  );
-  const row = rows[0];
-  if (!row) throw new DocumentsDomainError("not_found", "Holder not found");
-  return { id: String(row.id), display_name: String(row.display_name) };
-}
-
 async function lockOwnedSummary(
   db: QueryClient,
   documentId: string,
@@ -1224,10 +1197,8 @@ async function lockOwnedSummary(
   const { rows } = await db.query(
     `select ${DOCUMENT_SUMMARY_SELECT}
        from module_papers.papers d
-       join module_papers.paper_holders h on h.id = d.holder_id
       where d.id = $1 and d.owner_id = $2
-      for update of d
-      for share of h`,
+      for update of d`,
     [documentId, actorId],
   );
   const row = rows[0];
@@ -1298,7 +1269,6 @@ async function pushExpiryUpdateBestEffort(
 }
 
 export interface CreateDocumentInput {
-  holder_id: string;
   category_key: string;
   subject?: string | null;
   issuer?: string | null;
@@ -1321,7 +1291,6 @@ export async function createDocument(
   input: CreateDocumentInput,
 ): Promise<DocumentWriteResult> {
   const actor = requireActor(actorId);
-  const holderId = requireUuid(input.holder_id, "holder id");
   const categoryKey = assertKnownCategory(input.category_key);
   const subject = optionalText(input.subject, "subject", 60);
   const issuer = optionalText(input.issuer, "issuer", 80);
@@ -1349,19 +1318,17 @@ export async function createDocument(
   const nowIso = now.toISOString();
 
   return run(deps, async (db) => {
-    const holder = await loadHolder(db, holderId, actor);
     const last4 = normalizedNumber === null ? null : numberLast4(normalizedNumber);
     const { rows } = await db.query(
       `insert into module_papers.papers
-         (holder_id, category_key, subject, issuer, number_last4, issued_on,
+         (category_key, subject, issuer, number_last4, issued_on,
           expires_on, state, owner_id, renewed_at, created_by, updated_by,
           created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9,
-               case when $8 = 'renewed' then $10::timestamptz else null end,
-               $9, $9, $10::timestamptz, $10::timestamptz)
+       values ($1, $2, $3, $4, $5::date, $6::date, $7, $8,
+               case when $7 = 'renewed' then $9::timestamptz else null end,
+               $8, $8, $9::timestamptz, $9::timestamptz)
        returning ${DOCUMENT_SUMMARY_RETURNING}`,
       [
-        holderId,
         categoryKey,
         subject,
         issuer,
@@ -1373,7 +1340,7 @@ export async function createDocument(
         nowIso,
       ],
     );
-    let document = toSummary(rows[0]!, holder.display_name);
+    let document = toSummary(rows[0]!);
     if (normalizedNumber !== null) {
       await db.query(
         `insert into module_papers.paper_numbers
@@ -1411,7 +1378,7 @@ export async function createDocument(
           returning ${DOCUMENT_SUMMARY_RETURNING}`,
         [document.id, nowIso],
       );
-      document = toSummary(updated.rows[0]!, holder.display_name);
+      document = toSummary(updated.rows[0]!);
     }
     const link = await selectLinkByRecordId(db, document.id);
     return { document, event_link: linkViewFor(document, link, available) };
@@ -1690,7 +1657,7 @@ export async function updateDocument(
       ],
     );
     if (!updated.rows[0]) throw new DocumentsDomainError("not_found", "Document not found");
-    const saved = toSummary(updated.rows[0]!, document.holder_name);
+    const saved = toSummary(updated.rows[0]!);
     if (hasNumber) {
       if (normalizedNumber === null) {
         await db.query("delete from module_papers.paper_numbers where document_id = $1", [id]);
@@ -1770,7 +1737,7 @@ export async function disableDocumentAlerts(
       [id, actor, nowIso],
     );
     if (!updated.rows[0]) throw new DocumentsDomainError("not_found", "Document not found");
-    const saved = toSummary(updated.rows[0]!, current.holder_name);
+    const saved = toSummary(updated.rows[0]!);
     return { document: saved, event_link: linkViewFor(saved, null, available) };
   });
 }

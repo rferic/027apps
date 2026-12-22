@@ -64,8 +64,6 @@ export const documentSchema = component(
   z
     .object({
       id: uuid,
-      holder_id: uuid,
-      holder_name: z.string().nullable(),
       category_key: z.string(),
       category_label: z.string(),
       category_color: categoryColor,
@@ -217,46 +215,10 @@ export const documentCategoriesResponseSchema = component(
     .strict(),
 );
 
-export const documentHolderSchema = component(
-  "DocumentHolder",
-  z
-    .object({
-      id: uuid,
-      display_name: z.string(),
-      user_id: uuid.nullable(),
-      archived_at: isoStamp.nullable(),
-      created_by: uuid.nullable(),
-      created_at: isoStamp,
-      updated_at: isoStamp,
-    })
-    .strict(),
-);
-
-export const documentHolderListItemSchema = component(
-  "DocumentHolderListItem",
-  documentHolderSchema.extend({ document_count: z.number().int() }).strict(),
-);
-
-export const documentHolderListResponseSchema = component(
-  "DocumentHolders",
-  z
-    .object({
-      holders: z.array(documentHolderListItemSchema),
-      next_cursor: z.string().nullable(),
-    })
-    .strict(),
-);
-
-export const documentHolderResponseSchema = component(
-  "DocumentHolderResponse",
-  z.object({ holder: documentHolderSchema }).strict(),
-);
-
 const documentCreateRequest = component(
   "DocumentCreate",
   z
     .object({
-      holder_id: uuid,
       category_key: z.string().trim().min(1).max(64),
       subject: z.string().trim().max(60).nullable().optional(),
       issuer: z.string().trim().max(80).nullable().optional(),
@@ -313,34 +275,8 @@ const documentArchiveRequest = component(
   z.object({ archived: z.boolean() }).strict(),
 );
 
-const documentHolderCreateRequest = component(
-  "DocumentHolderCreate",
-  z
-    .object({
-      display_name: z.string().trim().min(1).max(80),
-      user_id: uuid.nullable().optional(),
-    })
-    .strict(),
-);
-
-const documentHolderUpdateRequest = component(
-  "DocumentHolderUpdate",
-  z
-    .object({
-      display_name: z.string().trim().min(1).max(80).optional(),
-      user_id: uuid.nullable().optional(),
-      archived: z.boolean().optional(),
-    })
-    .strict()
-    .refine((value) => Object.keys(value).length > 0, {
-      message: "at least one field is required",
-    }),
-);
-overrideComponent("DocumentHolderUpdate", { minProperties: 1 });
-
 const listDocumentsQuery = z
   .object({
-    holder_id: uuid.optional(),
     category_key: z.string().trim().min(1).max(64).optional(),
     group_key: z.string().trim().min(1).max(64).optional(),
     state: documentState.optional(),
@@ -354,14 +290,6 @@ const listDocumentsQuery = z
   })
   .strict();
 
-const listHoldersQuery = z
-  .object({
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-    cursor: z.string().max(512).optional(),
-    locale: z.string().max(16).optional(),
-  })
-  .strict();
-
 const categoriesQuery = z.object({ locale: z.string().max(16).optional() }).strict();
 
 export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
@@ -369,7 +297,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers",
     summary:
-      "The caller's own documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Includes category/group labels, colours and icons. Never returns the full number or files.",
+      "The caller's own documents filtered by category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Includes category/group labels, colours and icons. Never returns the full number or files.",
     scopes: ["papers:read"],
     query: listDocumentsQuery,
     response: documentListResponseSchema,
@@ -476,45 +404,5 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     query: categoriesQuery,
     response: documentCategoriesResponseSchema,
     auth: "session",
-  },
-  {
-    method: "get",
-    path: "/papers/holders",
-    summary:
-      "The caller's own holders with their document count, active first and ordered by name, with an opaque cursor.",
-    scopes: ["papers:read"],
-    query: listHoldersQuery,
-    response: documentHolderListResponseSchema,
-    auth: "session",
-  },
-  {
-    method: "post",
-    path: "/papers/holders",
-    summary:
-      "Create a holder owned by the caller; an active name is unique per owner and a duplicate is a 409 conflict. Honours an optional Idempotency-Key.",
-    scopes: ["papers:read_write"],
-    request: documentHolderCreateRequest,
-    response: documentHolderResponseSchema,
-    auth: "session",
-    status: 201,
-  },
-  {
-    method: "patch",
-    path: "/papers/holders/{id}",
-    summary:
-      "Rename a holder, link or unlink its user or archive it; a private document keeps its holder linked to a user. Honours an optional Idempotency-Key.",
-    scopes: ["papers:read_write"],
-    request: documentHolderUpdateRequest,
-    response: documentHolderResponseSchema,
-    auth: "session",
-  },
-  {
-    method: "delete",
-    path: "/papers/holders/{id}",
-    summary:
-      "Delete an empty holder; a holder with documents is refused with 409 holder_has_documents. Honours an optional Idempotency-Key.",
-    scopes: ["papers:read_write"],
-    auth: "session",
-    status: 204,
   },
 ];
