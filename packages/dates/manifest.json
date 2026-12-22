@@ -67,6 +67,7 @@
           "max": 365,
           "default": 1,
           "label": "Default reminder value",
+          "help": "Number of hours or days before the event.",
           "is_public": false,
           "is_secret": false,
           "mcp_access": "read",
@@ -75,6 +76,17 @@
         {
           "key": "default_reminder_unit",
           "type": "string",
+          "control": "select",
+          "options": [
+            {
+              "value": "hours",
+              "label": "Hours"
+            },
+            {
+              "value": "days",
+              "label": "Days"
+            }
+          ],
           "default": "days",
           "label": "Default reminder unit",
           "help": "hours or days",

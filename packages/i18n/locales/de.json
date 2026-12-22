@@ -1391,6 +1391,7 @@
   "Notifications are set per phone, not per account. This web app only shows them; web push arrives with the installed app.": "Benachrichtigungen werden pro Telefon eingestellt, nicht pro Konto. Diese Web-App zeigt sie nur an; Web-Push kommt mit der installierten App.",
   "Notifications reach the phone like any other app: the amount only shows when the eye is open.": "Benachrichtigungen kommen wie bei jeder anderen App aufs Handy: Der Betrag ist nur sichtbar, wenn das Auge offen ist.",
   "NotNow": "NotNow",
+  "Number of hours or days before the event.": "Anzahl der Stunden oder Tage vor dem Ereignis.",
   "OAuth · no keys · nine languages": "OAuth · ohne Schlüssel · neun Sprachen",
   "Off": "Aus",
   "ok": "OK",
