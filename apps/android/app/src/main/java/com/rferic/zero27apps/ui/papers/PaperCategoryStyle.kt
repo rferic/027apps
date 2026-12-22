@@ -138,6 +138,18 @@ private val PAPER_ICON_PATHS: Map<String, List<String>> = mapOf(
     ),
 )
 
+/** Attachment-only glyphs (not part of the category catalogue icon set). */
+private val PAPER_ATTACHMENT_ICON_PATHS: Map<String, List<String>> = mapOf(
+    "paperclip" to listOf(
+        "m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48",
+    ),
+    "image" to listOf(
+        "M3 5h18v14H3z",
+        "M8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+        "m21 15-5-5L5 21",
+    ),
+)
+
 private val paperIconCache = mutableMapOf<String, ImageVector>()
 
 internal fun paperCategoryIconNames(): Set<String> = PAPER_ICON_PATHS.keys
@@ -146,25 +158,38 @@ internal fun paperCategoryIcon(name: String?, group: Boolean = false): ImageVect
     val fallback = if (group) FALLBACK_GROUP_ICON else FALLBACK_ICON
     val resolved = name?.takeIf { it in PAPER_ICON_PATHS } ?: fallback
     return paperIconCache.getOrPut(resolved) {
-        val builder = ImageVector.Builder(
-            name = "paper-$resolved",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        )
-        PAPER_ICON_PATHS.getValue(resolved).forEach { path ->
-            builder.addPath(
-                pathData = addPathNodes(path),
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }
-        builder.build()
+        buildPaperGlyph("paper-$resolved", PAPER_ICON_PATHS.getValue(resolved))
     }
+}
+
+/** Glyph for attachment cards and badges ("paperclip", "image" or "file"). */
+internal fun paperAttachmentIcon(name: String): ImageVector {
+    val paths = PAPER_ATTACHMENT_ICON_PATHS[name] ?: PAPER_ICON_PATHS.getValue(FALLBACK_ICON)
+    val resolved = if (name in PAPER_ATTACHMENT_ICON_PATHS) name else FALLBACK_ICON
+    return paperIconCache.getOrPut("attachment-$resolved") {
+        buildPaperGlyph("attachment-$resolved", paths)
+    }
+}
+
+private fun buildPaperGlyph(name: String, paths: List<String>): ImageVector {
+    val builder = ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    )
+    paths.forEach { path ->
+        builder.addPath(
+            pathData = addPathNodes(path),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }
+    return builder.build()
 }
 
 internal fun paperCategoryTone(color: String?, dark: Boolean): Color =

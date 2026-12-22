@@ -2,6 +2,7 @@ package com.rferic.zero27apps.ui.papers
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -30,3 +31,12 @@ internal fun paperDateToPickerMillis(iso: String): Long? =
 
 internal fun paperDateFromPickerMillis(millis: Long?): String =
     millis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }.orEmpty()
+
+/** Localized date for an attachment creation timestamp; empty when unreadable. */
+internal fun paperAttachmentDate(createdAt: Long, locale: String): String =
+    runCatching {
+        val day = Instant.ofEpochMilli(createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(Locale.forLanguageTag(locale))
+            .format(day)
+    }.getOrDefault("")

@@ -14,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Minimal encrypted-index flag for QR attachments; content is never stored in the index. */
+/** Minimal metadata-index flag for QR attachments; content is never stored in the index. */
 class PaperQrStoreTest {
     @get:Rule
     val temp = TemporaryFolder()
@@ -42,14 +42,13 @@ class PaperQrStoreTest {
         )
 
     private fun indexEntries(): List<kotlinx.serialization.json.JsonObject> {
-        val raw = File(filesDir, "027apps/papers/index.enc").readBytes()
-        val json = PaperEncryptedBlob.open(crypto.key, raw).decodeToString()
-        return Json.parseToJsonElement(json).jsonObject.getValue("attachments").jsonArray
+        val raw = File(filesDir, "027apps/papers/index.meta.json").readText()
+        return Json.parseToJsonElement(raw).jsonObject.getValue("attachments").jsonArray
             .map { it.jsonObject }
     }
 
     @Test
-    fun `probes after unlock and stores only a boolean in the encrypted index`() = runBlocking {
+    fun `probes after unlock and stores only a boolean in the metadata index`() = runBlocking {
         var probeCalls = 0
         val store = newStore { bytes ->
             probeCalls++
@@ -64,9 +63,8 @@ class PaperQrStoreTest {
         assertTrue(added.qr)
         assertTrue(store.listAttachments("doc-1").single().qr)
 
-        val rawIndex = File(filesDir, "027apps/papers/index.enc").readBytes()
-            .toString(Charsets.ISO_8859_1)
-        assertFalse(rawIndex.contains("\"qr\""))
+        val rawMeta = File(filesDir, "027apps/papers/index.meta.json").readText()
+        assertFalse(rawMeta.contains("qr-image"))
         val entry = indexEntries().single()
         assertTrue(entry.getValue("qr").jsonPrimitive.content.toBoolean())
     }

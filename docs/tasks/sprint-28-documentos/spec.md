@@ -44,6 +44,18 @@ de un puerto del Core.
 > custodiados por el desbloqueo del móvil; **nunca en el servidor** (§2.1, §2.3, §7.10). La
 > migración a otro teléfono no cambia su flujo: los archivos locales se exportan e importan
 > cifrados (§2.1.4).
+>
+> **Revisión 2026-12-22: listar archivos sin desbloquear.** El propietario pide no pedir el bloqueo
+> solo para mostrar la lista de archivos y hacer los adjuntos más visibles. El índice local pasa a
+> ser un **índice de metadatos sin cifrar** (`index.meta.json`, escrito de forma atómica) con
+> `documentId`, `attachmentId`, `kind`, `mime`, `size`, `createdAt`, `originalName` y la marca `qr`;
+> el contenido de cada adjunto sigue cifrado AES-256-GCM. Listar y contar no piden `BiometricPrompt`
+> ni desbloqueo; abrir, añadir, borrar, compartir/enviar, exportar/importar y decodificar un QR sí.
+> Las instalaciones con el antiguo `index.enc` muestran un aviso con «Actualizar lista de archivos»
+> para migrar con un solo desbloqueo (o migran en la primera operación que desbloquee); el pase de
+> huérfanos no toca archivos antiguos sin migrar. La lista de documentos marca los que tienen
+> archivos con un clip y su número, y el detalle coloca la tarjeta «Archivos (n)» arriba, tras los
+> datos del documento. Sustituye al índice cifrado descrito en §2.1.1.
 
 ---
 
@@ -166,11 +178,15 @@ metadatos de archivos en `module_documents` ni en el Core.
 - **Sin bloqueo del móvil no hay archivos**: si el dispositivo no tiene pantalla de bloqueo o
   biometría configurada, la app lo dice («Configura un bloqueo de pantalla para guardar archivos») y
   no permite añadirlos. No se guarda nada en claro como alternativa.
-- **Índice local de adjuntos cifrado con el mismo esquema** (clave ligada al desbloqueo): por cada
-  adjunto guarda `documentId` (id del servidor), `attachmentId` (uuid local), `kind` (`photo` |
-  `file`), `mime`, `size`, `createdAt` y, si se conoce, el nombre original. El índice y los
-  archivos se descifran solo después del `BiometricPrompt`. **Ningún metadato de archivo viaja al
-  servidor**: ni nombre, ni tamaño, ni MIME, ni recuento, ni hash, ni id de adjunto.
+- **Índice local de metadatos sin cifrar para listar sin desbloquear** (`index.meta.json`, escrito de
+  forma atómica): por cada adjunto guarda `documentId` (id del servidor), `attachmentId` (uuid
+  local), `kind` (`photo` | `file`), `mime`, `size`, `createdAt`, el nombre original si se conoce y
+  la marca `qr`. Listar y contar leen solo este índice, sin `BiometricPrompt`. El contenido de cada
+  archivo sigue cifrado AES-256-GCM y se descifra solo tras el `BiometricPrompt` al abrir, añadir,
+  borrar, compartir, exportar/importar o decodificar un QR. Las instalaciones antiguas con
+  `index.enc` migran con un desbloqueo explícito («Actualizar lista de archivos») o en la primera
+  operación que desbloquee. **Ningún metadato de archivo viaja al servidor**: ni nombre, ni tamaño,
+  ni MIME, ni recuento, ni hash, ni id de adjunto.
 - **Servidor y superficies remotas**: ninguna ruta de `/api/v1/documents` acepta `multipart`, bytes
   ni una ruta de archivo; ningún campo del DTO de documento menciona adjuntos; los MCP no tocan
   archivos; el panel y la PWA no guardan ni suben archivos. La base de datos no tiene tabla ni

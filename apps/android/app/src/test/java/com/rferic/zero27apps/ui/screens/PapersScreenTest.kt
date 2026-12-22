@@ -41,11 +41,16 @@ import com.rferic.zero27apps.data.DocumentResponse
 import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.papers.local.FakeAuthenticator
 import com.rferic.zero27apps.papers.local.FakeUnlockableCrypto
+import com.rferic.zero27apps.papers.local.PaperAttachment
+import com.rferic.zero27apps.papers.local.PaperAttachmentIndex
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
+import com.rferic.zero27apps.papers.local.PaperAttachmentKind
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
+import com.rferic.zero27apps.papers.local.PaperEncryptedBlob
 import com.rferic.zero27apps.papers.local.PaperExportImport
 import com.rferic.zero27apps.papers.local.paperTestsUseSunJce
+import com.rferic.zero27apps.papers.local.writeFileAtomically
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.ThemePreference
@@ -403,13 +408,48 @@ class PapersScreenTest {
         }
     }
 
-    private fun newStore(auth: FakeAuthenticator, dir: File): PaperAttachmentStore {
+    private fun newStore(
+        auth: FakeAuthenticator,
+        dir: File,
+        crypto: FakeUnlockableCrypto = FakeUnlockableCrypto(),
+    ): PaperAttachmentStore {
         var sequence = 0
         return PaperAttachmentStore(
             filesDir = dir,
-            crypto = FakeUnlockableCrypto(),
+            crypto = crypto,
             authenticator = auth,
             newAttachmentId = { "att-${++sequence}" },
+        )
+    }
+
+    private fun seedLegacyAttachment(
+        store: PaperAttachmentStore,
+        crypto: FakeUnlockableCrypto,
+        name: String,
+    ) {
+        val bytes = "legacy-photo".encodeToByteArray()
+        val attachment = PaperAttachment(
+            documentId = docId,
+            attachmentId = "old-att",
+            kind = PaperAttachmentKind.PHOTO,
+            mime = "image/jpeg",
+            size = bytes.size.toLong(),
+            createdAt = 1_700_000_000_000L,
+            originalName = name,
+        )
+        val root = store.rootDir.apply { mkdirs() }
+        val index = PaperAttachmentIndex(attachments = listOf(attachment))
+        writeFileAtomically(
+            File(root, "index.enc"),
+            PaperEncryptedBlob.seal(
+                crypto.key,
+                Json.encodeToString(PaperAttachmentIndex.serializer(), index).encodeToByteArray(),
+            ),
+        )
+        File(root, docId).mkdirs()
+        writeFileAtomically(
+            File(root, "$docId/old-att.bin"),
+            PaperEncryptedBlob.seal(crypto.key, bytes),
         )
     }
 
@@ -668,6 +708,57 @@ class PapersScreenTest {
     }
 
     @Test
+    fun `attachment badge and detail count render without unlocking`() {
+        val auth = FakeAuthenticator()
+        val crypto = FakeUnlockableCrypto()
+        val store = newStore(auth, temp.newFolder("files-badge"), crypto)
+        runBlocking {
+            store.add(
+                docId,
+                PaperAttachmentInput("image/jpeg", ByteArray(2048) { 7 }, "foto.jpg"),
+            )
+        }
+        val promptsAfterAdd = crypto.prompts
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithTag("paper-attachment-badge-$docId", useUnmergedTree = true).assertExists()
+        assertEquals(promptsAfterAdd, crypto.prompts)
+
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+        awaitText("Archivos (1)")
+        awaitText("1 archivo")
+        awaitText("foto.jpg")
+        assertEquals(promptsAfterAdd, crypto.prompts)
+    }
+
+    @Test
+    fun `legacy attachments offer a one-time update without prompting until tapped`() {
+        val auth = FakeAuthenticator()
+        val crypto = FakeUnlockableCrypto()
+        val store = newStore(auth, temp.newFolder("files-legacy-ui"), crypto)
+        seedLegacyAttachment(store, crypto, "legacy.jpg")
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        assertTrue(compose.onAllNodesWithText("legacy.jpg").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+        awaitText("Archivos de una versión anterior")
+        awaitText("Actualizar lista de archivos")
+        assertEquals(0, crypto.prompts)
+        assertTrue(compose.onAllNodesWithText("legacy.jpg").fetchSemanticsNodes().isEmpty())
+
+        compose.onNodeWithText("Actualizar lista de archivos").performScrollTo().performClick()
+        awaitText("Archivos (1)")
+        awaitText("legacy.jpg")
+        assertEquals(1, crypto.prompts)
+    }
+
+    @Test
     fun `attachment rows show type and size and delete removes the encrypted file`() {
         val auth = FakeAuthenticator()
         val store = newStore(auth, temp.newFolder("files-delete"))
@@ -684,7 +775,9 @@ class PapersScreenTest {
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número de documento")
         awaitText("foto.jpg")
-        assertTrue(compose.onAllNodesWithText("2 KB").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            compose.onAllNodesWithText("2 KB", substring = true).fetchSemanticsNodes().isNotEmpty(),
+        )
         compose.onNodeWithText("Hacer foto").assertIsEnabled()
         compose.onNodeWithText("Enviar documento").assertIsEnabled()
 
@@ -839,7 +932,7 @@ class PapersScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Aceptar").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Finalizar renovación").performClick()
+        compose.onNodeWithText("Finalizar renovación").performScrollTo().performClick()
         awaitText("Renovado")
         awaitText("2027-01-15 → 2029-01-15", substring = true)
         assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second.endsWith("/renewal") })

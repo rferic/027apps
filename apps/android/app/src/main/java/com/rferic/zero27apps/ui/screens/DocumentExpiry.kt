@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
+import com.rferic.zero27apps.ui.papers.PaperAttachmentBadge
 import com.rferic.zero27apps.ui.papers.PaperCategoryChip
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.text.Normalizer
@@ -369,6 +370,7 @@ internal fun DocumentDetailFacts(
     categoryIcon: String = "",
     groupColor: String = "",
     groupIcon: String = "",
+    attachmentsCount: Int = 0,
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
@@ -388,6 +390,12 @@ internal fun DocumentDetailFacts(
         subject?.let { Text(it, fontSize = 14.sp, color = palette.foreground) }
         holderLabel?.let { Text(it, fontSize = 12.sp, color = palette.mutedForeground) }
         DocumentExpiryBadge(projection)
+        if (attachmentsCount > 0) {
+            PaperAttachmentBadge(
+                count = attachmentsCount,
+                label = paperAttachmentsCountLabel(attachmentsCount, strings),
+            )
+        }
         if (isDueSoon(projection)) {
             Text(
                 text = "${strings.documentExpiringSoon} · ${expiryLabel(projection, strings)}",

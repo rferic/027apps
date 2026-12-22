@@ -19,10 +19,11 @@ enum class PaperAttachmentKind {
 }
 
 /**
- * One local attachment record as stored in the encrypted local index. None of
- * these fields is ever sent to the server (§2.1.3). `qr` records only that the
- * image holds (or was explicitly marked as) a QR code; the payload itself is
- * decoded in memory and never stored in the index.
+ * One local attachment record as stored in the unencrypted metadata index so
+ * lists and counts render without an unlock prompt. None of these fields is
+ * ever sent to the server (§2.1.3); attachment contents stay encrypted at rest.
+ * `qr` records only that the image holds (or was explicitly marked as) a QR
+ * code; the payload itself is decoded in memory and never stored in the index.
  */
 @Serializable
 data class PaperAttachment(
@@ -122,7 +123,11 @@ internal object PaperAttachmentPaths {
     fun root(filesDir: java.io.File): java.io.File =
         java.io.File(java.io.File(filesDir, APP_DIR), PAPERS_DIR)
 
+    /** Legacy encrypted index kept only to migrate existing installs. */
     fun index(root: java.io.File): java.io.File = java.io.File(root, "index.enc")
+
+    /** Unencrypted metadata index written atomically; no file content lives here. */
+    fun metaIndex(root: java.io.File): java.io.File = java.io.File(root, "index.meta.json")
 
     fun keyWrapper(root: java.io.File): java.io.File = java.io.File(root, ".store.key")
 

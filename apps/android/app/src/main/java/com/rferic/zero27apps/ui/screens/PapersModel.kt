@@ -502,3 +502,14 @@ internal fun searchPaperCategories(
 
 internal fun paperAttachmentKindLabel(mime: String, strings: Strings): String =
     if (mime == PaperAttachmentMimes.PDF) "PDF" else strings.paperAttachmentPhoto
+
+internal fun paperAttachmentKindIcon(mime: String): String =
+    if (mime == PaperAttachmentMimes.PDF) "file" else "image"
+
+/** "1 file" / "2 files" (or its translation) for the detail chip and badge. */
+internal fun paperAttachmentsCountLabel(count: Int, strings: Strings): String =
+    if (count == 1) {
+        strings.paperAttachmentsCountOne
+    } else {
+        strings.paperAttachmentsCountMany.replace("{count}", count.toString())
+    }

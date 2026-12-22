@@ -2,6 +2,7 @@ package com.rferic.zero27apps.papers.local
 
 import java.io.File
 import java.security.Key
+import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -91,6 +92,7 @@ class PaperAttachmentStoreTest {
         assertEquals(File(filesDir, "027apps/papers"), root)
         assertEquals(File(root, ".store.key"), PaperAttachmentPaths.keyWrapper(root))
         assertEquals(File(root, "index.enc"), PaperAttachmentPaths.index(root))
+        assertEquals(File(root, "index.meta.json"), PaperAttachmentPaths.metaIndex(root))
         assertEquals(
             File(root, "doc-1/att-1.bin"),
             PaperAttachmentPaths.attachmentFile(root, "doc-1", "att-1"),
@@ -109,7 +111,7 @@ class PaperAttachmentStoreTest {
     }
 
     @Test
-    fun `adds encrypted files and an encrypted index with the exact schema`() = runBlocking {
+    fun `adds encrypted files and a metadata index with the exact schema`() = runBlocking {
         val store = newStore()
         val bytes = "fake-jpeg-SECRET-MARKER".encodeToByteArray()
         val attachment = store.add(
@@ -131,10 +133,10 @@ class PaperAttachmentStoreTest {
         assertFalse(stored.readBytes().toString(Charsets.ISO_8859_1).contains("SECRET-MARKER"))
         assertArrayEquals(bytes, PaperEncryptedBlob.open(crypto.key, stored.readBytes()))
 
-        val indexFile = File(papersDir(), "index.enc")
-        assertTrue(indexFile.isFile)
-        assertFalse(indexFile.readBytes().toString(Charsets.ISO_8859_1).contains("doc-1"))
-        val jsonText = PaperEncryptedBlob.open(crypto.key, indexFile.readBytes()).decodeToString()
+        val metaFile = File(papersDir(), "index.meta.json")
+        assertTrue(metaFile.isFile)
+        assertFalse(File(papersDir(), "index.enc").exists())
+        val jsonText = metaFile.readText()
         val index = Json.decodeFromString(PaperAttachmentIndex.serializer(), jsonText)
         assertEquals(listOf(attachment), index.attachments)
         val entry = Json.parseToJsonElement(jsonText).jsonObject
@@ -154,7 +156,7 @@ class PaperAttachmentStoreTest {
         assertEquals("photo", entry.getValue("kind").toString().trim('"'))
         assertEquals(bytes.size.toLong(), index.attachments.single().size)
 
-        // Nothing in clear under filesDir; no cache/temp clear artifact exists.
+        // No file leaks the attachment content in clear; no cache/temp artifact exists.
         val all = filesDir.walkTopDown().filter { it.isFile }.toList()
         for (file in all) {
             assertFalse(
@@ -187,26 +189,73 @@ class PaperAttachmentStoreTest {
     }
 
     @Test
-    fun `prompts on every add, list and open without a grace period`() = runBlocking {
+    fun `prompts on every add and open without a grace period but never to list`() = runBlocking {
         val store = newStore()
         val bytes = "payload".encodeToByteArray()
         val attachment = store.add("doc-1", PaperAttachmentInput("image/jpeg", bytes))
         assertEquals(1, crypto.prompts)
 
         val listed = store.listAttachments("doc-1")
-        assertEquals(2, crypto.prompts)
+        assertEquals(1, crypto.prompts)
         assertEquals(listOf(attachment), listed)
+        assertEquals(mapOf("doc-1" to 1), store.attachmentCounts())
+        assertEquals(1, crypto.prompts)
 
         val firstOpen = store.readAttachment(attachment.attachmentId)
-        assertEquals(3, crypto.prompts)
+        assertEquals(2, crypto.prompts)
         assertArrayEquals(bytes, firstOpen.bytes)
         assertEquals(attachment, firstOpen.attachment)
 
         val secondOpen = store.readAttachment(attachment.attachmentId)
-        assertEquals(4, crypto.prompts)
+        assertEquals(3, crypto.prompts)
         assertArrayEquals(bytes, secondOpen.bytes)
         assertEquals(1, store.listAttachments("doc-1").size)
-        assertEquals(5, crypto.prompts)
+        assertEquals(3, crypto.prompts)
+    }
+
+    @Test
+    fun `lists attachments and counts without touching crypto even without a screen lock`() = runBlocking {
+        val addCrypto = FakeUnlockableCrypto()
+        val seedAuth = FakeAuthenticator()
+        var sequence = 0
+        val seedStore = PaperAttachmentStore(
+            filesDir = filesDir,
+            crypto = addCrypto,
+            authenticator = seedAuth,
+            newAttachmentId = { "att-${++sequence}" },
+        )
+        val first = seedStore.add(
+            "doc-1",
+            PaperAttachmentInput("image/jpeg", "one".encodeToByteArray(), "one.jpg"),
+        )
+        val second = seedStore.add(
+            "doc-1",
+            PaperAttachmentInput("application/pdf", "%PDF-1.7".encodeToByteArray(), "doc.pdf"),
+        )
+        seedStore.add("doc-2", PaperAttachmentInput("image/png", "two".encodeToByteArray()))
+
+        val lockedAuth = FakeAuthenticator(secure = false, canAuth = false)
+        val throwingCrypto = object : PaperUnlockableCrypto {
+            override suspend fun <T> withUnlockedKey(block: (SecretKey) -> T): T {
+                throw AssertionError("listing must not ask for the unlock key")
+            }
+        }
+        val store = PaperAttachmentStore(
+            filesDir = filesDir,
+            crypto = throwingCrypto,
+            authenticator = lockedAuth,
+        )
+        assertEquals(listOf(first, second), store.listAttachments("doc-1"))
+        assertEquals(mapOf("doc-1" to 2, "doc-2" to 1), store.attachmentCounts())
+        assertTrue(store.listAttachments("doc-3").isEmpty())
+        assertFalse(store.attachmentsAvailable())
+        assertFalse(store.needsMetadataMigration())
+        assertThrowsError(PaperAttachmentError.SCREEN_LOCK_REQUIRED) {
+            store.readAttachment(first.attachmentId)
+        }
+        assertThrowsError(PaperAttachmentError.SCREEN_LOCK_REQUIRED) {
+            store.add("doc-1", PaperAttachmentInput("image/jpeg", "x".encodeToByteArray()))
+        }
     }
 
     @Test
@@ -366,7 +415,7 @@ class PaperAttachmentStoreTest {
     }
 
     @Test
-    fun `detects tampered attachment and index blobs`() = runBlocking {
+    fun `detects tampered attachment and corrupted metadata index`() = runBlocking {
         val store = newStore()
         val attachment = store.add("doc-1", PaperAttachmentInput("application/pdf", "pdf".encodeToByteArray()))
         val file = File(papersDir(), "doc-1/${attachment.attachmentId}.bin")
@@ -376,11 +425,10 @@ class PaperAttachmentStoreTest {
             store.readAttachment(attachment.attachmentId)
         }
 
-        val store2 = newStore()
-        val indexFile = File(papersDir(), "index.enc")
-        indexFile.writeBytes("not-an-encrypted-index".encodeToByteArray())
+        val metaFile = File(papersDir(), "index.meta.json")
+        metaFile.writeText("not-a-metadata-index")
         assertThrowsError(PaperAttachmentError.INDEX_CORRUPT) {
-            store2.listAttachments("doc-1")
+            store.listAttachments("doc-1")
         }
     }
 
@@ -457,5 +505,174 @@ class PaperAttachmentStoreTest {
         assertThrowsError(PaperAttachmentError.SCREEN_LOCK_REQUIRED) {
             store.readAttachments(listOf(first.attachmentId))
         }
+    }
+
+    private fun writeLegacyIndex(entries: List<Pair<PaperAttachment, ByteArray>>) {
+        val root = papersDir()
+        root.mkdirs()
+        val index = PaperAttachmentIndex(attachments = entries.map { it.first })
+        val encoded = Json.encodeToString(PaperAttachmentIndex.serializer(), index).encodeToByteArray()
+        writeFileAtomically(File(root, "index.enc"), PaperEncryptedBlob.seal(crypto.key, encoded))
+        entries.forEach { (attachment, bytes) ->
+            val dir = File(root, attachment.documentId)
+            dir.mkdirs()
+            writeFileAtomically(
+                File(dir, "${attachment.attachmentId}.bin"),
+                PaperEncryptedBlob.seal(crypto.key, bytes),
+            )
+        }
+    }
+
+    @Test
+    fun `legacy encrypted index lists nothing without unlock and migrates once on demand`() = runBlocking {
+        val legacyBytes = "legacy-SECRET".encodeToByteArray()
+        val legacyAttachment = PaperAttachment(
+            "doc-1",
+            "old-att",
+            PaperAttachmentKind.PHOTO,
+            "image/jpeg",
+            legacyBytes.size.toLong(),
+            123L,
+            "old.jpg",
+            qr = true,
+        )
+        writeLegacyIndex(listOf(legacyAttachment to legacyBytes))
+        val store = newStore()
+
+        assertTrue(store.needsMetadataMigration())
+        assertTrue(store.listAttachments("doc-1").isEmpty())
+        assertTrue(store.attachmentCounts().isEmpty())
+        assertEquals(0, crypto.prompts)
+
+        assertTrue(store.migrateMetadata())
+        assertEquals(1, crypto.prompts)
+        assertFalse(store.needsMetadataMigration())
+        assertFalse(File(papersDir(), "index.enc").exists())
+        assertTrue(File(papersDir(), "index.meta.json").isFile)
+        assertEquals(listOf(legacyAttachment), store.listAttachments("doc-1"))
+        assertEquals(mapOf("doc-1" to 1), store.attachmentCounts())
+        assertEquals(1, crypto.prompts)
+
+        assertFalse(store.migrateMetadata())
+        assertEquals(1, crypto.prompts)
+
+        val opened = store.readAttachment("old-att")
+        assertEquals(2, crypto.prompts)
+        assertArrayEquals(legacyBytes, opened.bytes)
+        assertEquals(legacyAttachment, opened.attachment)
+    }
+
+    @Test
+    fun `first unlock migrates legacy index when opening or adding`() = runBlocking {
+        val dir = temp.newFolder("legacy-open")
+        val openCrypto = FakeUnlockableCrypto()
+        val legacyBytes = "legacy-open".encodeToByteArray()
+        val legacyAttachment = PaperAttachment(
+            "doc-1",
+            "old-att",
+            PaperAttachmentKind.PHOTO,
+            "image/jpeg",
+            legacyBytes.size.toLong(),
+            10L,
+            "old.jpg",
+        )
+        val root = File(dir, "027apps/papers").apply { mkdirs() }
+        val legacyIndex = PaperAttachmentIndex(attachments = listOf(legacyAttachment))
+        writeFileAtomically(
+            File(root, "index.enc"),
+            PaperEncryptedBlob.seal(
+                openCrypto.key,
+                Json.encodeToString(PaperAttachmentIndex.serializer(), legacyIndex).encodeToByteArray(),
+            ),
+        )
+        File(root, "doc-1").mkdirs()
+        writeFileAtomically(
+            File(root, "doc-1/old-att.bin"),
+            PaperEncryptedBlob.seal(openCrypto.key, legacyBytes),
+        )
+        val store = PaperAttachmentStore(
+            filesDir = dir,
+            crypto = openCrypto,
+            authenticator = FakeAuthenticator(),
+        )
+        assertEquals(0, openCrypto.prompts)
+        val opened = store.readAttachment("old-att")
+        assertEquals(1, openCrypto.prompts)
+        assertArrayEquals(legacyBytes, opened.bytes)
+        assertFalse(store.needsMetadataMigration())
+        assertFalse(File(root, "index.enc").exists())
+        assertEquals(listOf(legacyAttachment), store.listAttachments("doc-1"))
+        assertEquals(1, openCrypto.prompts)
+
+        val addDir = temp.newFolder("legacy-add")
+        val addCrypto = FakeUnlockableCrypto()
+        val root2 = File(addDir, "027apps/papers").apply { mkdirs() }
+        writeFileAtomically(
+            File(root2, "index.enc"),
+            PaperEncryptedBlob.seal(
+                addCrypto.key,
+                Json.encodeToString(PaperAttachmentIndex.serializer(), legacyIndex).encodeToByteArray(),
+            ),
+        )
+        File(root2, "doc-1").mkdirs()
+        writeFileAtomically(
+            File(root2, "doc-1/old-att.bin"),
+            PaperEncryptedBlob.seal(addCrypto.key, legacyBytes),
+        )
+        var sequence = 0
+        val addStore = PaperAttachmentStore(
+            filesDir = addDir,
+            crypto = addCrypto,
+            authenticator = FakeAuthenticator(),
+            newAttachmentId = { "att-${++sequence}" },
+        )
+        val added = addStore.add("doc-1", PaperAttachmentInput("image/png", "new".encodeToByteArray()))
+        assertEquals(1, addCrypto.prompts)
+        assertEquals(listOf("old-att", added.attachmentId), addStore.listAttachments("doc-1").map { it.attachmentId })
+        assertEquals(1, addCrypto.prompts)
+        assertFalse(File(root2, "index.enc").exists())
+    }
+
+    @Test
+    fun `prune leaves legacy-only files untouched and deleteDocument migrates then removes`() = runBlocking {
+        val bytes = "legacy-safe".encodeToByteArray()
+        val attachment = PaperAttachment(
+            "doc-1",
+            "old-att",
+            PaperAttachmentKind.PHOTO,
+            "image/jpeg",
+            bytes.size.toLong(),
+            5L,
+        )
+        writeLegacyIndex(listOf(attachment to bytes))
+        val store = newStore()
+
+        assertEquals(0, store.pruneOrphans(emptySet()))
+        assertEquals(0, crypto.prompts)
+        assertTrue(File(papersDir(), "index.enc").isFile)
+        assertTrue(File(papersDir(), "doc-1/old-att.bin").isFile)
+        assertTrue(store.hasLocalAttachments())
+
+        assertEquals(1, store.deleteDocument("doc-1"))
+        assertEquals(1, crypto.prompts)
+        assertFalse(File(papersDir(), "doc-1").exists())
+        assertFalse(store.needsMetadataMigration())
+        assertTrue(store.listAttachments("doc-1").isEmpty())
+    }
+
+    @Test
+    fun `corrupt legacy index fails migration without losing the file`() = runBlocking {
+        val root = papersDir().apply { mkdirs() }
+        File(root, "index.enc").writeBytes("not-an-encrypted-index".encodeToByteArray())
+        val store = newStore()
+        assertTrue(store.needsMetadataMigration())
+        assertTrue(store.listAttachments("doc-1").isEmpty())
+        assertEquals(0, crypto.prompts)
+        assertThrowsError(PaperAttachmentError.INDEX_CORRUPT) {
+            store.migrateMetadata()
+        }
+        assertEquals(1, crypto.prompts)
+        assertTrue(File(root, "index.enc").isFile)
+        assertFalse(File(root, "index.meta.json").exists())
     }
 }
