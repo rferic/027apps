@@ -36,13 +36,6 @@ export interface EventSourceCategory {
   readonly icon: EventCategoryIcon;
   readonly labels: EventLabels;
 }
-export interface EventGoogleCategory {
-  readonly key: "google";
-  readonly label: string;
-  readonly color: EventCategoryColor;
-  readonly icon: EventCategoryIcon;
-  readonly labels: EventLabels;
-}
 export const EVENT_GROUPS: readonly EventGroup[] = [
   {
     "key": "family",
@@ -514,20 +507,14 @@ export const EVENT_SOURCE_CATEGORY: EventSourceCategory = {
     "eu": "Lotutako gertaera"
   }
 };
-export const EVENT_GOOGLE_CATEGORY: EventGoogleCategory = {
-  "key": "google",
-  "label": "Google Calendar",
-  "color": "sky",
-  "icon": "link",
-  "labels": {
-    "en": "Google Calendar",
-    "es": "Google Calendar",
-    "ca": "Google Calendar",
-    "it": "Google Calendar",
-    "fr": "Google Agenda",
-    "de": "Google Kalender",
-    "pt": "Google Agenda",
-    "gl": "Google Calendar",
-    "eu": "Google Calendar"
-  }
+export const EVENT_GOOGLE_LABELS: EventLabels = {
+  "en": "Google Calendar",
+  "es": "Google Calendar",
+  "ca": "Google Calendar",
+  "it": "Google Calendar",
+  "fr": "Google Agenda",
+  "de": "Google Kalender",
+  "pt": "Google Agenda",
+  "gl": "Google Calendar",
+  "eu": "Google Calendar"
 };

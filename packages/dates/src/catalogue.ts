@@ -14,13 +14,12 @@ import {
   EVENT_CATEGORY_COLORS,
   EVENT_CATEGORY_ICONS,
   EVENT_CATEGORY_KEYS,
-  EVENT_GOOGLE_CATEGORY,
+  EVENT_GOOGLE_LABELS,
   EVENT_GROUP_KEYS,
   EVENT_GROUPS,
   EVENT_KINDS,
   EVENT_LOCALES,
   EVENT_SOURCE_CATEGORY,
-  type EventGoogleCategory,
   type EventCategory,
   type EventCategoryColor,
   type EventCategoryIcon,
@@ -38,13 +37,12 @@ export {
   EVENT_CATEGORY_COLORS,
   EVENT_CATEGORY_ICONS,
   EVENT_CATEGORY_KEYS,
-  EVENT_GOOGLE_CATEGORY,
+  EVENT_GOOGLE_LABELS,
   EVENT_GROUP_KEYS,
   EVENT_GROUPS,
   EVENT_KINDS,
   EVENT_LOCALES,
   EVENT_SOURCE_CATEGORY,
-  type EventGoogleCategory,
   type EventCategory,
   type EventCategoryColor,
   type EventCategoryIcon,
@@ -141,8 +139,8 @@ export function categoryStyleFor(kind: string): EventCategoryView {
     return {
       key: "google",
       group_key: null,
-      color: EVENT_GOOGLE_CATEGORY.color,
-      icon: EVENT_GOOGLE_CATEGORY.icon,
+      color: "sky",
+      icon: "link",
       group_color: null,
       group_icon: null,
     };
@@ -209,7 +207,9 @@ export function localizedCatalogue(
 /** Translated label of any event kind, including the reserved `source`. */
 export function categoryLabel(kind: string, locale: string | null | undefined): string {
   if (kind === "source") return translated(EVENT_SOURCE_CATEGORY, normalizeLocale(locale));
-  if (kind === "google") return translated(EVENT_GOOGLE_CATEGORY, normalizeLocale(locale));
+  if (kind === "google") {
+    return translated({ labels: EVENT_GOOGLE_LABELS }, normalizeLocale(locale));
+  }
   const category = EVENT_CATEGORIES.find((entry) => entry.key === kind);
   return category ? translated(category, normalizeLocale(locale)) : kind;
 }

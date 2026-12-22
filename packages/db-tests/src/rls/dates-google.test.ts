@@ -185,7 +185,7 @@ describe("dates Google Calendar RLS", () => {
           c,
           `insert into module_dates.dates_events
              (title, kind, recurrence, all_day, starts_on, starts_at, tz, created_by)
-           values ('X', $1, $2, $3, case when $3 then '2027-04-12' else null end, '2027-04-12T07:00:00Z', 'UTC', $4)
+           values ('X', $1, $2, $3, case when $3::boolean then '2027-04-12'::date else null end, '2027-04-12T07:00:00Z'::timestamptz, 'UTC', $4)
            returning id`,
           [kind, recurrence, allDay, ana.id],
         );
