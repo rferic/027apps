@@ -21,7 +21,7 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
-            version = "0.27.2",
+            version = "0.27.3",
             date = "2026-12-22",
             notes = mapOf(
                 "en" to listOf("Home: dates and papers widgets now show translated labels and categories, and the + button adds New event and New document actions."),
@@ -33,6 +33,21 @@ object Changelog {
                 "fr" to listOf("Accueil : les widgets Dates et Papiers affichent désormais des libellés et des catégories traduits, et le bouton + ajoute les actions Nouvel événement et Nouveau document."),
                 "it" to listOf("Home: i widget Date e Carte mostrano ora etichette e categorie tradotte, e il pulsante + aggiunge le azioni Nuovo evento e Nuovo documento."),
                 "de" to listOf("Start: Die Termine- und Papiere-Widgets zeigen jetzt übersetzte Bezeichnungen und Kategorien, und die Schaltfläche + ergänzt die Aktionen Neues Ereignis und Neues Dokument."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.2",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: taking a photo or importing an image now opens the document scanner, which crops and enhances each page automatically; multiple pages become separate encrypted photos and PDFs still upload unchanged."),
+                "es" to listOf("Papeles: hacer una foto o importar una imagen abre ahora el escáner de documentos, que recorta y mejora cada página automáticamente; las páginas múltiples se guardan como fotos cifradas independientes y los PDF siguen subiéndose sin cambios."),
+                "ca" to listOf("Papers: fer una foto o importar una imatge obre ara l'escàner de documents, que retalla i millora cada pàgina automàticament; les pàgines múltiples es guarden com a fotos xifrades independents i els PDF continuen pujant-se sense canvis."),
+                "gl" to listOf("Papeis: facer unha foto ou importar unha imaxe abre agora o escáner de documentos, que recorta e mellora cada páxina automaticamente; as páxinas múltiples gárdanse como fotos cifradas independentes e os PDF seguen subíndose sen cambios."),
+                "eu" to listOf("Paperak: argazki bat egin edo irudi bat inportatzeak dokumentu-eskanerra irekitzen du orain; honek orri bakoitza automatikoki moztu eta hobetzen du, orri anitzak argazki zifratu independente gisa gordetzen dira eta PDFak aldaketarik gabe igotzen jarraitzen dute."),
+                "pt" to listOf("Papéis: tirar uma foto ou importar uma imagem abre agora o digitalizador de documentos, que recorta e melhora cada página automaticamente; as páginas múltiplas guardam-se como fotos cifradas independentes e os PDF continuam a ser carregados sem alterações."),
+                "fr" to listOf("Papiers : prendre une photo ou importer une image ouvre désormais le scanner de documents, qui recadre et améliore chaque page automatiquement ; les pages multiples deviennent des photos chiffrées distinctes et les PDF sont toujours ajoutés tels quels."),
+                "it" to listOf("Carte: scattare una foto o importare un'immagine apre ora lo scanner di documenti, che ritaglia e migliora automaticamente ogni pagina; le pagine multiple diventano foto cifrate separate e i PDF continuano a essere caricati senza modifiche."),
+                "de" to listOf("Papiere: Beim Aufnehmen eines Fotos oder Importieren eines Bildes öffnet sich jetzt der Dokumentenscanner, der jede Seite automatisch zuschneidet und verbessert; mehrere Seiten werden zu separaten verschlüsselten Fotos und PDFs bleiben unverändert."),
             ),
         ),
         ChangelogEntry(

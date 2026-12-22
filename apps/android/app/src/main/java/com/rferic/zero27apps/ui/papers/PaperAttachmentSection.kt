@@ -60,6 +60,8 @@ fun PaperAttachmentSection(
     pendingAdded: List<PaperAttachment>? = null,
     pendingQrRequested: Boolean = false,
     onPendingAddedConsumed: () -> Unit = {},
+    pendingError: PaperAttachmentError? = null,
+    onPendingErrorConsumed: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
@@ -100,6 +102,7 @@ fun PaperAttachmentSection(
     LaunchedEffect(pendingAdded, pendingQrRequested) {
         val added = pendingAdded ?: return@LaunchedEffect
         if (added.isNotEmpty()) {
+            error = null
             attachments = (attachments + added)
                 .distinctBy { it.attachmentId }
                 .sortedWith(compareBy({ it.createdAt }, { it.attachmentId }))
@@ -108,6 +111,12 @@ fun PaperAttachmentSection(
             }
         }
         onPendingAddedConsumed()
+    }
+
+    LaunchedEffect(pendingError) {
+        val failure = pendingError ?: return@LaunchedEffect
+        error = failure
+        onPendingErrorConsumed()
     }
 
     val picker = rememberLauncherForActivityResult(
