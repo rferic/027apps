@@ -85,6 +85,11 @@ describe("panel due-soon block", () => {
     expect(html).toContain("Caduca en 5 días");
     expect(html).toContain("≤ 7 días");
     expect(visibleText(html)).not.toMatch(FORBIDDEN);
+
+    const anchor = html.slice(html.indexOf("<a "), html.indexOf("</a>") + 4);
+    expect(anchor).toContain('href="/panel/papers/papers?document=one"');
+    expect(anchor).toContain("Pasaporte de Ana");
+    expect(anchor).toContain("Caduca en 5 días");
   });
 
   it("renders nothing when there is nothing due soon", () => {

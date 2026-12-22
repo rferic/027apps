@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.3",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: the list now has a search box to filter by category, subject or holder, and tapping a document in the Expiring soon block opens it."),
+                "es" to listOf("Papeles: la lista tiene ahora un buscador para filtrar por categoría, asunto o titular, y pulsar un documento del bloque «Por vencer» lo abre."),
+                "ca" to listOf("Papers: la llista té ara un cercador per filtrar per categoria, assumpte o titular, i prémer un document del bloc «Per vèncer» l'obre."),
+                "gl" to listOf("Papeis: a lista ten agora un buscador para filtrar por categoría, asunto ou titular, e premer un documento do bloque «Por vencer» ábreo."),
+                "eu" to listOf("Paperak: zerrendak bilaketa-koadro bat du orain kategoria, gaia edo titularraren arabera iragazteko, eta «Laster iraungitzen» blokeko dokumentu bat sakatzeak ireki egiten du."),
+                "pt" to listOf("Papéis: a lista tem agora uma caixa de pesquisa para filtrar por categoria, assunto ou titular, e tocar num documento do bloco «A vencer» abre-o."),
+                "fr" to listOf("Papiers : la liste dispose désormais d'une barre de recherche pour filtrer par catégorie, objet ou titulaire, et toucher un document du bloc « Bientôt expiré » l'ouvre."),
+                "it" to listOf("Carte: l'elenco ha ora un campo di ricerca per filtrare per categoria, oggetto o titolare, e toccare un documento del blocco «In scadenza» lo apre."),
+                "de" to listOf("Papiere: Die Liste hat jetzt ein Suchfeld, um nach Kategorie, Betreff oder Inhaber zu filtern, und ein Tippen auf ein Dokument im Block „Bald ablaufend“ öffnet es."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.2",
             date = "2026-12-22",
             notes = mapOf(

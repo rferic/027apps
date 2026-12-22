@@ -226,6 +226,14 @@ class PapersModelTest {
             "2026-12-20",
         )
         assertEquals(listOf("pet"), pets.map { it.id })
+        val searched = filterPapers(
+            documents,
+            DocumentListQuery(q = "nomina"),
+            categories,
+            groups,
+            "2026-12-20",
+        )
+        assertEquals(listOf("payslip"), searched.map { it.id })
         assertEquals(PaperStyle("emerald", "file-badge"), paperCategoryStyle("work.payslip", "", "", categories))
         assertEquals(PaperStyle("slate", "clipboard-check"), paperGroupStyle("work", "", "", groups))
     }

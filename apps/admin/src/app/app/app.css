@@ -6704,11 +6704,23 @@ button.app-action-row {
 }
 
 .app-doc-due-soon-row {
+  margin: 0;
+}
+
+.app-doc-due-soon-link {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 44px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.app-doc-due-soon-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .app-doc-due-soon-text {
