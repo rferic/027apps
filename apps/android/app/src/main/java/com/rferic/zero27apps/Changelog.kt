@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.6",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: fixed attaching photos and files, which failed with a save error on first use."),
+                "es" to listOf("Papeles: corregido el adjuntado de fotos y archivos, que fallaba con un error al guardar en el primer uso."),
+                "ca" to listOf("Papers: corregit l'adjuntat de fotos i fitxers, que fallava amb un error en desar el primer cop."),
+                "gl" to listOf("Papeis: corrixido o adxuntado de fotos e ficheiros, que fallaba cun erro ao gardar no primeiro uso."),
+                "eu" to listOf("Paperak: argazkiak eta fitxategiak eransteko akatsa konpondu da; lehen erabileran gordetzeko errorearekin huts egiten zuen."),
+                "pt" to listOf("Papéis: corrigido o anexo de fotos e ficheiros, que falhava com um erro ao guardar no primeiro uso."),
+                "fr" to listOf("Papiers : correction de l'ajout de photos et de fichiers, qui échouait avec une erreur d'enregistrement à la première utilisation."),
+                "it" to listOf("Carte: corretto l'aggiunta di foto e file, che al primo utilizzo falliva con un errore di salvataggio."),
+                "de" to listOf("Papiere: Das Anhängen von Fotos und Dateien wurde behoben; beim ersten Verwenden schlug das Speichern mit einem Fehler fehl."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.5",
             date = "2026-12-22",
             notes = mapOf(

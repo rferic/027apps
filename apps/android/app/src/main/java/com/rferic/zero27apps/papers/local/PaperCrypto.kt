@@ -165,6 +165,58 @@ class AndroidPaperAuthenticator(
     }
 }
 
+private const val PAPER_KEY_BLOB_VERSION: Byte = 1
+
+/**
+ * Seals [dataKey] into the `.store.key` envelope with the auth-bound Keystore
+ * key. Split from [KeystorePaperAttachmentCrypto] so unit tests can pin the
+ * cipher initialization against Android Keystore's randomized-encryption rule
+ * without a real Android Keystore.
+ *
+ * The cipher is initialized WITHOUT a caller-provided IV: the Keystore key
+ * requires randomized encryption, so `Cipher.init(ENCRYPT_MODE, key,
+ * GCMParameterSpec(...))` fails with `Caller-provided IV not permitted`. The
+ * generated IV is read from the initialized cipher and stored in the envelope.
+ */
+internal suspend fun sealDataKeyWithKey(
+    key: SecretKey,
+    dataKey: ByteArray,
+    newCipher: () -> Cipher,
+    authorize: suspend (Cipher) -> Cipher,
+): ByteArray {
+    val cipher = newCipher()
+    cipher.init(Cipher.ENCRYPT_MODE, key)
+    val authorized = authorize(cipher)
+    val iv = authorized.iv
+        ?: throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED)
+    if (iv.size != PaperEncryptedBlob.IV_SIZE) {
+        throw PaperAttachmentException(PaperAttachmentError.WRITE_FAILED)
+    }
+    val ciphertext = try {
+        authorized.updateAAD(byteArrayOf(PAPER_KEY_BLOB_VERSION))
+        authorized.doFinal(dataKey)
+    } catch (error: Exception) {
+        throw mapKeyError(error, PaperAttachmentError.WRITE_FAILED)
+    }
+    return ByteArray(1 + PaperEncryptedBlob.IV_SIZE + ciphertext.size).also { blob ->
+        blob[0] = PAPER_KEY_BLOB_VERSION
+        iv.copyInto(blob, 1)
+        ciphertext.copyInto(blob, 1 + PaperEncryptedBlob.IV_SIZE)
+    }
+}
+
+private fun mapKeyError(
+    error: Throwable,
+    fallback: PaperAttachmentError,
+): PaperAttachmentException = when (error) {
+    is PaperAttachmentException -> error
+    is UserNotAuthenticatedException -> PaperAttachmentException(PaperAttachmentError.AUTH_FAILED, error)
+    is KeyPermanentlyInvalidatedException -> PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED, error)
+    is UnrecoverableKeyException -> PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED, error)
+    is AEADBadTagException -> PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED, error)
+    else -> PaperAttachmentException(fallback, error)
+}
+
 /**
  * Envelope encryption for the local store. A new auth-bound AES-256-GCM
  * Android Keystore key wraps a random 256-bit store data key; the wrapped data
@@ -196,20 +248,12 @@ class KeystorePaperAttachmentCrypto(
         val dataKey = ByteArray(DATA_KEY_BYTES).also(random::nextBytes)
         try {
             val key = createKey()
-            val iv = ByteArray(PaperEncryptedBlob.IV_SIZE).also(random::nextBytes)
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(PaperEncryptedBlob.TAG_BITS, iv))
-            val authorized = authorize(cipher)
-            val ciphertext = try {
-                authorized.updateAAD(byteArrayOf(BLOB_VERSION))
-                authorized.doFinal(dataKey)
-            } catch (error: Exception) {
-                throw mapKeyError(error, PaperAttachmentError.WRITE_FAILED)
-            }
-            val blob = ByteArray(1 + PaperEncryptedBlob.IV_SIZE + ciphertext.size)
-            blob[0] = BLOB_VERSION
-            iv.copyInto(blob, 1)
-            ciphertext.copyInto(blob, 1 + PaperEncryptedBlob.IV_SIZE)
+            val blob = sealDataKeyWithKey(
+                key = key,
+                dataKey = dataKey,
+                newCipher = { Cipher.getInstance(TRANSFORMATION) },
+                authorize = ::authorize,
+            )
             try {
                 writeFileAtomically(wrapper, blob)
             } catch (error: IOException) {
@@ -231,7 +275,7 @@ class KeystorePaperAttachmentCrypto(
         } catch (error: IOException) {
             throw PaperAttachmentException(PaperAttachmentError.READ_FAILED, error)
         }
-        if (blob.size < PaperEncryptedBlob.MIN_BLOB_SIZE || blob[0] != BLOB_VERSION) {
+        if (blob.size < PaperEncryptedBlob.MIN_BLOB_SIZE || blob[0] != PAPER_KEY_BLOB_VERSION) {
             throw PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED)
         }
         val key = existingKey() ?: throw PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED)
@@ -241,7 +285,7 @@ class KeystorePaperAttachmentCrypto(
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(PaperEncryptedBlob.TAG_BITS, iv))
             val authorized = authorize(cipher)
             try {
-                authorized.updateAAD(byteArrayOf(BLOB_VERSION))
+                authorized.updateAAD(byteArrayOf(PAPER_KEY_BLOB_VERSION))
                 authorized.doFinal(blob, 1 + PaperEncryptedBlob.IV_SIZE, blob.size - 1 - PaperEncryptedBlob.IV_SIZE)
             } catch (error: AEADBadTagException) {
                 throw PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED, error)
@@ -283,24 +327,11 @@ class KeystorePaperAttachmentCrypto(
         }
     }
 
-    private fun mapKeyError(
-        error: Throwable,
-        fallback: PaperAttachmentError,
-    ): PaperAttachmentException = when (error) {
-        is PaperAttachmentException -> error
-        is UserNotAuthenticatedException -> PaperAttachmentException(PaperAttachmentError.AUTH_FAILED, error)
-        is KeyPermanentlyInvalidatedException -> PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED, error)
-        is UnrecoverableKeyException -> PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED, error)
-        is AEADBadTagException -> PaperAttachmentException(PaperAttachmentError.KEY_INVALIDATED, error)
-        else -> PaperAttachmentException(fallback, error)
-    }
-
     companion object {
         const val DEFAULT_KEY_ALIAS = "027apps_papers_files"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val KEY_ALGORITHM = "AES"
         const val DATA_KEY_BYTES = 32
-        private const val BLOB_VERSION: Byte = 1
     }
 }
