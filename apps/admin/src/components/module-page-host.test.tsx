@@ -128,6 +128,19 @@ describe("module page host", () => {
     await expect(render("ghost")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
+  it("checks the panel session before rendering a dates route", async () => {
+    requirePanelMock.mockResolvedValue({
+      denied: true,
+      user: { id: "u1", email: "u@example.com", displayName: "User", role: "admin" },
+    });
+    const html = renderToStaticMarkup(
+      await ModulePageHost({ moduleKey: "dates", route: "overview" }),
+    );
+    expect(requirePanelMock).toHaveBeenCalled();
+    expect(html).toContain("forbidden");
+    expect(loadModuleManifestMock).not.toHaveBeenCalled();
+  });
+
   it("forbids a super_admin page to an admin", async () => {
     loadModuleManifestMock.mockResolvedValue(
       manifest([{ route: "overview", label: "Overview", icon: "box", group: "module", role: "super_admin" }]),

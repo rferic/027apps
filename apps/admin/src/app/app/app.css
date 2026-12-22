@@ -6085,3 +6085,559 @@ button.app-action-row {
     border-radius: 20px 20px 0 0;
   }
 }
+
+/* ===== Dates: upcoming, calendar, detail and form ===== */
+
+.app-dates-head {
+  align-items: center;
+}
+
+.app-dates-head .app-page-title {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.app-dates-tabs {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-dates-tab[aria-current="page"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+}
+
+.app-dates-tab:focus-visible,
+.app-dates-month-link:focus-visible,
+.app-dates-remove:focus-visible,
+.app-dates-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.app-dates-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.app-dates-actions > .app-btn {
+  flex: 1;
+}
+
+.app-dates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-dates-list > li {
+  min-width: 0;
+}
+
+.app-dates-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-dates-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-dates-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+}
+
+.app-dates-badge--kind {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.app-dates-card-date {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-card-title {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.app-dates-card-meta {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-month {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-dates-month-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 20px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.app-dates-month-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.app-dates-weekdays,
+.app-dates-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+}
+
+.app-dates-weekday {
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 0;
+  text-align: center;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-dates-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.app-dates-day--empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.app-dates-day-num {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.app-dates-day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.app-dates-day-event {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+  padding: 1px 3px;
+  border-left: 2px solid var(--dates-tone, var(--accent));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--dates-tone, var(--accent)) 10%, var(--surface));
+  color: var(--foreground);
+  font-size: 9px;
+  line-height: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-dates-day-event .dates-calendar-event-glyph {
+  flex: none;
+  color: var(--dates-tone, var(--accent));
+}
+
+.app-dates-day-event .dates-calendar-event-label {
+  flex: none;
+  color: var(--foreground);
+}
+
+.app-dates-day-event .dates-calendar-event-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-dates-legend {
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.app-dates-day-event:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app-dates-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-dates-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-dates-detail-actions form {
+  display: flex;
+}
+
+.app-dates-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-dates-action-row > .app-btn,
+.app-dates-action-row > .app-dates-danger {
+  flex: 1;
+}
+
+.app-dates-danger {
+  color: var(--destructive);
+}
+
+.app-dates-leave {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.app-dates-source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-dates-source p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-source .app-dates-source-summary,
+.app-dates-source .app-dates-source-title {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.app-dates-source p:not(.app-dates-source-summary):not(.app-dates-source-title) {
+  color: var(--muted-foreground);
+}
+
+.app-dates-link {
+  align-self: flex-start;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-dates-link:hover {
+  text-decoration: underline;
+}
+
+.app-dates-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-dates-edited {
+  margin: 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-participants-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-dates-participant {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.app-dates-reminder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-dates-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-dates-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.app-dates-time,
+.app-dates-reminders,
+.app-dates-participants {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-dates-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-dates-shapes legend {
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+.app-dates-shape {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.app-dates-shape--active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+}
+
+.app-dates-shape input {
+  accent-color: var(--accent);
+}
+
+.app-dates-shape:has(input:disabled) {
+  opacity: 0.55;
+}
+
+.app-dates-reminder-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-reminder-value,
+.app-dates-reminder-unit {
+  flex: 1;
+  min-width: 96px;
+}
+
+.app-dates-remove {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-dates-reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-dates-reminder-actions > .app-btn {
+  min-height: 44px;
+}
+
+.app-dates-participants .app-field {
+  margin-top: 4px;
+}
+
+.app-dates-candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-dates-candidate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-dates-candidate input {
+  accent-color: var(--accent);
+}
+
+.app-dates-participants-readonly {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}

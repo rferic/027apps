@@ -1,0 +1,257 @@
+{
+  "key": "dates",
+  "name": "Dates",
+  "branding": {
+    "description": "Family calendar with birthdays, anniversaries and reminders.",
+    "icon": "assets/icon.svg",
+    "color": "fuchsia"
+  },
+  "version": "1.4.0",
+  "contract": 1,
+  "is_public": false,
+  "app": {
+    "visible": true
+  },
+  "migrations": [
+    {
+      "version": "1.0.0",
+      "up": "./sql/001-init.sql",
+      "down": "./sql/001-init.down.sql",
+      "digest": "sha256:0949a5ae9da75019c49e5c7c48e60d490d900eaeadbabad9475af5900f450ade",
+      "down_digest": "sha256:25da6860f89d86c99876da5b3bb082ddffb096f6d2e92399c10cfe85b14baa76"
+    },
+    {
+      "version": "1.1.0",
+      "up": "./sql/002-source.sql",
+      "down": "./sql/002-source.down.sql",
+      "digest": "sha256:dbea4317bcdc6af8e4179c84c49d42e67aca95975f4b29ed59e8fdd7582d98ec",
+      "down_digest": "sha256:598a4a1013c77e07dfcabf015eeb4d46cecc9ec8dcaf0d9931f82c974136a638"
+    },
+    {
+      "version": "1.2.0",
+      "up": "./sql/003-widgets.sql",
+      "down": "./sql/003-widgets.down.sql",
+      "digest": "sha256:6b3dd8f04ec2e1f31ff5e5852fe12f12f21bc970c7555dc830df781f6969ca93",
+      "down_digest": "sha256:3b41bfe1beeebf4b24665c42a0a871c0f551fccb57fa4e9dd3d5fa6fa63b73ce"
+    },
+    {
+      "version": "1.3.0",
+      "up": "./sql/004-demo.sql",
+      "down": "./sql/004-demo.down.sql",
+      "digest": "sha256:1e60b7cd9b98a4d523ac0adc28760835e9c1b49d429204b61f4bf054d8ad3f2e",
+      "down_digest": "sha256:0333f011cea00bcdd51162de3eea3a01dfa72a63ab2098ed6662cd26190bcd7c"
+    },
+    {
+      "version": "1.4.0",
+      "up": "./sql/005-categories.sql",
+      "down": "./sql/005-categories.down.sql",
+      "digest": "sha256:ade42efc6ed5541677ec423e89c53b01ecadc593c324107d2fe1d0febed03c06",
+      "down_digest": "sha256:aead97e7ad28a4baf06f5f5d29964d34eae5f80ce6e31ce84c167422036f5295"
+    }
+  ],
+  "demo": {
+    "seed_fn": "seed_demo",
+    "clear_fn": "clear_demo"
+  },
+  "settings": [
+    {
+      "category": "dates",
+      "label": "Dates",
+      "icon": "calendar",
+      "sort_order": 100,
+      "settings": [
+        {
+          "key": "default_reminder_value",
+          "type": "int",
+          "min": 1,
+          "max": 365,
+          "default": 1,
+          "label": "Default reminder value",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "read",
+          "sort_order": 10
+        },
+        {
+          "key": "default_reminder_unit",
+          "type": "string",
+          "default": "days",
+          "label": "Default reminder unit",
+          "help": "hours or days",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "read",
+          "sort_order": 20
+        },
+        {
+          "key": "max_reminders",
+          "type": "int",
+          "min": 1,
+          "max": 10,
+          "default": 5,
+          "label": "Maximum reminders per event",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "read",
+          "sort_order": 30
+        }
+      ]
+    }
+  ],
+  "i18n": [
+    "en",
+    "es",
+    "ca",
+    "it",
+    "fr",
+    "de",
+    "pt",
+    "gl",
+    "eu"
+  ],
+  "scopes": [
+    "dates:read",
+    "dates:read_write"
+  ],
+  "mcp": {
+    "description": "Personal and shared family events: birthdays, anniversaries and upcoming reminders.",
+    "questions": [
+      "What is coming up this month?",
+      "When is the next birthday I share?",
+      "Which reminders do I have in the next week?"
+    ]
+  },
+  "mcp_tools": [
+    {
+      "name": "dates_list_upcoming",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "default",
+      "description": "List the caller's upcoming family events in the next N days.",
+      "scopes": [
+        "dates:read"
+      ],
+      "examples": [
+        "What is coming up this month?",
+        "When is the next birthday I share?",
+        "Which reminders do I have in the next week?"
+      ]
+    },
+    {
+      "name": "dates_create",
+      "kind": "write",
+      "audience": "user",
+      "exposure": "default",
+      "description": "Create an all-day, timed or ranged event owned by the caller.",
+      "scopes": [
+        "dates:read_write"
+      ],
+      "examples": [
+        "Add my mother's birthday on 12 April.",
+        "Create a reminder for the dentist next Tuesday at 17:00.",
+        "Block 20 to 22 August as an all-day trip."
+      ]
+    },
+    {
+      "name": "dates_update",
+      "kind": "write",
+      "audience": "user",
+      "exposure": "default",
+      "description": "Change an event's title, time shape or date, or reminders; a sourced event's date is rejected.",
+      "scopes": [
+        "dates:read_write"
+      ],
+      "examples": [
+        "Move the dentist reminder to Wednesday at 18:00.",
+        "Turn the trip into a timed range from 10:00 to 14:00.",
+        "Add a reminder one day before the anniversary."
+      ]
+    },
+    {
+      "name": "dates_delete",
+      "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
+      "description": "Delete an event.",
+      "scopes": [
+        "dates:read_write"
+      ],
+      "examples": [
+        "Delete the cancelled anniversary."
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "dates.reminder",
+      "target": "user",
+      "notify": [
+        "push"
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "key": "remind",
+      "schedule": "*/5 * * * *",
+      "fn": "job_remind",
+      "timeout_seconds": 60
+    },
+    {
+      "key": "reconcile",
+      "schedule": "10 0 * * *",
+      "fn": "job_reconcile",
+      "timeout_seconds": 120
+    }
+  ],
+  "dashboard_widgets": [
+    {
+      "key": "dates.upcoming",
+      "type": "summary",
+      "surface": "panel",
+      "title": "Upcoming events",
+      "icon": "calendar",
+      "order": 20,
+      "data_fn": "widget_upcoming"
+    },
+    {
+      "key": "dates.next",
+      "type": "summary",
+      "surface": "app",
+      "title": "Days to next event",
+      "icon": "calendar",
+      "order": 20,
+      "data_fn": "widget_next"
+    }
+  ],
+  "admin_pages": [
+    {
+      "route": "overview",
+      "label": "Calendar",
+      "icon": "calendar",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "upcoming",
+      "label": "Upcoming",
+      "icon": "calendar",
+      "group": "module",
+      "role": "admin"
+    }
+  ],
+  "admin_screens": [
+    {
+      "key": "calendar",
+      "title": "Calendar",
+      "api_route": "/api/v1/dates"
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "api": "docs/api.md",
+    "mcp": "docs/mcp.md",
+    "settings": "docs/settings.md",
+    "events": "docs/events.md"
+  }
+}

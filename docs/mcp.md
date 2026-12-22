@@ -45,10 +45,11 @@ but every `tools/call` on user data answers `insufficient_scope` — exactly lik
 | `https://<instance>/mcp/admin` | The 20 administration tools of §12, filtered to what the key role and scopes allow (service key with an admin role only) |
 
 For example, the NotNow module connects at `https://<instance>/mcp/notnow`, OweNo at
-`https://<instance>/mcp/oweno` and Finances at `https://<instance>/mcp/finances`: the segment is the
-module's public slug, not its technical key (`notnow`/`todo`, `oweno`/`owe-no`; for Finances the
-slug and the technical key are both `finances`). OweNo's and Finances' tools are named `oweno_*`
-and `finances_*` for the same reason.
+`https://<instance>/mcp/oweno`, Finances at `https://<instance>/mcp/finances` and Dates at
+`https://<instance>/mcp/dates`: the segment is the module's public slug, not its technical key
+(`notnow`/`todo`, `oweno`/`owe-no`; for Finances and Dates the slug and the technical key are both
+`finances` and `dates`). OweNo's, Finances' and Dates' tools are named `oweno_*`, `finances_*` and
+`dates_*` for the same reason.
 
 Finances exposes three read-only tools, all requiring `finances:read`:
 `finances_list_accounts` (the caller's shared groups and bank accounts),
@@ -59,6 +60,14 @@ spending excludes `internal.*`, `trabajo.*`, `banca.*` and
 `income.*`, with work, banking, income and internal blocks reported separately). There is no
 Finances write tool. The package's [`packages/finances/docs/mcp.md`](../packages/finances/docs/mcp.md)
 documents every argument and answer.
+
+Dates exposes four tools: one read (`dates_list_upcoming`, `dates:read`, curated) and three writes
+(`dates_create`, `dates_update`, `dates:read_write`, curated; `dates_delete` is `optional` so it is
+discovered with its schema instead of the curated context), all `audience: user`. The writes run
+the same use cases as `/api/v1/dates`: the three time shapes are validated by the temporal domain,
+an event's date on a `source` projection is rejected with `source_managed`, writes take an optional
+`idempotency_key`, and responses omit `notes` and `participants`. The package's
+[`packages/dates/docs/mcp.md`](../packages/dates/docs/mcp.md) documents every argument and answer.
 
 Start on `/mcp`: call `me` to identify yourself and see the modules your key can use, `list_modules`
 for the catalogue alone, `module_tools` for one module's tools **with their argument schemas**, and

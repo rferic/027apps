@@ -2,6 +2,48 @@
   "version": 1,
   "modules": [
     {
+      "key": "dates",
+      "name": "Dates",
+      "tools": [
+        {
+          "name": "dates_create",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "dates:read_write"
+          ]
+        },
+        {
+          "name": "dates_delete",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "dates:read_write"
+          ]
+        },
+        {
+          "name": "dates_list_upcoming",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "dates:read"
+          ]
+        },
+        {
+          "name": "dates_update",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "dates:read_write"
+          ]
+        }
+      ]
+    },
+    {
       "key": "finances",
       "name": "Finances",
       "tools": [

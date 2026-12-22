@@ -37,6 +37,8 @@ vi.mock("@/lib/module-messages", () => ({
     Groups: "Grupos",
     groups: "grupos",
     "{members} members": "{members} miembros",
+    "Upcoming events": "Próximos eventos",
+    "Next: {title}": "Próximo: {title}",
   }),
 }));
 
@@ -284,5 +286,35 @@ describe("DashboardPage", () => {
     expect(html).toContain("7 miembros");
     expect(html).toContain('href="/panel/owe-no"');
     expect(html).toContain("url(/panel/modules/owe-no/icon)");
+  });
+
+  it("translates the dates widget with its module locales and params", async () => {
+    loadModuleWidgetsMock.mockResolvedValueOnce({
+      ok: true,
+      widgets: [
+        {
+          key: "dates.upcoming",
+          type: "summary",
+          surface: "panel",
+          title: "Upcoming events",
+          icon: "calendar",
+          order: 20,
+          module_key: "dates",
+          data: {
+            value: 2,
+            label: "Upcoming events",
+            detail: "Next: {title}",
+            params: { title: "Dentist" },
+          },
+        },
+      ],
+    } as never);
+
+    const html = renderToStaticMarkup(await DashboardPage());
+
+    expect(html).toContain("Próximos eventos");
+    expect(html).toContain("Próximo: Dentist");
+    expect(html).not.toContain("Next: {title}");
+    expect(html).toContain('href="/panel/dates"');
   });
 });

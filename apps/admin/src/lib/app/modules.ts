@@ -105,6 +105,15 @@ function readNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function readWidgetParams(value: unknown): Record<string, string | number> | undefined {
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).filter(
+    ([, entry]) => typeof entry === "string" || typeof entry === "number",
+  );
+  if (entries.length === 0) return undefined;
+  return Object.fromEntries(entries) as Record<string, string | number>;
+}
+
 // Reads the optional scalar money/count fields the Finances resolver keeps.
 // eslint-disable-next-line complexity
 function readWidgetValue(value: unknown): AppWidgetValue | null {
@@ -120,6 +129,7 @@ function readWidgetValue(value: unknown): AppWidgetValue | null {
     typeof value.detail === "number"
       ? String(value.detail)
       : readString(value.detail);
+  const params = readWidgetParams(value.params);
   return {
     value: text,
     label: readString(value.label) ?? null,
@@ -127,6 +137,7 @@ function readWidgetValue(value: unknown): AppWidgetValue | null {
     ...(currency ? { currency } : {}),
     ...(amountMinor !== null ? { amountMinor } : {}),
     ...(count !== null ? { count } : {}),
+    ...(params ? { params } : {}),
   };
 }
 

@@ -45,6 +45,118 @@
   --brand-mark-tile: #ffffff;
 }
 
+/*
+ * Dates category/group chips (panel and PWA). The tone is one of the existing
+ * `--module-*` tokens; the label always stays on `foreground` while the icon,
+ * border and subtle wash carry the category colour (never colour alone).
+ */
+.dates-tone { --dates-tone: var(--module-slate); }
+.dates-tone-teal { --dates-tone: var(--module-teal); }
+.dates-tone-emerald { --dates-tone: var(--module-emerald); }
+.dates-tone-indigo { --dates-tone: var(--module-indigo); }
+.dates-tone-violet { --dates-tone: var(--module-violet); }
+.dates-tone-amber { --dates-tone: var(--module-amber); }
+.dates-tone-rose { --dates-tone: var(--module-rose); }
+.dates-tone-sky { --dates-tone: var(--module-sky); }
+.dates-tone-slate { --dates-tone: var(--module-slate); }
+.dates-tone-graphite { --dates-tone: var(--module-graphite); }
+.dates-tone-fuchsia { --dates-tone: var(--module-fuchsia); }
+
+.dates-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 8px 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--dates-tone) 38%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dates-tone) 10%, var(--surface));
+  color: var(--foreground);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.dates-chip--group {
+  padding: 1px 7px 1px 5px;
+  background: color-mix(in srgb, var(--dates-tone) 7%, var(--surface));
+  color: var(--muted-foreground);
+  font-size: 0.65625rem;
+}
+
+.dates-chip-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--dates-tone);
+}
+
+.dates-chip-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dates-choice {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.dates-choice-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dates-choice-input:focus-visible + .dates-chip {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dates-choice-input:checked + .dates-chip {
+  border-color: var(--dates-tone);
+  background: color-mix(in srgb, var(--dates-tone) 16%, var(--surface));
+  box-shadow: 0 0 0 1px var(--dates-tone);
+}
+
+.dates-calendar-event {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  min-width: 0;
+  border-left: 2px solid var(--dates-tone);
+  border-radius: var(--control-radius);
+  background: color-mix(in srgb, var(--dates-tone) 10%, var(--surface));
+  padding: 1px 4px 1px 4px;
+  color: var(--foreground);
+}
+
+.dates-calendar-event .dates-calendar-event-glyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--dates-tone);
+}
+
+.dates-calendar-event .dates-calendar-event-label {
+  flex: none;
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.dates-calendar-event .dates-calendar-event-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);

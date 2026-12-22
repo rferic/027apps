@@ -26,6 +26,8 @@ export function notificationLabel(key: NotificationKind, tr: Translator): string
       return tr("Season closed");
     case "finances.statement_missing":
       return tr("Missing statement reminder");
+    case "dates.reminder":
+      return tr("Date reminders");
     default:
       return key;
   }

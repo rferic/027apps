@@ -23,6 +23,7 @@ internal fun notificationTypeLabel(key: String, strings: Strings): String = when
     "todo.request" -> strings.notificationTodoRequest
     "todo.season" -> strings.notificationTodoSeason
     "finances.statement_missing" -> strings.notificationFinancesStatementMissing
+    "dates.reminder" -> strings.notificationDatesReminder
     // A future kind reaches the app before this build knows its label: show the
     // key instead of hiding the switch.
     else -> key

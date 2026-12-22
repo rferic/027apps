@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import FixtureOverview from "@027apps/fixture/admin/overview/page";
+import DatesOverview from "@/components/dates/overview-page";
+import DatesUpcoming from "@/components/dates/upcoming-page";
 import FinancesCategoriesPage from "@/components/finances/categories-page";
 import FinancesImports from "@027apps/finances/admin/imports/page";
 import FinancesImportPage from "@/components/finances/import-page";
@@ -26,6 +28,8 @@ import TodoOverviewPage from "@/components/todo/overview-page";
  * panel never renders a package's page from an untrusted path.
  */
 export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageContext }>> = {
+  "dates/overview": DatesOverview,
+  "dates/upcoming": DatesUpcoming,
   "fixture/overview": FixtureOverview,
   "finances/overview": FinancesOverviewPage,
   "finances/bank-accounts": FinancesBankAccountsPage,

@@ -78,4 +78,36 @@ class NotificationToggleTest {
         )
         assertEquals("fixture.created", notificationTypeLabel("fixture.created", es))
     }
+
+    @Test
+    fun datesReminderHasALabelInEveryShippedLocale() {
+        val es = AppStrings.es
+        val expected = mapOf(
+            "en" to "Date reminders",
+            "es" to "Recordatorios de fechas",
+            "ca" to "Recordatoris de dates",
+            "it" to "Promemoria date",
+            "fr" to "Rappels de dates",
+            "de" to "Terminerinnerungen",
+            "pt" to "Lembretes de datas",
+            "gl" to "Lembretes de datas",
+            "eu" to "Daten oroigarriak",
+        )
+        val strings = mapOf(
+            "en" to AppStrings.en,
+            "es" to AppStrings.es,
+            "ca" to AppStrings.ca,
+            "it" to AppStrings.it,
+            "fr" to AppStrings.fr,
+            "de" to AppStrings.de,
+            "pt" to AppStrings.pt,
+            "gl" to AppStrings.gl,
+            "eu" to AppStrings.eu,
+        )
+        for ((locale, label) in expected) {
+            assertEquals(label, notificationTypeLabel("dates.reminder", strings.getValue(locale)))
+        }
+        assertEquals("dentro de {n} días", es.eventReminderInDays)
+        assertEquals("dentro de {n} horas", es.eventReminderInHours)
+    }
 }

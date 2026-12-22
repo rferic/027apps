@@ -101,6 +101,27 @@ async function installFinances(c: ClientBase): Promise<void> {
   await activateModule(deps, admin, "finances");
 }
 
+const DATES_ROOT = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "../../../dates",
+);
+
+async function installDates(c: ClientBase): Promise<void> {
+  const manifest = JSON.parse(
+    await readFile(resolve(DATES_ROOT, "manifest.json"), "utf8"),
+  ) as Record<string, unknown>;
+  const deps = packageModulesDeps(c, DATES_ROOT);
+  const admin = await session(c, "admin");
+  const superAdmin = await session(c, "super_admin");
+  const { rows: installed } = await query(
+    c,
+    "select 1 from public.module_registry where key = 'dates'",
+  );
+  if (installed[0]) await uninstallModule(deps, superAdmin, "dates", manifest, true);
+  await installModule(deps, admin, manifest);
+  await activateModule(deps, admin, "dates");
+}
+
 function demoDeps(
   c: ClientBase,
   env: { nodeEnv?: string; allowDemo?: string } = {},
@@ -334,6 +355,49 @@ describe("demo data", () => {
       expect(cleared.seeded).toBe(false);
       const { rows: left } = await query(c, counts);
       expect(left[0]).toMatchObject({ accounts: 0, members: 0, movements: 0, spanish: 0 });
+    });
+  });
+
+  it("seeds and clears the shipped Dates module through its demo hooks", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      // The real package: manifest 1.4.0, digests, migrations and `seed_demo`.
+      await installDates(c);
+      const deps = demoDeps(c);
+      const counts = `select
+          (select count(*)::int from module_dates.dates_events e
+            where e.title like 'Demo · %') as events,
+          (select count(*)::int from module_dates.dates_event_reminders r
+             join module_dates.dates_events e on e.id = r.event_id
+            where e.title like 'Demo · %') as reminders,
+          (select count(*)::int from module_dates.dates_event_participants p
+             join module_dates.dates_events e on e.id = p.event_id
+            where e.title like 'Demo · %') as participants`;
+
+      const seeded = await seedDemo(deps);
+      expect(seeded.seeded).toBe(true);
+      expect(seeded.modules.find((entry) => entry.module_key === "dates")?.result).toEqual({
+        events: 4,
+        reminders: 4,
+        participants: 5,
+      });
+      const { rows: after } = await query(c, counts);
+      expect(after[0]).toMatchObject({ events: 4, reminders: 4, participants: 5 });
+
+      // A second seed leaves the demo calendar alone and reports zero created.
+      const again = await seedDemo(deps);
+      expect(again.modules.find((entry) => entry.module_key === "dates")?.result).toEqual({
+        events: 0,
+        reminders: 0,
+        participants: 0,
+      });
+      const { rows: still } = await query(c, counts);
+      expect(still[0]).toMatchObject({ events: 4, reminders: 4, participants: 5 });
+
+      const cleared = await clearDemo(deps);
+      expect(cleared.seeded).toBe(false);
+      const { rows: left } = await query(c, counts);
+      expect(left[0]).toMatchObject({ events: 0, reminders: 0, participants: 0 });
     });
   });
 

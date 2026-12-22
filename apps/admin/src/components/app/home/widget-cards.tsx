@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { Locale } from "@027apps/i18n/types.js";
+import { t } from "@027apps/i18n/t.js";
+import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import type { OweHomeSummary } from "@/lib/app/owe-no";
 import type { AppModule, AppWidget, Translator } from "@/lib/app/types";
@@ -54,16 +55,36 @@ function todoCopy(
   };
 }
 
+/**
+ * Any other module widget speaks its own locale keys and params, as the panel
+ * does: the server sends a number, English keys and scalar params.
+ */
+function moduleCopy(
+  widget: AppWidget,
+  appModule: AppModule | undefined,
+  moduleMessages: TranslationMap | undefined,
+): WidgetCopy {
+  const params = widget.data?.params;
+  const label = widget.data?.label;
+  const detail = widget.data?.detail;
+  return {
+    title: appModule?.name ?? t(widget.title, moduleMessages, params),
+    label: label ? t(label, moduleMessages, params) : null,
+    detail: detail ? t(detail, moduleMessages, params) : null,
+  };
+}
+
 function widgetCopy(
   widget: AppWidget,
   appModule: AppModule | undefined,
   tr: Translator,
+  moduleMessages: TranslationMap | undefined,
 ): WidgetCopy {
   const value = widget.data?.value ?? "";
   const title = appModule?.name ?? widget.title;
   if (widget.moduleKey === "owe-no") return oweNoCopy(title, value, tr);
   if (widget.moduleKey === "todo") return todoCopy(widget, title, value, tr);
-  return { title, label: widget.data?.label ?? null, detail: localizedDetail(widget, tr) };
+  return moduleCopy(widget, appModule, moduleMessages);
 }
 
 /** The tile's own text when a module ships no icon; a widget without a module keeps its key. */
@@ -211,6 +232,7 @@ export function WidgetCards({
   oweHome,
   financesBudgets = null,
   catalogue = null,
+  translations,
 }: {
   widgets: readonly AppWidget[];
   modules: ReadonlyMap<string, AppModule>;
@@ -222,6 +244,8 @@ export function WidgetCards({
   financesBudgets?: BudgetsResult | null;
   /** Localized catalogue for budget group names; null falls back to keys. */
   catalogue?: import("@027apps/finances/catalogue.js").LocalizedCatalogue | null;
+  /** Each module's own locale strings, so widget text is never left in English. */
+  translations?: ReadonlyMap<string, TranslationMap>;
 }) {
   if (widgets.length === 0) return null;
 
@@ -262,7 +286,12 @@ export function WidgetCards({
             </li>
           );
         }
-        const copy = widgetCopy(widget, appModule, tr);
+        const copy = widgetCopy(
+          widget,
+          appModule,
+          tr,
+          translations?.get(widget.moduleKey),
+        );
         return (
           <li key={widget.key}>
             <Link href={`/app/${widget.moduleKey}`} className="app-widget">

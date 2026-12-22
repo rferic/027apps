@@ -65,6 +65,10 @@ describe("/app/settings/notifications", () => {
             module: { key: "finances", name: "Finances" },
             types: [{ key: "finances.statement_missing", label: "Missing statement reminder", enabled: true }],
           },
+          {
+            module: { key: "dates", name: "Dates" },
+            types: [{ key: "dates.reminder", label: "Date reminders", enabled: true }],
+          },
         ],
       },
     ]);
@@ -80,6 +84,9 @@ describe("/app/settings/notifications", () => {
     expect(html).toContain("New expense");
     expect(html).toContain("Finances");
     expect(html).toContain("Missing statement reminder");
+    expect(html).toContain("Dates");
+    expect(html).toContain("Date reminders");
+    expect(html).not.toContain("dates.reminder");
     expect(html).toContain("On");
     expect(html).toContain("Off");
     // Read-only: no control that would pretend to enable web push early.

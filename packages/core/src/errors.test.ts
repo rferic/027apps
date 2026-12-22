@@ -33,6 +33,8 @@ const CODES: DomainErrorCode[] = [
   'cors_origin_not_allowed',
   'payload_too_large',
   'currency_is_default',
+  'owner_cannot_leave',
+  'source_managed',
   'internal',
 ];
 
@@ -75,6 +77,8 @@ describe('httpStatusFor', () => {
     expect(httpStatusFor('cors_origin_not_allowed')).toBe(403);
     expect(httpStatusFor('payload_too_large')).toBe(413);
     expect(httpStatusFor('currency_is_default')).toBe(409);
+    expect(httpStatusFor('owner_cannot_leave')).toBe(409);
+    expect(httpStatusFor('source_managed')).toBe(409);
     expect(httpStatusFor('internal')).toBe(500);
   });
 });
