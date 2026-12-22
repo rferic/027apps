@@ -63,7 +63,6 @@ export default async function EditPaperPage({ params }: EditPaperPageProps) {
           issuer: view.issuer ?? "",
           issuedOn: view.issued_on ?? "",
           expiresOn: view.expires_on ?? "",
-          visibility: view.visibility,
           alertsEnabled: view.alerts_enabled,
           hasNumber: view.number_last4 !== null,
           archived: view.archived_at !== null,

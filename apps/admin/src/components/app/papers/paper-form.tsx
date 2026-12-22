@@ -31,7 +31,6 @@ export interface PaperFormInitial {
   issuer: string;
   issuedOn: string;
   expiresOn: string;
-  visibility: "household" | "private";
   alertsEnabled: boolean;
   hasNumber: boolean;
   archived: boolean;
@@ -48,9 +47,6 @@ export type PaperFormLabels = Pick<
   | "issuer"
   | "issuedOn"
   | "expiresOn"
-  | "visibility"
-  | "household"
-  | "private"
   | "documentNumber"
   | "numberHint"
   | "removeNumber"
@@ -295,14 +291,6 @@ export function PaperForm({
         onExpiresChange={setExpiresOn}
         labels={labels}
       />
-
-      <label className="app-field">
-        <span className="app-field-label">{labels.visibility}</span>
-        <select name="visibility" defaultValue={initial.visibility} className="app-input">
-          <option value="household">{labels.household}</option>
-          <option value="private">{labels.private}</option>
-        </select>
-      </label>
 
       {showAlerts ? (
         <AlertsSection checked={alertsEnabled} onToggle={setAlertsEnabled} labels={labels} />

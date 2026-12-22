@@ -32,7 +32,6 @@ data class DocumentDto(
     @SerialName("issued_on") val issuedOn: String? = null,
     @SerialName("expires_on") val expiresOn: String? = null,
     val state: String = "pending",
-    val visibility: String = "household",
     @SerialName("archived_at") val archivedAt: String? = null,
     @SerialName("renewed_at") val renewedAt: String? = null,
     @SerialName("alerts_enabled") val alertsEnabled: Boolean = false,

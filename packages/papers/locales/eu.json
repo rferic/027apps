@@ -1,5 +1,4 @@
 {
-  "A private document needs a holder linked to a user.": "Dokumentu pribatu batek erabiltzaile batekin estekak duen titular bat behar du.",
   "Academic certificate": "Ikasketa-ziurtagiria",
   "Academic degree": "Titulu akademikoa",
   "Add a holder first.": "Gehitu titular bat lehenengo.",
@@ -34,7 +33,6 @@
   "Create document": "Sortu dokumentua",
   "Criminal record certificate": "Zigor-aurrekarien ziurtagiria",
   "Custody or guardianship": "Zaintza edo tutoretza",
-  "Default visibility": "Ikusgarritasun lehenetsia",
   "Delete": "Ezabatu",
   "Deleted.": "Ezabatuta.",
   "Display name": "Izena erakutsi",
@@ -71,7 +69,6 @@
   "Holders": "Titularrak",
   "Home": "Etxebizitza",
   "Home insurance": "Etxeko asegurua",
-  "Household": "Etxea",
   "Identity card": "NAN",
   "In progress": "Izapidetzen",
   "In progress {in_progress} · Expired {expired}": "Izapidetzen {in_progress} · Iraungita {expired}",
@@ -115,7 +112,6 @@
   "Pet insurance": "Maskoten asegurua",
   "Pets": "Maskotak",
   "Previous": "Aurrekoa",
-  "Private": "Pribatua",
   "Removal pending": "Ezabaketa zain",
   "Remove number": "Kendu zenbakia",
   "Renew: {document}": "Berritu: {document}",
@@ -162,11 +158,9 @@
   "Veterinary record": "Albaitaritza-txartela",
   "View": "Ikuspegia",
   "Visa": "Bisa",
-  "Visibility": "Ikusgarritasuna",
   "Work": "Lana",
   "Work history report": "Lan-bizitzaren txostena",
   "You cannot do that.": "Ezin duzu hori egin.",
-  "household or private.": "Etxea edo pribatua.",
   "{document} expires in {days} days": "{document} {days} egun barru iraungiko da",
   "≤ {days} days": "≤ {days} egun"
 }

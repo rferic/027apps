@@ -40,7 +40,6 @@ const CODES: DomainErrorCode[] = [
   'category_not_found',
   'invalid_renewal_transition',
   'document_archived',
-  'private_requires_holder_user',
   'alerts_require_expiry',
   'event_link_unavailable',
   'event_link_no_access',
@@ -96,7 +95,6 @@ describe('httpStatusFor', () => {
     expect(httpStatusFor('category_not_found')).toBe(400);
     expect(httpStatusFor('invalid_renewal_transition')).toBe(409);
     expect(httpStatusFor('document_archived')).toBe(409);
-    expect(httpStatusFor('private_requires_holder_user')).toBe(400);
     expect(httpStatusFor('alerts_require_expiry')).toBe(400);
     expect(httpStatusFor('event_link_unavailable')).toBe(503);
     expect(httpStatusFor('event_link_no_access')).toBe(403);

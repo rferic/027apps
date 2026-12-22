@@ -1,5 +1,13 @@
 # Spec — Sprint 28: módulo de documentos y renovaciones
 
+> **Actualización 2026-12-22 (Papers 1.6.0, solo propietario).** El propietario deroga el modelo
+> de visibilidad `household`/`private` y el ajuste `default_visibility`: Papers ya no comparte
+> documentos entre usuarios. Cada documento y titular tiene un `owner_id` y solo su propietario
+> puede verlo o gestionarlo; los adjuntos siguen viviendo solo en el móvil Android. Las menciones
+> a visibilidad, `household`, `private` o `private_requires_holder_user` en esta spec son
+> históricas; la implementación vigente está descrita en [`packages/papers/README.md`](../../../packages/papers/README.md)
+> y [`packages/papers/docs/api.md`](../../../packages/papers/docs/api.md).
+
 **Fecha:** 2026-12-14 · **Revisión:** 2026-12-20 (archivos locales en el móvil, alertas opt-in por documento)
 **Estado:** Borrador para aprobación del propietario.
 **Sprint:** [`sprint-28-documentos`](README.md) · **Rama de implementación:** `sprint/28-documentos-impl` (base `staging`)

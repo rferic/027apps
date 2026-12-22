@@ -25,7 +25,7 @@ export interface DocumentHolder {
 }
 
 export interface DocumentHolderListItem extends DocumentHolder {
-  /** Documents of this holder visible to the caller (household or own private). */
+  /** The caller's own documents filed under this holder. */
   document_count: number;
 }
 
@@ -59,8 +59,11 @@ function requireUuid(value: string, field: string): string {
   return value;
 }
 
-function requireActor(actorId: string | null): string | null {
-  return actorId === null || actorId === undefined ? null : requireUuid(actorId, "actor id");
+function requireActor(actorId: string | null): string {
+  if (actorId === null || actorId === undefined) {
+    throw new DocumentsDomainError("validation_failed", "actor id is required");
+  }
+  return requireUuid(actorId, "actor id");
 }
 
 function nowOf(deps: HoldersDeps): Date {
@@ -146,8 +149,8 @@ function holderWriteError(error: unknown): never {
 }
 
 /**
- * Holders with their visible document count, active first and ordered by name.
- * A private document of another user is not counted for this caller.
+ * The caller's own holders with their document count, active first and ordered
+ * by name. Another user's holders are never listed or counted.
  */
 export async function listHolders(
   deps: HoldersDeps,
@@ -158,11 +161,11 @@ export async function listHolders(
     const { rows } = await db.query(
       `select h.id, h.display_name, h.user_id, h.archived_at, h.created_by,
               h.created_at, h.updated_at,
-              count(d.id) filter (
-                where d.visibility = 'household' or h.user_id = $1
-              )::int as document_count
+              count(d.id)::int as document_count
          from module_papers.paper_holders h
-         left join module_papers.papers d on d.holder_id = h.id
+         left join module_papers.papers d
+           on d.holder_id = h.id and d.owner_id = $1
+        where h.owner_id = $1
         group by h.id
         order by (h.archived_at is not null) asc, lower(btrim(h.display_name)) asc, h.id asc`,
       [actor],
@@ -185,8 +188,8 @@ export async function createHolder(
     try {
       const { rows } = await db.query(
         `insert into module_papers.paper_holders
-           (display_name, user_id, created_by, created_at, updated_at)
-         values ($1, $2, $3, $4::timestamptz, $4::timestamptz)
+           (display_name, user_id, owner_id, created_by, created_at, updated_at)
+         values ($1, $2, $3, $3, $4::timestamptz, $4::timestamptz)
          returning ${HOLDER_COLUMNS}`,
         [displayName, userId, actor, now],
       );
@@ -198,10 +201,9 @@ export async function createHolder(
 }
 
 /**
- * Renames a holder, links or unlinks its user and archives or unarchives it.
- * Changing the linked user while the holder still owns a `private` document
- * is refused with `private_requires_holder_user`: a private document must stay
- * visible only to the same user, never transferred by relinking the holder.
+ * Renames the caller's holder, links or unlinks its informational user and
+ * archives or unarchives it. Relinking never grants or transfers access to
+ * the holder or its documents, which always belong to the owner.
  */
 export async function updateHolder(
   deps: HoldersDeps,
@@ -232,27 +234,12 @@ export async function updateHolder(
     const { rows: existing } = await db.query(
       `select ${HOLDER_COLUMNS}
          from module_papers.paper_holders
-        where id = $1
+        where id = $1 and owner_id = $2
         for update`,
-      [id],
+      [id, actor],
     );
     if (!existing[0]) throw new DocumentsDomainError("not_found", "Holder not found");
     const current = toHolder(existing[0]);
-    if (hasUser && userId !== current.user_id) {
-      const { rows: privateDocs } = await db.query(
-        `select 1
-           from module_papers.papers
-          where holder_id = $1 and visibility = 'private'
-          limit 1`,
-        [id],
-      );
-      if (privateDocs[0]) {
-        throw new DocumentsDomainError(
-          "private_requires_holder_user",
-          "a holder with private documents must stay linked to the same user",
-        );
-      }
-    }
     const nextName = displayName ?? current.display_name;
     const nextUserId = userId === undefined ? current.user_id : userId;
     let nextArchivedAt = current.archived_at;
@@ -266,9 +253,9 @@ export async function updateHolder(
                 user_id = $3,
                 archived_at = $4::timestamptz,
                 updated_at = $5::timestamptz
-          where id = $1
+          where id = $1 and owner_id = $6
           returning ${HOLDER_COLUMNS}`,
-        [id, nextName, nextUserId, nextArchivedAt, now],
+        [id, nextName, nextUserId, nextArchivedAt, now, actor],
       );
       return toHolder(rows[0]!);
     } catch (error) {
@@ -292,9 +279,9 @@ export async function deleteHolder(
     const { rows: existing } = await db.query(
       `select id
          from module_papers.paper_holders
-        where id = $1
+        where id = $1 and owner_id = $2
         for update`,
-      [id],
+      [id, actor],
     );
     if (!existing[0]) throw new DocumentsDomainError("not_found", "Holder not found");
     const { rows: counts } = await db.query(
@@ -310,7 +297,10 @@ export async function deleteHolder(
       );
     }
     try {
-      await db.query("delete from module_papers.paper_holders where id = $1", [id]);
+      await db.query(
+        "delete from module_papers.paper_holders where id = $1 and owner_id = $2",
+        [id, actor],
+      );
     } catch (error) {
       if (pgErrorCode(error) === "23503") {
         throw new DocumentsDomainError(

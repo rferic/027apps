@@ -70,7 +70,6 @@ beforeEach(() => {
       },
     ],
     available: false,
-    defaultVisibility: "household",
   });
 });
 
@@ -100,7 +99,7 @@ describe("/app/papers/new", () => {
     expect(html).toContain('name="number"');
     expect(html).toContain('name="issued_on"');
     expect(html).toContain('name="expires_on"');
-    expect(html).toContain('name="visibility"');
+    expect(html).not.toContain('name="visibility"');
     expect(html).toContain("Stored apart from the rest of the document and shown only when you ask.");
     expect(html).toContain("Files are stored only on the Android app");
     expect(html).not.toContain("data-alerts-switch");
@@ -115,7 +114,6 @@ describe("/app/papers/new", () => {
     mocks.loadPaperCreateForm.mockResolvedValue({
       holders: [],
       available: true,
-      defaultVisibility: "household",
     });
     const html = await render();
     expect(html).not.toContain("data-alerts-switch");

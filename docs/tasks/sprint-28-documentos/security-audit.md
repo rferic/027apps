@@ -1,5 +1,13 @@
 # Auditoría de seguridad — Sprint 28 Papers (cierre, tarea 15)
 
+> **Actualización 2026-12-22 (migración 1.6.0).** Papers pasa a ser estrictamente de un solo
+> propietario: `owner_id` en documentos y titulares, vistas/políticas `my_papers` y
+> `my_paper_holders` por `owner_id = core_current_user_id()`, widgets y demo por propietario y
+> eliminación de `papers.visibility`, `default_visibility` y `private_requires_holder_user`. Las
+> referencias a `household`/`private` de esta auditoría son históricas del modelo anterior; las
+> pruebas vigentes están en `packages/db-tests/src/modules/papers-owner-only.test.ts` y
+> `papers-widgets.test.ts`.
+
 **Fecha:** 2026-12-21 · **Ámbito:** `packages/papers` (manifest 1.4.0, servicios de dominio,
 `holders`, `numbers`, `expiry`, `list`, `event-bridge`, `renewals`, `catalogue`, `views`, SQL
 `001`–`005`), `apps/admin/src/app/api/v1/papers/**`, `apps/admin/src/lib/papers.ts`,

@@ -149,7 +149,6 @@ function summary(overrides: Record<string, unknown> & { id: string }) {
     issued_on: "2025-01-15",
     expires_on: "2027-01-15",
     state: "pending",
-    visibility: "household",
     archived_at: null,
     renewed_at: null,
     alerts_enabled: true,

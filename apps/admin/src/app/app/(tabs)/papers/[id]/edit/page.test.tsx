@@ -55,7 +55,6 @@ function editData(
     issued_on: "2026-01-01",
     expires_on: "2036-01-01",
     state: "pending",
-    visibility: "household",
     archived_at: null,
     renewed_at: null,
     alerts_enabled: true,

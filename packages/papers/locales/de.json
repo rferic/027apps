@@ -1,5 +1,4 @@
 {
-  "A private document needs a holder linked to a user.": "Ein privates Dokument benötigt einen mit einem Benutzer verknüpften Inhaber.",
   "Academic certificate": "Studienbescheinigung",
   "Academic degree": "Hochschulabschluss",
   "Add a holder first.": "Füge zuerst einen Inhaber hinzu.",
@@ -34,7 +33,6 @@
   "Create document": "Dokument erstellen",
   "Criminal record certificate": "Führungszeugnis",
   "Custody or guardianship": "Sorgerecht oder Vormundschaft",
-  "Default visibility": "Standard-Sichtbarkeit",
   "Delete": "Löschen",
   "Deleted.": "Gelöscht.",
   "Display name": "Anzeigename",
@@ -71,7 +69,6 @@
   "Holders": "Inhaber",
   "Home": "Wohnen",
   "Home insurance": "Hausratversicherung",
-  "Household": "Haushalt",
   "Identity card": "Personalausweis",
   "In progress": "In Bearbeitung",
   "In progress {in_progress} · Expired {expired}": "In Bearbeitung {in_progress} · Abgelaufen {expired}",
@@ -115,7 +112,6 @@
   "Pet insurance": "Haustierversicherung",
   "Pets": "Haustiere",
   "Previous": "Zurück",
-  "Private": "Privat",
   "Removal pending": "Entfernung ausstehend",
   "Remove number": "Nummer entfernen",
   "Renew: {document}": "Erneuern: {document}",
@@ -162,11 +158,9 @@
   "Veterinary record": "Heimtierausweis",
   "View": "Ansicht",
   "Visa": "Visum",
-  "Visibility": "Sichtbarkeit",
   "Work": "Arbeit",
   "Work history report": "Versicherungsverlauf",
   "You cannot do that.": "Das kannst du nicht tun.",
-  "household or private.": "Haushalt oder privat.",
   "{document} expires in {days} days": "{document} läuft in {days} Tagen ab",
   "≤ {days} days": "≤ {days} Tagen"
 }

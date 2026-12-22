@@ -31,7 +31,7 @@ import {
  * §7, task 06).
  *
  * The service uses the module schema with the service-role connection after
- * the API gate has checked module, grant, scope and visibility. The bridge is
+ * the API gate has checked module, grant, scope and ownership. The bridge is
  * only ever the Core's injected `EventLinkPort`: this module never imports the
  * dates package and never references its schema.
  */
@@ -109,8 +109,11 @@ function requireUuid(value: string, field: string): string {
   return value;
 }
 
-function requireActor(actorId: string | null): string | null {
-  return actorId === null || actorId === undefined ? null : requireUuid(actorId, "actor id");
+function requireActor(actorId: string | null): string {
+  if (actorId === null || actorId === undefined) {
+    throw new DocumentsDomainError("validation_failed", "actor id is required");
+  }
+  return requireUuid(actorId, "actor id");
 }
 
 function nowOf(deps: DocumentsDeps): Date {
@@ -188,22 +191,19 @@ interface LockedDocument {
 async function lockDocument(
   db: QueryClient,
   documentId: string,
-  actorId: string | null,
+  actorId: string,
 ): Promise<LockedDocument> {
   const { rows } = await db.query(
     `select d.id, d.category_key, d.state, d.alerts_enabled,
             to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
-            d.archived_at, d.visibility, h.user_id as holder_user_id
+            d.archived_at, d.owner_id
        from module_papers.papers d
-       join module_papers.paper_holders h on h.id = d.holder_id
       where d.id = $1
-      for update of d
-      for share of h`,
+      for update of d`,
     [documentId],
   );
   const row = rows[0];
-  if (!row) throw new DocumentsDomainError("not_found", "Document not found");
-  if (!isVisibleTo(String(row.visibility), nullableText(row.holder_user_id), actorId)) {
+  if (!row || nullableText(row.owner_id) !== actorId) {
     throw new DocumentsDomainError("not_found", "Document not found");
   }
   return {
@@ -229,7 +229,7 @@ async function insertClosedCycle(
   documentId: string,
   expiresBefore: string | null,
   today: string,
-  actorId: string | null,
+  actorId: string,
 ): Promise<DocumentRenewalCycle> {
   const { rows } = await db.query(
     `insert into module_papers.paper_renewals
@@ -244,7 +244,7 @@ async function insertClosedCycle(
 async function startRenewalTx(
   deps: DocumentsDeps,
   db: QueryClient,
-  actorId: string | null,
+  actorId: string,
   documentId: string,
 ): Promise<RenewalActionResult> {
   const document = await lockDocument(db, documentId, actorId);
@@ -282,7 +282,7 @@ async function startRenewalTx(
 async function cancelRenewalTx(
   deps: DocumentsDeps,
   db: QueryClient,
-  actorId: string | null,
+  actorId: string,
   documentId: string,
 ): Promise<RenewalActionResult> {
   const document = await lockDocument(db, documentId, actorId);
@@ -316,7 +316,7 @@ async function cancelRenewalTx(
 async function finishRenewalTx(
   deps: DocumentsDeps,
   db: QueryClient,
-  actorId: string | null,
+  actorId: string,
   documentId: string,
   expiresOn: string | undefined,
 ): Promise<RenewalActionResult> {
@@ -446,7 +446,7 @@ export async function archiveDocument(
   const id = requireUuid(documentId, "document id");
   const now = nowOf(deps).toISOString();
   return run(deps, async (db) => {
-    await lockVisibleDocument(db, id, actor);
+    await lockOwnedDocument(db, id, actor);
     const { rows } = await db.query(
       `update module_papers.papers
           set archived_at = case
@@ -465,25 +465,36 @@ export async function archiveDocument(
   });
 }
 
-/** Every cycle of a document, newest first; renewals never delete earlier ones. */
+/**
+ * Every cycle of the caller's own document, newest first; renewals never
+ * delete earlier ones and another user's document answers no rows.
+ */
 export async function listRenewalHistory(
   deps: DocumentsDeps,
+  actorId: string | null,
   documentId: string,
 ): Promise<DocumentRenewalCycle[]> {
+  const actor = requireActor(actorId);
   const id = requireUuid(documentId, "document id");
   const { rows } = await deps.db.query(
-    `select ${CYCLE_RETURNING}
-       from module_papers.paper_renewals
-      where document_id = $1
-      order by started_on desc, created_at desc, id desc`,
-    [id],
+    `select r.id, r.document_id,
+            to_char(r.expires_before, 'YYYY-MM-DD') as expires_before,
+            to_char(r.expires_after, 'YYYY-MM-DD') as expires_after,
+            to_char(r.started_on, 'YYYY-MM-DD') as started_on,
+            to_char(r.finished_on, 'YYYY-MM-DD') as finished_on,
+            r.actor_id, r.created_at
+       from module_papers.paper_renewals r
+       join module_papers.papers d on d.id = r.document_id
+      where r.document_id = $1
+        and d.owner_id = $2
+      order by r.started_on desc, r.created_at desc, r.id desc`,
+    [id, actor],
   );
   return rows.map(toCycle);
 }
 
 // --- Document numbers (spec 2026-12-14 §4.2, §8.1, §10.1) ------------------
 
-export type DocumentVisibility = "household" | "private";
 
 /**
  * The projection every listing and detail read returns. It selects only
@@ -503,7 +514,6 @@ export interface DocumentSummary {
   issued_on: string | null;
   expires_on: string | null;
   state: DocumentState;
-  visibility: DocumentVisibility;
   archived_at: string | null;
   renewed_at: string | null;
   alerts_enabled: boolean;
@@ -565,14 +575,14 @@ const DOCUMENT_SUMMARY_SELECT = `d.id, d.holder_id, h.display_name as holder_nam
   d.number_last4,
   to_char(d.issued_on, 'YYYY-MM-DD') as issued_on,
   to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
-  d.state, d.visibility, d.archived_at, d.renewed_at, d.alerts_enabled,
+  d.state, d.archived_at, d.renewed_at, d.alerts_enabled,
   d.created_at, d.updated_at`;
 
 const DOCUMENT_SUMMARY_RETURNING = `id, holder_id, category_key, subject, issuer,
   number_last4,
   to_char(issued_on, 'YYYY-MM-DD') as issued_on,
   to_char(expires_on, 'YYYY-MM-DD') as expires_on,
-  state, visibility, archived_at, renewed_at, alerts_enabled,
+  state, archived_at, renewed_at, alerts_enabled,
   created_at, updated_at`;
 
 const LINK_COLUMNS = `id, record_id, document_id, source_field,
@@ -599,7 +609,6 @@ function toSummary(
     issued_on: nullableText(row.issued_on),
     expires_on: nullableText(row.expires_on),
     state: String(row.state) as DocumentState,
-    visibility: String(row.visibility) as DocumentVisibility,
     archived_at: toIso(row.archived_at),
     renewed_at: toIso(row.renewed_at),
     alerts_enabled: row.alerts_enabled === true,
@@ -923,18 +932,18 @@ async function reconcileListEventLinks(
   options: { timezone: string; now: Date; locale: string | null | undefined },
 ): Promise<void> {
   const nowIso = options.now.toISOString();
+  if (actor === null) return;
   const { rows } = await db.query(
     `select ${LINK_COLUMNS_L}
        from module_papers.paper_event_links l
        join module_papers.papers d on d.id = l.document_id
-       join module_papers.paper_holders h on h.id = d.holder_id
       where l.document_id is not null
         and l.removal_requested_at is null
         and l.dismissed_at is null
         and d.alerts_enabled = true
         and d.expires_on is not null
         and (l.synced_expires_on is distinct from d.expires_on or l.last_error is not null)
-        and (d.visibility = 'household' or h.user_id = $2)
+        and d.owner_id = $2
       order by l.updated_at asc, l.id asc
       limit $1`,
     [RECONCILE_PER_PAGE, actor],
@@ -947,7 +956,7 @@ async function reconcileListEventLinks(
          from module_papers.papers d
          join module_papers.paper_holders h on h.id = d.holder_id
         where d.id = ($1)::uuid
-          and (d.visibility = 'household' or h.user_id = $2)`,
+          and d.owner_id = $2`,
       [link.document_id, actor],
     );
     if (!docRows[0]) continue;
@@ -955,42 +964,18 @@ async function reconcileListEventLinks(
   }
 }
 
-/** Household documents are shared; private ones belong to the holder's user. */
-function isVisibleTo(visibility: string, holderUserId: string | null, actorId: string | null): boolean {
-  return visibility === "household" || (actorId !== null && holderUserId === actorId);
-}
-
-interface VisibleDocument {
-  id: string;
-  visibility: DocumentVisibility;
-  holderUserId: string | null;
-}
-
-async function lockVisibleDocument(
-  db: QueryClient,
-  documentId: string,
-  actorId: string | null,
-): Promise<VisibleDocument> {
+async function lockOwnedDocument(db: QueryClient, documentId: string, actorId: string): Promise<void> {
   const { rows } = await db.query(
-    `select d.id, d.visibility, h.user_id as holder_user_id
+    `select d.id
        from module_papers.papers d
-       join module_papers.paper_holders h on h.id = d.holder_id
-      where d.id = $1
-      for update of d
-      for share of h`,
-    [documentId],
+      where d.id = $1 and d.owner_id = $2
+      for update of d`,
+    [documentId, actorId],
   );
-  const row = rows[0];
-  if (!row) throw new DocumentsDomainError("not_found", "Document not found");
-  const visibility = String(row.visibility);
-  const holderUserId = nullableText(row.holder_user_id);
-  if (!isVisibleTo(visibility, holderUserId, actorId)) {
-    throw new DocumentsDomainError("not_found", "Document not found");
-  }
-  return { id: String(row.id), visibility: visibility as DocumentVisibility, holderUserId };
+  if (!rows[0]) throw new DocumentsDomainError("not_found", "Document not found");
 }
 
-/** Visible documents without the full number: only `number_last4`. */
+/** The caller's own documents without the full number: only `number_last4`. */
 export async function listDocumentSummaries(
   deps: DocumentsDeps,
   actorId: string | null,
@@ -1001,7 +986,7 @@ export async function listDocumentSummaries(
       `select ${DOCUMENT_SUMMARY_SELECT}
          from module_papers.papers d
          join module_papers.paper_holders h on h.id = d.holder_id
-        where d.visibility = 'household' or h.user_id = $1
+        where d.owner_id = $1
         order by d.created_at desc, d.id desc`,
       [actor],
     );
@@ -1044,7 +1029,7 @@ export async function getDocumentDetail(
          from module_papers.papers d
          join module_papers.paper_holders h on h.id = d.holder_id
         where d.id = $1
-          and (d.visibility = 'household' or h.user_id = $2)`,
+          and d.owner_id = $2`,
       [id, actor],
     );
     const row = rows[0];
@@ -1101,7 +1086,7 @@ export async function saveDocumentNumber(
   const id = requireUuid(documentId, "document id");
   const now = nowOf(deps).toISOString();
   return run(deps, async (db) => {
-    await lockVisibleDocument(db, id, actor);
+    await lockOwnedDocument(db, id, actor);
     const last4 = normalized === null ? null : numberLast4(normalized);
     await db.query(
       `update module_papers.papers
@@ -1126,8 +1111,8 @@ export async function saveDocumentNumber(
 }
 
 /**
- * The only query that reads the full number. Visibility is checked before the
- * value is returned; a missing document, another user's private document and a
+ * The only query that reads the full number. Ownership is checked before the
+ * value is returned; a missing document, another user's document and a
  * purged number all answer the same `not_found`.
  */
 export async function revealDocumentNumber(
@@ -1140,10 +1125,9 @@ export async function revealDocumentNumber(
   const { rows } = await deps.db.query(
     `select dn.number
        from module_papers.papers d
-       join module_papers.paper_holders h on h.id = d.holder_id
        left join module_papers.paper_numbers dn on dn.document_id = d.id
       where d.id = $1
-        and (d.visibility = 'household' or h.user_id = $2)`,
+        and d.owner_id = $2`,
     [id, actor],
   );
   const number = rows[0] ? nullableText(rows[0].number) : null;
@@ -1204,17 +1188,6 @@ function assertKnownCategory(value: unknown): string {
   return value;
 }
 
-function parseVisibility(value: unknown): DocumentVisibility {
-  if (value !== "household" && value !== "private") {
-    throw new DocumentsDomainError(
-      "validation_failed",
-      "visibility must be household or private",
-      { field: "visibility" },
-    );
-  }
-  return value;
-}
-
 function parseState(value: unknown): DocumentState {
   if (value !== "pending" && value !== "in_progress" && value !== "renewed") {
     throw new DocumentsDomainError(
@@ -1226,57 +1199,40 @@ function parseState(value: unknown): DocumentState {
   return value;
 }
 
-/** Visibility a new document starts with, from `papers.default_visibility`. */
-export async function getDefaultDocumentVisibility(
-  db: QueryClient,
-): Promise<DocumentVisibility> {
-  const { rows } = await db.query("select value from public.settings where key = $1", [
-    "papers.default_visibility",
-  ]);
-  return rows[0]?.value === "private" ? "private" : "household";
-}
-
 async function loadHolder(
   db: QueryClient,
   holderId: string,
-): Promise<{ id: string; user_id: string | null; display_name: string }> {
+  actorId: string,
+): Promise<{ id: string; display_name: string }> {
   const { rows } = await db.query(
-    `select id, user_id, display_name
+    `select id, display_name
        from module_papers.paper_holders
-      where id = $1
+      where id = $1 and owner_id = $2
       for share`,
-    [holderId],
+    [holderId, actorId],
   );
   const row = rows[0];
   if (!row) throw new DocumentsDomainError("not_found", "Holder not found");
-  return {
-    id: String(row.id),
-    user_id: nullableText(row.user_id),
-    display_name: String(row.display_name),
-  };
+  return { id: String(row.id), display_name: String(row.display_name) };
 }
 
-async function lockVisibleSummary(
+async function lockOwnedSummary(
   db: QueryClient,
   documentId: string,
-  actorId: string | null,
-): Promise<{ document: DocumentSummary; holderUserId: string | null }> {
+  actorId: string,
+): Promise<DocumentSummary> {
   const { rows } = await db.query(
-    `select ${DOCUMENT_SUMMARY_SELECT}, h.user_id as holder_user_id
+    `select ${DOCUMENT_SUMMARY_SELECT}
        from module_papers.papers d
        join module_papers.paper_holders h on h.id = d.holder_id
-      where d.id = $1
+      where d.id = $1 and d.owner_id = $2
       for update of d
       for share of h`,
-    [documentId],
+    [documentId, actorId],
   );
   const row = rows[0];
   if (!row) throw new DocumentsDomainError("not_found", "Document not found");
-  const holderUserId = nullableText(row.holder_user_id);
-  if (!isVisibleTo(String(row.visibility), holderUserId, actorId)) {
-    throw new DocumentsDomainError("not_found", "Document not found");
-  }
-  return { document: toSummary(row), holderUserId };
+  return toSummary(row);
 }
 
 async function insertEventLink(
@@ -1349,7 +1305,6 @@ export interface CreateDocumentInput {
   number?: string | null;
   issued_on?: string | null;
   expires_on?: string | null;
-  visibility?: DocumentVisibility | null;
   state?: DocumentState | null;
   alerts_enabled?: boolean | null;
   locale?: string | null;
@@ -1394,26 +1349,16 @@ export async function createDocument(
   const nowIso = now.toISOString();
 
   return run(deps, async (db) => {
-    const holder = await loadHolder(db, holderId);
-    const visibility =
-      input.visibility === undefined || input.visibility === null
-        ? await getDefaultDocumentVisibility(db)
-        : parseVisibility(input.visibility);
-    if (visibility === "private" && holder.user_id === null) {
-      throw new DocumentsDomainError(
-        "private_requires_holder_user",
-        "a private document requires a holder linked to a user",
-      );
-    }
+    const holder = await loadHolder(db, holderId, actor);
     const last4 = normalizedNumber === null ? null : numberLast4(normalizedNumber);
     const { rows } = await db.query(
       `insert into module_papers.papers
          (holder_id, category_key, subject, issuer, number_last4, issued_on,
-          expires_on, state, visibility, renewed_at, created_by, updated_by,
+          expires_on, state, owner_id, renewed_at, created_by, updated_by,
           created_at, updated_at)
        values ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9,
                case when $8 = 'renewed' then $10::timestamptz else null end,
-               $11, $11, $10::timestamptz, $10::timestamptz)
+               $9, $9, $10::timestamptz, $10::timestamptz)
        returning ${DOCUMENT_SUMMARY_RETURNING}`,
       [
         holderId,
@@ -1424,9 +1369,8 @@ export async function createDocument(
         issuedOn,
         expiresOn,
         state,
-        visibility,
-        nowIso,
         actor,
+        nowIso,
       ],
     );
     let document = toSummary(rows[0]!, holder.display_name);
@@ -1481,7 +1425,6 @@ export interface UpdateDocumentInput {
   number?: string | null;
   issued_on?: string | null;
   expires_on?: string | null;
-  visibility?: DocumentVisibility;
   state?: DocumentState;
   alerts_enabled?: boolean;
   locale?: string | null;
@@ -1511,7 +1454,7 @@ export async function updateDocument(
   const nowIso = now.toISOString();
 
   return run(deps, async (db) => {
-    const { document, holderUserId } = await lockVisibleSummary(db, id, actor);
+    const document = await lockOwnedSummary(db, id, actor);
     const categoryKey = hasOwn(input, "category_key")
       ? assertKnownCategory(input.category_key)
       : document.category_key;
@@ -1531,15 +1474,6 @@ export async function updateDocument(
       throw new DocumentsDomainError(
         "validation_failed",
         "expires_on must be on or after issued_on",
-      );
-    }
-    const visibility = hasOwn(input, "visibility")
-      ? parseVisibility(input.visibility)
-      : document.visibility;
-    if (visibility === "private" && holderUserId === null) {
-      throw new DocumentsDomainError(
-        "private_requires_holder_user",
-        "a private document requires a holder linked to a user",
       );
     }
     const state = hasOwn(input, "state") ? parseState(input.state) : document.state;
@@ -1733,13 +1667,12 @@ export async function updateDocument(
               issued_on = $5::date,
               expires_on = $6::date,
               number_last4 = $7,
-              visibility = $8,
-              state = $9,
-              renewed_at = $10::timestamptz,
-              alerts_enabled = $11,
-              updated_by = $12,
-              updated_at = $13::timestamptz
-        where id = $1
+              state = $8,
+              renewed_at = $9::timestamptz,
+              alerts_enabled = $10,
+              updated_by = $11,
+              updated_at = $12::timestamptz
+        where id = $1 and owner_id = $11
         returning ${DOCUMENT_SUMMARY_RETURNING}`,
       [
         id,
@@ -1749,7 +1682,6 @@ export async function updateDocument(
         issuedOn,
         expiresOn,
         last4,
-        visibility,
         state,
         renewedAt,
         finalAlerts,
@@ -1817,7 +1749,7 @@ export async function disableDocumentAlerts(
   const now = nowOf(deps);
   const nowIso = now.toISOString();
   return run(deps, async (db) => {
-    const { document: current } = await lockVisibleSummary(db, id, actor);
+    const current = await lockOwnedSummary(db, id, actor);
     const port = await resolveDocumentEventPort(deps, db, actor);
     const available = await portIsAvailable(port);
     try {
@@ -1865,7 +1797,7 @@ export async function deleteDocument(
   const now = nowOf(deps);
   const nowIso = now.toISOString();
   return run(deps, async (db) => {
-    await lockVisibleSummary(db, id, actor);
+    await lockOwnedSummary(db, id, actor);
     const link = await selectLinkByRecordId(db, id, true);
     let pendingRemoval = false;
     if (link !== null) {

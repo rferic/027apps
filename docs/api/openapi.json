@@ -3571,13 +3571,6 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "type": "string"
-          },
-          "visibility": {
-            "enum": [
-              "household",
-              "private"
-            ],
-            "type": "string"
           }
         },
         "required": [
@@ -3598,7 +3591,6 @@
           "issued_on",
           "expires_on",
           "state",
-          "visibility",
           "archived_at",
           "renewed_at",
           "alerts_enabled",
@@ -3946,13 +3938,6 @@
                 "type": "null"
               }
             ]
-          },
-          "visibility": {
-            "enum": [
-              "household",
-              "private"
-            ],
-            "type": "string"
           }
         },
         "required": [
@@ -4651,13 +4636,6 @@
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                   "type": "string"
-                },
-                "visibility": {
-                  "enum": [
-                    "household",
-                    "private"
-                  ],
-                  "type": "string"
                 }
               },
               "required": [
@@ -4678,7 +4656,6 @@
                 "issued_on",
                 "expires_on",
                 "state",
-                "visibility",
                 "archived_at",
                 "renewed_at",
                 "alerts_enabled",
@@ -5305,13 +5282,6 @@
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                 "type": "string"
-              },
-              "visibility": {
-                "enum": [
-                  "household",
-                  "private"
-                ],
-                "type": "string"
               }
             },
             "required": [
@@ -5332,7 +5302,6 @@
               "issued_on",
               "expires_on",
               "state",
-              "visibility",
               "archived_at",
               "renewed_at",
               "alerts_enabled",
@@ -5501,13 +5470,6 @@
                 "type": "null"
               }
             ]
-          },
-          "visibility": {
-            "enum": [
-              "household",
-              "private"
-            ],
-            "type": "string"
           }
         },
         "type": "object"
@@ -5655,7 +5617,6 @@
                   "category_not_found",
                   "invalid_renewal_transition",
                   "document_archived",
-                  "private_requires_holder_user",
                   "alerts_require_expiry",
                   "event_link_unavailable",
                   "event_link_no_access",
@@ -41414,7 +41375,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Visible documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Includes category/group labels, colours and icons. Never returns the full number or files.",
+        "summary": "The caller's own documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Includes category/group labels, colours and icons. Never returns the full number or files.",
         "x-027-scopes": [
           "papers:read"
         ]
@@ -41547,7 +41508,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "One visible document without the full number, its category/group labels, colours and icons, expiry projection, alerts switch and event link state (null when the dates module is unavailable).",
+        "summary": "One of the caller's own documents without the full number, its category/group labels, colours and icons, expiry projection, alerts switch and event link state (null when the dates module is unavailable).",
         "x-027-scopes": [
           "papers:read"
         ]
@@ -41984,7 +41945,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Holders with their visible document count, active first and ordered by name, with an opaque cursor.",
+        "summary": "The caller's own holders with their document count, active first and ordered by name, with an opaque cursor.",
         "x-027-scopes": [
           "papers:read"
         ]
@@ -42030,7 +41991,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Create a holder; an active name is unique and a duplicate is a 409 conflict. Honours an optional Idempotency-Key.",
+        "summary": "Create a holder owned by the caller; an active name is unique per owner and a duplicate is a 409 conflict. Honours an optional Idempotency-Key.",
         "x-027-scopes": [
           "papers:read_write"
         ]

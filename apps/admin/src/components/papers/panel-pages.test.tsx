@@ -11,7 +11,6 @@ const service = vi.hoisted(() => ({
   getDocumentDetail: vi.fn(),
   listRenewalHistory: vi.fn(),
   isDocumentEventLinkAvailable: vi.fn(),
-  getDefaultDocumentVisibility: vi.fn(),
 }));
 
 const holders = vi.hoisted(() => ({
@@ -73,7 +72,6 @@ function summary(overrides: Partial<DocumentSummary> & { id: string }): Document
     issued_on: null,
     expires_on: null,
     state: "pending",
-    visibility: "household",
     archived_at: null,
     renewed_at: null,
     alerts_enabled: false,
@@ -144,7 +142,6 @@ beforeEach(() => {
     },
   ]);
   service.isDocumentEventLinkAvailable.mockResolvedValue(false);
-  service.getDefaultDocumentVisibility.mockResolvedValue("household");
   holders.listHolders.mockResolvedValue(HOLDERS);
 });
 

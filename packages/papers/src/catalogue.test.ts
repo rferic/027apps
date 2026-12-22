@@ -242,7 +242,6 @@ describe("papers category catalogue", () => {
         expect(copy[label.label], `${locale} ${label.key}`).toBe(label.labels[locale]);
       }
       expect(typeof copy.Papers, locale).toBe("string");
-      expect(typeof copy["Default visibility"], locale).toBe("string");
     }
   });
 

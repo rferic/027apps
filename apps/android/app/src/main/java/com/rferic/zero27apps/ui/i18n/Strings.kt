@@ -1375,7 +1375,6 @@ class Strings(private val values: Map<String, String>) {
     val paperErrorExpiryNotAdvanced: String get() = values.getValue("paperErrorExpiryNotAdvanced")
     val paperErrorRenewal: String get() = values.getValue("paperErrorRenewal")
     val paperErrorArchived: String get() = values.getValue("paperErrorArchived")
-    val paperErrorPrivateHolder: String get() = values.getValue("paperErrorPrivateHolder")
     val paperErrorHolderDocuments: String get() = values.getValue("paperErrorHolderDocuments")
     val paperErrorConflict: String get() = values.getValue("paperErrorConflict")
     val paperErrorNotFound: String get() = values.getValue("paperErrorNotFound")
@@ -1975,7 +1974,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "The new expiry must be later than the current one.",
         "paperErrorRenewal" to "That renewal step is not allowed right now.",
         "paperErrorArchived" to "An archived document cannot be changed that way.",
-        "paperErrorPrivateHolder" to "A private document needs a holder linked to a user.",
         "paperErrorHolderDocuments" to "This holder still has documents.",
         "paperErrorConflict" to "An active holder with that name already exists.",
         "paperErrorNotFound" to "That item no longer exists.",
@@ -2890,7 +2888,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "La nueva caducidad debe ser posterior a la actual.",
         "paperErrorRenewal" to "Ese paso de renovación no está permitido ahora mismo.",
         "paperErrorArchived" to "Un documento archivado no se puede cambiar así.",
-        "paperErrorPrivateHolder" to "Un documento privado necesita un titular vinculado a un usuario.",
         "paperErrorHolderDocuments" to "Este titular todavía tiene documentos.",
         "paperErrorConflict" to "Ya existe un titular activo con ese nombre.",
         "paperErrorNotFound" to "Ese elemento ya no existe.",
@@ -3805,7 +3802,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "La nova caducitat ha de ser posterior a l'actual.",
         "paperErrorRenewal" to "Aquest pas de renovació no està permès ara mateix.",
         "paperErrorArchived" to "Un document arxivat no es pot canviar així.",
-        "paperErrorPrivateHolder" to "Un document privat necessita un titular vinculat a un usuari.",
         "paperErrorHolderDocuments" to "Aquest titular encara té documents.",
         "paperErrorConflict" to "Ja existeix un titular actiu amb aquest nom.",
         "paperErrorNotFound" to "Aquest element ja no existeix.",
@@ -4720,7 +4716,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "A nova caducidade debe ser posterior á actual.",
         "paperErrorRenewal" to "Ese paso de renovación non está permitido agora mesmo.",
         "paperErrorArchived" to "Un documento arquivado non se pode cambiar así.",
-        "paperErrorPrivateHolder" to "Un documento privado precisa un titular vinculado a un usuario.",
         "paperErrorHolderDocuments" to "Este titular aínda ten documentos.",
         "paperErrorConflict" to "Xa existe un titular activo con ese nome.",
         "paperErrorNotFound" to "Ese elemento xa non existe.",
@@ -5635,7 +5630,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "Iraungitze-data berriak egungoa baino geroagokoa izan behar du.",
         "paperErrorRenewal" to "Berritze-urrats hori ez dago baimenduta oraintxe.",
         "paperErrorArchived" to "Artxibatutako dokumentu bat ezin da horrela aldatu.",
-        "paperErrorPrivateHolder" to "Dokumentu pribatu batek erabiltzaile batekin estekak duen titular bat behar du.",
         "paperErrorHolderDocuments" to "Titular honek oraindik dokumentuak ditu.",
         "paperErrorConflict" to "Izen horretako titular aktibo bat dago jada.",
         "paperErrorNotFound" to "Elementu hori ez da existitzen jada.",
@@ -6550,7 +6544,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "La nouvelle expiration doit être postérieure à l'actuelle.",
         "paperErrorRenewal" to "Cette étape de renouvellement n'est pas autorisée pour le moment.",
         "paperErrorArchived" to "Un document archivé ne peut pas être modifié de cette façon.",
-        "paperErrorPrivateHolder" to "Un document privé nécessite un titulaire lié à un utilisateur.",
         "paperErrorHolderDocuments" to "Ce titulaire a encore des documents.",
         "paperErrorConflict" to "Un titulaire actif portant ce nom existe déjà.",
         "paperErrorNotFound" to "Cet élément n'existe plus.",
@@ -7465,7 +7458,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "Das neue Ablaufdatum muss nach dem aktuellen liegen.",
         "paperErrorRenewal" to "Dieser Verlängerungsschritt ist gerade nicht erlaubt.",
         "paperErrorArchived" to "Ein archiviertes Dokument kann nicht auf diese Weise geändert werden.",
-        "paperErrorPrivateHolder" to "Ein privates Dokument benötigt einen mit einem Benutzer verknüpften Inhaber.",
         "paperErrorHolderDocuments" to "Dieser Inhaber hat noch Dokumente.",
         "paperErrorConflict" to "Es gibt bereits einen aktiven Inhaber mit diesem Namen.",
         "paperErrorNotFound" to "Dieses Element existiert nicht mehr.",
@@ -8380,7 +8372,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "La nuova scadenza deve essere successiva a quella attuale.",
         "paperErrorRenewal" to "Questo passaggio di rinnovo non è consentito in questo momento.",
         "paperErrorArchived" to "Un documento archiviato non può essere modificato in questo modo.",
-        "paperErrorPrivateHolder" to "Un documento privato richiede un intestatario collegato a un utente.",
         "paperErrorHolderDocuments" to "Questo intestatario ha ancora documenti.",
         "paperErrorConflict" to "Esiste già un intestatario attivo con quel nome.",
         "paperErrorNotFound" to "Quell'elemento non esiste più.",
@@ -9295,7 +9286,6 @@ object AppStrings {
         "paperErrorExpiryNotAdvanced" to "A nova validade deve ser posterior à atual.",
         "paperErrorRenewal" to "Esse passo de renovação não é permitido neste momento.",
         "paperErrorArchived" to "Um documento arquivado não pode ser alterado dessa forma.",
-        "paperErrorPrivateHolder" to "Um documento privado precisa de um titular ligado a um utilizador.",
         "paperErrorHolderDocuments" to "Este titular ainda tem documentos.",
         "paperErrorConflict" to "Já existe um titular ativo com esse nome.",
         "paperErrorNotFound" to "Esse item já não existe.",

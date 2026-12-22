@@ -5,7 +5,6 @@ import {
   paperLabels,
   paperLinkStatusLabel,
   paperStateLabel,
-  paperVisibilityLabel,
 } from "./papers-labels";
 
 const FORBIDDEN = /event|aviso|alert|notific|recordator|reminder/i;
@@ -39,13 +38,11 @@ describe("paperLabels", () => {
   });
 });
 
-describe("paper state, visibility and link labels", () => {
-  it("names the three renewal states, both visibilities and every link state", () => {
+describe("paper state and link labels", () => {
+  it("names the three renewal states and every link state", () => {
     expect(paperStateLabel("pending", TR)).toBe("Pending");
     expect(paperStateLabel("in_progress", TR)).toBe("In progress");
     expect(paperStateLabel("renewed", TR)).toBe("Renewed");
-    expect(paperVisibilityLabel("household", TR)).toBe("Household");
-    expect(paperVisibilityLabel("private", TR)).toBe("Private");
     expect(paperLinkStatusLabel("linked", TR)).toBe("Linked to an event");
     expect(paperLinkStatusLabel("unsynced", TR)).toBe("Not synced");
     expect(paperLinkStatusLabel("dismissed", TR)).toBe("Event dismissed");

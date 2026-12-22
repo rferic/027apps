@@ -33,7 +33,6 @@ function initial(overrides: Partial<PaperFormInitial> = {}): PaperFormInitial {
     issuer: "",
     issuedOn: "",
     expiresOn: "",
-    visibility: "household",
     alertsEnabled: false,
     hasNumber: false,
     archived: false,

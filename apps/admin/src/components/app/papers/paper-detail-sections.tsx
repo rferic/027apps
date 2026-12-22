@@ -8,7 +8,6 @@ import { formatCalendarDate } from "@/lib/app/format";
 import {
   paperLinkStatusLabel,
   paperStateLabel,
-  paperVisibilityLabel,
   type PaperLabels,
 } from "@/lib/app/papers-labels";
 import type { Translator } from "@/lib/app/types";
@@ -56,7 +55,7 @@ export function PaperDetailAlerts({
   );
 }
 
-/** Metadata facts: holder, issuer, state, visibility, dates and number. */
+/** Metadata facts: holder, issuer, state, dates and number. */
 export function PaperFactsCard({
   view,
   locale,
@@ -74,7 +73,6 @@ export function PaperFactsCard({
         <Fact term={labels.holder} value={view.holder_name ?? ""} />
         {view.issuer ? <Fact term={labels.issuer} value={view.issuer} /> : null}
         <Fact term={labels.state} value={paperStateLabel(view.state, tr)} />
-        <Fact term={labels.visibility} value={paperVisibilityLabel(view.visibility, tr)} />
         {view.issued_on ? (
           <Fact term={labels.issuedOn} value={formatCalendarDate(view.issued_on, locale)} />
         ) : null}

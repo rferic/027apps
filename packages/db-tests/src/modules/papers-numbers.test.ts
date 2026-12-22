@@ -18,7 +18,7 @@ import {
   revealDocumentNumber,
   saveDocumentNumber,
 } from "@027apps/papers/service.js";
-import { updateHolder } from "@027apps/papers/holders.js";
+import { listHolders, updateHolder } from "@027apps/papers/holders.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 
 /** Documents numbers (task 03): separate table, last4 projection and reveal. */
@@ -115,8 +115,8 @@ async function setup(c: ClientBase) {
   const adminMember = await session(c, "admin", "admin-member");
   const { rows: holders } = await query(
     c,
-    `insert into module_papers.paper_holders (display_name, user_id, created_by)
-     values ('Ana', $1, $1), ('Luis', $2, $2)
+    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
+     values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
      returning id, display_name`,
     [ana.userId, luis.userId],
   );
@@ -125,11 +125,11 @@ async function setup(c: ClientBase) {
   const { rows: docs } = await query(
     c,
     `insert into module_papers.papers
-       (holder_id, category_key, subject, number_last4, expires_on, visibility, created_by)
+       (holder_id, category_key, subject, number_last4, expires_on, owner_id, created_by)
      values
-       ($1, 'personal.dni', null, '678Z', '2034-01-02', 'household', $3),
-       ($1, 'personal.passport', null, 'T-42', '2035-03-04', 'private', $3),
-       ($2, 'vehicle.insurance', 'Coche de Luis', '9999', '2027-01-01', 'private', $4)
+       ($1, 'personal.dni', null, '678Z', '2034-01-02', $3, $3),
+       ($1, 'personal.passport', null, 'T-42', '2035-03-04', $3, $3),
+       ($2, 'vehicle.insurance', 'Coche de Luis', '9999', '2027-01-01', $4, $4)
      returning id, category_key`,
     [holderId("Ana"), holderId("Luis"), ana.userId, luis.userId],
   );
@@ -235,7 +235,7 @@ describe("documents numbers", () => {
       );
       expect(afterClear[0]).toEqual({ number_last4: null, number: null });
 
-      // Validation and private visibility still apply to writes.
+      // Validation and owner-only access still apply to writes.
       expect(await codeOf(() => saveDocumentNumber(deps, ana.userId, id, "x".repeat(41)))).toBe(
         "validation_failed",
       );
@@ -282,7 +282,7 @@ describe("documents numbers", () => {
       expect(JSON.stringify(detail)).not.toContain(DNI_NUMBER);
       expect(statements.some((sql) => sql.includes("paper_numbers"))).toBe(false);
 
-      // Another user's private document is not in the list and 404s on detail.
+      // Another user's document is not in the list and 404s on detail.
       expect(listed.some((row) => row.id === docId("vehicle.insurance"))).toBe(false);
       expect(await codeOf(() => getDocumentSummary(deps, ana.userId, docId("vehicle.insurance")))).toBe(
         "not_found",
@@ -290,7 +290,7 @@ describe("documents numbers", () => {
     });
   });
 
-  it("reveals the full number only through the visibility-checked use case", async () => {
+  it("reveals the full number only through the owner-checked use case", async () => {
     await inRollback(async (c) => {
       const { ana, luis, adminMember, docId } = await setup(c);
       const deps = documentsDeps(c);
@@ -302,8 +302,7 @@ describe("documents numbers", () => {
         revealDocumentNumber(deps, ana.userId, docId("personal.passport")),
       ).resolves.toEqual({ number: PASSPORT_NUMBER });
 
-      // Household is shared; another user's private document is an uniform 404,
-      // even for an admin member. The holder user still reveals their own.
+      // Another user's document is a uniform 404, even for an admin member.
       for (const caller of [luis, adminMember]) {
         expect(await codeOf(() => revealDocumentNumber(deps, caller.userId, docId("personal.passport")))).toBe(
           "not_found",
@@ -328,9 +327,9 @@ describe("documents numbers", () => {
       );
       const { rows: bare } = await query(
         c,
-        `insert into module_papers.papers (holder_id, category_key, visibility)
-         values ($1, 'other.other', 'household') returning id`,
-        [holderRows[0]!.holder_id],
+        `insert into module_papers.papers (holder_id, category_key, owner_id)
+         values ($1, 'other.other', $2) returning id`,
+        [holderRows[0]!.holder_id, ana.userId],
       );
       const bareId = String(bare[0]!.id);
       expect(await codeOf(() => revealDocumentNumber(deps, ana.userId, bareId))).toBe("not_found");
@@ -348,29 +347,35 @@ describe("documents numbers", () => {
     });
   });
 
-  it("refuses to relink a holder that owns another user's private document", async () => {
+  it("scopes holders by owner and relinking never transfers document access", async () => {
     await inRollback(async (c) => {
       const { ana, luis, holderId, docId } = await setup(c);
       const deps = documentsDeps(c);
 
-      // Luis has write access, but relinking Ana's holder to himself would
-      // transfer her private passport. The holder stays linked to Ana.
+      // Luis cannot see or change Ana's holders or documents.
+      const luisHolders = await listHolders(deps, luis.userId);
+      expect(luisHolders.map((holder) => holder.display_name)).toEqual(["Luis"]);
+      expect(await codeOf(() => updateHolder(deps, luis.userId, holderId("Ana"), { user_id: luis.userId }))).toBe(
+        "not_found",
+      );
+      expect(await codeOf(() => updateHolder(deps, luis.userId, holderId("Ana"), { archived: true }))).toBe(
+        "not_found",
+      );
+
+      // Ana may relink her holder to Luis as informational metadata, but the
+      // holder and document stay hers and Luis still cannot reach them.
+      const relinked = await updateHolder(deps, ana.userId, holderId("Ana"), { user_id: luis.userId });
+      expect(relinked.user_id).toBe(luis.userId);
       expect(
-        await codeOf(() =>
-          updateHolder(deps, luis.userId, holderId("Ana"), { user_id: luis.userId }),
-        ),
-      ).toBe("private_requires_holder_user");
-      expect(
-        await codeOf(() =>
-          updateHolder(deps, ana.userId, holderId("Ana"), { user_id: luis.userId }),
-        ),
-      ).toBe("private_requires_holder_user");
-      expect(
-        await codeOf(() => getDocumentSummary(deps, luis.userId, docId("personal.passport"))),
-      ).toBe("not_found");
-      expect(
-        (await getDocumentSummary(deps, ana.userId, docId("personal.passport"))).visibility,
-      ).toBe("private");
+        (await listHolders(deps, ana.userId)).map((holder) => holder.display_name),
+      ).toEqual(["Ana"]);
+      expect(await codeOf(() => getDocumentSummary(deps, luis.userId, docId("personal.passport")))).toBe(
+        "not_found",
+      );
+      const own = await getDocumentSummary(deps, ana.userId, docId("personal.passport"));
+      expect(own.holder_name).toBe("Ana");
+      expect(own.number_last4).toBe("T-42");
     });
   });
+
 });

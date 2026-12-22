@@ -16,7 +16,6 @@ const isoDate = z.iso.date();
 const isoStamp = z.iso.datetime();
 const uuid = z.uuid();
 const documentState = z.enum(["pending", "in_progress", "renewed"]);
-const documentVisibility = z.enum(["household", "private"]);
 const expiryStatus = z.enum(["none", "expired", "due_7", "due_30", "due_60", "ok"]);
 const bandDays = z.union([z.literal(7), z.literal(30), z.literal(60)]).nullable();
 const categoryColor = z.enum([
@@ -81,7 +80,6 @@ export const documentSchema = component(
       issued_on: isoDate.nullable(),
       expires_on: isoDate.nullable(),
       state: documentState,
-      visibility: documentVisibility,
       archived_at: isoStamp.nullable(),
       renewed_at: isoStamp.nullable(),
       alerts_enabled: z.boolean(),
@@ -265,7 +263,6 @@ const documentCreateRequest = component(
       number: z.string().max(200).nullable().optional(),
       issued_on: isoDate.nullable().optional(),
       expires_on: isoDate.nullable().optional(),
-      visibility: documentVisibility.optional(),
       state: documentState.optional(),
       alerts_enabled: z.boolean().optional(),
     })
@@ -282,7 +279,6 @@ const documentUpdateRequest = component(
       number: z.string().max(200).nullable().optional(),
       issued_on: isoDate.nullable().optional(),
       expires_on: isoDate.nullable().optional(),
-      visibility: documentVisibility.optional(),
       state: documentState.optional(),
       alerts_enabled: z.boolean().optional(),
     })
@@ -373,7 +369,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers",
     summary:
-      "Visible documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Includes category/group labels, colours and icons. Never returns the full number or files.",
+      "The caller's own documents filtered by holder, category, group, state, expiry band and text, ordered by expiry or category with an opaque cursor. Includes category/group labels, colours and icons. Never returns the full number or files.",
     scopes: ["papers:read"],
     query: listDocumentsQuery,
     response: documentListResponseSchema,
@@ -394,7 +390,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers/{id}",
     summary:
-      "One visible document without the full number, its category/group labels, colours and icons, expiry projection, alerts switch and event link state (null when the dates module is unavailable).",
+      "One of the caller's own documents without the full number, its category/group labels, colours and icons, expiry projection, alerts switch and event link state (null when the dates module is unavailable).",
     scopes: ["papers:read"],
     response: documentResponseSchema,
     auth: "session",
@@ -485,7 +481,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "get",
     path: "/papers/holders",
     summary:
-      "Holders with their visible document count, active first and ordered by name, with an opaque cursor.",
+      "The caller's own holders with their document count, active first and ordered by name, with an opaque cursor.",
     scopes: ["papers:read"],
     query: listHoldersQuery,
     response: documentHolderListResponseSchema,
@@ -495,7 +491,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "post",
     path: "/papers/holders",
     summary:
-      "Create a holder; an active name is unique and a duplicate is a 409 conflict. Honours an optional Idempotency-Key.",
+      "Create a holder owned by the caller; an active name is unique per owner and a duplicate is a 409 conflict. Honours an optional Idempotency-Key.",
     scopes: ["papers:read_write"],
     request: documentHolderCreateRequest,
     response: documentHolderResponseSchema,

@@ -1,5 +1,4 @@
 {
-  "A private document needs a holder linked to a user.": "A private document needs a holder linked to a user.",
   "Academic certificate": "Academic certificate",
   "Academic degree": "Academic degree",
   "Add a holder first.": "Add a holder first.",
@@ -34,7 +33,6 @@
   "Create document": "Create document",
   "Criminal record certificate": "Criminal record certificate",
   "Custody or guardianship": "Custody or guardianship",
-  "Default visibility": "Default visibility",
   "Delete": "Delete",
   "Deleted.": "Deleted.",
   "Display name": "Display name",
@@ -71,7 +69,6 @@
   "Holders": "Holders",
   "Home": "Home",
   "Home insurance": "Home insurance",
-  "Household": "Household",
   "Identity card": "Identity card",
   "In progress": "In progress",
   "In progress {in_progress} · Expired {expired}": "In progress {in_progress} · Expired {expired}",
@@ -115,7 +112,6 @@
   "Pet insurance": "Pet insurance",
   "Pets": "Pets",
   "Previous": "Previous",
-  "Private": "Private",
   "Removal pending": "Removal pending",
   "Remove number": "Remove number",
   "Renew: {document}": "Renew: {document}",
@@ -162,11 +158,9 @@
   "Veterinary record": "Veterinary record",
   "View": "View",
   "Visa": "Visa",
-  "Visibility": "Visibility",
   "Work": "Work",
   "Work history report": "Work history report",
   "You cannot do that.": "You cannot do that.",
-  "household or private.": "household or private.",
   "{document} expires in {days} days": "{document} expires in {days} days",
   "≤ {days} days": "≤ {days} days"
 }

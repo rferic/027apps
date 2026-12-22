@@ -1,5 +1,4 @@
 {
-  "A private document needs a holder linked to a user.": "Un documento privado necesita un titular vinculado a un usuario.",
   "Academic certificate": "Certificado de estudios",
   "Academic degree": "Título académico",
   "Add a holder first.": "Añade primero un titular.",
@@ -34,7 +33,6 @@
   "Create document": "Crear documento",
   "Criminal record certificate": "Antecedentes penales",
   "Custody or guardianship": "Custodia o tutela",
-  "Default visibility": "Visibilidad por defecto",
   "Delete": "Borrar",
   "Deleted.": "Borrada.",
   "Display name": "Nombre visible",
@@ -71,7 +69,6 @@
   "Holders": "Titulares",
   "Home": "Vivienda",
   "Home insurance": "Seguro de hogar",
-  "Household": "Hogar",
   "Identity card": "DNI",
   "In progress": "En trámite",
   "In progress {in_progress} · Expired {expired}": "En trámite {in_progress} · Caducados {expired}",
@@ -115,7 +112,6 @@
   "Pet insurance": "Seguro de mascota",
   "Pets": "Mascotas",
   "Previous": "Anterior",
-  "Private": "Privado",
   "Removal pending": "Baja pendiente",
   "Remove number": "Quitar número",
   "Renew: {document}": "Renovar: {document}",
@@ -162,11 +158,9 @@
   "Veterinary record": "Cartilla veterinaria",
   "View": "Vista",
   "Visa": "Visado",
-  "Visibility": "Visibilidad",
   "Work": "Trabajo",
   "Work history report": "Vida laboral",
   "You cannot do that.": "No puedes hacer eso.",
-  "household or private.": "Hogar o privado.",
   "{document} expires in {days} days": "{document} caduca en {days} días",
   "≤ {days} days": "≤ {days} días"
 }

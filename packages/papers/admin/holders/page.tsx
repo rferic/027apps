@@ -28,10 +28,10 @@ interface DisplayHolder {
 }
 
 /**
- * Holders in the panel: create, rename, link to a user, archive/unarchive and
- * delete an empty holder. The service owns every rule (duplicate names,
- * private documents keeping their holder's user, non-empty holders refusing
- * deletion); this page only renders the forms.
+ * Holders in the panel: only the signed-in user's own holders, with create,
+ * rename, informational link to a user, archive/unarchive and delete of an
+ * empty holder. The service owns every rule (ownership, duplicate names,
+ * non-empty holders refusing deletion); this page only renders the forms.
  */
 export default async function DocumentsHoldersPage({
   context,

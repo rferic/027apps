@@ -389,7 +389,7 @@ describe("manifest contract", () => {
   });
 
   it("validates a select setting: unique options, string type and default among them", () => {
-    const choice = { value: "household", label: "Household" };
+    const choice = { value: "compact", label: "Compact" };
     const withSetting = (setting: Record<string, unknown>) =>
       validManifest({
         settings: [
@@ -399,12 +399,12 @@ describe("manifest contract", () => {
             sort_order: 10,
             settings: [
               {
-                key: "default_visibility",
+                key: "default_mode",
                 type: "string",
                 control: "select",
-                options: [choice, { value: "private", label: "Private" }],
-                default: "household",
-                label: "Default visibility",
+                options: [choice, { value: "full", label: "Full" }],
+                default: "compact",
+                label: "Default mode",
                 is_public: false,
                 is_secret: false,
                 mcp_access: "none",
@@ -434,13 +434,13 @@ describe("manifest contract", () => {
     expect(() => manifestSchema.parse(withSetting({ options: [] }))).toThrow();
     // Duplicate values would leave two options that save the same thing.
     expect(() =>
-      manifestSchema.parse(withSetting({ options: [choice, { value: "household", label: "Home" }] })),
+      manifestSchema.parse(withSetting({ options: [choice, { value: "compact", label: "Home" }] })),
     ).toThrow(/duplicate option value/);
     expect(() =>
       manifestSchema.parse(withSetting({ options: [choice, { value: " ", label: "Blank" }] })),
     ).toThrow();
     expect(() =>
-      manifestSchema.parse(withSetting({ options: [choice, { value: "private", label: " " }] })),
+      manifestSchema.parse(withSetting({ options: [choice, { value: "full", label: " " }] })),
     ).toThrow();
     // Only a string setting can be a select, never an int or a bool.
     expect(() => manifestSchema.parse(withSetting({ type: "int", default: 1 }))).toThrow(

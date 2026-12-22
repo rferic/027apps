@@ -110,8 +110,8 @@ async function setup(c: ClientBase) {
   const luis = await session(c, "user", "luis");
   const { rows: holders } = await query(
     c,
-    `insert into module_papers.paper_holders (display_name, user_id, created_by)
-     values ('Ana', $1, $1), ('Luis', $2, $2)
+    `insert into module_papers.paper_holders (display_name, user_id, owner_id, created_by)
+     values ('Ana', $1, $1, $1), ('Luis', $2, $2, $2)
      returning id, display_name`,
     [ana.userId, luis.userId],
   );
@@ -119,11 +119,11 @@ async function setup(c: ClientBase) {
   const { rows: docs } = await query(
     c,
     `insert into module_papers.papers
-       (holder_id, category_key, expires_on, state, visibility, created_by)
+       (holder_id, category_key, expires_on, state, owner_id, created_by)
      values
-       ($1, 'personal.dni', '2034-01-02', 'pending', 'household', $3),
-       ($1, 'personal.passport', '2035-03-04', 'pending', 'private', $3),
-       ($2, 'vehicle.insurance', '2027-01-01', 'pending', 'private', $4)
+       ($1, 'personal.dni', '2034-01-02', 'pending', $3, $3),
+       ($1, 'personal.passport', '2035-03-04', 'pending', $3, $3),
+       ($2, 'vehicle.insurance', '2027-01-01', 'pending', $4, $4)
      returning id, category_key`,
     [holderId("Ana"), holderId("Luis"), ana.userId, luis.userId],
   );
@@ -151,6 +151,7 @@ describe("documents renewals migration 1.1.0", () => {
       const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
       const admin = await session(c, "admin", "upgrade-root");
       const superAdmin = await session(c, "super_admin", "upgrade-super");
+      const owner = await session(c, "user", "upgrade-owner");
       const { rows: installed } = await query(
         c,
         "select 1 from public.module_registry where key = 'papers'",
@@ -167,7 +168,8 @@ describe("documents renewals migration 1.1.0", () => {
       await activateModule(moduleDeps(c), admin, "papers");
       const { rows: holderRows } = await query(
         c,
-        "insert into module_papers.paper_holders (display_name) values ('Ana') returning id",
+        "insert into module_papers.paper_holders (display_name, user_id) values ('Ana', $1) returning id",
+        [owner.userId],
       );
       const { rows: docRows } = await query(
         c,
@@ -185,7 +187,7 @@ describe("documents renewals migration 1.1.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.5.0");
+      expect(upgraded.version).toBe("1.6.0");
       const { rows: kept } = await query(
         c,
         "select id, category_key from module_papers.papers",
@@ -193,7 +195,7 @@ describe("documents renewals migration 1.1.0", () => {
       expect(kept).toEqual([{ id: docRows[0]!.id, category_key: "personal.dni" }]);
       const started = await startRenewal(
         documentsDeps(c, { now: NOW, timezone: "UTC" }),
-        null,
+        owner.userId,
         String(docRows[0]!.id),
       );
       expect(started.document.state).toBe("in_progress");
@@ -288,7 +290,7 @@ describe("documents renewals migration 1.1.0", () => {
       ).rejects.toThrow();
       await c.query("rollback to savepoint duplicate_open_cycle");
 
-      // RLS: household cycles are visible; another user's private cycle is not.
+      // RLS: a cycle is visible only to the owner of its document.
       await query(
         c,
         `insert into module_papers.paper_renewals
@@ -324,8 +326,8 @@ describe("documents renewals migration 1.1.0", () => {
       const luisSees = (await query(c, "select id from module_papers.paper_renewals")).rows.map(
         (row) => String(row.id),
       );
-      expect(luisSees).toHaveLength(2);
-      expect(luisSees).toContain(String(cycle[0]!.id));
+      expect(luisSees).toHaveLength(1);
+      expect(luisSees).not.toContain(String(cycle[0]!.id));
       await c.query("reset role");
 
       // Deleting the document cascades its cycles.
@@ -377,7 +379,7 @@ describe("documents renewal state machine service", () => {
         [id],
       );
       expect(afterRejected.rows[0]).toEqual({ state: "in_progress", expires_on: "2034-01-02" });
-      const openAfterRejected = await listRenewalHistory(deps, id);
+      const openAfterRejected = await listRenewalHistory(deps, ana.userId, id);
       expect(openAfterRejected).toHaveLength(1);
       expect(openAfterRejected[0]!.finished_on).toBeNull();
 
@@ -416,7 +418,7 @@ describe("documents renewal state machine service", () => {
         finished_on: TODAY,
       });
 
-      const history = await listRenewalHistory(deps, id);
+      const history = await listRenewalHistory(deps, ana.userId, id);
       expect(history).toHaveLength(2);
       const first = history.find((cycle) => cycle.id === started.cycle.id);
       expect(first).toMatchObject({
@@ -480,13 +482,13 @@ describe("documents renewal state machine service", () => {
         [pending],
       );
       expect(state.rows[0]).toEqual({ state: "renewed", expires_on: "2036-01-02" });
-      expect(await listRenewalHistory(deps, pending)).toHaveLength(1);
+      expect(await listRenewalHistory(deps, ana.userId, pending)).toHaveLength(1);
 
       // Without an expiry date the document stays pending; no date is invented.
       const { rows: noExpiryRows } = await query(
         c,
-        `insert into module_papers.papers (holder_id, category_key, expires_on, state)
-         select holder_id, 'home.deed', null, 'pending' from module_papers.papers where id = $1
+        `insert into module_papers.papers (holder_id, category_key, expires_on, state, owner_id)
+         select holder_id, 'home.deed', null, 'pending', owner_id from module_papers.papers where id = $1
          returning id`,
         [pending],
       );
@@ -500,7 +502,7 @@ describe("documents renewal state machine service", () => {
         [noExpiry],
       );
       expect(still.rows[0]).toEqual({ state: "pending", expires_on: null });
-      expect(await listRenewalHistory(deps, noExpiry)).toHaveLength(0);
+      expect(await listRenewalHistory(deps, ana.userId, noExpiry)).toHaveLength(0);
 
       // Archive never changes state, blocks renewal actions while archived and
       // keeps the original archived_at if archived twice.
@@ -544,7 +546,7 @@ describe("documents renewal state machine service", () => {
         [id],
       );
       // Reading or time passing never moves the state by itself.
-      await listRenewalHistory(deps, id);
+      await listRenewalHistory(deps, ana.userId, id);
       const { rows } = await query(
         c,
         "select state from module_papers.papers where id = $1",

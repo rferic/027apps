@@ -333,64 +333,6 @@ const expiryUi = EXPIRY_UI_COPY.map((row) => ({
   labels: row.labels,
 }));
 
-const SETTINGS_COPY = [
-  {
-    key: "Default visibility",
-    labels: {
-      en: "Default visibility",
-      es: "Visibilidad por defecto",
-      ca: "Visibilitat per defecte",
-      it: "Visibilità predefinita",
-      fr: "Visibilité par défaut",
-      de: "Standard-Sichtbarkeit",
-      pt: "Visibilidade predefinida",
-      gl: "Visibilidade por defecto",
-      eu: "Ikusgarritasun lehenetsia",
-    },
-  },
-  {
-    key: "household or private.",
-    labels: {
-      en: "household or private.",
-      es: "Hogar o privado.",
-      ca: "Llar o privat.",
-      it: "Famiglia o privato.",
-      fr: "Foyer ou privé.",
-      de: "Haushalt oder privat.",
-      pt: "Casa ou privado.",
-      gl: "Fogar ou privado.",
-      eu: "Etxea edo pribatua.",
-    },
-  },
-  {
-    key: "Household",
-    labels: {
-      en: "Household",
-      es: "Hogar",
-      ca: "Llar",
-      it: "Famiglia",
-      fr: "Foyer",
-      de: "Haushalt",
-      pt: "Casa",
-      gl: "Fogar",
-      eu: "Etxea",
-    },
-  },
-  {
-    key: "Private",
-    labels: {
-      en: "Private",
-      es: "Privado",
-      ca: "Privat",
-      it: "Privato",
-      fr: "Privé",
-      de: "Privat",
-      pt: "Privado",
-      gl: "Privado",
-      eu: "Pribatua",
-    },
-  },
-];
 
 const ts = `// Generated from docs/tasks/sprint-28-documentos/spec.md §4.8 and §13.1 by
 // packages/papers/scripts/generate-catalogue.mjs. Do not edit by hand.
@@ -447,7 +389,6 @@ for (const locale of LOCALES) {
     ...states,
     ...expiry,
     ...expiryUi,
-    ...SETTINGS_COPY,
   ].map((row) => [row.labels.en, row.labels[locale]]);
   for (const [textEn, translated] of entries) map[textEn] = translated;
   map.Papers = MODULE_NAME[locale];

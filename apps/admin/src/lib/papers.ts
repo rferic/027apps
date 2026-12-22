@@ -61,7 +61,6 @@ const GENERIC_CODES: Partial<Record<DocumentsErrorCode, DomainErrorCode>> = {
   category_not_found: "category_not_found",
   invalid_renewal_transition: "invalid_renewal_transition",
   document_archived: "document_archived",
-  private_requires_holder_user: "private_requires_holder_user",
   alerts_require_expiry: "alerts_require_expiry",
   event_link_unavailable: "event_link_unavailable",
   event_link_no_access: "event_link_no_access",

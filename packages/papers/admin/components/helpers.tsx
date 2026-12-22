@@ -60,10 +60,6 @@ export function stateLabel(state: string, tr: Translate): string {
   }
 }
 
-export function visibilityLabel(visibility: string, tr: Translate): string {
-  return visibility === "private" ? tr("Private") : tr("Household");
-}
-
 export function errorLabel(code: string, tr: Translate): string {
   switch (code) {
     case "validation_failed":
@@ -82,8 +78,6 @@ export function errorLabel(code: string, tr: Translate): string {
       return tr("That renewal step is not allowed right now.");
     case "document_archived":
       return tr("An archived document cannot be changed that way.");
-    case "private_requires_holder_user":
-      return tr("A private document needs a holder linked to a user.");
     case "holder_has_documents":
       return tr("This holder still has documents.");
     case "conflict":

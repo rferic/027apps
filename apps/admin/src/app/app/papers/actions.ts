@@ -92,7 +92,6 @@ const createFormSchema = z.object({
     .transform((value) => (value.trim().length === 0 ? null : value.trim())),
   issued_on: optionalDate,
   expires_on: optionalDate,
-  visibility: z.enum(["household", "private"]).optional(),
   alerts_present: z.boolean(),
   alerts_enabled: z.boolean(),
 });
@@ -106,7 +105,6 @@ const updateFormSchema = z.object({
   remove_number: z.boolean(),
   issued_on: optionalDate,
   expires_on: optionalDate,
-  visibility: z.enum(["household", "private"]),
   alerts_present: z.boolean(),
   alerts_enabled: z.boolean(),
 });
@@ -148,7 +146,6 @@ function createInput(
     number: fields.number,
     issued_on: fields.issued_on,
     expires_on: fields.expires_on,
-    ...(fields.visibility ? { visibility: fields.visibility } : {}),
     ...(alerts_present && alerts_enabled ? { alerts_enabled: true } : {}),
   };
 }
@@ -166,7 +163,6 @@ function updateInput(parsed: z.output<typeof updateFormSchema>): UpdateDocumentI
     issuer: parsed.issuer,
     issued_on: parsed.issued_on,
     expires_on: parsed.expires_on,
-    visibility: parsed.visibility,
     ...numberField,
     ...(parsed.alerts_present ? { alerts_enabled: parsed.alerts_enabled } : {}),
   };
@@ -188,7 +184,6 @@ export async function createDocumentAction(
     number: formText(formData, "number"),
     issued_on: formText(formData, "issued_on"),
     expires_on: formText(formData, "expires_on"),
-    visibility: formText(formData, "visibility") || undefined,
     alerts_present: formData.has("alerts_field"),
     alerts_enabled: checked(formData, "alerts_enabled"),
   });
@@ -220,7 +215,6 @@ export async function updateDocumentAction(
     remove_number: checked(formData, "remove_number"),
     issued_on: formText(formData, "issued_on"),
     expires_on: formText(formData, "expires_on"),
-    visibility: formText(formData, "visibility"),
     alerts_present: formData.has("alerts_field"),
     alerts_enabled: checked(formData, "alerts_enabled"),
   });

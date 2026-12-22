@@ -120,9 +120,6 @@ export async function createDocumentAction(formData: FormData): Promise<void> {
     number: text(formData, "number"),
     issued_on: text(formData, "issued_on"),
     expires_on: text(formData, "expires_on"),
-    ...(text(formData, "visibility")
-      ? { visibility: text(formData, "visibility") as CreateDocumentInput["visibility"] }
-      : {}),
     alerts_enabled: formData.has("alerts_enabled"),
     locale: deps.locale,
   };
@@ -155,7 +152,6 @@ export async function updateDocumentAction(formData: FormData): Promise<void> {
     ["issuer", "issuer"],
     ["issued_on", "issued_on"],
     ["expires_on", "expires_on"],
-    ["visibility", "visibility"],
   ] as const) {
     if (formData.has(key)) {
       (input as Record<string, unknown>)[field] = text(formData, key);

@@ -8,9 +8,10 @@ require `papers:read`, the writes require `papers:read_write`, and
 by default. The registry lives in `apps/admin/src/lib/mcp/papers.ts`, serves
 the module at `/mcp/papers` and calls the same use cases as the REST surface
 (`apps/admin/src/lib/paper-cases.ts`, `/api/v1/papers`): the same zod edge,
-category validation against the closed catalogue, actor trace (`created_by` /
-`updated_by`), idempotency, the same alerts-switch rules and the same optional
-dates bridge.
+category validation against the closed catalogue, actor trace (`owner_id`,
+`created_by` / `updated_by`), idempotency, the same alerts-switch rules and
+the same optional dates bridge. Every document and holder operation is scoped
+to the caller's ownership.
 
 Every write accepts an optional `idempotency_key` argument in place of the
 REST `Idempotency-Key` header: repeating a key with the same payload replays the
@@ -26,8 +27,10 @@ Output labels and the event title composed by the bridge use English.
 
 ### `papers_list`
 
-List the caller's visible papers, ordered by expiry (default) or category, with
-expiry projections and cursor pagination.
+List the caller's own papers, ordered by expiry (default) or category, with
+expiry projections and cursor pagination. Another user's documents never
+appear; a document or holder lookup outside the caller's ownership is a
+uniform `not_found`.
 
 - Kind: `read` · Scope: `papers:read` · Exposure: `default`
 - Arguments: `holder_id?`, `category_key?`, `group_key?`, `state?`
@@ -40,7 +43,7 @@ expiry projections and cursor pagination.
   (`GET /papers`). Each document carries `id`, `holder_id`, `holder_name`,
   `category_key`, `category_label`, `category_color`, `category_icon`,
   `group_key`, `group_label`, `group_color`, `group_icon`, `subject`,
-  `issuer`, `number_last4`, `issued_on`, `expires_on`, `state`, `visibility`,
+  `issuer`, `number_last4`, `issued_on`, `expires_on`, `state`,
   `archived_at`, `renewed_at`, `alerts_enabled`, `days_left`, `expiry_status`,
   `band_days`, `expiry_label`, `band_label`, `created_at` and `updated_at`.
   Never the full number and never file data.
@@ -50,8 +53,8 @@ expiry projections and cursor pagination.
 
 ### `papers_get`
 
-Get one visible paper with its category, subject, state, alerts switch and
-event link state.
+Get one of the caller's own papers with its category, subject, state, alerts
+switch and event link state.
 
 - Kind: `read` · Scope: `papers:read` · Exposure: `default`
 - Arguments: `document_id` (uuid).
@@ -61,8 +64,8 @@ event link state.
   `event_link` is the link state (`status`, `synced_expires_on`, `last_error`,
   `dismissed_at`, `removal_requested_at`) or `null` when the dates module is
   unavailable. Never file data.
-- Errors: `validation_failed`, `not_found` (unknown id or outside the caller's
-  visibility), `insufficient_scope`.
+- Errors: `validation_failed`, `not_found` (unknown id or owned by another
+  user), `insufficient_scope`.
 
 ### `papers_create`
 
@@ -72,26 +75,28 @@ expiry and alerts switch.
 - Kind: `write` · Scope: `papers:read_write` · Exposure: `default`
 - Arguments: `holder_id` (uuid), `category_key` (mandatory; validated against
   the closed catalogue), optional `subject`, `issuer`, `number`, `issued_on`
-  (`YYYY-MM-DD`), `expires_on` (`YYYY-MM-DD`), `visibility`
-  (`household`|`private`), `state` (`pending`|`in_progress`|`renewed`),
-  `alerts_enabled` (boolean, default `false`) and `idempotency_key?`. Turning
-  `alerts_enabled` on requires `expires_on` and an available dates module.
+  (`YYYY-MM-DD`), `expires_on` (`YYYY-MM-DD`), `state`
+  (`pending`|`in_progress`|`renewed`), `alerts_enabled` (boolean, default
+  `false`) and `idempotency_key?`. Turning `alerts_enabled` on requires
+  `expires_on` and an available dates module. `holder_id` must be one of the
+  caller's own holders. A legacy `visibility` argument is accepted and
+  ignored.
 - Returns: `{ document: Document, event_link }` (`POST /papers`).
 - Errors: `validation_failed`, `category_not_found`, `not_found` (unknown
   holder), `alerts_require_expiry`, `event_link_unavailable`,
   `event_link_sync_failed`, `event_link_invalid_input`,
-  `event_link_source_mismatch`, `private_requires_holder_user`, `conflict`,
-  `insufficient_scope`.
+  `event_link_source_mismatch`, `conflict`, `insufficient_scope`.
 
 ### `papers_update`
 
-Edit a paper's category, fields, dates, state, visibility, number or alerts
-switch with the same rules as the API.
+Edit one of the caller's own papers' category, fields, dates, state, number or
+alerts switch with the same rules as the API.
 
 - Kind: `write` · Scope: `papers:read_write` · Exposure: `default`
 - Arguments: `document_id` (uuid), at least one of `category_key`, `subject`,
-  `issuer`, `number`, `issued_on`, `expires_on`, `visibility`, `state`,
-  `alerts_enabled`, and optional `idempotency_key?`. `category_key` is
+  `issuer`, `number`, `issued_on`, `expires_on`, `state`,
+  `alerts_enabled`, and optional `idempotency_key?`. A legacy `visibility`
+  argument is accepted and ignored. `category_key` is
   validated against the closed catalogue. Turning alerts on requires an expiry
   and an available dates module; turning them off or removing the expiry calls
   `remove` on the linked event and rejects with `event_link_sync_failed` if the
@@ -100,8 +105,7 @@ switch with the same rules as the API.
 - Errors: `validation_failed`, `category_not_found`, `not_found`,
   `document_archived`, `alerts_require_expiry`, `event_link_unavailable`,
   `event_link_sync_failed`, `event_link_invalid_input`,
-  `event_link_source_mismatch`, `private_requires_holder_user`, `conflict`,
-  `insufficient_scope`.
+  `event_link_source_mismatch`, `conflict`, `insufficient_scope`.
 
 ### `papers_delete`
 

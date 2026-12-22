@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.5",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: documents and holders are now strictly private to your account; shared household visibility is gone."),
+                "es" to listOf("Papeles: los documentos y titulares ahora son estrictamente privados de tu cuenta; desaparece la visibilidad compartida de hogar."),
+                "ca" to listOf("Papers: els documents i titulars ara són estrictament privats del teu compte; desapareix la visibilitat compartida de llar."),
+                "gl" to listOf("Papeis: os documentos e titulares agora son estritamente privados da túa conta; desaparece a visibilidade compartida de fogar."),
+                "eu" to listOf("Paperak: dokumentuak eta titularrak orain zure konturako pribatu hutsak dira; etxeko ikusgarritasun partekatua desagertu da."),
+                "pt" to listOf("Papéis: os documentos e titulares são agora estritamente privados da sua conta; desaparece a visibilidade partilhada de casa."),
+                "fr" to listOf("Papiers : les documents et titulaires sont désormais strictement privés à votre compte ; la visibilité partagée du foyer disparaît."),
+                "it" to listOf("Carte: documenti e intestatari sono ora strettamente privati del tuo account; la visibilità condivisa di famiglia non esiste più."),
+                "de" to listOf("Papiere: Dokumente und Inhaber sind jetzt streng privat für Ihr Konto; die gemeinsame Haushalts-Sichtbarkeit entfällt."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.4",
             date = "2026-12-22",
             notes = mapOf(
