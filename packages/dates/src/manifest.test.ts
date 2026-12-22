@@ -81,7 +81,7 @@ describe("dates manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("dates");
     expect(parsed.name).toBe("Dates");
-    expect(parsed.version).toBe("1.4.0");
+    expect(parsed.version).toBe("1.5.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("fuchsia");    expect(parsed.scopes).toEqual(["dates:read", "dates:read_write"]);
@@ -200,15 +200,16 @@ describe("dates manifest", () => {
     }
   });
 
-  it("declares the 1.0.0, 1.1.0, 1.2.0, 1.3.0 and 1.4.0 migrations with matching digests", () => {
+  it("declares the 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0 and 1.5.0 migrations with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
       "1.2.0",
       "1.3.0",
       "1.4.0",
+      "1.5.0",
     ]);
-    const [foundation, source, widgets, demo, categories] = manifest.migrations;
+    const [foundation, source, widgets, demo, categories, google] = manifest.migrations;
     expect(foundation).toBeDefined();
     expect(foundation?.up).toBe("./sql/001-init.sql");
     expect(foundation?.down).toBe("./sql/001-init.down.sql");
@@ -234,6 +235,40 @@ describe("dates manifest", () => {
     expect(categories?.down).toBe("./sql/005-categories.down.sql");
     expect(sha(categories!.up), "1.4.0 up").toBe(categories?.digest);
     expect(sha(categories!.down), "1.4.0 down").toBe(categories?.down_digest);
+    expect(google).toBeDefined();
+    expect(google?.up).toBe("./sql/006-google-calendar.sql");
+    expect(google?.down).toBe("./sql/006-google-calendar.down.sql");
+    expect(sha(google!.up), "1.5.0 up").toBe(google?.digest);
+    expect(sha(google!.down), "1.5.0 down").toBe(google?.down_digest);
+  });
+
+  it("ships the 1.5.0 Google Calendar sync tables, RLS and reserved google kind", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/006-google-calendar.sql"), "utf8"));
+    for (const table of [
+      "create table dates_google_connections",
+      "create table dates_google_credentials",
+      "create table dates_google_oauth_states",
+      "create table dates_google_links",
+    ]) {
+      expect(up, table).toContain(table);
+    }
+    expect(up).toContain("'google'");
+    expect(up).toContain("kind in ('birthday', 'anniversary', 'google')");
+    expect(up).toContain("refresh_token_encrypted");
+    expect(up).toContain("create unique index dates_google_links_event on dates_google_links (user_id, event_id)");
+    expect(up).toContain(
+      "create unique index dates_google_links_google on dates_google_links (user_id, calendar_id, google_event_id)",
+    );
+    expect(up).toContain("using (user_id = public.core_current_user_id())");
+    expect(up.match(/enable row level security/g)).toHaveLength(4);
+    expect(up).not.toMatch(/create policy[^;]*for (insert|update|delete|all)/i);
+    const down = flat(await readFile(resolve(ROOT, "sql/006-google-calendar.down.sql"), "utf8"));
+    expect(down).toContain("drop table if exists dates_google_links");
+    expect(down).toContain("delete from dates_events where kind = 'google'");
+    expect(down).toContain("'source'");
+    expect(down).not.toContain(
+      "check (recurrence = 'none' or kind in ('birthday', 'anniversary', 'google'))",
+    );
   });
 
   it("expands the closed category check in 1.4.0 and reverses non-legacy kinds on down", async () => {

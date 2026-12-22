@@ -1,5 +1,5 @@
 import type { Translator } from "@/lib/app/types";
-import { localizedCatalogue } from "@027apps/dates/catalogue.js";
+import { categoryLabel, localizedCatalogue } from "@027apps/dates/catalogue.js";
 import type {
   CategoryStyleGroupOption,
   CategoryStyleOption,
@@ -115,6 +115,7 @@ export interface DatesFormLabels extends DatesFailureLabels {
   groups: CategoryStyleOption[];
   categories: CategoryStyleGroupOption[];
   sourceLabel: string;
+  googleLabel: string;
 }
 
 export function datesFormLabels(
@@ -181,6 +182,7 @@ export function datesFormLabels(
       groupKey: category.group_key,
     })),
     sourceLabel: catalogue.source.label,
+    googleLabel: categoryLabel("google", locale),
   };
 }
 

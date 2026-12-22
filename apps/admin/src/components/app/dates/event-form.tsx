@@ -40,6 +40,7 @@ export interface DatesEventFormProps {
   canManageParticipants: boolean;
   source: boolean;
   sourceInfo: SourceInfo | null;
+  recurrence?: "none" | "yearly";
   labels: DatesFormLabels;
   submitLabel: string;
   cancelHref: string;
@@ -68,11 +69,11 @@ function draftErrorText(error: EventDraftError, labels: DatesFormLabels): string
 }
 
 function categoryOption(kind: string, labels: DatesFormLabels) {
-  if (kind === "source") {
+  if (kind === "source" || kind === "google") {
     return {
-      label: labels.sourceLabel,
-      color: categoryStyleFor("source").color,
-      icon: categoryStyleFor("source").icon,
+      label: kind === "source" ? labels.sourceLabel : labels.googleLabel,
+      color: categoryStyleFor(kind).color,
+      icon: categoryStyleFor(kind).icon,
     };
   }
   const found = labels.categories.find((category) => category.value === kind);
@@ -436,7 +437,7 @@ function KindField({
   labels: DatesFormLabels;
   onKind: (kind: string) => void;
 }) {
-  if (source) {
+  if (source || kind === "google") {
     const option = categoryOption(kind, labels);
     return (
       <p className="app-dates-kind">
@@ -476,6 +477,7 @@ export function DatesEventForm({
   canManageParticipants,
   source,
   sourceInfo,
+  recurrence = "none",
   labels,
   submitLabel,
   cancelHref,
@@ -495,7 +497,7 @@ export function DatesEventForm({
   );
   const [localError, setLocalError] = useState<EventDraftError | null>(null);
 
-  const annual = isAnnualKind(draft.kind);
+  const annual = isAnnualKind(draft.kind) || recurrence === "yearly";
   const shape: EventTimeShape = annual ? "all_day" : draft.shape;
   const reminderUnit: ReminderUnit = draft.reminders[0]?.unit ?? "days";
 
@@ -544,7 +546,7 @@ export function DatesEventForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const error = validateEventDraft(
       { ...draft, shape },
-      { tz, kind: draft.kind, source, maxReminders },
+      { tz, kind: draft.kind, recurrence, source, maxReminders },
     );
     if (error) {
       event.preventDefault();

@@ -266,6 +266,8 @@ describe("settingsVisibility", () => {
       "security.jwt_expiry",
       "security.cors_allowlist",
       "app.live_updates",
+      "integrations.google_client_id",
+      "integrations.google_client_secret",
     ]);
     expect(visibility.readOnlyKeys).toEqual(["security.jwt_expiry"]);
   });

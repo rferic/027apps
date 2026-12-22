@@ -3,7 +3,7 @@ export const EVENT_LOCALES = ["en","es","ca","it","fr","de","pt","gl","eu"] as c
 export type EventLocale = (typeof EVENT_LOCALES)[number];
 export const EVENT_CATEGORY_KEYS = ["birthday","anniversary","child","wedding","school","extracurricular","medical","vaccine","party","trip","sport","paperwork","bill","car","home","reminder","work","other"] as const;
 export type EventCategoryKey = (typeof EVENT_CATEGORY_KEYS)[number];
-export const EVENT_KINDS = ["birthday","anniversary","child","wedding","school","extracurricular","medical","vaccine","party","trip","sport","paperwork","bill","car","home","reminder","work","other","source"] as const;
+export const EVENT_KINDS = ["birthday","anniversary","child","wedding","school","extracurricular","medical","vaccine","party","trip","sport","paperwork","bill","car","home","reminder","work","other","source","google"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 export const EVENT_GROUP_KEYS = ["family","school","health","leisure_travel","home_life","other"] as const;
 export type EventGroupKey = (typeof EVENT_GROUP_KEYS)[number];
@@ -31,6 +31,13 @@ export interface EventCategory {
 }
 export interface EventSourceCategory {
   readonly key: "source";
+  readonly label: string;
+  readonly color: EventCategoryColor;
+  readonly icon: EventCategoryIcon;
+  readonly labels: EventLabels;
+}
+export interface EventGoogleCategory {
+  readonly key: "google";
   readonly label: string;
   readonly color: EventCategoryColor;
   readonly icon: EventCategoryIcon;
@@ -505,5 +512,22 @@ export const EVENT_SOURCE_CATEGORY: EventSourceCategory = {
     "pt": "Evento ligado",
     "gl": "Evento vinculado",
     "eu": "Lotutako gertaera"
+  }
+};
+export const EVENT_GOOGLE_CATEGORY: EventGoogleCategory = {
+  "key": "google",
+  "label": "Google Calendar",
+  "color": "sky",
+  "icon": "link",
+  "labels": {
+    "en": "Google Calendar",
+    "es": "Google Calendar",
+    "ca": "Google Calendar",
+    "it": "Google Calendar",
+    "fr": "Google Agenda",
+    "de": "Google Kalender",
+    "pt": "Google Agenda",
+    "gl": "Google Calendar",
+    "eu": "Google Calendar"
   }
 };

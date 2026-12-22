@@ -7,11 +7,12 @@ declares the two scopes the API uses:
 - `dates:read_write`: create, edit and delete events, manage participants and
   leave an event.
 
-The 1.4.0 package contains the manifest, the schema (1.0.0 foundation; 1.1.0
+The 1.5.0 package contains the manifest, the schema (1.0.0 foundation; 1.1.0
 source projection, dismissal, terna uniqueness and link trace; 1.2.0 dashboard
 widgets; 1.3.0 demo hooks and dismissed-projection reminder filters; 1.4.0
-closed event category catalogue), RLS and i18n foundation; the REST endpoints
-are implemented in `apps/admin` on top of the package service.
+closed event category catalogue; 1.5.0 Google Calendar sync tables and the
+reserved `google` kind), RLS and i18n foundation; the REST endpoints are
+implemented in `apps/admin` on top of the package service.
 
 ## Endpoints
 
@@ -26,6 +27,13 @@ are implemented in `apps/admin` on top of the package service.
 | PATCH | `/api/v1/dates/{id}` | `dates:read_write` | Edit title, category (`kind`), notes, time shape, reminders or participants (any audience; only the creator manages participants). A `source` rejects any date field or category change with `409 source_managed`. |
 | DELETE | `/api/v1/dates/{id}` | `dates:read_write` | Archive a local event, or dismiss a `source` projection (any audience), cancelling its scheduled reminders. |
 | POST | `/api/v1/dates/{id}/leave` | `dates:read_write` | A participant leaves; the creator gets `409 owner_cannot_leave`, a non-participant `404`. |
+| GET | `/api/v1/dates/google/status` | `dates:read` | `{ configured, redirectUri, connection }`: whether the instance has the OAuth client, the exact redirect URI to register and the caller's connection (account email, chosen calendar, status, last sync/error). Tokens are never returned. |
+| POST | `/api/v1/dates/google/connect` | `dates:read_write` | Stores a single-use 10-minute OAuth state bound to the caller and returns `{ authUrl, redirectUri }` (`access_type=offline`, `prompt=consent`). `409` when the OAuth client is not configured. |
+| GET | `/api/v1/dates/google/callback` | public (state) | Google OAuth redirect target: verifies and consumes the state, exchanges the code, stores encrypted tokens and redirects (302) to `/app/dates/google?google=connected` or `?google=error&code=<bounded>`. |
+| POST | `/api/v1/dates/google/disconnect` | `dates:read_write` | Revokes the refresh token at Google when possible, deletes the local connection and stops sync; synced events and links stay in Dates. `{ disconnected }`. |
+| GET | `/api/v1/dates/google/calendars` | `dates:read` | The caller's writable Google calendars (`accessRole` owner/writer), primary first: `{ calendars: [{ id, summary, primary, accessRole }] }`. |
+| POST | `/api/v1/dates/google/calendar` | `dates:read_write` | Body `{ calendarId }` from that list. Changing the calendar clears the user's links, archives previously imported `google` events and resets the sync token; local events stay and are pushed to the new calendar. `{ connection }`. |
+| POST | `/api/v1/dates/google/sync` | `dates:read_write` | Runs the caller's sync now (bounded by a per-connection claim; a concurrent tick answers `result.status: "busy"`): `{ result: { status, pushed, pulled, deleted, lastSyncAt?, lastError? }, connection }`. |
 
 All writes accept an optional `Idempotency-Key`; repeating the same key with the
 same payload replays the stored answer, and a different payload is `409
@@ -52,7 +60,11 @@ catalogue.
 `birthday`, `anniversary`, `child`, `wedding`, `school`, `extracurricular`,
 `medical`, `vaccine`, `party`, `trip`, `sport`, `paperwork`, `bill`, `car`,
 `home`, `reminder`, `work`, `other`. `source` stays reserved for projections
-and is not accepted on create. Every group and category carries the same
+and is not accepted on create. `google` is reserved for events imported from
+Google Calendar (1.5.0; styled like the other reserved kinds and not accepted
+on create). Both reserved kinds repeat yearly only as all-day events; a
+`google` event may be `none` or `yearly`, while `birthday`/`anniversary` stay
+strictly yearly. Every group and category carries the same
 semantic colour token (`teal`, `emerald`, `indigo`, `violet`, `amber`, `rose`,
 `sky`, `slate`, `graphite`, `fuchsia`) and icon name in the package catalogue,
 the panel/PWA and the Android app; the five visible chips always keep the label
@@ -80,6 +92,21 @@ accepts the event's category (`kind`) for local events; changing a non-annual
 event to `birthday` or `anniversary` requires an all-day shape (send the full
 shape), and changing a yearly event to another category keeps its next
 occurrence. A category change on a `source` projection is `409 source_managed`.
+
+## Google Calendar endpoints
+
+The Google endpoints use the module gate and scopes above. The callback is a
+browser redirect route outside the door because Google cannot present a bearer
+token; it authenticates by consuming the single-use state stored for 10
+minutes, then redirects to the fixed `/app/dates/google` path on the instance
+origin (`instance.public_url`, or the request origin in local development).
+Errors map to the ADR 0007 envelope: not connected → `404 not_found`,
+unconfigured/needs reauth/busy → `409 conflict` with a `reason` detail,
+calendar not writable or missing → `400 validation_failed`. Rate limits are
+per user (120/min status, 60/min calendars, 20/min connect/disconnect, 30/min
+calendar, 10/min sync). Sync rules, limits, conflict policy and privacy are in
+`docs/events.md`; the Google Cloud setup steps and redirect URI are in
+`docs/settings.md`.
 
 ## Errors
 

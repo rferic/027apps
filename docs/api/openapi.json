@@ -5828,7 +5828,8 @@
                   "reminder",
                   "work",
                   "other",
-                  "source"
+                  "source",
+                  "google"
                 ],
                 "type": "string"
               }
@@ -5906,7 +5907,8 @@
               "reminder",
               "work",
               "other",
-              "source"
+              "source",
+              "google"
             ],
             "type": "string"
           },
@@ -6492,7 +6494,8 @@
               "reminder",
               "work",
               "other",
-              "source"
+              "source",
+              "google"
             ],
             "type": "string"
           }
@@ -6813,7 +6816,8 @@
                         "reminder",
                         "work",
                         "other",
-                        "source"
+                        "source",
+                        "google"
                       ],
                       "type": "string"
                     }
@@ -6891,7 +6895,8 @@
                     "reminder",
                     "work",
                     "other",
-                    "source"
+                    "source",
+                    "google"
                   ],
                   "type": "string"
                 },
@@ -7366,7 +7371,8 @@
                       "reminder",
                       "work",
                       "other",
-                      "source"
+                      "source",
+                      "google"
                     ],
                     "type": "string"
                   }
@@ -7444,7 +7450,8 @@
                   "reminder",
                   "work",
                   "other",
-                  "source"
+                  "source",
+                  "google"
                 ],
                 "type": "string"
               },
@@ -16107,6 +16114,476 @@
         ],
         "type": "object"
       },
+      "GoogleCalendar": {
+        "additionalProperties": false,
+        "properties": {
+          "accessRole": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "summary",
+          "primary",
+          "accessRole"
+        ],
+        "type": "object"
+      },
+      "GoogleCalendarListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "calendars": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "accessRole": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "primary": {
+                  "type": "boolean"
+                },
+                "summary": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "summary",
+                "primary",
+                "accessRole"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "calendars"
+        ],
+        "type": "object"
+      },
+      "GoogleConnection": {
+        "additionalProperties": false,
+        "properties": {
+          "calendarId": {
+            "type": "string"
+          },
+          "calendarSummary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "googleAccountEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSyncAt": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "connected",
+              "needs_reauth"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "googleAccountEmail",
+          "calendarId",
+          "calendarSummary",
+          "status",
+          "lastSyncAt",
+          "lastError"
+        ],
+        "type": "object"
+      },
+      "GoogleConnectResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "authUrl": {
+            "type": "string"
+          },
+          "redirectUri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "authUrl",
+          "redirectUri"
+        ],
+        "type": "object"
+      },
+      "GoogleDisconnectResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "disconnected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "disconnected"
+        ],
+        "type": "object"
+      },
+      "GoogleSelectCalendar": {
+        "additionalProperties": false,
+        "properties": {
+          "calendarId": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "calendarId"
+        ],
+        "type": "object"
+      },
+      "GoogleSelectCalendarResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "connection": {
+            "additionalProperties": false,
+            "properties": {
+              "calendarId": {
+                "type": "string"
+              },
+              "calendarSummary": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "googleAccountEmail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastError": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastSyncAt": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "enum": [
+                  "connected",
+                  "needs_reauth"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "googleAccountEmail",
+              "calendarId",
+              "calendarSummary",
+              "status",
+              "lastSyncAt",
+              "lastError"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "connection"
+        ],
+        "type": "object"
+      },
+      "GoogleStatusResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "connection": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "calendarId": {
+                    "type": "string"
+                  },
+                  "calendarSummary": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "googleAccountEmail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lastError": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lastSyncAt": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "connected",
+                      "needs_reauth"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "googleAccountEmail",
+                  "calendarId",
+                  "calendarSummary",
+                  "status",
+                  "lastSyncAt",
+                  "lastError"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "redirectUri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "redirectUri",
+          "connection"
+        ],
+        "type": "object"
+      },
+      "GoogleSyncResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "connection": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "calendarId": {
+                    "type": "string"
+                  },
+                  "calendarSummary": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "googleAccountEmail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lastError": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lastSyncAt": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "connected",
+                      "needs_reauth"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "googleAccountEmail",
+                  "calendarId",
+                  "calendarSummary",
+                  "status",
+                  "lastSyncAt",
+                  "lastError"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "additionalProperties": false,
+            "properties": {
+              "deleted": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "lastError": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastSyncAt": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pulled": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "pushed": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "status": {
+                "enum": [
+                  "synced",
+                  "needs_reauth",
+                  "busy",
+                  "error"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "pushed",
+              "pulled",
+              "deleted"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "result",
+          "connection"
+        ],
+        "type": "object"
+      },
+      "GoogleSyncResult": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSyncAt": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pulled": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "pushed": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "synced",
+              "needs_reauth",
+              "busy",
+              "error"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "pushed",
+          "pulled",
+          "deleted"
+        ],
+        "type": "object"
+      },
       "Health": {
         "anyOf": [
           {
@@ -21550,6 +22027,42 @@
             "maximum": 9007199254740991,
             "minimum": -9007199254740991,
             "type": "integer"
+          },
+          "google_sync": {
+            "additionalProperties": false,
+            "properties": {
+              "configured": {
+                "type": "boolean"
+              },
+              "connections": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "errors": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "needs_reauth": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "synced": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "configured",
+              "connections",
+              "synced",
+              "needs_reauth",
+              "errors"
+            ],
+            "type": "object"
           }
         },
         "required": [
@@ -29982,7 +30495,8 @@
                 "reminder",
                 "work",
                 "other",
-                "source"
+                "source",
+                "google"
               ],
               "type": "string"
             }
@@ -30300,6 +30814,258 @@
         "summary": "Closed event catalogue (6 groups and 18 selectable categories, with the reserved source kind apart) with labels translated to the request locale and each group/category colour and icon.",
         "x-027-scopes": [
           "dates:read"
+        ]
+      }
+    },
+    "/dates/google/calendar": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSelectCalendar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleSelectCalendarResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Selects the calendar to sync; changing it clears links, archives imported events and resets the token.",
+        "x-027-scopes": [
+          "dates:read_write"
+        ]
+      }
+    },
+    "/dates/google/calendars": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleCalendarListResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "The caller's writable Google calendars (primary first).",
+        "x-027-scopes": [
+          "dates:read"
+        ]
+      }
+    },
+    "/dates/google/callback": {
+      "get": {
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "302": {
+            "description": "Redirect to /app/dates/google with google=connected or google=error&code=..."
+          }
+        },
+        "security": [],
+        "summary": "Google OAuth redirect target: verifies state, exchanges the code and stores encrypted tokens, then redirects (302) to /app/dates/google."
+      }
+    },
+    "/dates/google/connect": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleConnectResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Starts the Google OAuth flow: stores a single-use state and returns the authorization URL.",
+        "x-027-scopes": [
+          "dates:read_write"
+        ]
+      }
+    },
+    "/dates/google/disconnect": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleDisconnectResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Revokes the refresh token at Google when possible and deletes the local connection; events stay.",
+        "x-027-scopes": [
+          "dates:read_write"
+        ]
+      }
+    },
+    "/dates/google/status": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleStatusResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Google Calendar configuration (configured, exact redirect URI) and the caller's connection; tokens are never returned.",
+        "x-027-scopes": [
+          "dates:read"
+        ]
+      }
+    },
+    "/dates/google/sync": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleSyncResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Runs the caller's Google Calendar sync now (busy when a cron tick holds the claim).",
+        "x-027-scopes": [
+          "dates:read_write"
         ]
       }
     },

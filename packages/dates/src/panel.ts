@@ -457,9 +457,11 @@ export function parseUpdateEventForm(
   if (touchesTime) {
     const nextKind = typeof parsed.kind === "string" ? parsed.kind : options.kind;
     const nextRecurrence = nextKind
-      ? isAnnualKind(nextKind)
-        ? "yearly"
-        : "none"
+      ? nextKind === "google"
+        ? (options.recurrence ?? "none")
+        : isAnnualKind(nextKind)
+          ? "yearly"
+          : "none"
       : options.recurrence;
     resolveEventTime({
       allDay: patch.allDay,

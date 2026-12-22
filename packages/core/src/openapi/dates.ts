@@ -52,6 +52,7 @@ const eventKind = z.enum([
   "work",
   "other",
   "source",
+  "google",
 ]);
 const eventGroupKey = z.enum(["family", "school", "health", "leisure_travel", "home_life", "other"]);
 const categoryColor = z.enum([
@@ -307,6 +308,92 @@ const categoriesQuery = z
   })
   .strict();
 
+export const googleConnectionSchema = component(
+  "GoogleConnection",
+  z
+    .object({
+      googleAccountEmail: z.string().nullable(),
+      calendarId: z.string(),
+      calendarSummary: z.string().nullable(),
+      status: z.enum(["connected", "needs_reauth"]),
+      lastSyncAt: isoInstant.nullable(),
+      lastError: z.string().nullable(),
+    })
+    .strict(),
+);
+
+export const googleStatusResponseSchema = component(
+  "GoogleStatusResponse",
+  z
+    .object({
+      configured: z.boolean(),
+      redirectUri: z.string(),
+      connection: googleConnectionSchema.nullable(),
+    })
+    .strict(),
+);
+
+export const googleConnectResponseSchema = component(
+  "GoogleConnectResponse",
+  z.object({ authUrl: z.string(), redirectUri: z.string() }).strict(),
+);
+
+export const googleCalendarSchema = component(
+  "GoogleCalendar",
+  z
+    .object({
+      id: z.string(),
+      summary: z.string(),
+      primary: z.boolean(),
+      accessRole: z.string(),
+    })
+    .strict(),
+);
+
+export const googleCalendarListResponseSchema = component(
+  "GoogleCalendarListResponse",
+  z.object({ calendars: z.array(googleCalendarSchema) }).strict(),
+);
+
+export const googleSelectCalendarSchema = component(
+  "GoogleSelectCalendar",
+  z.object({ calendarId: z.string().trim().min(1).max(512) }).strict(),
+);
+
+export const googleSelectCalendarResponseSchema = component(
+  "GoogleSelectCalendarResponse",
+  z.object({ connection: googleConnectionSchema }).strict(),
+);
+
+export const googleSyncResultSchema = component(
+  "GoogleSyncResult",
+  z
+    .object({
+      status: z.enum(["synced", "needs_reauth", "busy", "error"]),
+      pushed: z.number().int(),
+      pulled: z.number().int(),
+      deleted: z.number().int(),
+      lastSyncAt: isoInstant.nullable().optional(),
+      lastError: z.string().nullable().optional(),
+    })
+    .strict(),
+);
+
+export const googleSyncResponseSchema = component(
+  "GoogleSyncResponse",
+  z
+    .object({
+      result: googleSyncResultSchema,
+      connection: googleConnectionSchema.nullable(),
+    })
+    .strict(),
+);
+
+export const googleDisconnectResponseSchema = component(
+  "GoogleDisconnectResponse",
+  z.object({ disconnected: z.boolean() }).strict(),
+);
+
 export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
@@ -387,5 +474,68 @@ export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
     scopes: ["dates:read_write"],
     auth: "session",
     status: 204,
+  },
+  {
+    method: "get",
+    path: "/dates/google/status",
+    summary:
+      "Google Calendar configuration (configured, exact redirect URI) and the caller's connection; tokens are never returned.",
+    scopes: ["dates:read"],
+    response: googleStatusResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/dates/google/connect",
+    summary: "Starts the Google OAuth flow: stores a single-use state and returns the authorization URL.",
+    scopes: ["dates:read_write"],
+    response: googleConnectResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/dates/google/callback",
+    summary:
+      "Google OAuth redirect target: verifies state, exchanges the code and stores encrypted tokens, then redirects (302) to /app/dates/google.",
+    scopes: [],
+    auth: "public",
+    status: 204,
+    responses: {
+      "302": { description: "Redirect to /app/dates/google with google=connected or google=error&code=..." },
+    },
+    errorDefault: false,
+  },
+  {
+    method: "post",
+    path: "/dates/google/disconnect",
+    summary: "Revokes the refresh token at Google when possible and deletes the local connection; events stay.",
+    scopes: ["dates:read_write"],
+    response: googleDisconnectResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/dates/google/calendars",
+    summary: "The caller's writable Google calendars (primary first).",
+    scopes: ["dates:read"],
+    response: googleCalendarListResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/dates/google/calendar",
+    summary: "Selects the calendar to sync; changing it clears links, archives imported events and resets the token.",
+    scopes: ["dates:read_write"],
+    request: googleSelectCalendarSchema,
+    response: googleSelectCalendarResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/dates/google/sync",
+    summary: "Runs the caller's Google Calendar sync now (busy when a cron tick holds the claim).",
+    scopes: ["dates:read_write"],
+    response: googleSyncResponseSchema,
+    auth: "session",
   },
 ];

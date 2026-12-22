@@ -60,6 +60,8 @@ export interface EventDraftValidationOptions {
   tz: string;
   /** The event's kind when editing; defaults to the draft's kind. */
   kind?: string;
+  /** Stored recurrence when editing; a yearly Google event stays all-day. */
+  recurrence?: "none" | "yearly";
   source: boolean;
   maxReminders: number;
 }
@@ -193,8 +195,9 @@ function validateTimeDraft(
   draft: EventDraft,
   kind: string,
   tz: string,
+  yearly = false,
 ): EventDraftError | null {
-  if (isAnnualKind(kind) && draft.shape !== "all_day") return "kind_requires_all_day";
+  if ((isAnnualKind(kind) || yearly) && draft.shape !== "all_day") return "kind_requires_all_day";
   if (draft.shape === "all_day") return validateAllDay(draft);
   if (draft.shape === "timed") return validateTimed(draft, tz);
   return validateRange(draft, tz);
@@ -249,7 +252,12 @@ export function validateEventDraft(
   if (title.length > TITLE_MAX) return "title_too_long";
   if (draft.notes.trim().length > NOTES_MAX) return "notes_too_long";
   if (!options.source) {
-    const error = validateTimeDraft(draft, options.kind ?? draft.kind, options.tz);
+    const error = validateTimeDraft(
+      draft,
+      options.kind ?? draft.kind,
+      options.tz,
+      options.recurrence === "yearly",
+    );
     if (error) return error;
   }
   return validateReminders(draft.reminders, options.maxReminders);

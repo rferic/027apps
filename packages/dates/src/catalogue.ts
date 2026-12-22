@@ -14,11 +14,13 @@ import {
   EVENT_CATEGORY_COLORS,
   EVENT_CATEGORY_ICONS,
   EVENT_CATEGORY_KEYS,
+  EVENT_GOOGLE_CATEGORY,
   EVENT_GROUP_KEYS,
   EVENT_GROUPS,
   EVENT_KINDS,
   EVENT_LOCALES,
   EVENT_SOURCE_CATEGORY,
+  type EventGoogleCategory,
   type EventCategory,
   type EventCategoryColor,
   type EventCategoryIcon,
@@ -36,11 +38,13 @@ export {
   EVENT_CATEGORY_COLORS,
   EVENT_CATEGORY_ICONS,
   EVENT_CATEGORY_KEYS,
+  EVENT_GOOGLE_CATEGORY,
   EVENT_GROUP_KEYS,
   EVENT_GROUPS,
   EVENT_KINDS,
   EVENT_LOCALES,
   EVENT_SOURCE_CATEGORY,
+  type EventGoogleCategory,
   type EventCategory,
   type EventCategoryColor,
   type EventCategoryIcon,
@@ -116,6 +120,11 @@ export function isAnnualKind(kind: string): boolean {
   return kind === "birthday" || kind === "anniversary";
 }
 
+/** Reserved kind of events imported from Google Calendar; never selectable on create. */
+export function isGoogleKind(kind: string): boolean {
+  return kind === "google";
+}
+
 /** Static colour/icon metadata of one event kind, including reserved `source`. */
 export function categoryStyleFor(kind: string): EventCategoryView {
   if (kind === "source") {
@@ -124,6 +133,16 @@ export function categoryStyleFor(kind: string): EventCategoryView {
       group_key: null,
       color: EVENT_SOURCE_CATEGORY.color,
       icon: EVENT_SOURCE_CATEGORY.icon,
+      group_color: null,
+      group_icon: null,
+    };
+  }
+  if (kind === "google") {
+    return {
+      key: "google",
+      group_key: null,
+      color: EVENT_GOOGLE_CATEGORY.color,
+      icon: EVENT_GOOGLE_CATEGORY.icon,
       group_color: null,
       group_icon: null,
     };
@@ -190,6 +209,7 @@ export function localizedCatalogue(
 /** Translated label of any event kind, including the reserved `source`. */
 export function categoryLabel(kind: string, locale: string | null | undefined): string {
   if (kind === "source") return translated(EVENT_SOURCE_CATEGORY, normalizeLocale(locale));
+  if (kind === "google") return translated(EVENT_GOOGLE_CATEGORY, normalizeLocale(locale));
   const category = EVENT_CATEGORIES.find((entry) => entry.key === kind);
   return category ? translated(category, normalizeLocale(locale)) : kind;
 }

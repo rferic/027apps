@@ -50,7 +50,7 @@ jobs:
             bypass=(-H "x-vercel-protection-bypass: $STAGING_BYPASS")
           fi
           code=$(curl --silent --show-error --output "$body" --write-out '%{http_code}' \
-            --max-time 30 -H "Authorization: Bearer $STAGING_SECRET" \
+            --max-time 60 -H "Authorization: Bearer $STAGING_SECRET" \
             "${bypass[@]+"${bypass[@]}"}" "$STAGING_URL")
           echo "staging dispatcher answered $code"
           cat "$body" 2>/dev/null || true
@@ -62,7 +62,7 @@ jobs:
         run: |
           body="$RUNNER_TEMP/production-tick.json"
           code=$(curl --silent --show-error --output "$body" --write-out '%{http_code}' \
-            --max-time 30 -H "Authorization: Bearer $PRODUCTION_SECRET" "$PRODUCTION_URL")
+            --max-time 60 -H "Authorization: Bearer $PRODUCTION_SECRET" "$PRODUCTION_URL")
           echo "production dispatcher answered $code"
           cat "$body" 2>/dev/null || true
           echo
