@@ -16,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,13 +24,13 @@ import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesResetAccountResponse
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
 
 /** Keyboard options for Finances name fields: start every word capitalized. */
-internal val financesNameKeyboardOptions =
-    KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+internal val financesNameKeyboardOptions = WordsKeyboardOptions
 
 /** Bottom-sheet form that creates a shared account; the caller becomes its owner. */
 @Composable
@@ -287,6 +286,7 @@ internal fun FinancesResetAccountSheet(
                 )
             },
             singleLine = true,
+            keyboardOptions = WordsKeyboardOptions,
             modifier = Modifier.fillMaxWidth(),
         )
         error?.let { FinancesErrorBanner(it) }

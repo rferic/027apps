@@ -39,6 +39,7 @@ import com.rferic.zero27apps.data.AdminCategoryDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
@@ -384,6 +385,7 @@ private fun CategoryDialog(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
+                    keyboardOptions = WordsKeyboardOptions,
                     label = { Text(strings.adminCategoryName) },
                 )
                 if (initialName.isEmpty() && name.isNotBlank()) {

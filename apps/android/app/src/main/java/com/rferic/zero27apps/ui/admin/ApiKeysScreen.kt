@@ -44,6 +44,7 @@ import com.rferic.zero27apps.data.AdminApiKeyScopesDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.ZoneId
@@ -217,7 +218,7 @@ private fun CreateApiKeyDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(strings.adminInviteName) })
+                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, keyboardOptions = SentencesKeyboardOptions, label = { Text(strings.adminInviteName) })
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AdminChip(strings.adminKeyDelegated, kind == "delegated") {
                         kind = "delegated"

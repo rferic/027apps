@@ -575,6 +575,46 @@ class DatesModelTest {
         assertNull(sourceBody["kind"])
     }
 
+    @Test
+    fun `type search filters categories by label and group ignoring accents and case`() {
+        val groups = listOf(
+            DateGroupOption("family", "Familia", 1, "rose", "heart"),
+            DateGroupOption("travel", "Ocio y viajes", 2, "sky", "plane"),
+        )
+        val categories = listOf(
+            DateCategoryOption("birthday", "family", "Cumpleaños", 1, "rose", "cake"),
+            DateCategoryOption("anniversary", "family", "Aniversario", 2, "rose", "heart"),
+            DateCategoryOption("trip", "travel", "Viaje", 3, "sky", "plane"),
+        )
+
+        assertEquals(
+            listOf("birthday", "anniversary", "trip"),
+            searchDateCategories("", categories, groups).flatMap { it.categories }.map { it.key },
+        )
+        assertEquals(
+            listOf("birthday"),
+            searchDateCategories("CUMpleanos", categories, groups).single().categories.map { it.key },
+        )
+        // A matching group label lists every category in that group.
+        val byGroup = searchDateCategories("ocio", categories, groups).single()
+        assertEquals("travel", byGroup.group.key)
+        assertEquals(listOf("trip"), byGroup.categories.map { it.key })
+        val family = searchDateCategories("familia", categories, groups).single()
+        assertEquals(listOf("birthday", "anniversary"), family.categories.map { it.key })
+        assertTrue(searchDateCategories("zzz", categories, groups).isEmpty())
+    }
+
+    @Test
+    fun `date draft values round trip through the picker millis in UTC`() {
+        assertEquals("2026-12-13", calendarDateFromPickerMillis(calendarDateToPickerMillis("2026-12-13")))
+        assertNull(calendarDateToPickerMillis(""))
+        assertNull(calendarDateToPickerMillis("2026-02-31"))
+        assertEquals("", calendarDateFromPickerMillis(null))
+        assertEquals("09:05", clockTimeText(9, 5))
+        assertEquals("00:00", clockTimeText(0, 0))
+        assertEquals("23:59", clockTimeText(23, 59))
+    }
+
     private fun JsonObject.text(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
 

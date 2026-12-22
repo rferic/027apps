@@ -42,6 +42,7 @@ import com.rferic.zero27apps.data.AdminInvitationDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
@@ -294,7 +295,7 @@ private fun CreateInvitation(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedTextField(value = email, onValueChange = { email = it }, singleLine = true, label = { Text(strings.email) })
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(strings.adminInviteName) })
+                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, keyboardOptions = WordsKeyboardOptions, label = { Text(strings.adminInviteName) })
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AdminChip(strings.adminRoleUser, role == "user") { role = "user" }
                     AdminChip(strings.adminRoleAdmin, role == "admin") { role = "admin" }

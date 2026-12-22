@@ -52,8 +52,15 @@ import com.rferic.zero27apps.data.DateParticipantCandidateDto
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.dates.DateCategoryChip
 import com.rferic.zero27apps.ui.dates.DateCategoryGlyph
+import com.rferic.zero27apps.ui.dates.DatesCategoryPickerSheet
+import com.rferic.zero27apps.ui.dates.DatesDateField
+import com.rferic.zero27apps.ui.dates.DatesShapeOption
+import com.rferic.zero27apps.ui.dates.DatesTimeField
+import com.rferic.zero27apps.ui.dates.DatesTypeField
 import com.rferic.zero27apps.ui.dates.dateCategoryTone
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -905,7 +912,7 @@ private fun DatesSectionTitle(text: String, palette: com.rferic.zero27apps.ui.th
 }
 
 @Composable
-private fun DatesFormPane(
+internal fun DatesFormPane(
     editing: DateEventDto?,
     userId: String?,
     timezone: String,
@@ -929,6 +936,7 @@ private fun DatesFormPane(
     var localError by remember { mutableStateOf<String?>(null) }
     var peopleQuery by remember { mutableStateOf("") }
     var freeName by remember { mutableStateOf("") }
+    var typePickerOpen by remember { mutableStateOf(false) }
 
     fun save() {
         val error = validateDateDraft(draft, timezone, source = source)
@@ -966,55 +974,34 @@ private fun DatesFormPane(
                     icon = sourceStyle.icon,
                 )
             } else if (!catalogue.loaded) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         "birthday" to strings.datesKindBirthday,
                         "anniversary" to strings.datesKindAnniversary,
                         "reminder" to strings.datesKindReminder,
                     ).forEach { (kind, label) ->
-                        DatesPill(label, draft.kind == kind) {
-                            val annual = isDateAnnualKind(kind)
-                            draft = draft.copy(kind = kind, shape = if (annual) DateTimeShape.ALL_DAY else draft.shape)
-                        }
+                        DatesShapeOption(
+                            label = label,
+                            selected = draft.kind == kind,
+                            onClick = {
+                                val annual = isDateAnnualKind(kind)
+                                draft = draft.copy(kind = kind, shape = if (annual) DateTimeShape.ALL_DAY else draft.shape)
+                            },
+                            modifier = Modifier.weight(1f),
+                            testTag = "dates-kind-$kind",
+                        )
                     }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (group in catalogue.groups) {
-                        val own = catalogue.categories.filter { it.groupKey == group.key }.sortedBy { it.sortOrder }
-                        if (own.isEmpty()) continue
-                        DateCategoryChip(
-                            label = group.label,
-                            color = group.color,
-                            icon = group.icon,
-                            group = true,
-                        )
-                        own.chunked(2).forEach { pair ->
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                for (category in pair) {
-                                    DateCategoryChip(
-                                        label = category.label,
-                                        color = category.color,
-                                        icon = category.icon,
-                                        selected = draft.kind == category.key,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = {
-                                            val annual = isDateAnnualKind(category.key)
-                                            draft = draft.copy(
-                                                kind = category.key,
-                                                shape = if (annual) DateTimeShape.ALL_DAY else draft.shape,
-                                            )
-                                        },
-                                    )
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
+                val selectedStyle = dateCategoryStyle(draft.kind, null, catalogue)
+                DatesTypeField(
+                    label = strings.datesType,
+                    selectedLabel = dateCategoryLabel(draft.kind, strings, catalogue),
+                    color = selectedStyle.color,
+                    icon = selectedStyle.icon,
+                    onClick = { typePickerOpen = true },
+                    testTag = "dates-type-field",
+                )
             }
 
             OutlinedTextField(
@@ -1022,6 +1009,7 @@ private fun DatesFormPane(
                 onValueChange = { draft = draft.copy(title = it) },
                 label = { Text(strings.datesTitle) },
                 singleLine = true,
+                keyboardOptions = SentencesKeyboardOptions,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -1068,71 +1056,83 @@ private fun DatesFormPane(
                 }
             } else {
                 DatesSectionTitle(strings.datesTime, palette)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     val annual = isDateAnnualKind(draft.kind)
-                    DatesPill(strings.datesShapeAllDay, draft.shape == DateTimeShape.ALL_DAY) {
-                        draft = draft.copy(shape = DateTimeShape.ALL_DAY)
-                    }
+                    DatesShapeOption(
+                        label = strings.datesShapeAllDay,
+                        selected = draft.shape == DateTimeShape.ALL_DAY,
+                        onClick = { draft = draft.copy(shape = DateTimeShape.ALL_DAY) },
+                        modifier = Modifier.weight(1f),
+                        testTag = "dates-shape-all-day",
+                    )
                     if (!annual) {
-                        DatesPill(strings.datesShapeTimed, draft.shape == DateTimeShape.TIMED) {
-                            draft = draft.copy(shape = DateTimeShape.TIMED)
-                        }
-                        DatesPill(strings.datesShapeRange, draft.shape == DateTimeShape.RANGE) {
-                            draft = draft.copy(shape = DateTimeShape.RANGE)
-                        }
+                        DatesShapeOption(
+                            label = strings.datesShapeTimed,
+                            selected = draft.shape == DateTimeShape.TIMED,
+                            onClick = { draft = draft.copy(shape = DateTimeShape.TIMED) },
+                            modifier = Modifier.weight(1f),
+                            testTag = "dates-shape-timed",
+                        )
+                        DatesShapeOption(
+                            label = strings.datesShapeRange,
+                            selected = draft.shape == DateTimeShape.RANGE,
+                            onClick = { draft = draft.copy(shape = DateTimeShape.RANGE) },
+                            modifier = Modifier.weight(1f),
+                            testTag = "dates-shape-range",
+                        )
                     }
                 }
                 when (draft.shape) {
                     DateTimeShape.ALL_DAY -> {
-                        OutlinedTextField(
+                        DatesDateField(
                             value = draft.startsOn,
+                            label = strings.datesStartsOn,
+                            locale = locale,
                             onValueChange = { draft = draft.copy(startsOn = it) },
-                            label = { Text(strings.datesStartsOn) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "dates-starts-on",
                         )
-                        OutlinedTextField(
+                        DatesDateField(
                             value = draft.endsOn,
+                            label = strings.datesEndsOnOptional,
+                            locale = locale,
                             onValueChange = { draft = draft.copy(endsOn = it) },
-                            label = { Text(strings.datesEndsOnOptional) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            optional = true,
+                            testTag = "dates-ends-on",
                         )
                     }
                     DateTimeShape.TIMED, DateTimeShape.RANGE -> {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = draft.startsDate,
-                                onValueChange = { draft = draft.copy(startsDate = it) },
-                                label = { Text(strings.datesStartDate) },
-                                singleLine = true,
-                                modifier = Modifier.weight(1.4f),
-                            )
-                            OutlinedTextField(
-                                value = draft.startsTime,
-                                onValueChange = { draft = draft.copy(startsTime = it) },
-                                label = { Text(strings.datesStartTime) },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        DatesDateField(
+                            value = draft.startsDate,
+                            label = strings.datesStartDate,
+                            locale = locale,
+                            onValueChange = { draft = draft.copy(startsDate = it) },
+                            testTag = "dates-start-date",
+                        )
+                        DatesTimeField(
+                            value = draft.startsTime,
+                            label = strings.datesStartTime,
+                            onValueChange = { draft = draft.copy(startsTime = it) },
+                            testTag = "dates-start-time",
+                        )
                         if (draft.shape == DateTimeShape.RANGE) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = draft.endsDate,
-                                    onValueChange = { draft = draft.copy(endsDate = it) },
-                                    label = { Text(strings.datesEndDate) },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1.4f),
-                                )
-                                OutlinedTextField(
-                                    value = draft.endsTime,
-                                    onValueChange = { draft = draft.copy(endsTime = it) },
-                                    label = { Text(strings.datesEndTime) },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
+                            DatesDateField(
+                                value = draft.endsDate,
+                                label = strings.datesEndDate,
+                                locale = locale,
+                                onValueChange = { draft = draft.copy(endsDate = it) },
+                                optional = true,
+                                testTag = "dates-end-date",
+                            )
+                            DatesTimeField(
+                                value = draft.endsTime,
+                                label = strings.datesEndTime,
+                                onValueChange = { draft = draft.copy(endsTime = it) },
+                                optional = true,
+                                testTag = "dates-end-time",
+                            )
                         }
                     }
                 }
@@ -1142,6 +1142,7 @@ private fun DatesFormPane(
                 value = draft.notes,
                 onValueChange = { draft = draft.copy(notes = it) },
                 label = { Text(strings.notesTitle) },
+                keyboardOptions = SentencesKeyboardOptions,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -1269,6 +1270,7 @@ private fun DatesFormPane(
                         onValueChange = { freeName = it },
                         label = { Text(strings.nameLabel) },
                         singleLine = true,
+                        keyboardOptions = WordsKeyboardOptions,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = {
@@ -1306,5 +1308,17 @@ private fun DatesFormPane(
                 TextButton(onClick = onBack) { Text(strings.cancel) }
             }
         }
+    }
+    if (typePickerOpen) {
+        DatesCategoryPickerSheet(
+            catalogue = catalogue,
+            selectedKind = draft.kind,
+            onSelect = { kind ->
+                val annual = isDateAnnualKind(kind)
+                draft = draft.copy(kind = kind, shape = if (annual) DateTimeShape.ALL_DAY else draft.shape)
+                typePickerOpen = false
+            },
+            onDismiss = { typePickerOpen = false },
+        )
     }
 }

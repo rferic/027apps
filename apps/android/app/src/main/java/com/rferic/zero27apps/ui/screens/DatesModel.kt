@@ -141,6 +141,17 @@ internal fun formatCalendarDate(date: String, locale: String): String {
 internal fun formatClockTime(instant: String, tz: String): String =
     localInstantParts(instant, tz)?.second ?: instant
 
+/** The Material date picker works in UTC midnights; a draft date is a plain ISO day. */
+internal fun calendarDateToPickerMillis(value: String): Long? =
+    parseCalendarDate(value)?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+
+internal fun calendarDateFromPickerMillis(millis: Long?): String =
+    millis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }.orEmpty()
+
+/** Local clock text (`HH:MM`) for the time picker state, or null when unreadable. */
+internal fun clockTimeText(hour: Int, minute: Int): String =
+    String.format(Locale.ROOT, "%02d:%02d", hour, minute)
+
 internal fun formatInstantLabel(instant: String, tz: String, locale: String, withTime: Boolean = true): String {
     val local = runCatching { Instant.parse(instant).atZone(zoneOf(tz)) }.getOrNull() ?: return instant
     val date = runCatching {
@@ -288,6 +299,42 @@ internal fun dateCategoryLabel(
     val category = options.categories.firstOrNull { it.key == kind }
     if (category != null) return category.label
     return kindLabel(kind, strings)
+}
+
+/** Accent- and case-insensitive text used by the Dates type search. */
+internal fun normalizeDateSearch(text: String): String {
+    val decomposed = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+    return decomposed.replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
+}
+
+internal data class DateCategorySearchGroup(
+    val group: DateGroupOption,
+    val categories: List<DateCategoryOption>,
+)
+
+/**
+ * Searchable type picker: filters categories by their own label and by their
+ * group label, keeping catalogue order. A blank query lists everything.
+ */
+internal fun searchDateCategories(
+    query: String,
+    categories: List<DateCategoryOption>,
+    groups: List<DateGroupOption>,
+): List<DateCategorySearchGroup> {
+    val needle = normalizeDateSearch(query)
+    return groups.sortedBy { it.sortOrder }.mapNotNull { group ->
+        val inGroup = categories
+            .filter { it.groupKey == group.key }
+            .sortedBy { it.sortOrder }
+        if (inGroup.isEmpty()) return@mapNotNull null
+        val groupMatches = needle.isEmpty() || normalizeDateSearch(group.label).contains(needle)
+        val matched = if (groupMatches) {
+            inGroup
+        } else {
+            inGroup.filter { normalizeDateSearch(it.label).contains(needle) }
+        }
+        if (matched.isEmpty()) null else DateCategorySearchGroup(group, matched)
+    }
 }
 
 /** Categories present in the month, in catalogue order (source last). */

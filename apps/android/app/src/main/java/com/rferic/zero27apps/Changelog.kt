@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.11",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Dates: the event form now has a searchable type picker, date and time pickers instead of typed dates, and time-shape options that fit on phones; text inputs across the app start capitalized."),
+                "es" to listOf("Fechas: el formulario de evento ahora tiene un selector de tipo con buscador, selectores de fecha y hora en lugar de escribir fechas, y opciones de forma de tiempo que caben en el móvil; los campos de texto de toda la app empiezan en mayúscula."),
+                "ca" to listOf("Dates: el formulari d'esdeveniment ara té un selector de tipus amb cerca, selectors de data i hora en lloc d'escriure dates, i opcions de forma de temps que caben al mòbil; els camps de text de tota l'app comencen en majúscula."),
+                "gl" to listOf("Datas: o formulario de evento agora ten un selector de tipo con busca, selectores de data e hora en lugar de escribir datas, e opcións de forma de tempo que caben no móbil; os campos de texto de toda a app comezan en maiúscula."),
+                "eu" to listOf("Datak: gertaeraren inprimakiak orain mota-hautatzaile bilaketarekin du, data- eta ordu-hautatzaileak datak idatzi beharrean, eta mugikorrean sartzen diren denbora-forma aukerak; app osoko testu-eremuek maiuskularekin hasten dira."),
+                "pt" to listOf("Datas: o formulário de evento agora tem um seletor de tipo com pesquisa, seletores de data e hora em vez de escrever datas, e opções de forma de tempo que cabem no telemóvel; os campos de texto de toda a app começam em maiúscula."),
+                "fr" to listOf("Dates : le formulaire d'événement propose désormais un sélecteur de type avec recherche, des sélecteurs de date et d'heure à la place de la saisie, et des options de forme horaire qui tiennent sur mobile ; les champs de texte de toute l'app commencent par une majuscule."),
+                "it" to listOf("Date: il modulo evento ora ha un selettore di tipo con ricerca, selettori di data e ora invece di digitare le date e opzioni di forma oraria che stanno sullo schermo del telefono; i campi di testo di tutta l'app iniziano con la maiuscola."),
+                "de" to listOf("Termine: Das Ereignisformular hat jetzt eine durchsuchbare Typauswahl, Datums- und Uhrzeitauswahl statt getippter Daten und Zeitform-Optionen, die aufs Smartphone passen; Texteingaben in der ganzen App beginnen mit einem Großbuchstaben."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.10",
             date = "2026-12-22",
             notes = mapOf(
