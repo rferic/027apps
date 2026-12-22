@@ -13,6 +13,8 @@ import {
   type EventsFormSettings,
 } from "../src/panel";
 import { CategoryChip, CategoryChoices } from "./components/category-style";
+import { EventTimeFields } from "./components/event-time-fields";
+import { ReminderRows } from "./components/reminder-rows";
 
 /** Server actions the admin wrapper injects into the module's panel pages. */
 export interface EventsPanelActions {
@@ -259,52 +261,35 @@ export function ParticipantNames({
 export function ReminderRowsEditor({
   reminders,
   maxReminders,
+  defaultReminderValue,
+  defaultReminderUnit,
   tr,
 }: {
   reminders: readonly EventReminderSpec[];
   maxReminders: number;
+  defaultReminderValue: number;
+  defaultReminderUnit: "hours" | "days";
   tr: Translate;
 }) {
-  const count = Math.max(1, maxReminders, reminders.length);
   return (
-    <fieldset className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-      <legend className="px-1 text-xs font-semibold">{tr("Reminders")}</legend>
-      <div className="flex flex-col gap-2">
-        {Array.from({ length: count }, (_, index) => {
-          const current = reminders[index];
-          return (
-            <div key={index} className="flex flex-wrap items-end gap-2">
-              <label className={`${LABEL} w-32`}>
-                {tr("Reminder {n}", { n: index + 1 })}
-                <input
-                  type="number"
-                  name="reminder_value"
-                  min={1}
-                  max={365}
-                  step={1}
-                  defaultValue={current ? String(current.value) : ""}
-                  className={INPUT}
-                />
-              </label>
-              <label className={`${LABEL} w-32`}>
-                {tr("Unit")}
-                <select
-                  name="reminder_unit"
-                  defaultValue={current?.unit ?? "days"}
-                  className={INPUT}
-                >
-                  <option value="days">{tr("Days")}</option>
-                  <option value="hours">{tr("Hours")}</option>
-                </select>
-              </label>
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-[11px] text-muted-foreground">
-        {tr("Leave a value empty to skip that reminder.")}
-      </p>
-    </fieldset>
+    <ReminderRows
+      reminders={reminders}
+      maxReminders={maxReminders}
+      defaultReminderValue={defaultReminderValue}
+      defaultReminderUnit={defaultReminderUnit}
+      labels={{
+        reminders: tr("Reminders"),
+        reminderN: tr("Reminder {n}"),
+        unit: tr("Unit"),
+        days: tr("Days"),
+        hours: tr("Hours"),
+        remove: tr("Remove"),
+        removeReminderN: tr("Remove reminder {n}"),
+        addReminder: tr("Add reminder"),
+        empty: tr("No reminders."),
+        maxRemindersNote: tr("At most {max} reminders.", { max: maxReminders }),
+      }}
+    />
   );
 }
 
@@ -361,7 +346,7 @@ function ParticipantSelector({
         </div>
       )}
       <label className={LABEL}>
-        {tr("Free-text participants (comma separated)")}
+        {tr("Guests")}
         <input
           type="text"
           name="participant_free"
@@ -370,6 +355,9 @@ function ParticipantSelector({
           className={INPUT}
         />
       </label>
+      <p className="text-[11px] text-muted-foreground">
+        {tr("Names without an account, separated by commas.")}
+      </p>
     </fieldset>
   );
 }
@@ -476,76 +464,29 @@ export function EventForm({
           </a>
         </section>
       ) : (
-        <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3">
-          <label className={LABEL}>
-            {tr("Time")}
-            <select name="timeShape" defaultValue={shape} className={INPUT}>
-              <option value="all_day">{tr("All day event")}</option>
-              <option value="timed">{tr("At a time")}</option>
-              <option value="range">{tr("Time range")}</option>
-            </select>
-          </label>
-          <fieldset className="flex flex-wrap gap-3">
-            <legend className="mb-1 text-xs font-semibold">{tr("All day")}</legend>
-            <label className={`${LABEL} w-44`}>
-              {tr("Starts on")}
-              <input
-                type="date"
-                name="startsOn"
-                defaultValue={event?.startsOn ?? ""}
-                className={INPUT}
-              />
-            </label>
-            <label className={`${LABEL} w-44`}>
-              {tr("Ends on (optional)")}
-              <input
-                type="date"
-                name="endsOn"
-                defaultValue={event?.endsOn ?? ""}
-                className={INPUT}
-              />
-            </label>
-          </fieldset>
-          <fieldset className="flex flex-wrap gap-3">
-            <legend className="mb-1 text-xs font-semibold">{tr("At a time or time range")}</legend>
-            <label className={`${LABEL} w-40`}>
-              {tr("Start date")}
-              <input
-                type="date"
-                name="startsDate"
-                defaultValue={startLocal.date}
-                className={INPUT}
-              />
-            </label>
-            <label className={`${LABEL} w-32`}>
-              {tr("Start time")}
-              <input
-                type="time"
-                name="startsTime"
-                defaultValue={startLocal.time}
-                className={INPUT}
-              />
-            </label>
-            <label className={`${LABEL} w-40`}>
-              {tr("End date")}
-              <input
-                type="date"
-                name="endsDate"
-                defaultValue={endLocal.date}
-                className={INPUT}
-              />
-            </label>
-            <label className={`${LABEL} w-32`}>
-              {tr("End time")}
-              <input
-                type="time"
-                name="endsTime"
-                defaultValue={endLocal.time}
-                className={INPUT}
-              />
-            </label>
-          </fieldset>
-        </section>
+        <EventTimeFields
+          initialShape={shape}
+          initialValues={{
+            startsOn: event?.startsOn ?? "",
+            endsOn: event?.endsOn ?? "",
+            startsDate: startLocal.date,
+            startsTime: startLocal.time,
+            endsDate: endLocal.date,
+            endsTime: endLocal.time,
+          }}
+          labels={{
+            time: tr("Time"),
+            allDayEvent: tr("All day event"),
+            atATime: tr("At a time"),
+            timeRange: tr("Time range"),
+            startsOn: tr("Starts on"),
+            endsOnOptional: tr("Ends on (optional)"),
+            startDate: tr("Start date"),
+            startTime: tr("Start time"),
+            endDate: tr("End date"),
+            endTime: tr("End time"),
+          }}
+        />
       )}
 
       <label className={LABEL}>
@@ -562,6 +503,8 @@ export function EventForm({
       <ReminderRowsEditor
         reminders={event?.reminders ?? []}
         maxReminders={settings.maxReminders}
+        defaultReminderValue={settings.defaultReminderValue}
+        defaultReminderUnit={settings.defaultReminderUnit}
         tr={tr}
       />
 

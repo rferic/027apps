@@ -96,11 +96,13 @@ drops the schema.
   the app, both resolved per user by `widget_upcoming(user_id)` and
   `widget_next(user_id)`; see `docs/events.md`.
 - Panel pages (`/panel/dates` with the month calendar, detail (`?event=`),
-  create/edit with the grouped category selector, the three time shapes,
-  reminders editor, participant selector and linked-source read-only date;
-  `/panel/dates/upcoming` with the 30-day list showing the start time or "All
-  day"), wired through the manifest `admin_pages`/`admin_screens` and the
-  panel's server actions. Any audience
+  create/edit with the grouped category selector, the three time shapes (only
+  the fields of the selected shape are shown and update live), reminders editor
+  (existing reminders with add/remove rows up to the configured maximum),
+  participant selector (people with access plus free-text guests) and
+  linked-source read-only date; `/panel/dates/upcoming` with the 30-day list
+  showing the start time or "All day"), wired through the manifest
+  `admin_pages`/`admin_screens` and the panel's server actions. Any audience
   edits, deletes and leaves; the creator sees the disabled leave action with
   the `owner_cannot_leave` domain error; a source keeps its date locked with
   the origin reference and link. The participant selector reads the same
