@@ -40,6 +40,11 @@ function healthReasonLabel(reason: string, messages: TranslationMap): string {
         "The saved secrets cannot be decrypted because the encryption key is missing.",
         messages,
       );
+    case "google_oauth_client_partial":
+      return t(
+        "Google Calendar is only partially configured: the OAuth client ID or secret is missing.",
+        messages,
+      );
     default:
       return t("Health check reported an unknown issue: {reason}", messages, { reason });
   }

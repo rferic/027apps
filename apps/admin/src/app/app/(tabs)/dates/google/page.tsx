@@ -70,18 +70,6 @@ function GoogleNotice({
   );
 }
 
-function RedirectSection({ redirectUri, tr }: { redirectUri: string; tr: Translator }) {
-  return (
-    <section className="app-settings-section">
-      <h2 className="app-settings-title">{tr("Authorized redirect URI")}</h2>
-      <code className="app-dates-google-uri">{redirectUri}</code>
-      <p className="app-settings-muted">
-        {tr("Register this exact redirect URI in your Google Cloud OAuth web client.")}
-      </p>
-    </section>
-  );
-}
-
 function ConnectForm({ label }: { label: string }) {
   return (
     <form action={connectGoogleAction}>
@@ -238,7 +226,7 @@ function GoogleBody({
     return (
       <section className="app-settings-section">
         <p className="app-settings-muted">
-          {tr("Google Calendar sync is not configured. Ask a super admin to add the OAuth client in Settings.")}
+          {tr("Google Calendar is not available on this instance.")}
         </p>
       </section>
     );
@@ -287,7 +275,6 @@ export default async function DatesGooglePage({ searchParams }: GooglePageProps)
         fallbackName={moduleName}
       />
       <GoogleNotice google={first(query.google)} code={first(query.code)} tr={tr} />
-      <RedirectSection redirectUri={data.redirectUri} tr={tr} />
       <GoogleBody data={data} locale={locale} tr={tr} />
     </div>
   );

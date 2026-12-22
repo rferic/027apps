@@ -61,6 +61,7 @@ Los checks `admin`, `android`, `supabase`, `guard-secrets`, `commitlint` y `ai-d
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | GitHub Secrets (Environment `release`) | Firma del APK de release (solo job `release`) | En un fork el release se omite con aviso; en el repo original el job `release` **falla** (un tag sin firmar no debe pasar desapercibido) |
 | `PROD_URL` | GitHub Secrets | URL base de producción para el keep-alive | El ping se omite (paso con `if`, job en verde) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Vercel (Preview y Production) | Runtime de `apps/admin` | `/api/health` devuelve 503 `degraded` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel (Preview para staging y Production para producción) | Cliente OAuth web de Google Calendar para Dates (el ID en claro; el secret como *sensitive*); tienen prioridad sobre Panel → Settings → Integrations | La integración queda `configured: false` y la PWA muestra que no está disponible; redirect URIs exactas en `packages/dates/docs/settings.md` |
 | `SUPABASE_ACCESS_TOKEN` | GitHub Secrets **de Environment**: `staging` (para `027apps-dev`) y `production` (para `027apps-prod`), nunca a nivel de repositorio | `migrations.yml`: `supabase link` y `db push` | El job se omite sin fallar |
 | `SUPABASE_DB_PASSWORD` (**necesario**) | GitHub Secrets de Environment: `staging` = contraseña de `027apps-dev`; `production` = contraseña de `027apps-prod` | `migrations.yml`: `db push` conecta con la contraseña; el token de acceso **no** la sustituye (verificado 2026-11-09: sin ella el CLI se queda esperando el prompt) | El job no puede completar `db push` |
 | `SUPABASE_PROJECT_REF` | GitHub **Variable** del Environment `production` (no es secreto) | `migrations.yml`: ref de `027apps-prod` (se crea en la tarea 06). El de `027apps-dev` está fijo en el workflow | Sin él, el job de producción se omite (nunca cae al ref de dev) |
@@ -112,8 +113,12 @@ El disparador vive en `.github/workflows/module-jobs.yml`: pide un tick cada **5
 NotNow añade `job_due` con `*/5 * * * *` (planificaciones y vencimientos con hora) además del `job_hourly` de siempre; la cadencia no cambia. Un trabajo que avisa devuelve `notices` y el despachador los encola; el tick publica lo pendiente al terminar (`afterWrite`), así que el push sale en el mismo tick sin esperar a que alguien abra la app.
 
 La misma ruta ejecuta la sincronización de Google Calendar de Dates (owner
-decision 232, opt-in por evento en 1.6.0): lee los ajustes de integración
-`integrations.google_*`, reclama cada conexión con
+decision 232, opt-in por evento en 1.6.0): resuelve el cliente OAuth desde las
+variables de entorno `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (con
+prioridad) y, si no están, desde los ajustes `integrations.google_client_id` /
+`integrations.google_client_secret` (un par incompleto queda como no
+configurado y se reporta en health como `google_oauth_client_partial`), reclama
+cada conexión con
 `dates_google_credentials.claimed_at` (ventana de 15 minutos), importa los
 cambios incrementales con `syncToken` del calendario predeterminado y solo
 envía los eventos que cada usuario ha seleccionado explícitamente

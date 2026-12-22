@@ -55,7 +55,14 @@ y [`docs/superpowers/specs/2026-10-26-backups.md`](superpowers/specs/2026-10-26-
   `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publicas por diseño),
   `SUPABASE_SERVICE_ROLE_KEY`, `SETTINGS_ENCRYPTION_KEY` y `SUPABASE_DB_URL` (tipo *sensitive*/*Secret*;
   las tres últimas se guardan como sensitive, nunca como variables públicas).
-  Scope Production cuando exista `027apps-prod`.
+  Scope Production cuando exista `027apps-prod`. Además, Dates Google Calendar usa
+  `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (el secret como *sensitive*; scope Preview
+  para staging y Production para producción, cuando el propietario cree el cliente OAuth
+  en Google Cloud): tienen prioridad sobre los ajustes `integrations.google_*` de Panel
+  y un par incompleto deja la integración no configurada (`google_oauth_client_partial` en
+  health). Redirect URIs: `https://027apps-git-staging-eric-rf.vercel.app/api/v1/dates/google/callback`
+  y `https://027apps.ericrf.com/api/v1/dates/google/callback` (detalle en
+  `packages/dates/docs/settings.md`).
 - **`SUPABASE_DB_URL` es obligatoria desde el sprint 06**: el Core habla Postgres directo, no solo la API
   REST. Estaba con scope Preview limitado a la rama `sprint/05-core-base`, lo que dejaba el resto de
   previews en 500 (`SUPABASE_DB_URL is not configured`). El 2026-11-08 se amplió a todas las ramas de

@@ -344,14 +344,13 @@ describe("/app/dates/[id]", () => {
     expect(reauth).not.toContain("Change calendar");
   });
 
-  it("explains when Google Calendar sync is not configured", async () => {
+  it("shows the neutral unavailable message when Google Calendar is not configured", async () => {
     mocks.loadDatesEventGoogleContext.mockResolvedValue(
       googleContext({ configured: false }),
     );
     const html = await render();
-    expect(html).toContain(
-      "Google Calendar sync is not configured. Ask a super admin to add the OAuth client in Settings.",
-    );
-    expect(html).toContain("Open Google Calendar settings");
+    expect(html).toContain("Google Calendar is not available on this instance.");
+    expect(html).not.toContain("Ask a super admin");
+    expect(html).not.toContain("Open Google Calendar settings");
   });
 });

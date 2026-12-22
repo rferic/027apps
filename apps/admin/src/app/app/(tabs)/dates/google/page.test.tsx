@@ -52,7 +52,6 @@ beforeEach(() => {
   ]);
   mocks.loadDatesGooglePage.mockResolvedValue({
     configured: true,
-    redirectUri: "https://family.example.com/api/v1/dates/google/callback",
     connection: null,
     calendars: [],
     calendarError: null,
@@ -61,34 +60,35 @@ beforeEach(() => {
 });
 
 describe("/app/dates/google", () => {
-  it("shows the exact redirect URI and the connect button when configured but not connected", async () => {
+  it("shows the connect button when configured via deployment env without panel settings", async () => {
     const html = await render();
     expect(html).toContain("Google Calendar");
-    expect(html).toContain("https://family.example.com/api/v1/dates/google/callback");
     expect(html).toContain("Connect Google Calendar");
     expect(html).toContain('href="/app/dates"');
     expect(html).not.toContain("Sync now");
+    expect(html).not.toContain("Authorized redirect URI");
+    expect(html).not.toContain("Register this exact redirect URI");
   });
 
-  it("explains how to configure the instance when the OAuth client is missing", async () => {
+  it("shows a neutral unavailable message without pointing users to panel settings", async () => {
     mocks.loadDatesGooglePage.mockResolvedValue({
       configured: false,
-      redirectUri: "https://family.example.com/api/v1/dates/google/callback",
       connection: null,
       calendars: [],
       calendarError: null,
       selectionCount: 0,
     });
     const html = await render();
-    expect(html).toContain("Ask a super admin to add the OAuth client in Settings.");
-    expect(html).toContain("Authorized redirect URI");
+    expect(html).toContain("Google Calendar is not available on this instance.");
+    expect(html).not.toContain("Ask a super admin");
+    expect(html).not.toContain("add the OAuth client in Settings");
+    expect(html).not.toContain("Authorized redirect URI");
     expect(html).not.toContain("Connect Google Calendar");
   });
 
   it("shows account, calendar, last sync, error, calendar selector and sync/disconnect actions", async () => {
     mocks.loadDatesGooglePage.mockResolvedValue({
       configured: true,
-      redirectUri: "https://family.example.com/api/v1/dates/google/callback",
       connection: {
         googleAccountEmail: "ana@example.com",
         calendarId: "family@group.calendar.google.com",
@@ -130,7 +130,6 @@ describe("/app/dates/google", () => {
   it("shows the needs-reauth alert and reconnect button", async () => {
     mocks.loadDatesGooglePage.mockResolvedValue({
       configured: true,
-      redirectUri: "https://family.example.com/api/v1/dates/google/callback",
       connection: {
         googleAccountEmail: "ana@example.com",
         calendarId: "primary",

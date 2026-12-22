@@ -152,6 +152,21 @@ describe("DashboardPage", () => {
     expect(html).not.toContain("database_unreachable");
   });
 
+  it("maps a partially configured Google Calendar client to a readable reason", async () => {
+    loadDashboardMock.mockResolvedValue({
+      ...READY,
+      health: { status: "degraded", reasons: ["google_oauth_client_partial"] },
+    });
+
+    const html = renderToStaticMarkup(await DashboardPage());
+
+    expect(html).toContain("The service is degraded.");
+    expect(html).toContain(
+      "Google Calendar is only partially configured: the OAuth client ID or secret is missing.",
+    );
+    expect(html).not.toContain("google_oauth_client_partial");
+  });
+
   it("shows the error state with the request id and a retry link", async () => {
     loadDashboardMock.mockResolvedValue({ ok: false, code: "internal", requestId: "req-123" });
 

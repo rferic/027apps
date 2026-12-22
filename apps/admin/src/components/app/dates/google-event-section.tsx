@@ -84,14 +84,9 @@ function CalendarChooser({
 
 function NotConfiguredBlock({ tr }: { tr: Translator }) {
   return (
-    <>
-      <p className="app-dates-hint">
-        {tr("Google Calendar sync is not configured. Ask a super admin to add the OAuth client in Settings.")}
-      </p>
-      <Link className="app-dates-link" href="/app/dates/google">
-        {tr("Open Google Calendar settings")}
-      </Link>
-    </>
+    <p className="app-dates-hint">
+      {tr("Google Calendar is not available on this instance.")}
+    </p>
   );
 }
 

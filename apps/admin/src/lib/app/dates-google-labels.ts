@@ -1,8 +1,7 @@
 import type { Translator } from "@/lib/app/types";
 
 const ERROR_MESSAGES: Record<string, (tr: Translator) => string> = {
-  not_configured: (tr) =>
-    tr("Google Calendar sync is not configured. Ask a super admin to add the OAuth client in Settings."),
+  not_configured: (tr) => tr("Google Calendar is not available on this instance."),
   needs_reauth: (tr) => tr("Google access expired. Reconnect Google Calendar to keep syncing."),
   reauth_required: (tr) => tr("Google access expired. Reconnect Google Calendar to keep syncing."),
   invalid_grant: (tr) => tr("Google access expired. Reconnect Google Calendar to keep syncing."),

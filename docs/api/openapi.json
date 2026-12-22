@@ -30973,7 +30973,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Google Calendar configuration (configured, exact redirect URI) and the caller's connection; tokens are never returned.",
+        "summary": "Google Calendar configuration (configured boolean from deployment env vars or stored settings, exact redirect URI) and the caller's connection; tokens are never returned.",
         "x-027-scopes": [
           "dates:read"
         ]
