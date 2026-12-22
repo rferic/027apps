@@ -240,6 +240,14 @@
       "data_fn": "widget_metric"
     }
   ],
+  "app_actions": [
+    {
+      "key": "new_document",
+      "label": "New document",
+      "icon": "add",
+      "screen": "new_document"
+    }
+  ],
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",

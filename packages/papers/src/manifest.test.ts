@@ -54,6 +54,7 @@ type Manifest = {
     order: number;
     data_fn: string;
   }[];
+  app_actions?: { key: string; label: string; icon: string; screen: string }[];
   docs: Record<string, string>;
 };
 
@@ -78,6 +79,9 @@ describe("papers manifest", () => {
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("cyan");
     expect(parsed.scopes).toEqual(["papers:read", "papers:read_write"]);
+    expect(parsed.app_actions).toEqual([
+      { key: "new_document", label: "New document", icon: "add", screen: "new_document" },
+    ]);
   });
 
   it("does not declare events, channels or requires", () => {

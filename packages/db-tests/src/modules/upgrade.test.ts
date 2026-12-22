@@ -310,4 +310,28 @@ describe("upgradeModule", () => {
       ]);
     });
   });
+
+  it("picks up new app actions on a same-version manifest sync", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      await installModule(deps(c), admin, base());
+      await activateModule(deps(c), admin, "demo-module");
+
+      const action = {
+        key: "new_event",
+        label: "New event",
+        icon: "add",
+        screen: "new_event",
+      };
+      const changed = base({ app: { visible: true }, app_actions: [action] });
+      const synced = await syncModuleManifest(deps(c), admin, "demo-module", changed);
+
+      expect(synced.app_actions).toEqual([action]);
+      const { rows } = await query(
+        c,
+        "select app_actions from public.module_registry where key = 'demo-module'",
+      );
+      expect(rows).toEqual([{ app_actions: [action] }]);
+    });
+  });
 });

@@ -186,7 +186,9 @@ describe("dates manifest", () => {
         data_fn: "widget_next",
       },
     ]);
-    expect(parsed.app_actions).toEqual([]);
+    expect(parsed.app_actions).toEqual([
+      { key: "new_event", label: "New event", icon: "add", screen: "new_event" },
+    ]);
     expect(parsed.demo).toEqual({ seed_fn: "seed_demo", clear_fn: "clear_demo" });
   });
 

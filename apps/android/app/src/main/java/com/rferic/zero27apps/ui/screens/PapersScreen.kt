@@ -124,6 +124,8 @@ fun PapersScreen(
     moduleIconUrl: String? = null,
     moduleIconHeaders: Map<String, String> = emptyMap(),
     onBack: () -> Unit,
+    startAction: String? = null,
+    onStartConsumed: () -> Unit = {},
     attachmentStore: PaperAttachmentStore? = null,
     initialViewPreference: PaperViewPreference = PaperViewPreference(),
     onViewPreferenceChange: (PaperViewPreference) -> Unit = {},
@@ -354,6 +356,13 @@ fun PapersScreen(
         addingHolder = false
         newHolderName = ""
         pane = PaperPane.FORM
+    }
+
+    LaunchedEffect(startAction) {
+        if (startAction == "new_document") {
+            openCreate()
+            onStartConsumed()
+        }
     }
 
     fun openEdit(document: DocumentDto) {

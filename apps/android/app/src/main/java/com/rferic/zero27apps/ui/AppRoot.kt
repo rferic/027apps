@@ -844,6 +844,8 @@ private fun Shell(
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("dates"),
                         moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
                         onBack = { nav = nav.closeModule() },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
                         initialEventId = targetEvent,
                         onInitialEventConsumed = { targetEvent = null },
                         onOpenOrigin = { moduleKey ->
@@ -868,6 +870,8 @@ private fun Shell(
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("papers"),
                         moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
                         onBack = { nav = nav.closeModule() },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
                         initialViewPreference = viewModel.paperViewPreference(),
                         onViewPreferenceChange = viewModel::rememberPaperViewPreference,
                     )
@@ -973,20 +977,12 @@ private fun Shell(
                             .fillMaxWidth()
                             .clickable {
                                 showActions = false
-                                when (action.screen) {
-                                    "owe_expense", "owe_movement" -> {
-                                        startAction = "expense"
-                                        nav = nav.open("owe-no")
-                                    }
-                                    "new_task" -> {
-                                        startAction = "new_task"
-                                        nav = nav.open("todo")
-                                    }
-                                    "finances_import" -> {
-                                        startAction = "finances_import"
-                                        nav = nav.open("finances")
-                                    }
-                                    else -> scope.launch { snackbar.showSnackbar(strings.actionSoon) }
+                                val route = actionRoute(action.screen)
+                                if (route != null) {
+                                    startAction = route.startAction
+                                    nav = nav.open(route.moduleKey)
+                                } else {
+                                    scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                                 }
                             }
                             .padding(vertical = 12.dp),
@@ -1019,14 +1015,29 @@ private fun Shell(
     }
 }
 
+/** The module and one-shot start action an `app_actions` screen opens. */
+internal data class ActionRoute(val moduleKey: String, val startAction: String)
+
+/** Maps a manifest `screen` to the module screen and its start action. */
+internal fun actionRoute(screen: String): ActionRoute? = when (screen) {
+    "owe_expense", "owe_movement" -> ActionRoute("owe-no", "expense")
+    "new_task" -> ActionRoute("todo", "new_task")
+    "finances_import" -> ActionRoute("finances", "finances_import")
+    "new_event" -> ActionRoute("dates", "new_event")
+    "new_document" -> ActionRoute("papers", "new_document")
+    else -> null
+}
+
 /** A module action label in the user's language; the manifest ships English. */
-private fun actionLabel(
+internal fun actionLabel(
     action: com.rferic.zero27apps.data.AppActionDto,
     strings: com.rferic.zero27apps.ui.i18n.Strings,
 ): String = when (action.key) {
     "add_expense" -> strings.addExpense
     "new_task" -> strings.todoNewTask
     "finances_import" -> strings.financesTabImport
+    "new_event" -> strings.datesNewEvent
+    "new_document" -> strings.paperNewDocument
     else -> action.label
 }
 
