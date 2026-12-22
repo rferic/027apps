@@ -13,6 +13,7 @@ import {
   enableDocumentAlerts,
   updateDocument,
   type CreateDocumentInput,
+  type RenewalActionInput,
   type UpdateDocumentInput,
 } from "@027apps/papers/service.js";
 import { documentsDeps, revealDocumentNumberForUser } from "@/lib/papers";
@@ -105,6 +106,7 @@ export async function createDocumentAction(formData: FormData): Promise<void> {
   const deps = await panelDeps(user);
   const input: CreateDocumentInput = {
     category_key: categoryKey,
+    title: text(formData, "title"),
     subject: text(formData, "subject"),
     issuer: text(formData, "issuer"),
     number: text(formData, "number"),
@@ -138,6 +140,7 @@ export async function updateDocumentAction(formData: FormData): Promise<void> {
   const input: UpdateDocumentInput = { locale: deps.locale };
   for (const [key, field] of [
     ["category_key", "category_key"],
+    ["title", "title"],
     ["subject", "subject"],
     ["issuer", "issuer"],
     ["issued_on", "issued_on"],
@@ -185,6 +188,21 @@ export async function deleteDocumentAction(formData: FormData): Promise<void> {
   redirect(`${PAPERS_PATH}?ok=deleted`);
 }
 
+function renewalActionInput(
+  action: "start" | "finish" | "cancel",
+  expiresOn: string | null,
+  numberMode: string,
+  replacementNumber: string | null,
+): RenewalActionInput | null {
+  if (action !== "finish") return { action };
+  if (numberMode === "change" && !replacementNumber) return null;
+  return {
+    action,
+    ...(expiresOn ? { expires_on: expiresOn } : {}),
+    ...(numberMode === "change" && replacementNumber ? { number: replacementNumber } : {}),
+  };
+}
+
 /** Starts, finishes or cancels a renewal cycle from the detail page. */
 export async function renewDocumentAction(formData: FormData): Promise<void> {
   const rawId = text(formData, "document");
@@ -195,13 +213,16 @@ export async function renewDocumentAction(formData: FormData): Promise<void> {
   if (action !== "start" && action !== "finish" && action !== "cancel") {
     fail(back, "validation_failed");
   }
-  const expiresOn = text(formData, "expires_on");
+  const input = renewalActionInput(
+    action,
+    text(formData, "expires_on"),
+    text(formData, "number_mode") ?? "keep",
+    text(formData, "number"),
+  );
+  if (input === null) fail(back, "validation_failed");
   const deps = await panelDeps(user);
   try {
-    await applyRenewalAction(deps, user.id, id, {
-      action,
-      ...(expiresOn ? { expires_on: expiresOn } : {}),
-    });
+    await applyRenewalAction(deps, user.id, id, input);
   } catch (error) {
     fail(back, errorCode(error));
   }

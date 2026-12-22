@@ -41,11 +41,8 @@ export type RevealDocumentNumberResult =
 /** Panel labels, translated through the panel's core catalogue. */
 export function panelDocumentNumberLabels(messages: TranslationMap): DocumentNumberLabels {
   return {
-    field: t("Document number", messages),
-    hint: t(
-      "Stored apart from the rest of the document and shown only when you ask.",
-      messages,
-    ),
+    field: t("Number or reference", messages),
+    hint: t("ID, policy, card… Can be left empty.", messages),
     reveal: t("Reveal number", messages),
     hide: t("Hide number", messages),
     failed: t("The number could not be revealed. Try again.", messages),
@@ -56,8 +53,8 @@ export function panelDocumentNumberLabels(messages: TranslationMap): DocumentNum
 /** PWA labels, translated with the app's request-locale translator. */
 export function appDocumentNumberLabels(tr: Translator): DocumentNumberLabels {
   return {
-    field: tr("Document number"),
-    hint: tr("Stored apart from the rest of the document and shown only when you ask."),
+    field: tr("Number or reference"),
+    hint: tr("ID, policy, card… Can be left empty."),
     reveal: tr("Reveal number"),
     hide: tr("Hide number"),
     failed: tr("The number could not be revealed. Try again."),

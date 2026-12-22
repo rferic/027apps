@@ -83,6 +83,7 @@ const optionalDate = z
 
 const createFormSchema = z.object({
   category_key: z.string().trim().min(1).max(64),
+  title: nullableText(120),
   subject: nullableText(60),
   issuer: nullableText(80),
   number: z
@@ -98,6 +99,7 @@ const createFormSchema = z.object({
 const updateFormSchema = z.object({
   document: z.uuid(),
   category_key: z.string().trim().min(1).max(64),
+  title: nullableText(120),
   subject: nullableText(60),
   issuer: nullableText(80),
   number: z.string().max(200),
@@ -113,6 +115,8 @@ const renewalFormSchema = z
     document: z.uuid(),
     action: z.enum(["start", "finish", "cancel"]),
     expires_on: z.union([z.literal(""), z.iso.date()]).optional(),
+    number_mode: z.enum(["keep", "change"]).optional(),
+    number: z.string().max(200).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.action === "finish" && (!value.expires_on || value.expires_on === "")) {
@@ -139,6 +143,7 @@ function createInput(
   const { alerts_present, alerts_enabled, ...fields } = parsed;
   return {
     category_key: fields.category_key,
+    title: fields.title,
     subject: fields.subject,
     issuer: fields.issuer,
     number: fields.number,
@@ -157,6 +162,7 @@ function updateInput(parsed: z.output<typeof updateFormSchema>): UpdateDocumentI
       : {};
   return {
     category_key: parsed.category_key,
+    title: parsed.title,
     subject: parsed.subject,
     issuer: parsed.issuer,
     issued_on: parsed.issued_on,
@@ -176,6 +182,7 @@ export async function createDocumentAction(
   if (block) return blocked(block);
   const parsed = createFormSchema.safeParse({
     category_key: formText(formData, "category_key"),
+    title: formText(formData, "title"),
     subject: formText(formData, "subject"),
     issuer: formText(formData, "issuer"),
     number: formText(formData, "number"),
@@ -206,6 +213,7 @@ export async function updateDocumentAction(
   const parsed = updateFormSchema.safeParse({
     document: formText(formData, "document"),
     category_key: formText(formData, "category_key"),
+    title: formText(formData, "title"),
     subject: formText(formData, "subject"),
     issuer: formText(formData, "issuer"),
     number: formText(formData, "number"),
@@ -243,6 +251,19 @@ export async function deleteDocumentAction(
   redirect("/app/papers");
 }
 
+function renewalInputFrom(
+  parsed: z.output<typeof renewalFormSchema>,
+): RenewalActionInput | null {
+  if (parsed.action !== "finish") return { action: parsed.action };
+  const expiresOn = parsed.expires_on ?? "";
+  if ((parsed.number_mode ?? "keep") !== "change") {
+    return { action: "finish", expires_on: expiresOn };
+  }
+  const replacement = (parsed.number ?? "").trim();
+  if (replacement.length === 0) return null;
+  return { action: "finish", expires_on: expiresOn, number: replacement };
+}
+
 /** Starts, finishes or cancels a renewal cycle from the detail screen. */
 export async function renewDocumentAction(
   _previous: PaperActionState,
@@ -255,12 +276,12 @@ export async function renewDocumentAction(
     document: formText(formData, "document"),
     action: formText(formData, "action"),
     expires_on: formText(formData, "expires_on"),
+    number_mode: formText(formData, "number_mode") || undefined,
+    number: formText(formData, "number"),
   });
   if (!parsed.success) return { status: "error", failure: "validation_failed" };
-  const input: RenewalActionInput =
-    parsed.data.action === "finish"
-      ? { action: "finish", expires_on: parsed.data.expires_on ?? "" }
-      : { action: parsed.data.action };
+  const input = renewalInputFrom(parsed.data);
+  if (input === null) return { status: "error", failure: "validation_failed" };
   try {
     await renewPaper(user, parsed.data.document, input);
   } catch (error) {

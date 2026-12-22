@@ -153,7 +153,7 @@ describe("documents package", () => {
            from module_papers.paper_categories`,
       );
       expect(groups[0]!.total).toBe(10);
-      expect(categories[0]).toEqual({ total: 38, fallback: 1, wrong_fallback: 0 });
+      expect(categories[0]).toEqual({ total: 39, fallback: 1, wrong_fallback: 0 });
 
       const { rows: seed } = await query(
         c,
@@ -164,11 +164,11 @@ describe("documents package", () => {
           order by key`,
       );
       expect(seed).toEqual([
-        { key: "health.health_card", group_key: "health", label: "Health card", sort_order: 11, is_fallback: false },
-        { key: "other.other", group_key: "other", label: "Other", sort_order: 38, is_fallback: true },
+        { key: "health.health_card", group_key: "health", label: "Health card", sort_order: 12, is_fallback: false },
+        { key: "other.other", group_key: "other", label: "Other", sort_order: 39, is_fallback: true },
         { key: "personal.dni", group_key: "personal", label: "Identity card", sort_order: 1, is_fallback: false },
-        { key: "travel.visa", group_key: "travel", label: "Visa", sort_order: 33, is_fallback: false },
-        { key: "vehicle.insurance", group_key: "vehicle", label: "Vehicle insurance", sort_order: 28, is_fallback: false },
+        { key: "travel.visa", group_key: "travel", label: "Visa", sort_order: 34, is_fallback: false },
+        { key: "vehicle.insurance", group_key: "vehicle", label: "Vehicle insurance", sort_order: 29, is_fallback: false },
       ]);
 
       const { rows: localeRows } = await query(
@@ -202,7 +202,7 @@ describe("documents package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'papers'",
       );
-      expect(registry[0]!.version).toBe("1.7.0");
+      expect(registry[0]!.version).toBe("1.8.0");
       expect(registry[0]!.public_names).toEqual({
         en: "Papers",
         es: "Papeles",
@@ -230,6 +230,7 @@ describe("documents package", () => {
         "1.6.0",
         "1.6.1",
         "1.7.0",
+        "1.8.0",
       ]);
 
       // Holders are gone: no table, no view and no holder_id column.
@@ -315,7 +316,7 @@ describe("documents package", () => {
       // The catalogue is readable by any authenticated caller; writes are not.
       expect(
         Number((await query(c, "select count(*)::int as total from module_papers.paper_categories")).rows[0]!.total),
-      ).toBe(38);
+      ).toBe(39);
       const updatedCategory = await c.query(
         "update module_papers.paper_categories set label = 'Hacked' where key = 'other.other'",
       );
@@ -410,6 +411,8 @@ describe("documents package", () => {
         "insert into module_papers.papers (category_key, state) values ('other.other', 'in_progress')",
         "insert into module_papers.papers (category_key, subject) values ('other.other', '   ')",
         "insert into module_papers.papers (category_key, subject) values ('other.other', '" + "x".repeat(61) + "')",
+        "insert into module_papers.papers (category_key, title) values ('other.other', '   ')",
+        "insert into module_papers.papers (category_key, title) values ('other.other', '" + "x".repeat(121) + "')",
         "insert into module_papers.papers (category_key, issuer) values ('other.other', '" + "x".repeat(81) + "')",
         "insert into module_papers.papers (category_key, number_last4) values ('other.other', '12345')",
       ];
@@ -487,7 +490,7 @@ describe("documents package", () => {
       const oldId = (key: string) => String(oldDocs.find((row) => row.category_key === key)!.id);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.7.0");
+      expect(upgraded.version).toBe("1.8.0");
 
       const { rows: counts } = await query(
         c,
@@ -495,7 +498,7 @@ describe("documents package", () => {
                 count(*) filter (where is_fallback)::int as fallback
            from module_papers.paper_categories`,
       );
-      expect(counts[0]).toEqual({ groups: 10, total: 38, fallback: 1 });
+      expect(counts[0]).toEqual({ groups: 10, total: 39, fallback: 1 });
 
       const { rows: moved } = await query(
         c,
@@ -521,8 +524,9 @@ describe("documents package", () => {
       );
       const newId = (key: string) => String(newDocs.find((row) => row.category_key === key)!.id);
 
-      // The downgrade chain reverses 1.7.0, then 1.6.0, then 1.5.0.
+      // The downgrade chain reverses 1.8.0, then 1.7.0, then 1.6.0, then 1.5.0.
       await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/010-model-renewals.down.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.down.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/007-owner-only.down.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/006-catalogue-expand.down.sql"), "utf8"));
@@ -551,6 +555,134 @@ describe("documents package", () => {
       expect(keyOf(newId("work.payslip"))).toBe("other.other");
       expect(keyOf(newId("pets.insurance"))).toBe("other.other");
       expect(keyOf(newId("family.family_book"))).toBe("other.other");
+    });
+  });
+
+  it("upgrades 1.7.0 to 1.8.0 backfilling title and cycle last4, seeds and clears demo by title, and reverses to 1.7.0", async () => {
+    await inRollback(async (c) => {
+      const full = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as Record<
+        string,
+        unknown
+      > & { migrations: { version: string }[] };
+      const admin = await session(c, "admin", "title-upgrade");
+      const superAdmin = await session(c, "super_admin", "title-super");
+      const previous = {
+        ...full,
+        version: "1.7.0",
+        migrations: full.migrations.filter((migration) =>
+          ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0", "1.6.1", "1.7.0"].includes(
+            migration.version,
+          ),
+        ),
+      };
+      const { rows: installed } = await query(
+        c,
+        "select 1 from public.module_registry where key = 'papers'",
+      );
+      if (installed[0]) {
+        await uninstallModule(moduleDeps(c), { ...superAdmin }, "papers", full, true);
+      }
+      await installModule(moduleDeps(c), admin, previous);
+      await activateModule(moduleDeps(c), admin, "papers");
+
+      const ana = await session(c, "user", "title-ana");
+      const { rows: docs } = await query(
+        c,
+        `insert into module_papers.papers
+           (category_key, subject, number_last4, expires_on, owner_id, created_by)
+         values ('personal.passport', 'Pasaporte de Ana', '1234', '2034-01-02', $1, $1)
+         returning id`,
+        [ana.userId],
+      );
+      const docId = String(docs[0]!.id);
+      await query(
+        c,
+        "insert into module_papers.paper_numbers (document_id, number) values ($1, 'P-1234')",
+        [docId],
+      );
+      await query(
+        c,
+        `insert into module_papers.paper_renewals
+           (document_id, expires_before, started_on, finished_on, actor_id)
+         values ($1, '2034-01-02', '2026-01-01', '2026-01-02', $2)`,
+        [docId, ana.userId],
+      );
+
+      const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", full);
+      expect(upgraded.version).toBe("1.8.0");
+      const { rows: migrated } = await query(
+        c,
+        "select title, subject, number_last4 from module_papers.papers where id = $1",
+        [docId],
+      );
+      expect(migrated[0]).toEqual({
+        title: "Pasaporte de Ana",
+        subject: null,
+        number_last4: "1234",
+      });
+      const { rows: cycles } = await query(
+        c,
+        "select number_last4 from module_papers.paper_renewals where document_id = $1",
+        [docId],
+      );
+      expect(cycles).toEqual([{ number_last4: "1234" }]);
+      const { rows: card } = await query(
+        c,
+        `select key, group_key, label, sort_order from module_papers.paper_categories
+          where key = 'personal.card'`,
+      );
+      expect(card).toEqual([
+        { key: "personal.card", group_key: "personal", label: "Card", sort_order: 7 },
+      ]);
+
+      // Demo hooks store and clear by title after the migration.
+      const luis = await session(c, "user", "title-luis");
+      const marta = await session(c, "user", "title-marta");
+      const ids = {
+        users: [{ id: ana.userId }, { id: luis.userId }, { id: marta.userId }],
+        operator_id: admin.userId,
+      };
+      await query(c, "select module_papers.seed_demo($1::jsonb)", [JSON.stringify(ids)]);
+      const { rows: demo } = await query(
+        c,
+        `select title, subject from module_papers.papers
+          where owner_id = $1 order by title`,
+        [admin.userId],
+      );
+      expect(demo).toEqual([
+        { title: "Demo · Identity card", subject: null },
+        { title: "Demo · Travel insurance", subject: null },
+        { title: "Demo · Vehicle inspection", subject: null },
+      ]);
+      const { rows: cleared } = await query(c, "select module_papers.clear_demo() as result");
+      expect(cleared[0]!.result).toEqual({ documents: 3 });
+
+      // The 1.8.0 down restores 1.7.0 without deleting the real document.
+      await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/010-model-renewals.down.sql"), "utf8"));
+      await c.query("reset search_path");
+      const { rows: columns } = await query(
+        c,
+        `select table_name, column_name from information_schema.columns
+          where table_schema = 'module_papers'
+            and ((table_name = 'papers' and column_name = 'title')
+              or (table_name = 'paper_renewals' and column_name = 'number_last4'))`,
+      );
+      expect(columns).toEqual([]);
+      const { rows: restored } = await query(
+        c,
+        "select subject from module_papers.papers where id = $1",
+        [docId],
+      );
+      expect(restored).toEqual([{ subject: "Pasaporte de Ana" }]);
+      const { rows: afterDown } = await query(
+        c,
+        `select count(*)::int as total,
+                count(*) filter (where key = 'personal.card')::int as cards,
+                max(sort_order) filter (where key = 'other.other')::int as fallback_order
+           from module_papers.paper_categories`,
+      );
+      expect(afterDown[0]).toEqual({ total: 38, cards: 0, fallback_order: 38 });
     });
   });
 });

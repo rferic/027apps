@@ -34,6 +34,7 @@ const EXPECTED_CATEGORY_STYLES: Record<string, { color: string; icon: string }> 
   "personal.birth_certificate": { color: "violet", icon: "scroll" },
   "personal.marriage_certificate": { color: "rose", icon: "file-badge" },
   "personal.criminal_record": { color: "slate", icon: "shield" },
+  "personal.card": { color: "cyan", icon: "id-card" },
   "family.family_book": { color: "rose", icon: "home" },
   "family.custody": { color: "teal", icon: "shield" },
   "family.minor_travel_permit": { color: "sky", icon: "stamp" },
@@ -70,7 +71,7 @@ const EXPECTED_CATEGORY_STYLES: Record<string, { color: string; icon: string }> 
 
 /**
  * The closed categories catalogue is content from the spec (§4.8, §13.1):
- * 10 groups, 38 categories, 3 states and the expiry copy in nine locales. The
+ * 10 groups, 39 categories, 3 states and the expiry copy in nine locales. The
  * generated files are compared against the spec tables so a typo or a missing
  * category fails here, and the SQL seed must carry every key exactly once.
  */
@@ -115,22 +116,22 @@ function specTable(heading: string): { key: string; labels: Record<string, strin
 }
 
 describe("papers category catalogue", () => {
-  it("seeds exactly 10 groups and 38 categories with unique keys", () => {
+  it("seeds exactly 10 groups and 39 categories with unique keys", () => {
     expect(DOCUMENT_GROUPS).toHaveLength(10);
-    expect(DOCUMENT_CATEGORIES).toHaveLength(38);
+    expect(DOCUMENT_CATEGORIES).toHaveLength(39);
     expect(new Set(DOCUMENT_GROUPS.map((row) => row.key)).size).toBe(10);
-    expect(new Set(DOCUMENT_CATEGORIES.map((row) => row.key)).size).toBe(38);
+    expect(new Set(DOCUMENT_CATEGORIES.map((row) => row.key)).size).toBe(39);
     expect(DOCUMENT_STATES).toHaveLength(3);
     expect(DOCUMENT_EXPIRY_LABELS).toHaveLength(7);
   });
 
   it("matches the spec tables key by key and label by label in the nine locales", () => {
     const groups = specTable("**Grupos (10).**");
-    const categories = specTable("**Categorías (38).**");
+    const categories = specTable("**Categorías (39).**");
     const states = specTable("| `state` | en | es |");
     const expiry = specTable("| Caducidad (en) |");
     expect(groups).toHaveLength(10);
-    expect(categories).toHaveLength(38);
+    expect(categories).toHaveLength(39);
     expect(states).toHaveLength(3);
     expect(expiry).toHaveLength(7);
     expect(DOCUMENT_GROUPS.map((row) => ({ key: row.key, labels: row.labels }))).toEqual(groups);
@@ -249,7 +250,7 @@ describe("papers category catalogue", () => {
     const spanish = localizedCatalogue("es-ES");
     expect(spanish.locale).toBe("es");
     expect(spanish.groups).toHaveLength(10);
-    expect(spanish.categories).toHaveLength(38);
+    expect(spanish.categories).toHaveLength(39);
     expect(spanish.groups[0]).toEqual({
       key: "personal",
       label: "Personal e identidad",
@@ -284,7 +285,7 @@ describe("papers category catalogue", () => {
       key: "health.health_card",
       group_key: "health",
       label: "Tarjeta sanitaria",
-      sort_order: 11,
+      sort_order: 12,
       is_fallback: false,
       color: "emerald",
       icon: "heart-pulse",
@@ -293,7 +294,7 @@ describe("papers category catalogue", () => {
       key: "other.other",
       group_key: "other",
       label: "Otros",
-      sort_order: 38,
+      sort_order: 39,
       is_fallback: true,
       color: "graphite",
       icon: "file",
@@ -343,7 +344,7 @@ describe("papers SQL catalogue migrations", () => {
     "health_travel.travel_insurance": "travel.travel_insurance",
   };
 
-  it("keeps the 1.0.0 seed historical at 17 rows and expands it in 1.5.0 with all 38 categories", () => {
+  it("keeps the 1.0.0 seed historical at 17 rows, expands it in 1.5.0 and aligns 39 rows in 1.8.0", () => {
     const init = readFileSync(resolve(ROOT, "sql/001-init.sql"), "utf8");
     const start = init.indexOf("insert into paper_categories");
     const end = init.indexOf("alter table paper_categories enable row level security");
@@ -354,11 +355,15 @@ describe("papers SQL catalogue migrations", () => {
     expect(historical.match(/^\s+\(/gm) ?? []).toHaveLength(17);
 
     const expand = readFileSync(resolve(ROOT, "sql/006-catalogue-expand.sql"), "utf8");
+    const current = readFileSync(resolve(ROOT, "sql/010-model-renewals.sql"), "utf8");
     for (const category of DOCUMENT_CATEGORIES) {
-      expect(expand, category.key).toContain(
+      expect(current, category.key).toContain(
         `select '${category.key}', '${category.group_key}', '${category.label}', ${category.sort_order}, ${category.is_fallback}`,
       );
     }
+    expect(expand).not.toContain("personal.card");
+    expect(current).toContain("select 'personal.card', 'personal', 'Card', 7, false");
+    expect(current).toContain("select 'other.other', 'other', 'Other', 39, true");
     for (const [oldKey, newKey] of Object.entries(RENAMES)) {
       expect(expand).toContain(
         `update papers set category_key = '${newKey}' where category_key = '${oldKey}';`,

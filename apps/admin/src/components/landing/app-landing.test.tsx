@@ -158,7 +158,7 @@ describe("landing platform entry", () => {
 
     expect(html).toContain("Five modules today: OweNo, NotNow, Finances, Dates and Papers.");
     expect(html).toContain("Every paper, and when it expires.");
-    expect(html).toContain("Closed catalogue of 10 groups and 38 categories and owner-only access");
+    expect(html).toContain("Closed catalogue of 10 groups and 39 categories and owner-only access");
     expect(html).toContain(
       "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history",
     );

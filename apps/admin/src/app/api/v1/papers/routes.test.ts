@@ -144,6 +144,7 @@ function idempotencyDb(): Db {
 function summary(overrides: Partial<DocumentSummary> & { id: string }): DocumentSummary {
   return {
     category_key: "vehicle.insurance",
+    title: "Seguro del coche",
     subject: "Coche de Ana",
     issuer: "Seguros",
     number_last4: "678Z",
@@ -208,6 +209,7 @@ beforeEach(() => {
       expires_on: "2027-01-15",
       renewed_at: null,
       archived_at: null,
+      number_last4: "678Z",
     },
     cycle: {
       id: "55555555-5555-4555-8555-555555555555",
@@ -217,6 +219,7 @@ beforeEach(() => {
       started_on: TODAY,
       finished_on: null,
       actor_id: USER,
+      number_last4: "678Z",
       created_at: "2026-12-20T10:00:00.000Z",
     },
   });
@@ -445,6 +448,7 @@ describe("GET /api/v1/papers/{id}", () => {
 describe("POST /api/v1/papers", () => {
   const body = {
     category_key: "vehicle.insurance",
+    title: "Seguro del coche",
     subject: "Coche de Ana",
     number: FULL_NUMBER,
     expires_on: "2027-01-15",
@@ -467,6 +471,8 @@ describe("POST /api/v1/papers", () => {
       USER,
       expect.objectContaining({
         category_key: "vehicle.insurance",
+        title: "Seguro del coche",
+        subject: "Coche de Ana",
         alerts_enabled: true,
         expires_on: "2027-01-15",
         locale: "en",
@@ -510,6 +516,7 @@ describe("POST /api/v1/papers", () => {
       { ...body, category_key: "" },
       { ...body, alerts_enabled: "yes" },
       { ...body, expires_on: "2026-02-31" },
+      { ...body, title: "x".repeat(121) },
     ]) {
       const response = await createDocumentRoute(jsonRequest("/papers", "POST", invalid));
       expect(response.status).toBe(400);
@@ -572,6 +579,8 @@ describe("PATCH and DELETE /api/v1/papers/{id}", () => {
   it("edits alerts_enabled, category and expiry through the service", async () => {
     const patch = {
       category_key: "vehicle.inspection",
+      title: "Nueva ITV",
+      subject: "Coche de Ana",
       expires_on: "2028-01-15",
       alerts_enabled: false,
     };
@@ -676,6 +685,26 @@ describe("renewal and archive routes", () => {
     );
     expect(missingExpiry.status).toBe(400);
     await expect(missingExpiry.json()).resolves.toMatchObject({ error: { code: "validation_failed" } });
+
+    const finished = await renewRoute(
+      jsonRequest(`/papers/${DOCUMENT}/renewal`, "POST", {
+        action: "finish",
+        expires_on: "2037-01-15",
+        number: "4111 2222 3333 4444",
+      }),
+      params(DOCUMENT),
+    );
+    expect(finished.status).toBe(200);
+    expect(service.applyRenewalAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ db: expect.anything() }),
+      USER,
+      DOCUMENT,
+      { action: "finish", expires_on: "2037-01-15", number: "4111 2222 3333 4444" },
+    );
+    await expect(finished.json()).resolves.toMatchObject({
+      document: { number_last4: "678Z" },
+      cycle: { number_last4: "678Z" },
+    });
 
     service.applyRenewalAction.mockRejectedValueOnce(
       new DocumentsDomainError("expiry_not_advanced", "not advanced"),
@@ -825,7 +854,7 @@ describe("categories routes", () => {
     };
     expect(body.locale).toBe("es");
     expect(body.groups).toHaveLength(10);
-    expect(body.categories).toHaveLength(38);
+    expect(body.categories).toHaveLength(39);
     expect(body.categories.find((row) => row.key === "personal.dni")).toMatchObject({
       label: "DNI",
       color: "sky",

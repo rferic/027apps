@@ -94,7 +94,7 @@ del módulo de eventos**, que es quien manda el recordatorio.
 - Titulares propios del módulo (nombre y `user_id` opcional), **sin tocar el perfil del Core** y
   **sin fecha de nacimiento**.
 - Documentos con **categoría obligatoria** de un catálogo cerrado sembrado por el módulo —**10 grupos
-  y 38 categorías** (§4.8): personal e identidad, familia e hijos, salud, trabajo, vivienda, vehículo,
+  y 39 categorías** (§4.8): personal e identidad, familia e hijos, salud, trabajo, vivienda, vehículo,
   estudios, viajes, mascotas y otros—, titular (la
   persona), **sujeto opcional** de texto libre para saber de qué es («Coche de Ana», «Vivienda de la
   playa»), número, emisor, fecha de emisión y **caducidad opcional** (`expires_on` nullable). El
@@ -374,7 +374,7 @@ interruptor de alertas sigue la misma regla: sin eventos disponibles no se ve ni
   son del **branding** del sprint; la URL `/api/v1/documents` es técnica y sigue a la `key`.
 - **DDL versionado en semver** dentro del manifest y del paquete:
   - `1.0.0` — titulares, catálogo inicial de categorías sembrado (5 grupos × 17 categorías, ampliado
-    por `1.5.0` a **10 grupos × 38 categorías**), documentos, estados, visibilidad, RLS y números de
+    por `1.5.0` a **10 grupos × 38 categorías** y ampliado en `1.8.0` a **10 grupos × 39 categorías**), documentos, estados, visibilidad, RLS y números de
     documento.
   - `1.1.0` — historial de ciclos (`document_renewals`) y la función del job de retención.
   - `1.2.0` — vínculo con eventos (`document_event_links`) y el **interruptor de alertas**
@@ -660,11 +660,11 @@ el módulo de eventos y este módulo no duplica esa decisión. Los umbrales 60/3
 ajuste**: son constantes de presentación (`EXPIRY_BANDS_DAYS = (60, 30, 7)`); cambiarlas es una
 migración con su constante y su test.
 
-### 4.8 Catálogo de categorías (10 grupos, 38 categorías)
+### 4.8 Catálogo de categorías (10 grupos, 39 categorías)
 
 La migración `1.0.0` sembró el catálogo inicial con `key`, `group_key`, `sort_order` y `label` **en
 inglés** (la clave del i18n del módulo). La migración `1.5.0` lo amplía al catálogo vigente de
-10 grupos y 38 categorías: conserva las claves existentes que siguen siendo equivalentes y mueve
+10 grupos y 38 categorías y la `1.8.0` añade `personal.card` (Tarjeta) hasta 39: conserva las claves existentes que siguen siendo equivalentes y mueve
 coherentemente las cinco categorías que cambian de grupo (`personal.health_card` →
 `health.health_card`, `personal.vaccination_certificate` → `health.vaccination_certificate`,
 `health_travel.medical_insurance` → `health.medical_insurance`, `health_travel.visa` →
@@ -688,7 +688,7 @@ locales.
 | `pets` | Pets | Mascotas | Mascotes | Animali domestici | Animaux | Haustiere | Animais de estimação | Mascotas | Maskotak |
 | `other` | Other | Otros | Altres | Altro | Autres | Sonstiges | Outros | Outros | Besteak |
 
-**Categorías (38).**
+**Categorías (39).**
 
 | Clave | Grupo | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -698,6 +698,7 @@ locales.
 | `personal.birth_certificate` | `personal` | Birth certificate | Certificado de nacimiento | Certificat de naixement | Certificato di nascita | Acte de naissance | Geburtsurkunde | Certidão de nascimento | Certificado de nacemento | Jaiotza-ziurtagiria |
 | `personal.marriage_certificate` | `personal` | Marriage certificate | Certificado de matrimonio | Certificat de matrimoni | Certificato di matrimonio | Acte de mariage | Heiratsurkunde | Certidão de casamento | Certificado de matrimonio | Ezkontza-ziurtagiria |
 | `personal.criminal_record` | `personal` | Criminal record certificate | Antecedentes penales | Antecedents penals | Certificato del casellario giudiziale | Casier judiciaire | Führungszeugnis | Registo criminal | Antecedentes penais | Zigor-aurrekarien ziurtagiria |
+| `personal.card` | `personal` | Card | Tarjeta | Targeta | Carta | Carte | Karte | Cartão | Tarxeta | Txartela |
 | `family.family_book` | `family` | Family book | Libro de familia | Llibre de família | Libretto di famiglia | Livret de famille | Familienstammbuch | Livro de família | Libro de familia | Familia-liburua |
 | `family.custody` | `family` | Custody or guardianship | Custodia o tutela | Custòdia o tutela | Affidamento o tutela | Garde ou tutelle | Sorgerecht oder Vormundschaft | Custódia ou tutela | Custodia ou tutela | Zaintza edo tutoretza |
 | `family.minor_travel_permit` | `family` | Minor travel permit | Permiso de viaje de menores | Permís de viatge de menors | Permesso di viaggio per minori | Autorisation de voyage pour mineurs | Reisegenehmigung für Minderjährige | Autorização de viagem para menores | Permiso de viaxe de menores | Adingabeen bidaia-baimena |
@@ -1701,7 +1702,7 @@ este.
 | Nivel | Qué |
 |---|---|
 | Dominio (90/80) | Máquina de estados (tabla completa, válidas e inválidas), cálculo de `days_left` y de la banda con `localization.timezone`, `startsAt` de una caducidad como fecha ISO sin hora (`YYYY-MM-DD`), nunca a las 09:00, cálculo de `remind_at` contra el ancla derivada de las 09:00 de esa zona y filtrado de recordatorios vencidos (B1), composición del título con la etiqueta de la categoría y sin titular ni sujeto (C5), filtro por categoría/grupo, búsqueda por nombre de categoría y orden por categoría, caducidad opcional sin inventar fecha, regla `alerts_enabled => expires_on is not null` |
-| Catálogo | **10 grupos × 38 categorías × 9 locales**: la semilla, los `locales/*.json` y el test que cuenta coincide; `other.other` existe y es `is_fallback`; una categoría desconocida se rechaza con `category_not_found`; el catálogo no tiene política de escritura para `authenticated` |
+| Catálogo | **10 grupos × 39 categorías × 9 locales**: la semilla, los `locales/*.json` y el test que cuenta coincide; `other.other` existe y es `is_fallback`; una categoría desconocida se rechaza con `category_not_found`; el catálogo no tiene política de escritura para `authenticated` |
 | Puertas (85/75) | zod del alta y del `PATCH`, autorización por scope, `DELETE` con vínculo, envelope sin fugas, `alerts_enabled` en el schema, rechazo de `multipart`/bytes de archivo en todas las rutas, `alerts_require_expiry` y `event_link_unavailable` al encender sin caducidad o sin puente |
 | RLS | Suite por tabla: un documento `private` no se ve desde otro usuario **ni desde un `admin`** (B5); las tres tablas hijas heredan la visibilidad; **`document_numbers` no devuelve ni una fila a `authenticated`** y solo la lee el `service_role` (B2). La suite **no** prueba concesiones del módulo: la RLS no las conoce y el acceso lo controla la API (§4.5). **No existe tabla de archivos** que probar: el esquema no la tiene |
 | Números | El listado no selecciona `document_numbers`; el logger no contiene el número del fixture; el título del evento no lo lleva; `no-store` en el revelado |
@@ -1756,7 +1757,7 @@ este.
     ninguna tool toca archivos y `alerts_enabled` sigue las mismas reglas que la API.
 11. Un documento archivado pierde su número completo a los 30 días y conserva el truncado; `down`
     deja el esquema sin restos.
-12. La categoría es obligatoria y sale del catálogo cerrado sembrado (10 grupos × 38 categorías, 9
+12. La categoría es obligatoria y sale del catálogo cerrado sembrado (10 grupos × 39 categorías, 9
     idiomas, `other.other` como respaldo que siempre existe); el usuario no crea categorías; la
     lista filtra por categoría y grupo, la categoría entra en la búsqueda y en el orden, y el título
     del evento usa su etiqueta sin el titular (MCP incluido: `documents_list` filtra,
@@ -1792,7 +1793,7 @@ panel / app / PWA; `—` es «no cambia», nunca silencio.
 | # | Tarea | Depende de | Superficies (panel / app / PWA) | Aceptación |
 |---|---|---|---|---|
 | 01 | Core: puerto `EventLinkPort`, `EventLinkError` y registro nulo | — | — | El doble en memoria pasa la suite del contrato (incluido `source_mismatch`); sin implementación registrada `available()` es `false`, `get` es `null` y `create`/`update`/`remove` rechazan con `EventLinkError("unavailable")`, nunca no-op; `resolveEventLinkPort({ caller, db })` nunca devuelve `null`; ningún módulo importa otro módulo |
-| 02 | Manifest, paquete y migración 1.0.0 (titulares, catálogo inicial sembrado y ampliado en 1.5.0 a **10 grupos × 38 categorías**, documentos, estados, visibilidad, RLS, locales) | 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 10 grupos y 38 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; el manifest **no** declara `events` |
+| 02 | Manifest, paquete y migración 1.0.0 (titulares, catálogo inicial sembrado y ampliado en 1.5.0 a **10 grupos × 39 categorías**, documentos, estados, visibilidad, RLS, locales) | 01 | Panel: resumen y alta · App: pantalla del módulo · PWA: `/app/documents` | Instalar/activar/desinstalar limpio; aislamiento `private`; 10 grupos y 39 categorías × 9 idiomas y el test que cuenta coincide; `other.other` siempre presente; el manifest **no** declara `events` |
 | 03 | Números de documento: tabla aparte, `number_last4`, revelado | 02 | Panel, app y PWA: campo y botón de revelado | Un listado nunca devuelve el número; el test del logger no lo encuentra; el revelado es `no-store` y 60/hora |
 | 04 | Máquina de estados e historial de ciclos (1.1.0) | 02 | Las tres: renovar, cancelar, archivar | Tabla de transiciones en verde; renovar conserva el ciclo; `expiry_not_advanced` rechaza; ninguna transición automática |
 | 05 | Caducidad visible y lista: `days_left`, bandas 60/30/7, bloque «por vencer», filtros por categoría y grupo, orden y búsqueda | 04 | Las tres: etiqueta, bloque, filtros y orden | Tabla de bandas en verde; la etiqueta no se persiste; filtro por categoría y grupo y búsqueda por nombre de categoría en verde; sin el puerto disponible ninguna cadena nombra eventos ni promete avisos |
@@ -1885,7 +1886,7 @@ Ninguna bloquea el arranque ni la aprobación del diseño.
   es límite declarado del 27 (§7.8.1).
 - **`private` no admite excepción de administración (B5):** el panel usa el mismo servicio y la
   misma regla y tampoco ve un documento `private` ajeno (§4.5, §11.1).
-- **Categorías, no un tipo único (dueño):** catálogo cerrado de 10 grupos × 38 categorías sembrado por
+- **Categorías, no un tipo único (dueño):** catálogo cerrado de 10 grupos × 39 categorías (la 1.8.0 añade `personal.card`) sembrado por
   el módulo, categoría obligatoria, `other.other` siempre presente y no borrable; titular y sujeto
   opcional separados; añadir una categoría es una migración (§4.8, §13.1).
 - **D2 cerrada por el propietario: MCP de los dos tipos.** Cinco tools con `audience: user`:

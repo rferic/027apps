@@ -61,6 +61,7 @@ export interface RenewalDocumentView {
   expires_on: string | null;
   renewed_at: string | null;
   archived_at: string | null;
+  number_last4: string | null;
 }
 
 export interface DocumentRenewalCycle {
@@ -71,6 +72,8 @@ export interface DocumentRenewalCycle {
   started_on: string;
   finished_on: string | null;
   actor_id: string | null;
+  /** Last four characters of the number in effect for this cycle; null if none. */
+  number_last4: string | null;
   created_at: string;
 }
 
@@ -87,20 +90,22 @@ export interface RenewalActionInput {
   action: RenewalAction;
   expires_on?: string;
   expiresOn?: string;
+  /** Optional replacement number when finishing a renewal; omitted keeps the current one. */
+  number?: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DOCUMENT_RETURNING = `id, state,
   to_char(expires_on, 'YYYY-MM-DD') as expires_on,
-  renewed_at, archived_at`;
+  renewed_at, archived_at, number_last4`;
 
 const CYCLE_RETURNING = `id, document_id,
   to_char(expires_before, 'YYYY-MM-DD') as expires_before,
   to_char(expires_after, 'YYYY-MM-DD') as expires_after,
   to_char(started_on, 'YYYY-MM-DD') as started_on,
   to_char(finished_on, 'YYYY-MM-DD') as finished_on,
-  actor_id, created_at`;
+  actor_id, number_last4, created_at`;
 
 function requireUuid(value: string, field: string): string {
   if (typeof value !== "string" || !UUID.test(value)) {
@@ -136,6 +141,7 @@ function toDocument(row: Record<string, unknown>): RenewalDocumentView {
     expires_on: nullableText(row.expires_on),
     renewed_at: toIso(row.renewed_at),
     archived_at: toIso(row.archived_at),
+    number_last4: nullableText(row.number_last4),
   };
 }
 
@@ -148,6 +154,7 @@ function toCycle(row: Record<string, unknown>): DocumentRenewalCycle {
     started_on: String(row.started_on),
     finished_on: nullableText(row.finished_on),
     actor_id: nullableText(row.actor_id),
+    number_last4: nullableText(row.number_last4),
     created_at: toIso(row.created_at) ?? "",
   };
 }
@@ -186,6 +193,7 @@ interface LockedDocument {
   expires_on: string | null;
   alerts_enabled: boolean;
   archived: boolean;
+  number_last4: string | null;
 }
 
 async function lockDocument(
@@ -196,7 +204,7 @@ async function lockDocument(
   const { rows } = await db.query(
     `select d.id, d.category_key, d.state, d.alerts_enabled,
             to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
-            d.archived_at, d.owner_id
+            d.archived_at, d.owner_id, d.number_last4
        from module_papers.papers d
       where d.id = $1
       for update of d`,
@@ -213,6 +221,7 @@ async function lockDocument(
     expires_on: nullableText(row.expires_on),
     alerts_enabled: row.alerts_enabled === true,
     archived: row.archived_at !== null && row.archived_at !== undefined,
+    number_last4: nullableText(row.number_last4),
   };
 }
 
@@ -230,13 +239,14 @@ async function insertClosedCycle(
   expiresBefore: string | null,
   today: string,
   actorId: string,
+  numberLast4: string | null,
 ): Promise<DocumentRenewalCycle> {
   const { rows } = await db.query(
     `insert into module_papers.paper_renewals
-       (document_id, expires_before, started_on, finished_on, actor_id)
-     values ($1, $2::date, $3::date, $3::date, $4::uuid)
+       (document_id, expires_before, started_on, finished_on, actor_id, number_last4)
+     values ($1, $2::date, $3::date, $3::date, $4::uuid, $5)
      returning ${CYCLE_RETURNING}`,
-    [documentId, expiresBefore, today, actorId],
+    [documentId, expiresBefore, today, actorId, numberLast4],
   );
   return toCycle(rows[0]!);
 }
@@ -271,10 +281,10 @@ async function startRenewalTx(
   if (!updated.rows[0]) rejectTransition(documentId, document.state, transition.action);
   const cycle = await db.query(
     `insert into module_papers.paper_renewals
-       (document_id, expires_before, started_on, actor_id)
-     values ($1, $2::date, $3::date, $4::uuid)
+       (document_id, expires_before, started_on, actor_id, number_last4)
+     values ($1, $2::date, $3::date, $4::uuid, $5)
      returning ${CYCLE_RETURNING}`,
-    [documentId, document.expires_on, today, actorId],
+    [documentId, document.expires_on, today, actorId, document.number_last4],
   );
   return { document: toDocument(updated.rows[0]!), cycle: toCycle(cycle.rows[0]!) };
 }
@@ -302,14 +312,22 @@ async function cancelRenewalTx(
   if (!updated.rows[0]) rejectTransition(documentId, document.state, transition.action);
   const closed = await db.query(
     `update module_papers.paper_renewals
-        set finished_on = $2::date
+        set finished_on = $2::date,
+            number_last4 = $3
       where document_id = $1 and finished_on is null
       returning ${CYCLE_RETURNING}`,
-    [documentId, today],
+    [documentId, today, document.number_last4],
   );
   const cycle = closed.rows[0]
     ? toCycle(closed.rows[0])
-    : await insertClosedCycle(db, documentId, document.expires_on, today, actorId);
+    : await insertClosedCycle(
+        db,
+        documentId,
+        document.expires_on,
+        today,
+        actorId,
+        document.number_last4,
+      );
   return { document: toDocument(updated.rows[0]!), cycle };
 }
 
@@ -319,6 +337,7 @@ async function finishRenewalTx(
   actorId: string,
   documentId: string,
   expiresOn: string | undefined,
+  newNumber?: string | null,
 ): Promise<RenewalActionResult> {
   const document = await lockDocument(db, documentId, actorId);
   if (document.archived) {
@@ -329,28 +348,50 @@ async function finishRenewalTx(
     throw new DocumentsDomainError("validation_failed", "expires_on is required to finish a renewal");
   }
   assertExpiryAdvances(document.expires_on, expiresOn);
+  let replacementNumber: string | null = null;
+  if (newNumber !== undefined && newNumber !== null) {
+    if (typeof newNumber !== "string") {
+      throw new DocumentsDomainError("validation_failed", "number must be a string");
+    }
+    if (newNumber.trim().length > 0) replacementNumber = normalizeDocumentNumber(newNumber);
+  }
+  const nextLast4 =
+    replacementNumber === null ? document.number_last4 : numberLast4(replacementNumber);
   const now = nowOf(deps);
+  const nowIso = now.toISOString();
   const today = await instanceToday(deps, db);
   const updated = await db.query(
     `update module_papers.papers
         set state = $3,
             expires_on = $6::date,
+            number_last4 = $7,
             renewed_at = $5::timestamptz,
             updated_by = $4,
             updated_at = $5::timestamptz
       where id = $1 and state = $2
       returning ${DOCUMENT_RETURNING}`,
-    [documentId, transition.from, transition.to, actorId, now.toISOString(), expiresOn],
+    [documentId, transition.from, transition.to, actorId, nowIso, expiresOn, nextLast4],
   );
   if (!updated.rows[0]) rejectTransition(documentId, document.state, transition.action);
+  if (replacementNumber !== null) {
+    await db.query(
+      `insert into module_papers.paper_numbers
+         (document_id, number, created_at, updated_at)
+       values ($1, $2, $3::timestamptz, $3::timestamptz)
+       on conflict (document_id) do update
+         set number = excluded.number, updated_at = excluded.updated_at`,
+      [documentId, replacementNumber, nowIso],
+    );
+  }
   const closed = await db.query(
     `update module_papers.paper_renewals
         set expires_before = $2::date,
             expires_after = $3::date,
-            finished_on = $4::date
+            finished_on = $4::date,
+            number_last4 = $5
       where document_id = $1 and finished_on is null
       returning ${CYCLE_RETURNING}`,
-    [documentId, document.expires_on, expiresOn, today],
+    [documentId, document.expires_on, expiresOn, today, document.number_last4],
   );
   let cycle: DocumentRenewalCycle;
   if (closed.rows[0]) {
@@ -358,10 +399,10 @@ async function finishRenewalTx(
   } else {
     const { rows } = await db.query(
       `insert into module_papers.paper_renewals
-         (document_id, expires_before, expires_after, started_on, finished_on, actor_id)
-       values ($1, $2::date, $3::date, $4::date, $4::date, $5::uuid)
+         (document_id, expires_before, expires_after, started_on, finished_on, actor_id, number_last4)
+       values ($1, $2::date, $3::date, $4::date, $4::date, $5::uuid, $6)
        returning ${CYCLE_RETURNING}`,
-      [documentId, document.expires_on, expiresOn, today, actorId],
+      [documentId, document.expires_on, expiresOn, today, actorId, document.number_last4],
     );
     cycle = toCycle(rows[0]!);
   }
@@ -411,10 +452,11 @@ export async function finishRenewal(
   actorId: string | null,
   documentId: string,
   expiresOn: string,
+  number?: string | null,
 ): Promise<RenewalActionResult> {
   const actor = requireActor(actorId);
   const id = requireUuid(documentId, "document id");
-  return run(deps, (db) => finishRenewalTx(deps, db, actor, id, expiresOn));
+  return run(deps, (db) => finishRenewalTx(deps, db, actor, id, expiresOn, number));
 }
 
 /** One entry point for `POST /papers/{id}/renewal`: start, finish or cancel. */
@@ -429,7 +471,13 @@ export async function applyRenewalAction(
   }
   if (input.action === "start") return startRenewal(deps, actorId, documentId);
   if (input.action === "cancel") return cancelRenewal(deps, actorId, documentId);
-  return finishRenewal(deps, actorId, documentId, input.expiresOn ?? input.expires_on ?? "");
+  return finishRenewal(
+    deps,
+    actorId,
+    documentId,
+    input.expiresOn ?? input.expires_on ?? "",
+    input.number,
+  );
 }
 
 /** Archive or unarchive without touching `state`. Re-archiving keeps the original stamp. */
@@ -482,7 +530,7 @@ export async function listRenewalHistory(
             to_char(r.expires_after, 'YYYY-MM-DD') as expires_after,
             to_char(r.started_on, 'YYYY-MM-DD') as started_on,
             to_char(r.finished_on, 'YYYY-MM-DD') as finished_on,
-            r.actor_id, r.created_at
+            r.actor_id, r.number_last4, r.created_at
        from module_papers.paper_renewals r
        join module_papers.papers d on d.id = r.document_id
       where r.document_id = $1
@@ -506,6 +554,7 @@ export async function listRenewalHistory(
 export interface DocumentSummary {
   id: string;
   category_key: string;
+  title: string | null;
   subject: string | null;
   issuer: string | null;
   number_last4: string | null;
@@ -569,14 +618,14 @@ interface DocumentEventLinkRow {
 }
 
 const DOCUMENT_SUMMARY_SELECT = `d.id,
-  d.category_key, d.subject, d.issuer,
+  d.category_key, d.title, d.subject, d.issuer,
   d.number_last4,
   to_char(d.issued_on, 'YYYY-MM-DD') as issued_on,
   to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
   d.state, d.archived_at, d.renewed_at, d.alerts_enabled,
   d.created_at, d.updated_at`;
 
-const DOCUMENT_SUMMARY_RETURNING = `id, category_key, subject, issuer,
+const DOCUMENT_SUMMARY_RETURNING = `id, category_key, title, subject, issuer,
   number_last4,
   to_char(issued_on, 'YYYY-MM-DD') as issued_on,
   to_char(expires_on, 'YYYY-MM-DD') as expires_on,
@@ -596,6 +645,7 @@ function toSummary(row: Record<string, unknown>): DocumentSummary {
   return {
     id: String(row.id),
     category_key: String(row.category_key),
+    title: nullableText(row.title),
     subject: nullableText(row.subject),
     issuer: nullableText(row.issuer),
     number_last4: nullableText(row.number_last4),
@@ -1270,6 +1320,7 @@ async function pushExpiryUpdateBestEffort(
 
 export interface CreateDocumentInput {
   category_key: string;
+  title?: string | null;
   subject?: string | null;
   issuer?: string | null;
   number?: string | null;
@@ -1292,6 +1343,7 @@ export async function createDocument(
 ): Promise<DocumentWriteResult> {
   const actor = requireActor(actorId);
   const categoryKey = assertKnownCategory(input.category_key);
+  const title = optionalText(input.title, "title", 120);
   const subject = optionalText(input.subject, "subject", 60);
   const issuer = optionalText(input.issuer, "issuer", 80);
   const issuedOn = optionalDay(input.issued_on, "issued_on");
@@ -1321,15 +1373,16 @@ export async function createDocument(
     const last4 = normalizedNumber === null ? null : numberLast4(normalizedNumber);
     const { rows } = await db.query(
       `insert into module_papers.papers
-         (category_key, subject, issuer, number_last4, issued_on,
+         (category_key, title, subject, issuer, number_last4, issued_on,
           expires_on, state, owner_id, renewed_at, created_by, updated_by,
           created_at, updated_at)
-       values ($1, $2, $3, $4, $5::date, $6::date, $7, $8,
-               case when $7 = 'renewed' then $9::timestamptz else null end,
-               $8, $8, $9::timestamptz, $9::timestamptz)
+       values ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9,
+               case when $8 = 'renewed' then $10::timestamptz else null end,
+               $9, $9, $10::timestamptz, $10::timestamptz)
        returning ${DOCUMENT_SUMMARY_RETURNING}`,
       [
         categoryKey,
+        title,
         subject,
         issuer,
         last4,
@@ -1387,6 +1440,7 @@ export async function createDocument(
 
 export interface UpdateDocumentInput {
   category_key?: string;
+  title?: string | null;
   subject?: string | null;
   issuer?: string | null;
   number?: string | null;
@@ -1425,6 +1479,9 @@ export async function updateDocument(
     const categoryKey = hasOwn(input, "category_key")
       ? assertKnownCategory(input.category_key)
       : document.category_key;
+    const title = hasOwn(input, "title")
+      ? optionalText(input.title, "title", 120)
+      : document.title;
     const subject = hasOwn(input, "subject")
       ? optionalText(input.subject, "subject", 60)
       : document.subject;
@@ -1638,7 +1695,8 @@ export async function updateDocument(
               renewed_at = $9::timestamptz,
               alerts_enabled = $10,
               updated_by = $11,
-              updated_at = $12::timestamptz
+              updated_at = $12::timestamptz,
+              title = $13
         where id = $1 and owner_id = $11
         returning ${DOCUMENT_SUMMARY_RETURNING}`,
       [
@@ -1654,6 +1712,7 @@ export async function updateDocument(
         finalAlerts,
         actor,
         nowIso,
+        title,
       ],
     );
     if (!updated.rows[0]) throw new DocumentsDomainError("not_found", "Document not found");

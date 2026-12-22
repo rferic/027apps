@@ -21,7 +21,9 @@ This module handles metadata only. **No tool accepts or returns files,
 attachments or photo data**: document files live only encrypted on the Android
 app. The full document number is not exposed over MCP either; `papers_list`
 and `papers_get` return only `number_last4`, and the explicit reveal route
-remains the only way to read the full number.
+remains the only way to read the full number. `title` is the document's name
+(shown in lists, fallback to the category label when null); `subject` is the
+person or asset it belongs to.
 
 Output labels and the event title composed by the bridge use English.
 
@@ -37,12 +39,12 @@ appear; a document lookup outside the caller's ownership is a uniform
   (`pending`|`in_progress`|`renewed`), `expiry_status?`
   (`none`|`expired`|`due_7`|`due_30`|`due_60`|`ok`), `sort?`
   (`expiry`|`category`), `include_archived?` (`"true"`|`"false"`), `q?`
-  (1..100, searches subject and translated category), `limit?`
+  (1..100, searches title, subject and translated category), `limit?`
   (1..100), `cursor?`.
 - Returns: `{ documents: Document[], next_cursor: string | null }`
   (`GET /papers`). Each document carries `id`, `category_key`,
   `category_label`, `category_color`, `category_icon`, `group_key`,
-  `group_label`, `group_color`, `group_icon`, `subject`, `issuer`,
+  `group_label`, `group_color`, `group_icon`, `title`, `subject`, `issuer`,
   `number_last4`, `issued_on`, `expires_on`, `state`, `archived_at`,
   `renewed_at`, `alerts_enabled`, `days_left`, `expiry_status`, `band_days`,
   `expiry_label`, `band_label`, `created_at` and `updated_at`. Never the full
@@ -53,8 +55,8 @@ appear; a document lookup outside the caller's ownership is a uniform
 
 ### `papers_get`
 
-Get one of the caller's own papers with its category, subject, state, alerts
-switch and event link state.
+Get one of the caller's own papers with its category, name, subject, issuer,
+state, alerts switch and event link state.
 
 - Kind: `read` · Scope: `papers:read` · Exposure: `default`
 - Arguments: `document_id` (uuid).
@@ -74,7 +76,7 @@ expiry and alerts switch.
 
 - Kind: `write` · Scope: `papers:read_write` · Exposure: `default`
 - Arguments: `category_key` (mandatory; validated against the closed
-  catalogue), optional `subject`, `issuer`, `number`, `issued_on`
+  catalogue), optional `title` (max 120), `subject`, `issuer`, `number`, `issued_on`
   (`YYYY-MM-DD`), `expires_on` (`YYYY-MM-DD`), `state`
   (`pending`|`in_progress`|`renewed`), `alerts_enabled` (boolean, default
   `false`) and `idempotency_key?`. Turning `alerts_enabled` on requires
@@ -92,8 +94,8 @@ Edit one of the caller's own papers' category, fields, dates, state, number or
 alerts switch with the same rules as the API.
 
 - Kind: `write` · Scope: `papers:read_write` · Exposure: `default`
-- Arguments: `document_id` (uuid), at least one of `category_key`, `subject`,
-  `issuer`, `number`, `issued_on`, `expires_on`, `state`,
+- Arguments: `document_id` (uuid), at least one of `category_key`, `title`,
+  `subject`, `issuer`, `number`, `issued_on`, `expires_on`, `state`,
   `alerts_enabled`, and optional `idempotency_key?`. A legacy `visibility`
   argument is accepted and ignored. `category_key` is
   validated against the closed catalogue. Turning alerts on requires an expiry

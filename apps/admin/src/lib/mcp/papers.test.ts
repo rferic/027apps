@@ -140,6 +140,7 @@ function idempotencyDb(): Db {
 function summary(overrides: Record<string, unknown> & { id: string }) {
   return {
     category_key: "vehicle.insurance",
+    title: "Seguro del coche",
     subject: "Coche de Ana",
     issuer: "Seguros",
     number_last4: "678Z",
@@ -159,7 +160,8 @@ const DOC = summary({ id: DOCUMENT });
 const PASSPORT = summary({
   id: OTHER_DOCUMENT,
   category_key: "personal.passport",
-  subject: "Pasaporte de Ana",
+  title: "Pasaporte de Ana",
+  subject: "Ana",
   expires_on: "2026-12-05",
   alerts_enabled: false,
   number_last4: "9999",
@@ -167,7 +169,8 @@ const PASSPORT = summary({
 const LEASE = summary({
   id: "77777777-7777-4777-8777-777777777777",
   category_key: "home.lease",
-  subject: "Alquiler",
+  title: "Alquiler",
+  subject: null,
   expires_on: "2028-06-30",
 });
 
@@ -357,6 +360,7 @@ describe("Papers MCP writes", () => {
   it("papers_create forwards category, alerts_enabled, trace user and idempotency to the route use case", async () => {
     const args = {
       category_key: "vehicle.insurance",
+      title: "Seguro del coche",
       subject: "Coche de Ana",
       number: FULL_NUMBER,
       expires_on: "2027-01-15",
@@ -373,6 +377,8 @@ describe("Papers MCP writes", () => {
       USER,
       expect.objectContaining({
         category_key: "vehicle.insurance",
+        title: "Seguro del coche",
+        subject: "Coche de Ana",
         alerts_enabled: true,
         expires_on: "2027-01-15",
         locale: "en",
@@ -440,6 +446,7 @@ describe("Papers MCP writes", () => {
     const args = {
       document_id: DOCUMENT,
       category_key: "home.lease",
+      title: "Alquiler piso",
       alerts_enabled: true,
       expires_on: "2027-02-01",
       idempotency_key: "update-1",
@@ -454,6 +461,7 @@ describe("Papers MCP writes", () => {
       DOCUMENT,
       expect.objectContaining({
         category_key: "home.lease",
+        title: "Alquiler piso",
         alerts_enabled: true,
         expires_on: "2027-02-01",
         locale: "en",

@@ -11,6 +11,7 @@ export interface DueSoonItem {
   categoryLabel: string;
   categoryColor?: DocumentCategoryColor;
   categoryIcon?: DocumentCategoryIcon;
+  title?: string | null;
   subject?: string | null;
   expiry: ExpiryProjection;
 }
@@ -52,6 +53,9 @@ export function DueSoonBlock({
                     color={item.categoryColor}
                     icon={item.categoryIcon}
                   />
+                </span>
+                <span className="truncate text-sm font-semibold">
+                  {item.title?.trim() || item.categoryLabel}
                 </span>
                 {item.subject ? (
                   <span className="truncate text-xs text-muted-foreground">{item.subject}</span>

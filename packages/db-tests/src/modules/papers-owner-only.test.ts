@@ -306,7 +306,7 @@ describe("owner-only Papers 1.7.0", () => {
 
       // 1.7.0 removes the holder table/column and keeps every document owner.
       const removed = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(removed.version).toBe("1.7.0");
+      expect(removed.version).toBe("1.8.0");
       expect(await hasHoldersSchema(c)).toBe(false);
       const { rows: columns } = await query(
         c,
@@ -373,6 +373,7 @@ describe("owner-only Papers 1.7.0", () => {
     await inRollback(async (c) => {
       const { deps, luis, ana, anaDoc, luisDoc } = await ownerFixture(c);
       await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/010-model-renewals.down.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.down.sql"), "utf8"));
       expect(await hasHoldersSchema(c)).toBe(true);
       await c.query(await readFile(resolve(ROOT, "sql/007-owner-only.down.sql"), "utf8"));
@@ -407,10 +408,11 @@ describe("owner-only Papers 1.7.0", () => {
       ).toContain(luisDoc.document.id);
       await c.query("reset role");
 
-      // Restoring 1.6.0 and 1.7.0 leaves the owner-only model again.
+      // Restoring 1.6.0, 1.7.0 and 1.8.0 leaves the owner-only model again.
       await c.query("set local search_path = module_papers, public");
       await c.query(await readFile(resolve(ROOT, "sql/007-owner-only.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.sql"), "utf8"));
+      await c.query(await readFile(resolve(ROOT, "sql/010-model-renewals.sql"), "utf8"));
       await c.query("reset search_path");
       expect(await hasHoldersSchema(c)).toBe(false);
       expect((await listDocumentSummaries(deps, ana.userId)).map((row) => row.id)).toEqual([
@@ -462,7 +464,7 @@ describe("owner-only Papers 1.7.0", () => {
       );
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", full);
-      expect(upgraded.version).toBe("1.7.0");
+      expect(upgraded.version).toBe("1.8.0");
       expect(await hasHoldersSchema(c)).toBe(false);
       expect((await query(c, "select count(*)::int as total from module_papers.papers")).rows[0]).toEqual({
         total: 1,
@@ -491,8 +493,9 @@ describe("owner-only Papers 1.7.0", () => {
       expect(await listRenewalHistory(deps, ana.userId, docId)).toHaveLength(1);
       expect((await listDocumentSummaries(deps, ana.userId)).map((row) => row.id)).toEqual([docId]);
 
-      // The 1.7.0 down restores the holder table/column and keeps the rows.
+      // The 1.8.0 and 1.7.0 down restore the holder table/column and keep the rows.
       await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/010-model-renewals.down.sql"), "utf8"));
       await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.down.sql"), "utf8"));
       await c.query("reset search_path");
       expect(await hasHoldersSchema(c)).toBe(true);
@@ -513,9 +516,10 @@ describe("owner-only Papers 1.7.0", () => {
         ).rows[0],
       ).toEqual({ total: 1 });
 
-      // Re-applying 1.7.0 returns to the holder-less schema with the same rows.
+      // Re-applying 1.7.0 and 1.8.0 returns to the current schema with the same rows.
       await c.query("set local search_path = module_papers, public");
       await c.query(await readFile(resolve(ROOT, "sql/009-remove-holders.sql"), "utf8"));
+      await c.query(await readFile(resolve(ROOT, "sql/010-model-renewals.sql"), "utf8"));
       await c.query("reset search_path");
       expect(await hasHoldersSchema(c)).toBe(false);
       expect((await query(c, "select count(*)::int as total from module_papers.papers")).rows[0]).toEqual({

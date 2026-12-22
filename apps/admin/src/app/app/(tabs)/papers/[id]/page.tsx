@@ -9,6 +9,7 @@ import {
 } from "@/components/app/papers/paper-detail-sections";
 import { PaperPageHeader } from "@/components/app/papers/paper-page-header";
 import { canOfferAlertsSwitch, projectExpiry } from "@027apps/papers/expiry.js";
+import { documentDisplayTitle } from "@027apps/papers/views.js";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
 import { loadAppModules } from "@/lib/app/modules";
@@ -52,6 +53,7 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
   const papersModule = appModuleFor(modules, "papers");
   const alertsAvailable = link !== null;
   const labels = paperLabels(tr, alertsAvailable);
+  const displayTitle = documentDisplayTitle(view, view.category_label);
   const showAlerts = canOfferAlertsSwitch(
     { expires_on: view.expires_on, archived_at: view.archived_at },
     alertsAvailable,
@@ -62,7 +64,7 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
       <PaperPageHeader
         backHref="/app/papers"
         backLabel={labels.back}
-        title={view.category_label}
+        title={displayTitle}
         subtitle={view.group_label}
         icon={icon}
         module={papersModule}
@@ -85,7 +87,9 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
         groupLabel={view.group_label}
         groupColor={view.group_color}
         groupIcon={view.group_icon}
+        title={view.title}
         subject={view.subject}
+        issuer={view.issuer}
         expiry={expiry}
         locale={locale}
         eventLinkAvailable={alertsAvailable}
@@ -110,6 +114,7 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
         documentId={view.id}
         state={view.state}
         expiresOn={view.expires_on}
+        numberLast4={view.number_last4}
         archived={archived}
         labels={labels}
       />

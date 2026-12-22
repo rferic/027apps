@@ -70,6 +70,7 @@ export function PaperFactsCard({
   return (
     <section className="app-doc-card" aria-label={labels.documentNumber}>
       <dl className="app-doc-facts" data-document-facts="true">
+        {view.subject ? <Fact term={labels.subject} value={view.subject} /> : null}
         {view.issuer ? <Fact term={labels.issuer} value={view.issuer} /> : null}
         <Fact term={labels.state} value={paperStateLabel(view.state, tr)} />
         {view.issued_on ? (
@@ -116,6 +117,9 @@ export function RenewalHistoryCard({
                 {cycle.expires_after
                   ? formatCalendarDate(cycle.expires_after, locale)
                   : labels.inProgress}
+              </span>
+              <span className="app-member-note" data-cycle-number={cycle.number_last4 ?? "none"}>
+                {labels.number}: {maskedDocumentNumber(cycle.number_last4) ?? labels.noNumber}
               </span>
               <span className="app-member-note">
                 {labels.started} {formatCalendarDate(cycle.started_on, locale)}

@@ -3556,6 +3556,12 @@
               "null"
             ]
           },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "updated_at": {
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -3572,6 +3578,7 @@
           "group_label",
           "group_color",
           "group_icon",
+          "title",
           "subject",
           "issuer",
           "number_last4",
@@ -3920,6 +3927,17 @@
                 "type": "null"
               }
             ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4233,6 +4251,12 @@
                     "null"
                   ]
                 },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "updated_at": {
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -4249,6 +4273,7 @@
                 "group_label",
                 "group_color",
                 "group_icon",
+                "title",
                 "subject",
                 "issuer",
                 "number_last4",
@@ -4364,6 +4389,12 @@
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string"
               },
+              "number_last4": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "started_on": {
                 "format": "date",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
@@ -4378,6 +4409,7 @@
               "started_on",
               "finished_on",
               "actor_id",
+              "number_last4",
               "created_at"
             ],
             "type": "object"
@@ -4414,6 +4446,12 @@
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                 "type": "string"
               },
+              "number_last4": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "renewed_at": {
                 "anyOf": [
                   {
@@ -4440,7 +4478,8 @@
               "state",
               "expires_on",
               "renewed_at",
-              "archived_at"
+              "archived_at",
+              "number_last4"
             ],
             "type": "object"
           }
@@ -4517,6 +4556,12 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
           },
+          "number_last4": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "started_on": {
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
@@ -4531,6 +4576,7 @@
           "started_on",
           "finished_on",
           "actor_id",
+          "number_last4",
           "created_at"
         ],
         "type": "object"
@@ -4567,6 +4613,12 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
           },
+          "number_last4": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "renewed_at": {
             "anyOf": [
               {
@@ -4593,7 +4645,8 @@
           "state",
           "expires_on",
           "renewed_at",
-          "archived_at"
+          "archived_at",
+          "number_last4"
         ],
         "type": "object"
       },
@@ -4613,6 +4666,17 @@
               {
                 "format": "date",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "number": {
+            "anyOf": [
+              {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -4866,6 +4930,12 @@
                   "null"
                 ]
               },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "updated_at": {
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -4882,6 +4952,7 @@
               "group_label",
               "group_color",
               "group_icon",
+              "title",
               "subject",
               "issuer",
               "number_last4",
@@ -5050,6 +5121,17 @@
             "anyOf": [
               {
                 "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
                 "type": "string"
               },
               {
@@ -42532,7 +42614,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Start, finish or cancel a renewal cycle; finish requires a later expires_on and refuses an expiry that does not advance. Honours an optional Idempotency-Key.",
+        "summary": "Start, finish or cancel a renewal cycle; finish requires a later expires_on, refuses an expiry that does not advance and accepts an optional replacement number (omitted keeps the current number). Cycles record number_last4. Honours an optional Idempotency-Key.",
         "x-027-scopes": [
           "papers:read_write"
         ]
@@ -42581,7 +42663,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Closed category catalogue (10 groups and 38 categories) with labels translated to the request locale and each group/category colour and icon.",
+        "summary": "Closed category catalogue (10 groups and 39 categories) with labels translated to the request locale and each group/category colour and icon.",
         "x-027-scopes": [
           "papers:read"
         ]

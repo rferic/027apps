@@ -74,7 +74,7 @@ describe("papers manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("papers");
     expect(parsed.name).toBe("Papers");
-    expect(parsed.version).toBe("1.7.0");
+    expect(parsed.version).toBe("1.8.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("cyan");
@@ -103,7 +103,7 @@ describe("papers manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets, 1.4.0 demo, 1.5.0 catalogue, 1.6.0 owner-only, 1.6.1 operator-demo and 1.7.0 remove-holders migrations with matching digests and safe SQL", async () => {
+  it("declares the 1.0.0 foundation through 1.8.0 title-renewal-numbers migrations with matching digests and safe SQL", async () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -114,6 +114,7 @@ describe("papers manifest", () => {
       "1.6.0",
       "1.6.1",
       "1.7.0",
+      "1.8.0",
     ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
@@ -142,6 +143,9 @@ describe("papers manifest", () => {
     const removeHolders = manifest.migrations[8]!;
     expect(removeHolders.up).toBe("./sql/009-remove-holders.sql");
     expect(removeHolders.down).toBe("./sql/009-remove-holders.down.sql");
+    const modelRenewals = manifest.migrations[9]!;
+    expect(modelRenewals.up).toBe("./sql/010-model-renewals.sql");
+    expect(modelRenewals.down).toBe("./sql/010-model-renewals.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -353,6 +357,23 @@ describe("papers manifest", () => {
     expect(down).toContain("create view my_paper_holders as");
     expect(down).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
     expect(down).toContain("create or replace function clear_demo() returns jsonb");
+    expect(down).not.toMatch(/drop table/i);
+  });
+
+  it("ships the 1.8.0 title, per-cycle renewal number and Card category migration and its reversible down", async () => {
+    const up = await readFile(resolve(ROOT, "sql/010-model-renewals.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/010-model-renewals.down.sql"), "utf8");
+    expect(up).toContain("add column title text check (title is null or length(btrim(title)) between 1 and 120)");
+    expect(up).toContain("set title = btrim(subject),");
+    expect(up).toContain("add column number_last4 text check (number_last4 is null or length(number_last4) between 1 and 4)");
+    expect(up).toContain("select 'personal.card', 'personal', 'Card', 7, false");
+    expect(up).toContain("where d.title = 'Demo · Identity card'");
+    expect(up).toContain("where title in (");
+    expect(up).toContain("coalesce(nullif(btrim(d.title), ''), c.label)");
+    expect(down).toContain("drop column number_last4");
+    expect(down).toContain("drop column title");
+    expect(down).toContain("where category_key = 'personal.card'");
+    expect(down).toContain("where subject in (");
     expect(down).not.toMatch(/drop table/i);
   });
 

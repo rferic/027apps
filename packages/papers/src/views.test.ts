@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CategoryNotFoundError } from "./catalogue";
 import { listDocuments } from "./list";
 import type { DocumentSummary } from "./service";
-import { presentDocument, presentProjectedDocument } from "./views";
+import { documentDisplayTitle, presentDocument, presentProjectedDocument } from "./views";
 
 const TODAY = "2026-12-20";
 
@@ -10,6 +10,7 @@ function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
   return {
     id: "11111111-1111-4111-8111-111111111111",
     category_key: "vehicle.insurance",
+    title: "Seguro del coche",
     subject: "Coche de Ana",
     issuer: "Seguros",
     number_last4: "678Z",
@@ -31,6 +32,8 @@ describe("document views", () => {
     expect(view).toMatchObject({
       id: "11111111-1111-4111-8111-111111111111",
       category_key: "vehicle.insurance",
+      title: "Seguro del coche",
+      subject: "Coche de Ana",
       category_label: "Seguro de vehículo",
       category_color: "rose",
       category_icon: "shield",
@@ -68,6 +71,14 @@ describe("document views", () => {
       today: TODAY,
     });
     expect(expired).toMatchObject({ days_left: -15, expiry_status: "expired" });
+  });
+
+  it("shows the document title with the category label as fallback", () => {
+    expect(documentDisplayTitle({ title: "Seguro del coche" }, "Vehicle insurance")).toBe(
+      "Seguro del coche",
+    );
+    expect(documentDisplayTitle({ title: "   " }, "Vehicle insurance")).toBe("Vehicle insurance");
+    expect(documentDisplayTitle({ title: null }, "Vehicle insurance")).toBe("Vehicle insurance");
   });
 
   it("rejects an unknown category with category_not_found", () => {

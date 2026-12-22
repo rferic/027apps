@@ -53,6 +53,7 @@ function visible(html: string): string {
 function summary(overrides: Partial<DocumentSummary> & { id: string }): DocumentSummary {
   return {
     category_key: "personal.dni",
+    title: null,
     subject: null,
     issuer: null,
     number_last4: null,
@@ -70,13 +71,15 @@ function summary(overrides: Partial<DocumentSummary> & { id: string }): Document
 
 const DUE_SOON = summary({
   id: DOCUMENT,
-  subject: "Pasaporte de Ana",
+  title: "Pasaporte de Ana",
+  subject: "Ana",
   expires_on: "2026-12-25",
   number_last4: "1234",
 });
 const IN_PROGRESS = summary({
   id: "22222222-2222-4222-8222-222222222222",
   category_key: "vehicle.insurance",
+  title: "Seguro del coche",
   subject: "Coche de Ana",
   expires_on: "2027-03-01",
   state: "in_progress",
@@ -112,6 +115,7 @@ beforeEach(() => {
       started_on: "2026-12-01",
       finished_on: "2026-12-02",
       actor_id: USER,
+      number_last4: "1234",
       created_at: "2026-12-01T00:00:00.000Z",
     },
   ]);
@@ -226,6 +230,9 @@ describe("documents panel list", () => {
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-color="sky"');
     expect(html).toContain("Pasaporte de Ana");
+    expect(html).toContain("Ana");
+    expect(html).toContain('data-cycle-number="1234"');
+    expect(html).toContain("•••• 1234");
     expect(html).toContain("Historial de renovaciones");
     expect(html).toContain("Mostrar número");
     expect(html).toContain("•••• 1234");
@@ -241,7 +248,8 @@ describe("documents panel list", () => {
       detailOf({
         ...DUE_SOON,
         category_key: "work.payslip",
-        subject: "Nómina de diciembre",
+        title: "Nómina de diciembre",
+        subject: "Ana",
       }),
     );
     const html = renderToStaticMarkup(
@@ -292,6 +300,12 @@ describe("documents panel create and edit forms", () => {
     );
     expect(html).toContain('data-document-form="create"');
     expect(html).toContain("Nuevo documento");
+    expect(html).toContain('name="title"');
+    expect(html).toContain("Nombre del documento");
+    expect(html).toContain("¿De quién o de qué es?");
+    expect(html).toContain("¿Quién lo emite?");
+    expect(html).toContain("Número o referencia");
+    expect(html).toContain("Tarjeta");
     expect(html).toMatch(/<input(?=[^>]*type="radio")(?=[^>]*name="category_key")[^>]*required/);
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain('data-category-icon="shield"');

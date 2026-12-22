@@ -415,7 +415,7 @@ describe("demo data", () => {
   it("seeds and clears the shipped Dates module through its demo hooks", async () => {
     await inRollback(async (c) => {
       await enableDemo(c);
-      // The real package: manifest 1.4.0, digests, migrations and `seed_demo`.
+      // The real package: current manifest, digests, migrations and `seed_demo`.
       await installDates(c);
       const deps = demoDeps(c);
       const counts = `select
@@ -458,18 +458,18 @@ describe("demo data", () => {
   it("seeds and clears the shipped Papers module through its demo hooks", async () => {
     await inRollback(async (c) => {
       await enableDemo(c);
-      // The real package: manifest 1.4.0, digests, migrations and `seed_demo`.
+      // The real package: current manifest, digests, migrations and `seed_demo`.
       await installPapers(c);
       const deps = demoDeps(c);
       const counts = `select
           (select count(*)::int from module_papers.papers d
-            where d.subject like 'Demo · %') as documents,
+            where d.title like 'Demo · %') as documents,
           (select count(*)::int from module_papers.paper_renewals r
              join module_papers.papers d on d.id = r.document_id
-            where d.subject like 'Demo · %') as renewals,
+            where d.title like 'Demo · %') as renewals,
           (select count(*)::int from module_papers.paper_numbers n
              join module_papers.papers d on d.id = n.document_id
-            where d.subject like 'Demo · %') as numbers`;
+            where d.title like 'Demo · %') as numbers`;
 
       const seeded = await seedDemo(deps);
       expect(seeded.seeded).toBe(true);

@@ -7,6 +7,7 @@ import {
   renewDocumentAction,
   type PaperActionState,
 } from "@/app/app/papers/actions";
+import { maskedDocumentNumber } from "@027apps/papers/numbers.js";
 import { paperFailureText, type PaperLabels } from "@/lib/app/papers-labels";
 
 const INITIAL_STATE: PaperActionState = { status: "idle" };
@@ -17,6 +18,12 @@ export type PaperDetailActionsLabels = Pick<
   | "newExpiryDate"
   | "finishRenewal"
   | "cancelRenewal"
+  | "numberChange"
+  | "keepNumber"
+  | "changeNumber"
+  | "newNumber"
+  | "newNumberHistory"
+  | "keepNumberHint"
   | "archive"
   | "unarchive"
   | "delete"
@@ -55,15 +62,19 @@ function StartRenewalForm({
 
 function InProgressForms({
   documentId,
+  numberLast4,
   action,
   pending,
   labels,
 }: {
   documentId: string;
+  numberLast4: string | null;
   action: FormAction;
   pending: boolean;
   labels: PaperDetailActionsLabels;
 }) {
+  const [numberMode, setNumberMode] = useState<"keep" | "change">("keep");
+  const currentNumber = maskedDocumentNumber(numberLast4);
   return (
     <>
       <form action={action} className="app-doc-renew">
@@ -73,6 +84,48 @@ function InProgressForms({
           <span className="app-field-label">{labels.newExpiryDate}</span>
           <input name="expires_on" type="date" required className="app-input" />
         </label>
+        <fieldset className="app-doc-renew-number">
+          <legend className="app-field-label">{labels.numberChange}</legend>
+          <label className="app-check">
+            <input
+              type="radio"
+              name="number_mode"
+              value="keep"
+              checked={numberMode === "keep"}
+              onChange={() => setNumberMode("keep")}
+            />
+            <span>
+              {labels.keepNumber}
+              {currentNumber ? ` (${currentNumber})` : ""}
+            </span>
+          </label>
+          <label className="app-check">
+            <input
+              type="radio"
+              name="number_mode"
+              value="change"
+              checked={numberMode === "change"}
+              onChange={() => setNumberMode("change")}
+            />
+            <span>{labels.changeNumber}</span>
+          </label>
+          {numberMode === "change" ? (
+            <label className="app-field">
+              <span className="app-field-label">{labels.newNumber}</span>
+              <input
+                name="number"
+                type="text"
+                maxLength={40}
+                autoComplete="off"
+                required
+                className="app-input"
+              />
+              <span className="app-member-note">{labels.newNumberHistory}</span>
+            </label>
+          ) : (
+            <p className="app-member-note">{labels.keepNumberHint}</p>
+          )}
+        </fieldset>
         <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
           {labels.finishRenewal}
         </button>
@@ -96,6 +149,7 @@ function RenewalSection({
   documentId,
   documentState,
   expiresOn,
+  numberLast4,
   archived,
   action,
   pending,
@@ -104,6 +158,7 @@ function RenewalSection({
   documentId: string;
   documentState: "pending" | "in_progress" | "renewed";
   expiresOn: string | null;
+  numberLast4: string | null;
   archived: boolean;
   action: FormAction;
   pending: boolean;
@@ -114,6 +169,7 @@ function RenewalSection({
     return (
       <InProgressForms
         documentId={documentId}
+        numberLast4={numberLast4}
         action={action}
         pending={pending}
         labels={labels}
@@ -187,12 +243,14 @@ export function PaperDetailActions({
   documentId,
   state: documentState,
   expiresOn,
+  numberLast4 = null,
   archived,
   labels,
 }: {
   documentId: string;
   state: "pending" | "in_progress" | "renewed";
   expiresOn: string | null;
+  numberLast4?: string | null;
   archived: boolean;
   labels: PaperDetailActionsLabels;
 }) {
@@ -218,6 +276,7 @@ export function PaperDetailActions({
         documentId={documentId}
         documentState={documentState}
         expiresOn={expiresOn}
+        numberLast4={numberLast4}
         archived={archived}
         action={renewAction}
         pending={renewPending}

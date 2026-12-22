@@ -8,6 +8,7 @@ const TODAY = "2026-12-20";
 function doc(overrides: Partial<DocumentListDocument> & { id: string }): DocumentListDocument {
   return {
     category_key: "personal.dni",
+    title: null,
     subject: null,
     state: "pending",
     expires_on: null,
@@ -182,7 +183,21 @@ describe("documents list projection", () => {
     expect(empty).toEqual([]);
   });
 
-  it("searches subject and the translated category name, case and accents aside", () => {
+  it("searches title, subject and the translated category name, case and accents aside", () => {
+    const withTitle = [
+      ...DOCUMENTS,
+      doc({
+        id: "title-doc",
+        category_key: "personal.passport",
+        title: "Pasaporte de verano",
+        subject: "Marta",
+        expires_on: "2028-01-01",
+      }),
+    ];
+    const byTitle = listDocuments(withTitle, { today: TODAY, q: "pasaporte de verano" });
+    expect(byTitle.map((item) => item.document.id)).toEqual(["title-doc"]);
+    const bySubjectName = listDocuments(withTitle, { today: TODAY, q: "marta" });
+    expect(bySubjectName.map((item) => item.document.id)).toEqual(["title-doc"]);
     const bySubject = listDocuments(DOCUMENTS, { today: TODAY, q: "coche de ana" });
     expect(bySubject.map((item) => item.document.id)).toEqual(["car-insurance"]);
     const byCategoryEs = listDocuments(DOCUMENTS, {

@@ -4,11 +4,12 @@
  * - packages/papers/src/catalogue.generated.ts (groups, categories, states, expiry copy)
  * - packages/papers/locales/<locale>.json (the nine locale maps, merged with the
  *   existing UI strings)
- * - the generated catalogue seed block in packages/papers/sql/006-catalogue-expand.sql
+ * - the generated catalogue seed block in packages/papers/sql/010-model-renewals.sql
  *
  * The spec tables are the source; this script never invents a key or a label.
- * Migration 001-init.sql is historical and is never rewritten: 006-catalogue-expand.sql
- * transforms its 5 x 17 seed into the current 10 x 38 catalogue.
+ * Migration 001-init.sql and 006-catalogue-expand.sql are historical and are
+ * never rewritten: 006 transforms the 5 x 17 seed into the 10 x 38 catalogue
+ * and 010 (1.8.0) adds personal.card and aligns the current 10 x 39 catalogue.
  * Run it with `pnpm --filter @027apps/papers generate:catalogue`.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,7 +21,7 @@ const SPEC = resolve(ROOT, "docs/tasks/sprint-28-documentos/spec.md");
 const PACKAGE = resolve(ROOT, "packages/papers");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
 const EXPECTED_GROUPS = 10;
-const EXPECTED_CATEGORIES = 38;
+const EXPECTED_CATEGORIES = 39;
 const EXPECTED_STATES = 3;
 const EXPECTED_EXPIRY = 7;
 
@@ -84,6 +85,7 @@ const CATEGORY_STYLES = {
   "personal.birth_certificate": { color: "violet", icon: "scroll" },
   "personal.marriage_certificate": { color: "rose", icon: "file-badge" },
   "personal.criminal_record": { color: "slate", icon: "shield" },
+  "personal.card": { color: "cyan", icon: "id-card" },
   "family.family_book": { color: "rose", icon: "home" },
   "family.custody": { color: "teal", icon: "shield" },
   "family.minor_travel_permit": { color: "sky", icon: "stamp" },
@@ -203,7 +205,7 @@ function parseTable(markdown, heading, labelOffset = 1) {
 
 const markdown = readFileSync(SPEC, "utf8");
 const groupRows = parseTable(markdown, "**Grupos (10).**");
-const categoryRows = parseTable(markdown, "**Categorías (38).**", 2);
+const categoryRows = parseTable(markdown, "**Categorías (39).**", 2);
 const stateRows = parseTable(markdown, "| `state` | en | es |");
 const expiryRows = parseTable(markdown, "| Caducidad (en) |");
 
@@ -438,29 +440,22 @@ const alignStatement = [
 ].join("\n");
 
 const seed = [
-  "-- Final catalogue (10 groups, 38 categories): insert missing rows, remap",
-  "-- documents whose category key moved, drop the five old keys, then align",
-  "-- every final row (labels, sort order and fallback flag).",
+  "-- Final catalogue (10 groups, 39 categories): insert missing rows, then",
+  "-- align every row (labels, group key, sort order and fallback flag).",
   ...insertStatements,
   "",
-  "-- Documents in a renamed category keep their meaning across the move.",
-  ...remapStatements,
-  "",
-  "-- The five old keys are no longer referenced after the remap.",
-  deleteStatement,
-  "",
-  "-- Align the kept and inserted rows with the generated catalogue.",
+  "-- Align every row with the generated catalogue.",
   alignStatement,
 ].join("\n");
 
-const sqlPath = resolve(PACKAGE, "sql", "006-catalogue-expand.sql");
+const sqlPath = resolve(PACKAGE, "sql", "010-model-renewals.sql");
 const current = readFileSync(sqlPath, "utf8");
 const BEGIN = "-- BEGIN GENERATED CATALOGUE SEED";
 const END = "-- END GENERATED CATALOGUE SEED";
 const start = current.indexOf(BEGIN);
 const end = current.indexOf(END);
 if (start === -1 || end === -1) {
-  throw new Error("missing catalogue seed markers in sql/006-catalogue-expand.sql");
+  throw new Error("missing catalogue seed markers in sql/010-model-renewals.sql");
 }
 const updated = current.slice(0, start + BEGIN.length) + "\n" + seed + "\n" + current.slice(end);
 writeFileSync(sqlPath, updated);

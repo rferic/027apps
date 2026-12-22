@@ -7,6 +7,7 @@ import {
 } from "../../src/catalogue";
 import { dueSoon, projectExpiry } from "../../src/expiry";
 import { instanceToday, listDocumentSummaries } from "../../src/service";
+import { documentDisplayTitle } from "../../src/views";
 import { CategoryChip } from "../components/category-style";
 import {
   CONTROL,
@@ -26,7 +27,9 @@ interface OverviewItem {
   categoryLabel: string;
   categoryColor: DocumentCategoryColor;
   categoryIcon: DocumentCategoryIcon;
+  title: string | null;
   subject: string | null;
+  issuer: string | null;
   expiresOn: string | null;
   state: string;
 }
@@ -65,8 +68,13 @@ function DocumentRows({
                 icon={item.categoryIcon}
               />
             </a>
-            {item.subject ? (
-              <span className="truncate text-xs text-muted-foreground">{item.subject}</span>
+            <span className="truncate text-xs font-semibold">
+              {documentDisplayTitle({ title: item.title }, item.categoryLabel)}
+            </span>
+            {item.subject || item.issuer ? (
+              <span className="truncate text-xs text-muted-foreground">
+                {[item.subject, item.issuer].filter(Boolean).join(" · ")}
+              </span>
             ) : null}
             <span className="text-[11px] text-muted-foreground">{stateLabel(item.state, tr)}</span>
           </span>
@@ -108,7 +116,9 @@ export default async function DocumentsOverview({
       categoryLabel: category?.label ?? summary.category_key,
       categoryColor: category?.color ?? "slate",
       categoryIcon: category?.icon ?? "file",
+      title: summary.title,
       subject: summary.subject,
+      issuer: summary.issuer,
       expiresOn: summary.expires_on,
       state: summary.state,
     };
@@ -181,6 +191,9 @@ export default async function DocumentsOverview({
                           color={category?.color}
                           icon={category?.icon}
                         />
+                      </span>
+                      <span className="truncate text-xs font-semibold">
+                        {documentDisplayTitle(document, category?.label ?? document.category_key)}
                       </span>
                       {document.subject ? (
                         <span className="truncate text-xs text-muted-foreground">

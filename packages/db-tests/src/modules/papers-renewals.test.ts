@@ -15,10 +15,13 @@ import type { Caller } from "@027apps/core/api/types.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import {
   archiveDocument,
-  listRenewalHistory,
-  startRenewal,
-  finishRenewal,
   cancelRenewal,
+  createDocument,
+  finishRenewal,
+  listRenewalHistory,
+  revealDocumentNumber,
+  saveDocumentNumber,
+  startRenewal,
 } from "@027apps/papers/service.js";
 import { DocumentsDomainError } from "@027apps/papers/errors.js";
 
@@ -179,7 +182,7 @@ describe("documents renewals migration 1.1.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.7.0");
+      expect(upgraded.version).toBe("1.8.0");
       const { rows: kept } = await query(
         c,
         "select id, category_key from module_papers.papers",
@@ -214,6 +217,7 @@ describe("documents renewals migration 1.1.0", () => {
         "finished_on",
         "actor_id",
         "created_at",
+        "number_last4",
       ]);
 
       const { rows: indexes } = await query(
@@ -256,6 +260,8 @@ describe("documents renewals migration 1.1.0", () => {
         `insert into module_papers.paper_renewals
            (document_id, expires_before, expires_after, started_on, finished_on)
            values ($D, '2027-01-01', '2026-01-01', '2026-12-10', '2026-12-10')`,
+        `insert into module_papers.paper_renewals
+           (document_id, started_on, number_last4) values ($D, '2026-12-10', '12345')`,
       ];
       for (const [index, sql] of badCycles.entries()) {
         await c.query(`savepoint bad_cycle_${index}`);
@@ -425,6 +431,94 @@ describe("documents renewal state machine service", () => {
         expires_after: null,
         finished_on: TODAY,
       });
+    });
+  });
+
+
+  it("records number_last4 per cycle and keeps or replaces the number on finish", async () => {
+    await inRollback(async (c) => {
+      const { ana, docId } = await setup(c);
+      const deps = documentsDeps(c, { now: NOW, timezone: "UTC" });
+      const id = docId("personal.dni");
+
+      // The DNI case: same number, new expiry. The cycle snapshots the kept last4.
+      await saveDocumentNumber(deps, ana.userId, id, "12345678Z");
+      const startedKeep = await startRenewal(deps, ana.userId, id);
+      expect(startedKeep.cycle.number_last4).toBe("678Z");
+      const finishedKeep = await finishRenewal(deps, ana.userId, id, "2040-01-02");
+      expect(finishedKeep.document.number_last4).toBe("678Z");
+      expect(finishedKeep.cycle.number_last4).toBe("678Z");
+      expect(await revealDocumentNumber(deps, ana.userId, id)).toEqual({ number: "12345678Z" });
+
+      // The card case: a replacement number updates paper_numbers and number_last4,
+      // while the closed cycle keeps the old number's last4.
+      const startedChange = await startRenewal(deps, ana.userId, id);
+      expect(startedChange.cycle.number_last4).toBe("678Z");
+      const finishedChange = await finishRenewal(
+        deps,
+        ana.userId,
+        id,
+        "2050-01-02",
+        "4111 2222 3333 4444",
+      );
+      expect(finishedChange.document.number_last4).toBe("4444");
+      expect(finishedChange.cycle.number_last4).toBe("678Z");
+      expect(await revealDocumentNumber(deps, ana.userId, id)).toEqual({
+        number: "4111 2222 3333 4444",
+      });
+      const history = await listRenewalHistory(deps, ana.userId, id);
+      expect(history).toHaveLength(2);
+      expect(history.map((cycle) => cycle.number_last4)).toEqual(["678Z", "678Z"]);
+      expect(history.find((cycle) => cycle.expires_after === "2050-01-02")?.number_last4).toBe(
+        "678Z",
+      );
+      expect(history.find((cycle) => cycle.expires_after === "2040-01-02")?.number_last4).toBe(
+        "678Z",
+      );
+
+      // An omitted, null or blank number keeps the current one.
+      await startRenewal(deps, ana.userId, id);
+      const finishedBlank = await finishRenewal(deps, ana.userId, id, "2060-01-02", "   ");
+      expect(finishedBlank.document.number_last4).toBe("4444");
+      expect(finishedBlank.cycle.number_last4).toBe("4444");
+
+      // An over-long number is rejected before the document changes.
+      await startRenewal(deps, ana.userId, id);
+      expect(
+        await codeOf(() => finishRenewal(deps, ana.userId, id, "2070-01-02", "x".repeat(41))),
+      ).toBe("validation_failed");
+      const unchanged = await query(
+        c,
+        "select state, number_last4, to_char(expires_on, 'YYYY-MM-DD') as expires_on from module_papers.papers where id = $1",
+        [id],
+      );
+      expect(unchanged.rows[0]).toEqual({
+        state: "in_progress",
+        number_last4: "4444",
+        expires_on: "2060-01-02",
+      });
+
+      // A document without a number records null on the cycle and can gain one.
+      const created = await createDocument(deps, ana.userId, {
+        category_key: "personal.card",
+        title: "Tarjeta",
+        number: "5555 6666 7777 8888",
+        expires_on: "2030-01-02",
+      });
+      const cardId = created.document.id;
+      await startRenewal(deps, ana.userId, cardId);
+      const firstCard = await finishRenewal(deps, ana.userId, cardId, "2040-01-02");
+      expect(firstCard.document.number_last4).toBe("8888");
+      expect(firstCard.cycle.number_last4).toBe("8888");
+
+      const bare = await createDocument(deps, ana.userId, {
+        category_key: "personal.dni",
+        expires_on: "2030-01-02",
+      });
+      await startRenewal(deps, ana.userId, bare.document.id);
+      const bareFinished = await finishRenewal(deps, ana.userId, bare.document.id, "2040-01-02");
+      expect(bareFinished.document.number_last4).toBeNull();
+      expect(bareFinished.cycle.number_last4).toBeNull();
     });
   });
 

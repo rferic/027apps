@@ -82,7 +82,7 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
   it("counts only the caller's own documents in the 60-day window, in progress and expired for the panel metric", async () => {
     await inRollback(async (c) => {
       const manifest = await install(c);
-      expect(manifest.version).toBe("1.7.0");
+      expect(manifest.version).toBe("1.8.0");
       expect(manifest.dashboard_widgets.map((entry: { key: string }) => entry.key)).toEqual([
         "papers.summary",
         "papers.metric",
@@ -163,20 +163,21 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
       await query(
         c,
         `insert into module_papers.papers
-           (category_key, expires_on, owner_id, created_by)
+           (category_key, title, expires_on, owner_id, created_by)
          values
-           ('personal.dni', current_date + 12, $1, $1),
-           ('personal.passport', current_date + 4, $1, $1),
-           ('vehicle.insurance', current_date + 2, $2, $2),
-           ('home.lease', current_date - 3, $1, $1)`,
+           ('personal.dni', null, current_date + 12, $1, $1),
+           ('personal.passport', 'Pasaporte de Ana', current_date + 4, $1, $1),
+           ('vehicle.insurance', null, current_date + 2, $2, $2),
+           ('home.lease', 'Alquiler', current_date - 3, $1, $1)`,
         [ana.userId, luis.userId],
       );
 
       const anaSummary = await widget(c, "widget_summary", ana.userId);
-      expect(anaSummary).toEqual({ value: 4, label: "Next renewal", detail: "Passport" });
+      expect(anaSummary).toEqual({ value: 4, label: "Next renewal", detail: "Pasaporte de Ana" });
 
       // Luis sees only his own car policy, never Ana's closer passport.
       const luisSummary = await widget(c, "widget_summary", luis.userId);
+      // Without a title the summary falls back to the category label.
       expect(luisSummary).toEqual({ value: 2, label: "Next renewal", detail: "Vehicle insurance" });
 
       const other = await session(c, "user", "other");
@@ -201,7 +202,7 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
       const { rows: realDocs } = await query(
         c,
         `insert into module_papers.papers
-           (category_key, subject, owner_id, created_by)
+           (category_key, title, owner_id, created_by)
          values ('personal.dni', 'Real document', $1, $1)
          returning id`,
         [real.userId],
@@ -230,10 +231,10 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
       ] as const) {
         const { rows: docs } = await query(
           c,
-          `select subject from module_papers.papers where owner_id = $1`,
+          `select title, subject from module_papers.papers where owner_id = $1`,
           [user.userId],
         );
-        expect(docs.map((row) => row.subject)).toEqual([`Demo · ${label}`]);
+        expect(docs).toEqual([{ title: `Demo · ${label}`, subject: null }]);
       }
 
       const { rows: cleared } = await query(c, "select module_papers.clear_demo() as result");

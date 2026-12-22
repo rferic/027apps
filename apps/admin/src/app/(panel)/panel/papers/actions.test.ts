@@ -161,9 +161,10 @@ describe("panel document actions", () => {
       createDocumentAction(
         form({
           category_key: "personal.dni",
-          subject: " Pasaporte de Ana ",
+          title: " Pasaporte de Ana ",
+          subject: " Ana ",
           expires_on: "2027-03-01",
-                alerts_enabled: "true",
+          alerts_enabled: "true",
         }),
       ),
     ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=created`);
@@ -177,9 +178,10 @@ describe("panel document actions", () => {
       USER.id,
       expect.objectContaining({
         category_key: "personal.dni",
-        subject: "Pasaporte de Ana",
+        title: "Pasaporte de Ana",
+        subject: "Ana",
         expires_on: "2027-03-01",
-            alerts_enabled: true,
+        alerts_enabled: true,
         locale: "es",
       }),
     );
@@ -227,7 +229,8 @@ describe("panel document actions", () => {
         form({
           document: DOCUMENT,
           category_key: "personal.passport",
-          subject: "Pasaporte",
+          title: "Pasaporte",
+          subject: "Ana",
           expires_on: "2027-03-01",
           number: "",
           alerts_field: "1",
@@ -241,7 +244,8 @@ describe("panel document actions", () => {
       DOCUMENT,
       expect.objectContaining({
         category_key: "personal.passport",
-        subject: "Pasaporte",
+        title: "Pasaporte",
+        subject: "Ana",
         expires_on: "2027-03-01",
         alerts_enabled: true,
       }),
@@ -308,6 +312,41 @@ describe("panel document actions", () => {
       DOCUMENT,
       { action: "finish", expires_on: "2028-01-01" },
     );
+
+    service.applyRenewalAction.mockClear();
+    await expect(
+      renewDocumentAction(
+        form({
+          document: DOCUMENT,
+          action: "finish",
+          expires_on: "2028-01-01",
+          number_mode: "change",
+          number: " 4111 2222 ",
+        }),
+      ),
+    ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=renewal`);
+    expect(service.applyRenewalAction).toHaveBeenCalledWith(
+      expect.anything(),
+      USER.id,
+      DOCUMENT,
+      { action: "finish", expires_on: "2028-01-01", number: "4111 2222" },
+    );
+
+    service.applyRenewalAction.mockClear();
+    await expect(
+      renewDocumentAction(
+        form({
+          document: DOCUMENT,
+          action: "finish",
+          expires_on: "2028-01-01",
+          number_mode: "change",
+          number: "  ",
+        }),
+      ),
+    ).rejects.toThrow(
+      `REDIRECT:/panel/papers/papers?document=${DOCUMENT}&error=validation_failed`,
+    );
+    expect(service.applyRenewalAction).not.toHaveBeenCalled();
 
     await expect(
       archiveDocumentAction(form({ document: DOCUMENT, archived: "true" })),

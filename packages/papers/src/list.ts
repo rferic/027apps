@@ -18,11 +18,12 @@ import type { DocumentState } from "./renewals";
  * default order is expiry ascending with expired first and no-expiry last;
  * sorting by category uses the closed catalogue's group and category order;
  * filters cover category, group (key or list of its categories), state, expiry
- * status and `q` over subject and the translated category name.
+ * status and `q` over title, subject and the translated category name.
  */
 export interface DocumentListDocument {
   id: string;
   category_key: string;
+  title?: string | null;
   subject: string | null;
   state?: DocumentState;
   expires_on: string | null;
@@ -116,6 +117,7 @@ export function listDocuments<T extends DocumentListDocument>(
     if (statusFilter && !statusFilter.includes(expiry.expiry_status)) continue;
     if (query.length > 0) {
       const haystack = [
+        document.title,
         document.subject,
         foundCategory.label,
       ]

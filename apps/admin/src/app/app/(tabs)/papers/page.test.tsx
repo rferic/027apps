@@ -49,7 +49,9 @@ function row(overrides: Record<string, unknown> = {}) {
     groupLabel: "Vehicle",
     groupColor: "indigo",
     groupIcon: "car",
+    title: "Car insurance",
     subject: "Family car",
+    issuer: "Insurance Co",
     state: "pending" as const,
     numberLast4: "1234",
     archived: false,
@@ -69,6 +71,7 @@ function data(overrides: Record<string, unknown> = {}) {
         categoryLabel: "Vehicle insurance",
         categoryColor: "rose",
         categoryIcon: "shield",
+        title: "Car insurance",
         subject: "Family car",
         expiry: projectExpiry("2026-12-25", TODAY),
       },
@@ -129,7 +132,9 @@ describe("/app/papers", () => {
     expect(html).toContain('data-filter-value="work"');
     expect(html).toContain("Work");
     expect(html).toContain("Payslip");
+    expect(html).toContain("Car insurance");
     expect(html).toContain("Family car");
+    expect(html).toContain("Insurance Co");
     expect(html).toContain("Pending");
     expect(html).toContain("•••• 1234");
     expect(html).not.toContain("12345678Z");
@@ -146,6 +151,7 @@ describe("/app/papers", () => {
     const dueSoon = html.slice(start, html.indexOf("</section>", start));
     const anchor = dueSoon.slice(dueSoon.indexOf("<a "), dueSoon.indexOf("</a>") + 4);
     expect(anchor).toContain(`href="/app/papers/${DOCUMENT}"`);
+    expect(anchor).toContain("Car insurance");
     expect(anchor).toContain("Family car");
     expect(anchor).toContain("Expires in 5 days");
   });
