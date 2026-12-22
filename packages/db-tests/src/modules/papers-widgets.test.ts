@@ -82,7 +82,7 @@ describe("documents dashboard widgets (owner-only since 1.6.0)", () => {
   it("counts only the caller's own documents in the 60-day window, in progress and expired for the panel metric", async () => {
     await inRollback(async (c) => {
       const manifest = await install(c);
-      expect(manifest.version).toBe("1.6.0");
+      expect(manifest.version).toBe("1.6.1");
       expect(manifest.dashboard_widgets.map((entry: { key: string }) => entry.key)).toEqual([
         "papers.summary",
         "papers.metric",

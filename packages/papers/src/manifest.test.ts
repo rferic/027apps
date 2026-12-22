@@ -74,7 +74,7 @@ describe("papers manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("papers");
     expect(parsed.name).toBe("Papers");
-    expect(parsed.version).toBe("1.6.0");
+    expect(parsed.version).toBe("1.6.1");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("cyan");
@@ -103,7 +103,7 @@ describe("papers manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets, 1.4.0 demo, 1.5.0 catalogue and 1.6.0 owner-only migrations with matching digests and safe SQL", async () => {
+  it("declares the 1.0.0 foundation, 1.1.0 renewals, 1.2.0 event links, 1.3.0 widgets, 1.4.0 demo, 1.5.0 catalogue, 1.6.0 owner-only and 1.6.1 operator-demo migrations with matching digests and safe SQL", async () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -112,6 +112,7 @@ describe("papers manifest", () => {
       "1.4.0",
       "1.5.0",
       "1.6.0",
+      "1.6.1",
     ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
@@ -134,6 +135,9 @@ describe("papers manifest", () => {
     const ownerOnly = manifest.migrations[6]!;
     expect(ownerOnly.up).toBe("./sql/007-owner-only.sql");
     expect(ownerOnly.down).toBe("./sql/007-owner-only.down.sql");
+    const operatorDemo = manifest.migrations[7]!;
+    expect(operatorDemo.up).toBe("./sql/008-demo-operator.sql");
+    expect(operatorDemo.down).toBe("./sql/008-demo-operator.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -290,6 +294,31 @@ describe("papers manifest", () => {
     expect(down).toContain("d.visibility = 'household'");
     expect(down).toContain("drop column owner_id");
     expect(down).not.toMatch(/drop table/i);
+  });
+
+  it("ships the 1.6.1 operator-owned demo seed and restores 1.6.0 on down", async () => {
+    const up = await readFile(resolve(ROOT, "sql/008-demo-operator.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/008-demo-operator.down.sql"), "utf8");
+    expect(up).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(up).toContain("operator_id uuid := nullif(ids ->> 'operator_id', '')::uuid;");
+    expect(up).toContain("ana_owner uuid := coalesce(operator_id, ana);");
+    expect(up).toContain("luis_owner uuid := coalesce(operator_id, luis);");
+    expect(up).toContain("marta_owner uuid := coalesce(operator_id, marta);");
+    expect(up).toContain("('Ana Demo', ana, ana_owner, ana_owner, now(), now())");
+    expect(up).toContain("owner_id, created_by, updated_by, created_at, updated_at)");
+    expect(up).toContain("ana_owner, ana_owner, ana_owner, now(), now())");
+    expect(up).toContain("'Demo · Identity card'");
+    expect(up).toContain("'Demo · Vehicle inspection'");
+    expect(up).toContain("'Demo · Travel insurance'");
+    expect(up).toContain("where d.subject = 'Demo · Identity card'");
+    expect(up).toContain("and h.display_name = 'Ana Demo'");
+    expect(up).toContain("(insurance_id, current_date - 15, current_date + 200,");
+    expect(up).not.toMatch(/\bpublic\s*\./i);
+    expect(down).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(down).toContain("('Ana Demo', ana, ana, ana, now(), now())");
+    expect(down).toContain("(ana_holder, 'personal.dni', 'Demo · Identity card', 'Demo',");
+    expect(down).not.toContain("operator_id uuid");
+    expect(down).not.toMatch(/\bpublic\s*\./i);
   });
 
   it("documents every capability in its file and covers every declared scope and setting", async () => {

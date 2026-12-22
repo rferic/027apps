@@ -7,6 +7,17 @@
 > referencias a `household`/`private` de esta auditoría son históricas del modelo anterior; las
 > pruebas vigentes están en `packages/db-tests/src/modules/papers-owner-only.test.ts` y
 > `papers-widgets.test.ts`.
+>
+> **Actualización 1.6.1 (`sql/008-demo-operator.sql`).** `seed_demo(ids)` asigna titulares y
+> documentos de demo al administrador que instala el dataset (`ids.operator_id`), manteniendo el
+> enlace informativo `user_id` de los titulares a las cuentas demo y la propiedad por usuario demo
+> cuando no hay operador (1.6.0). `clear_demo()` sigue borrando solo las filas fijas de demo por
+> asunto y nombre de titular, sin tocar filas ajenas; el seed sigue siendo idempotente y no
+> introduce archivos, números ni datos personales. Pruebas:
+> `packages/db-tests/src/modules/papers-demo-operator.test.ts` (visibilidad solo para el operador
+> y RLS, fallback, hueco de actualización 1.6.0 → 1.6.1 con limpieza + reinstalación sin huérfanos
+> y `down`/`up`), `packages/db-tests/src/demo/service.test.ts` (payload `operator_id` y ruta
+> `POST /api/v1/demo`) y `packages/papers/src/manifest.test.ts` (digests y SQL seguro).
 
 **Fecha:** 2026-12-21 · **Ámbito:** `packages/papers` (manifest 1.4.0, servicios de dominio,
 `holders`, `numbers`, `expiry`, `list`, `event-bridge`, `renewals`, `catalogue`, `views`, SQL

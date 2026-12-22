@@ -28,14 +28,16 @@ renewal state, the separate document number table and RLS), the 1.1.0 DDL
 `papers.alerts_enabled` with the `alerts_enabled => expires_on is not null`
 check), the 1.3.0 DDL (`widget_metric` and `widget_summary`), the 1.4.0 DDL
 (the Core demo hooks `seed_demo`/`clear_demo`), the 1.5.0 DDL (the expanded
-closed 10 × 38 category catalogue remapping the five moved keys), and the
-1.6.0 DDL (`owner_id` on documents and holders, backfilled from `created_by`
-and the holder's linked `user_id`, owner-only views/policies, owner-only
-widgets and demo hooks, and the removal of `papers.visibility`). Activation
-makes it visible to the users it is granted to. Uninstalling reverses the
-migrations in reverse order (1.6.0 → 1.5.0 → 1.4.0 → 1.3.0 → 1.2.0 → 1.1.0 →
-1.0.0), drops the six tables, their views and widget functions without leaving
-anything behind, and calls no other module.
+closed 10 × 38 category catalogue remapping the five moved keys), the 1.6.0
+DDL (`owner_id` on documents and holders, backfilled from `created_by` and the
+holder's linked `user_id`, owner-only views/policies, owner-only widgets and
+demo hooks, and the removal of `papers.visibility`), and the 1.6.1 DDL
+(`seed_demo` assigns the demo holders and documents to the installing admin
+carried in `ids.operator_id`, falling back to the demo users when absent).
+Activation makes it visible to the users it is granted to. Uninstalling
+reverses the migrations in reverse order (1.6.1 → 1.6.0 → 1.5.0 → 1.4.0 →
+1.3.0 → 1.2.0 → 1.1.0 → 1.0.0), drops the six tables, their views and widget
+functions without leaving anything behind, and calls no other module.
 
 Rows that predate 1.6.0 and have neither `created_by` nor a holder linked to a
 user keep `owner_id is null`: RLS and the service treat a null owner as
@@ -140,12 +142,18 @@ inaccessible null-owner rows.
   caller's next renewal with its days left and category label. Both return
   English keys translated by the module locales and never mention files or
   promise reminders. With a null uid nothing is counted.
-- Demo hooks (1.4.0, owner-based since 1.6.0): `seed_demo(ids)` and
-  `clear_demo()` create and remove three neutral fictional documents (identity
-  card, vehicle inspection and travel insurance) with one holder and one
-  document per demo user and one closed renewal cycle; no files, numbers or
-  personal data are seeded, the seed is idempotent and the clear removes only
-  the fixed demo rows belonging to the demo holders, never a real user's rows.
+- Demo hooks (1.4.0, owner-based since 1.6.0, operator-owned since 1.6.1):
+  `seed_demo(ids)` and `clear_demo()` create and remove three neutral fictional
+  documents (identity card, vehicle inspection and travel insurance), three
+  demo holders and one closed renewal cycle; no files, numbers or personal data
+  are seeded. Since 1.6.1 the holders and documents belong to the installing
+  admin (`ids.operator_id`) when the Core passes one, so the admin sees them in
+  the owner-only panel, PWA and Android app while the demo accounts see
+  nothing; the holders keep their informational `user_id` link to the demo
+  accounts, and without `operator_id` the 1.6.0 per-demo-user ownership is
+  kept. The seed is idempotent and the clear removes only the fixed demo rows
+  belonging to the demo holders (whatever their owner), never a real user's
+  rows.
 - MCP tools (`papers_list`, `papers_get`, `papers_create`, `papers_update`
   and the optional `papers_delete`): read tools use `papers:read`, write tools
   use `papers:read_write`, all go through the same use cases as the API (zod

@@ -213,7 +213,7 @@ describe("documents package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'papers'",
       );
-      expect(registry[0]!.version).toBe("1.6.0");
+      expect(registry[0]!.version).toBe("1.6.1");
       expect(registry[0]!.public_names).toEqual({
         en: "Papers",
         es: "Papeles",
@@ -239,6 +239,7 @@ describe("documents package", () => {
         "1.4.0",
         "1.5.0",
         "1.6.0",
+        "1.6.1",
       ]);
 
       const { rows: settings } = await query(
@@ -539,7 +540,7 @@ describe("documents package", () => {
       const oldId = (key: string) => String(oldDocs.find((row) => row.category_key === key)!.id);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.6.0");
+      expect(upgraded.version).toBe("1.6.1");
 
       const { rows: counts } = await query(
         c,

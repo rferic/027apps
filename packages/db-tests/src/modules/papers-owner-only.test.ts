@@ -306,7 +306,7 @@ describe("owner-only Papers 1.6.0", () => {
       const docId = (key: string) => String(docs.find((doc) => doc.category_key === key)!.id);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.6.0");
+      expect(upgraded.version).toBe("1.6.1");
 
       const { rows: columns } = await query(
         c,
