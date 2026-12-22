@@ -109,6 +109,87 @@ describe("module settings form", () => {
     );
   });
 
+  it("renders a manifest select setting through the shared select and translates its options", () => {
+    const html = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="papers"
+        items={[
+          {
+            key: "papers.default_visibility",
+            label: "Default visibility",
+            help: "household or private.",
+            isSecret: false,
+            type: "string",
+            control: "select",
+            options: [
+              { value: "household", label: "Household" },
+              { value: "private", label: "Private" },
+            ],
+            value: "household",
+          },
+        ]}
+        messages={{
+          "Default visibility": "Visibilidad por defecto",
+          "household or private.": "Hogar o privado.",
+          Household: "Hogar",
+          Private: "Privado",
+        }}
+        labels={LABELS}
+      />,
+    );
+
+    expect(html).toContain("<select");
+    expect(html).toContain('name="value"');
+    expect(html).toContain("appearance-none");
+    expect(html).toContain("min-h-11");
+    expect(html).toContain('value="household" selected=""');
+    expect(html).toContain(">Hogar</option>");
+    expect(html).toContain(">Privado</option>");
+    expect(html).toContain("Visibilidad por defecto");
+    expect(html).toContain("Hogar o privado.");
+    expect(html).not.toContain("Household");
+    expect(html).not.toContain("Private");
+    expect(html).not.toContain('type="text"');
+  });
+
+  it("keeps an unknown stored select value visible instead of showing another option", () => {
+    const item = {
+      key: "papers.default_visibility",
+      label: "Default visibility",
+      help: null,
+      isSecret: false,
+      type: "string",
+      control: "select",
+      options: [
+        { value: "household", label: "Household" },
+        { value: "private", label: "Private" },
+      ],
+      value: "shared",
+    };
+    const html = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="papers"
+        items={[item]}
+        messages={{ "Not configured": "Sin configurar" }}
+        labels={LABELS}
+      />,
+    );
+
+    expect(html).toContain('value="shared" selected=""');
+    expect(html).toContain(">shared</option>");
+
+    const empty = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="papers"
+        items={[{ ...item, value: "" }]}
+        messages={{ "Not configured": "Sin configurar" }}
+        labels={LABELS}
+      />,
+    );
+    expect(empty).toContain('value="" selected=""');
+    expect(empty).toContain(">Sin configurar</option>");
+  });
+
   it("keeps a JSON textarea inside its column without fixed minimums", () => {
     const html = renderToStaticMarkup(
       <ModuleSettingsForm

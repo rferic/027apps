@@ -45,6 +45,22 @@
           "is_secret": false,
           "mcp_access": "none",
           "sort_order": 20
+        },
+        {
+          "key": "default_visibility",
+          "type": "string",
+          "control": "select",
+          "options": [
+            { "value": "household", "label": "Household" },
+            { "value": "private", "label": "Private" }
+          ],
+          "default": "household",
+          "label": "Default visibility",
+          "help": "Visibility a new item starts with.",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 30
         }
       ]
     }

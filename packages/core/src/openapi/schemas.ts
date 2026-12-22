@@ -739,6 +739,10 @@ export const moduleSettingSchema = component(
       mcp_access: z.enum(["none", "read", "write"]),
       sort_order: z.number().int(),
       updated_at: isoDate,
+      control: z.literal("select").optional(),
+      options: z
+        .array(z.object({ value: z.string(), label: z.string() }).strict())
+        .optional(),
     })
     .strict() satisfies z.ZodType<ModuleSettingView>,
 );

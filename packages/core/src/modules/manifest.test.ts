@@ -388,6 +388,66 @@ describe("manifest contract", () => {
     expect(() => manifestSchema.parse(withSetting({ default: 13, step: 2 }))).toThrow();
   });
 
+  it("validates a select setting: unique options, string type and default among them", () => {
+    const choice = { value: "household", label: "Household" };
+    const withSetting = (setting: Record<string, unknown>) =>
+      validManifest({
+        settings: [
+          {
+            category: "demo_module",
+            label: "Demo",
+            sort_order: 10,
+            settings: [
+              {
+                key: "default_visibility",
+                type: "string",
+                control: "select",
+                options: [choice, { value: "private", label: "Private" }],
+                default: "household",
+                label: "Default visibility",
+                is_public: false,
+                is_secret: false,
+                mcp_access: "none",
+                sort_order: 10,
+                ...setting,
+              },
+            ],
+          },
+        ],
+      });
+
+    expect(() => manifestSchema.parse(withSetting({}))).not.toThrow();
+    // A select setting may omit its default; there is simply nothing stored yet.
+    expect(() => manifestSchema.parse(withSetting({ default: undefined }))).not.toThrow();
+    // A declared default must be one of the option values.
+    expect(() => manifestSchema.parse(withSetting({ default: "shared" }))).toThrow(
+      /default must match an option value/,
+    );
+    expect(() => manifestSchema.parse(withSetting({ default: null }))).toThrow(
+      /default must match an option value/,
+    );
+    // Options belong to a select control and a select needs options.
+    expect(() => manifestSchema.parse(withSetting({ control: undefined }))).toThrow(/select/);
+    expect(() => manifestSchema.parse(withSetting({ control: "select", options: undefined }))).toThrow(
+      /select needs options/,
+    );
+    expect(() => manifestSchema.parse(withSetting({ options: [] }))).toThrow();
+    // Duplicate values would leave two options that save the same thing.
+    expect(() =>
+      manifestSchema.parse(withSetting({ options: [choice, { value: "household", label: "Home" }] })),
+    ).toThrow(/duplicate option value/);
+    expect(() =>
+      manifestSchema.parse(withSetting({ options: [choice, { value: " ", label: "Blank" }] })),
+    ).toThrow();
+    expect(() =>
+      manifestSchema.parse(withSetting({ options: [choice, { value: "private", label: " " }] })),
+    ).toThrow();
+    // Only a string setting can be a select, never an int or a bool.
+    expect(() => manifestSchema.parse(withSetting({ type: "int", default: 1 }))).toThrow(
+      /only a string setting supports a select control/,
+    );
+  });
+
   it("rejects secret defaults and unsafe SQL", () => {
     expect(() =>
       manifestSchema.parse(

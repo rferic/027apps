@@ -139,13 +139,33 @@
           "type": "string",
           "enum": ["string", "int", "bool", "currency", "locale", "url", "json"]
         },
-        "default": {},
+        "default": {
+          "description": "Default stored value. For a `select` setting it must be one of `options[].value`."
+        },
         "label": { "type": "string", "minLength": 1 },
         "help": { "type": "string", "minLength": 1 },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "step": { "type": "number", "exclusiveMinimum": 0 },
-        "control": { "type": "string", "enum": ["number", "slider"] },
+        "control": {
+          "type": "string",
+          "enum": ["number", "slider", "select"],
+          "description": "`number`/`slider` are for `int` (`slider` needs `min` and `max`); `select` is for `string` and needs `options`."
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Choices of a `select` setting: stored value and English label.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "label"],
+            "properties": {
+              "value": { "type": "string", "minLength": 1 },
+              "label": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
         "is_public": { "type": "boolean" },
         "is_secret": { "type": "boolean" },
         "mcp_access": { "type": "string", "enum": ["read", "write", "none"] },
@@ -162,15 +182,35 @@
               "anyOf": [
                 { "required": ["min"] },
                 { "required": ["max"] },
-                { "required": ["step"] },
-                { "required": ["control"] }
+                { "required": ["step"] }
               ]
             }
           }
         },
         {
+          "if": {
+            "properties": { "control": { "enum": ["number", "slider"] } },
+            "required": ["control"]
+          },
+          "then": { "properties": { "type": { "const": "int" } } }
+        },
+        {
           "if": { "properties": { "control": { "const": "slider" } }, "required": ["control"] },
           "then": { "required": ["min", "max"] }
+        },
+        {
+          "if": { "properties": { "control": { "const": "select" } }, "required": ["control"] },
+          "then": {
+            "required": ["options"],
+            "properties": {
+              "type": { "const": "string" },
+              "default": { "type": "string" }
+            }
+          }
+        },
+        {
+          "if": { "required": ["options"] },
+          "then": { "properties": { "control": { "const": "select" } } }
         },
         {
           "if": { "properties": { "is_secret": { "const": true } }, "required": ["is_secret"] },

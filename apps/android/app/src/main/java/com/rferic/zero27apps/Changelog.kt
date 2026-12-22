@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.1",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Administration: module settings declared as a select, such as Papers default visibility, now use a dropdown with translated options instead of a free-text field."),
+                "es" to listOf("Administración: los ajustes de módulo declarados como selector, como la visibilidad por defecto de Papeles, usan ahora un desplegable con las opciones traducidas en lugar de un campo de texto libre."),
+                "ca" to listOf("Administració: els ajustos de mòdul declarats com a selector, com la visibilitat per defecte de Papers, fan servir ara un desplegable amb les opcions traduïdes en lloc d'un camp de text lliure."),
+                "gl" to listOf("Administración: os axustes de módulo declarados como selector, como a visibilidade por defecto de Papeis, usan agora un despregable coas opcións traducidas en lugar dun campo de texto libre."),
+                "eu" to listOf("Administrazioa: hautatzaile gisa adierazitako modulu-ezarpenek, Paperak moduluaren ikusgarritasun lehenetsiak bezala, aukera itzuliak dituen goitibeherako zerrenda erabiltzen dute orain testu libreko eremuaren ordez."),
+                "pt" to listOf("Administração: as definições de módulo declaradas como seletor, como a visibilidade predefinida de Papéis, usam agora uma lista pendente com as opções traduzidas em vez de um campo de texto livre."),
+                "fr" to listOf("Administration : les paramètres de module déclarés comme sélecteur, comme la visibilité par défaut de Papiers, utilisent désormais une liste déroulante avec les options traduites au lieu d'un champ de texte libre."),
+                "it" to listOf("Amministrazione: le impostazioni di modulo dichiarate come selettore, come la visibilità predefinita di Carte, usano ora un menu a tendina con le opzioni tradotte invece di un campo di testo libero."),
+                "de" to listOf("Administration: als Auswahl deklarierte Moduleinstellungen, wie die Standard-Sichtbarkeit von Papiere, verwenden jetzt ein Dropdown mit übersetzten Optionen statt eines Freitextfelds."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.0",
             date = "2026-12-22",
             notes = mapOf(

@@ -1,6 +1,7 @@
 package com.rferic.zero27apps.ui.admin
 
 import com.rferic.zero27apps.data.AdminModuleSettingDto
+import com.rferic.zero27apps.data.AdminModuleSettingOptionDto
 import com.rferic.zero27apps.data.ModuleBrandingDto
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -57,6 +58,36 @@ class ModulesStateTest {
         assertEquals(Modules.SettingKind.BOOLEAN, Modules.settingKind(JsonPrimitive(true)))
         assertEquals(Modules.SettingKind.TEXT, Modules.settingKind(JsonNull))
         assertEquals(Modules.SettingKind.TEXT, Modules.settingKind(null))
+    }
+
+    @Test
+    fun `a select setting shows the option label and keeps an unknown value visible`() {
+        val options = listOf(
+            AdminModuleSettingOptionDto(value = "household", label = "Hogar"),
+            AdminModuleSettingOptionDto(value = "private", label = "Privado"),
+        )
+        val select = setting(key = "papers.default_visibility", value = JsonPrimitive("private"))
+            .copy(options = options)
+        assertEquals(Modules.SettingKind.SELECT, Modules.settingKind("papers", select))
+        assertEquals("Privado", Modules.settingText(select))
+        assertEquals("Privado", Modules.selectLabel(select))
+
+        // A stored value the manifest no longer offers stays visible instead of
+        // pretending to be another option.
+        val legacy = select.copy(value = JsonPrimitive("shared"))
+        assertEquals(Modules.SettingKind.SELECT, Modules.settingKind("papers", legacy))
+        assertEquals("shared", Modules.settingText(legacy))
+
+        // No stored value shows a dash, never an empty option.
+        val unset = select.copy(value = JsonNull)
+        assertEquals("—", Modules.settingText(unset))
+        assertEquals("", Modules.selectLabel(unset))
+
+        // The write stays a JSON string with the option's stored value.
+        assertEquals(
+            JsonPrimitive("private"),
+            Modules.settingValue(Modules.SettingKind.SELECT, "private", false),
+        )
     }
 
     @Test

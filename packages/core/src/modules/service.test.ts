@@ -10,6 +10,7 @@ import {
   reorderModules,
   uninstallModule,
   updateModule,
+  updateModuleSetting,
   type ModuleGrantCategory,
   type ModuleGrantUser,
   type ModulesDeps,
@@ -529,6 +530,100 @@ describe("module settings in the reader's language", () => {
 
     expect(settings[0]!.label).toBe("Moneda del paquete");
     expect(settings[0]!.help).toBe("La moneda del paquete.");
+  });
+
+  it("exposes a select setting with its options localized in the reader's language", async () => {
+    const selectSetting = {
+      ...SETTING,
+      key: "owe_no.default_visibility",
+      label: "Default visibility",
+      help: "household or private.",
+      value: "household",
+    };
+    const manifest = {
+      key: "owe-no",
+      name: "OweNo",
+      branding: { description: "Split expenses", icon: "assets/icon.svg", color: "teal" },
+      version: "1.0.0",
+      contract: 1,
+      is_public: false,
+      i18n: ["en", "es"],
+      settings: [
+        {
+          category: "owe_no",
+          label: "OweNo",
+          sort_order: 10,
+          settings: [
+            {
+              key: "default_visibility",
+              type: "string",
+              control: "select",
+              options: [
+                { value: "household", label: "Household" },
+                { value: "private", label: "Private" },
+              ],
+              default: "household",
+              label: "Default visibility",
+              help: "household or private.",
+              is_public: false,
+              is_secret: false,
+              mcp_access: "none",
+              sort_order: 10,
+            },
+          ],
+        },
+      ],
+      docs: { readme: "README.md", settings: "docs/settings.md" },
+    };
+    const deps: ModulesDeps = {
+      db: {
+        async query(sql: string) {
+          if (sql.includes("from public.module_registry")) return { rows: [ROW] };
+          if (sql.includes("from public.settings")) return { rows: [selectSetting] };
+          if (sql.includes("from public.translations")) return { rows: [] };
+          return { rows: [] };
+        },
+      },
+      moduleRoot: () => "/modules/owe-no",
+      readFile: async (path) => {
+        if (path.endsWith("manifest.json")) return JSON.stringify(manifest);
+        if (path.endsWith("/locales/es.json")) {
+          return JSON.stringify({
+            "Default visibility": "Visibilidad por defecto",
+            "household or private.": "Hogar o privado.",
+            Household: "Hogar",
+            Private: "Privado",
+          });
+        }
+        throw new Error(`missing ${path}`);
+      },
+    };
+
+    const settings = await getModuleSettings(deps, admin, "owe-no", "es");
+
+    expect(settings[0]).toMatchObject({
+      key: "owe_no.default_visibility",
+      label: "Visibilidad por defecto",
+      help: "Hogar o privado.",
+      value: "household",
+      control: "select",
+      options: [
+        { value: "household", label: "Hogar" },
+        { value: "private", label: "Privado" },
+      ],
+    });
+  });
+
+  it("rejects a select setting value outside its declared options", async () => {
+    await expect(
+      updateModuleSetting(
+        {} as ModulesDeps,
+        admin,
+        "owe-no",
+        { key: "default_visibility", value: "shared" },
+        { type: "string", options: [{ value: "household" }, { value: "private" }] },
+      ),
+    ).rejects.toMatchObject({ code: "validation_failed" });
   });
 
   it("asks the catalog once for every label and help", async () => {
