@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.7",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: you can now send a document's files (PDF and photos) from its detail through the system share sheet."),
+                "es" to listOf("Papeles: ahora puedes enviar los archivos de un documento (PDF y fotos) desde su detalle a través del menú de compartir del sistema."),
+                "ca" to listOf("Papers: ara pots enviar els fitxers d'un document (PDF i fotos) des del seu detall a través del menú de compartir del sistema."),
+                "gl" to listOf("Papeis: agora podes enviar os ficheiros dun documento (PDF e fotos) desde o seu detalle a través do menú de compartir do sistema."),
+                "eu" to listOf("Paperak: orain dokumentu baten fitxategiak (PDFak eta argazkiak) bidal ditzakezu bere xehetasunetik sistemako partekatze-menuan bidez."),
+                "pt" to listOf("Papéis: agora podes enviar os ficheiros de um documento (PDF e fotos) a partir do seu detalhe através do menu de partilha do sistema."),
+                "fr" to listOf("Papiers : vous pouvez désormais envoyer les fichiers d'un document (PDF et photos) depuis son détail via le menu de partage du système."),
+                "it" to listOf("Carte: ora puoi inviare i file di un documento (PDF e foto) dal suo dettaglio tramite il menu di condivisione del sistema."),
+                "de" to listOf("Papiere: Du kannst die Dateien eines Dokuments (PDF und Fotos) jetzt über das System-Teilen-Menü aus der Detailansicht senden."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.6",
             date = "2026-12-22",
             notes = mapOf(

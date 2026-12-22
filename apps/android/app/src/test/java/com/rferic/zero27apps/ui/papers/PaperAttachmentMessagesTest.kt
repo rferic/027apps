@@ -33,6 +33,15 @@ class PaperAttachmentMessagesTest {
         assertEquals("Solo se admiten fotos, imágenes y archivos PDF", es.paperAttachmentTypeUnsupported)
         assertTrue(es.paperAttachmentPhotoCount.contains("{count}"))
         assertEquals("3", es.paperAttachmentPhotoCount.replace("{count}", "3").substringAfter(": "))
+        assertEquals("Enviar documento", es.paperAttachmentShare)
+        assertEquals(
+            "Este documento no tiene archivos para enviar",
+            PaperAttachmentError.NO_ATTACHMENTS.userMessage(es),
+        )
+        assertEquals(
+            "No hay ninguna app disponible para enviar archivos",
+            PaperAttachmentError.NO_SHARE_TARGET.userMessage(es),
+        )
     }
 
     @Test

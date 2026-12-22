@@ -3,28 +3,32 @@ package com.rferic.zero27apps.papers.local
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
 import java.io.FileNotFoundException
 import java.io.IOException
 
 /**
- * Private, non-exported provider that serves a decrypted PDF stream to the
- * viewer chosen by the user. The app grants a temporary read permission on the
- * exact URI; the provider returns a pipe fed from memory and wipes the session
- * bytes when the copy finishes. No plaintext file is ever created on disk.
+ * Private, non-exported provider that serves a decrypted attachment stream
+ * (PDF or image) to the viewer or share target chosen by the user. The app
+ * grants a temporary read permission on the exact URI; the provider returns a
+ * pipe fed from memory and wipes the session bytes when the copy finishes. No
+ * plaintext file is ever created on disk.
  */
 class PaperAttachmentProvider : ContentProvider() {
     private companion object {
         /** Fits in any fresh Linux pipe (PIPE_BUF is 4096 bytes). */
         const val SYNC_PIPE_LIMIT = 4096
+        val ACCESS_PATHS = setOf("pdf", "share")
     }
 
     override fun onCreate(): Boolean = true
 
     override fun getType(uri: Uri): String? {
         val token = tokenOf(uri) ?: return null
-        return if (PaperPdfSessions.peek(token) != null) PaperAttachmentMimes.PDF else null
+        return PaperPdfSessions.metadata(token)?.mime
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
@@ -88,7 +92,24 @@ class PaperAttachmentProvider : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?,
         sortOrder: String?,
-    ): Cursor? = null
+    ): Cursor? {
+        val token = tokenOf(uri) ?: return null
+        val meta = PaperPdfSessions.metadata(token) ?: return null
+        val columns = projection?.takeIf { it.isNotEmpty() }
+            ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+        val cursor = MatrixCursor(columns)
+        cursor.addRow(
+            columns.map { column ->
+                when (column) {
+                    OpenableColumns.DISPLAY_NAME ->
+                        meta.displayName ?: PaperAttachmentShareNames.defaultDisplayName(meta.mime)
+                    OpenableColumns.SIZE -> meta.size
+                    else -> null
+                }
+            },
+        )
+        return cursor
+    }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
         throw UnsupportedOperationException("Attachments are read-only")
@@ -110,7 +131,7 @@ class PaperAttachmentProvider : ContentProvider() {
     private fun tokenOf(uri: Uri): String? {
         val authority = context?.let { PaperAttachmentOpener.authority(it) } ?: return null
         if (uri.scheme != "content" || uri.authority != authority) return null
-        if (uri.pathSegments.size != 2 || uri.pathSegments[0] != "pdf") return null
+        if (uri.pathSegments.size != 2 || uri.pathSegments[0] !in ACCESS_PATHS) return null
         return uri.pathSegments[1].takeIf { it.isNotBlank() }
     }
 }

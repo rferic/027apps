@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
 import com.rferic.zero27apps.papers.local.PaperAttachment
 import com.rferic.zero27apps.papers.local.PaperAttachmentError
 import com.rferic.zero27apps.papers.local.PaperAttachmentException
+import com.rferic.zero27apps.papers.local.PaperAttachmentSharer
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperFilePicker
 import com.rferic.zero27apps.ui.components.LoadingIndicator
@@ -62,6 +64,8 @@ fun PaperAttachmentSection(
     onPendingAddedConsumed: () -> Unit = {},
     pendingError: PaperAttachmentError? = null,
     onPendingErrorConsumed: () -> Unit = {},
+    documentSubject: String? = null,
+    documentCategoryLabel: String? = null,
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
@@ -73,6 +77,7 @@ fun PaperAttachmentSection(
     var viewing by remember(documentId) { mutableStateOf<PaperAttachment?>(null) }
     var qrType by remember(documentId) { mutableStateOf(false) }
     var qrToOpen by remember(documentId) { mutableStateOf<PaperAttachment?>(null) }
+    var sharing by remember(documentId) { mutableStateOf(false) }
     val available = store?.attachmentsAvailable() == true
 
     LaunchedEffect(documentId, store, available) {
@@ -163,6 +168,37 @@ fun PaperAttachmentSection(
         }
     }
 
+    fun shareDocument() {
+        val currentStore = store ?: return
+        if (sharing) return
+        if (attachments.isEmpty()) {
+            error = PaperAttachmentError.NO_ATTACHMENTS
+            return
+        }
+        scope.launch {
+            sharing = true
+            error = null
+            try {
+                PaperAttachmentSharer.share(
+                    context = context,
+                    store = currentStore,
+                    attachments = attachments,
+                    subject = documentSubject,
+                    categoryLabel = documentCategoryLabel,
+                    chooserTitle = strings.paperAttachmentShare,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: PaperAttachmentException) {
+                error = failure.error
+            } catch (_: Exception) {
+                error = PaperAttachmentError.READ_FAILED
+            } finally {
+                sharing = false
+            }
+        }
+    }
+
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             strings.paperFiles,
@@ -245,6 +281,14 @@ fun PaperAttachmentSection(
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
             )
+        }
+        OutlinedButton(
+            onClick = { shareDocument() },
+            enabled = available && attachments.isNotEmpty() && !sharing,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(strings.paperAttachmentShare) }
+        if (sharing) {
+            LoadingIndicator()
         }
         PaperAttachmentActions(
             attachmentsAvailable = available,

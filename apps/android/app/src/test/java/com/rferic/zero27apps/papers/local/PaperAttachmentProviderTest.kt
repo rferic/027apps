@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.TimeUnit
@@ -83,6 +84,91 @@ class PaperAttachmentProviderTest {
         assertArrayEquals(pdf, downloaded)
         assertEquals(0, PaperPdfSessions.activeCount())
         assertNull(provider.getType(uri))
+    }
+
+    @Test
+    fun `serves an image share session with mime, display name and size and wipes it once read`() {
+        val image = ByteArray(12_000) { index -> (index % 211).toByte() }
+        val token = PaperPdfSessions.registerAttachment(
+            attachmentId = "att-image",
+            bytes = image,
+            mime = "image/jpeg",
+            displayName = "Coche de Ana-1.jpg",
+        )
+        val uri = PaperAttachmentOpener.shareUri(context, token)
+        assertEquals("image/jpeg", provider.getType(uri))
+
+        val cursor = provider.query(uri, null, null, null, null)!!
+        assertTrue(cursor.moveToFirst())
+        assertEquals(
+            "Coche de Ana-1.jpg",
+            cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)),
+        )
+        assertEquals(
+            image.size.toLong(),
+            cursor.getLong(cursor.getColumnIndexOrThrow(OpenableColumns.SIZE)),
+        )
+        cursor.close()
+
+        val descriptor = provider.openFile(uri, "r")
+        val downloaded = readComplete(descriptor, image.size)
+        assertArrayEquals(image, downloaded)
+        assertEquals(0, PaperPdfSessions.activeCount())
+        assertNull(provider.getType(uri))
+        assertNull(provider.query(uri, null, null, null, null))
+        assertThrows(FileNotFoundException::class.java) { provider.openFile(uri, "r") }
+    }
+
+    @Test
+    fun `query exposes the requested columns for PDF and share paths`() {
+        val pdf = "%PDF-1.7\npdf-name".encodeToByteArray()
+        val pdfToken = PaperPdfSessions.registerAttachment(
+            attachmentId = "att-pdf",
+            bytes = pdf,
+            mime = PaperAttachmentMimes.PDF,
+            displayName = "Pasaporte.pdf",
+        )
+        val pdfUri = PaperAttachmentOpener.pdfUri(context, pdfToken)
+        val pdfCursor = provider.query(
+            pdfUri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null,
+        )!!
+        assertTrue(pdfCursor.moveToFirst())
+        assertEquals(
+            "Pasaporte.pdf",
+            pdfCursor.getString(pdfCursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)),
+        )
+        assertEquals(
+            pdf.size.toLong(),
+            pdfCursor.getLong(pdfCursor.getColumnIndexOrThrow(OpenableColumns.SIZE)),
+        )
+        pdfCursor.close()
+
+        val imageToken = PaperPdfSessions.registerAttachment(
+            attachmentId = "att-png",
+            bytes = byteArrayOf(1, 2, 3),
+            mime = "image/png",
+            displayName = null,
+        )
+        val imageUri = PaperAttachmentOpener.shareUri(context, imageToken)
+        val nameOnly = provider.query(
+            imageUri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )!!
+        assertTrue(nameOnly.moveToFirst())
+        assertEquals(1, nameOnly.columnCount)
+        assertEquals(
+            "document.png",
+            nameOnly.getString(nameOnly.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)),
+        )
+        nameOnly.close()
+        assertEquals("image/png", provider.getType(imageUri))
     }
 
     @Test

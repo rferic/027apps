@@ -399,4 +399,63 @@ class PaperAttachmentStoreTest {
         }
         assertNotNull(store.readAttachment(added.attachmentId).attachment)
     }
+
+    @Test
+    fun `reads several attachments under one unlock preserving the requested order`() = runBlocking {
+        val store = newStore()
+        val pdfBytes = "%PDF-1.7\none".encodeToByteArray()
+        val jpgBytes = ByteArray(3000) { index -> (index % 200).toByte() }
+        val added = store.addAll(
+            "doc-1",
+            listOf(
+                PaperAttachmentInput("application/pdf", pdfBytes),
+                PaperAttachmentInput("image/jpeg", jpgBytes),
+            ),
+        )
+        assertEquals(1, crypto.prompts)
+
+        val ordered = store.readAttachments(
+            listOf(added[1].attachmentId, added[0].attachmentId),
+        )
+        assertEquals(2, crypto.prompts)
+        assertEquals(listOf(added[1], added[0]), ordered.map { it.attachment })
+        assertArrayEquals(jpgBytes, ordered[0].bytes)
+        assertArrayEquals(pdfBytes, ordered[1].bytes)
+
+        assertTrue(store.readAttachments(emptyList()).isEmpty())
+        assertEquals(2, crypto.prompts)
+    }
+
+    @Test
+    fun `reading several maps not found, read failed and auth errors`() = runBlocking {
+        val store = newStore()
+        val first = store.add("doc-1", PaperAttachmentInput("application/pdf", "one".encodeToByteArray()))
+        val second = store.add("doc-1", PaperAttachmentInput("application/pdf", "two".encodeToByteArray()))
+        assertEquals(2, crypto.prompts)
+
+        assertThrowsError(PaperAttachmentError.ATTACHMENT_NOT_FOUND) {
+            store.readAttachments(listOf(first.attachmentId, "missing"))
+        }
+        assertEquals(3, crypto.prompts)
+
+        val secondFile = File(papersDir(), "doc-1/${second.attachmentId}.bin")
+        secondFile.writeBytes(
+            secondFile.readBytes().also { it[it.lastIndex] = (it.last() + 1).toByte() },
+        )
+        assertThrowsError(PaperAttachmentError.READ_FAILED) {
+            store.readAttachments(listOf(first.attachmentId, second.attachmentId))
+        }
+        assertEquals(4, crypto.prompts)
+
+        crypto.failure = PaperAttachmentError.AUTH_CANCELLED
+        assertThrowsError(PaperAttachmentError.AUTH_CANCELLED) {
+            store.readAttachments(listOf(first.attachmentId))
+        }
+        crypto.failure = null
+
+        authenticator.secure = false
+        assertThrowsError(PaperAttachmentError.SCREEN_LOCK_REQUIRED) {
+            store.readAttachments(listOf(first.attachmentId))
+        }
+    }
 }
