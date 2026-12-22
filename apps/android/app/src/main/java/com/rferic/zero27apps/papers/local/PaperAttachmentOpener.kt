@@ -8,9 +8,10 @@ import android.content.ContentResolver
 import android.net.Uri
 
 /**
- * Opens saved attachments. Photos decode in memory through
- * [PaperAttachmentPhotos]; PDFs go to the system viewer through the app's own
- * non-exported [PaperAttachmentProvider] with a temporary read grant.
+ * Opens and shares saved attachments. Photos decode in memory through
+ * [PaperAttachmentPhotos]; PDFs go to the system viewer and any accepted
+ * attachment goes to the share sheet through the app's own non-exported
+ * [PaperAttachmentProvider] with a temporary read grant.
  */
 object PaperAttachmentOpener {
     private const val AUTHORITY_SUFFIX = ".papers.attachments"
@@ -18,10 +19,16 @@ object PaperAttachmentOpener {
     fun authority(context: Context): String = context.packageName + AUTHORITY_SUFFIX
 
     fun pdfUri(context: Context, token: String): Uri =
+        contentUri(context, "pdf", token)
+
+    fun shareUri(context: Context, token: String): Uri =
+        contentUri(context, "share", token)
+
+    private fun contentUri(context: Context, path: String, token: String): Uri =
         Uri.Builder()
             .scheme(ContentResolver.SCHEME_CONTENT)
             .authority(authority(context))
-            .appendPath("pdf")
+            .appendPath(path)
             .appendPath(token)
             .build()
 
@@ -40,7 +47,15 @@ object PaperAttachmentOpener {
             stored.bytes.fill(0)
             throw PaperAttachmentException(PaperAttachmentError.UNSUPPORTED_TYPE)
         }
-        val token = PaperPdfSessions.register(attachmentId, stored.bytes)
+        val token = PaperPdfSessions.registerAttachment(
+            attachmentId = attachmentId,
+            bytes = stored.bytes,
+            mime = PaperAttachmentMimes.PDF,
+            displayName = PaperAttachmentShareNames.fromOriginalName(
+                stored.attachment.originalName,
+                PaperAttachmentMimes.PDF,
+            ),
+        )
         stored.bytes.fill(0)
         val intent = viewPdfIntent(pdfUri(context, token))
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

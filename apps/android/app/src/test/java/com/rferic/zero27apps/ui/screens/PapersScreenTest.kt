@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.getOrNull
@@ -588,6 +589,21 @@ class PapersScreenTest {
         awaitText("Configura un bloqueo de pantalla para guardar archivos")
         compose.onNodeWithText("Hacer foto").assertIsNotEnabled()
         compose.onNodeWithText("Elegir archivo").assertIsNotEnabled()
+        compose.onNodeWithText("Enviar documento").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `send document action is disabled when the document has no files`() {
+        val auth = FakeAuthenticator()
+        val store = newStore(auth, temp.newFolder("files-empty-share"))
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false, store = store)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número de documento")
+        awaitText("No hay archivos en este teléfono.")
+        compose.onNodeWithText("Enviar documento").assertIsNotEnabled()
     }
 
     @Test
@@ -609,6 +625,7 @@ class PapersScreenTest {
         awaitText("foto.jpg")
         assertTrue(compose.onAllNodesWithText("2 KB").fetchSemanticsNodes().isNotEmpty())
         compose.onNodeWithText("Hacer foto").assertIsEnabled()
+        compose.onNodeWithText("Enviar documento").assertIsEnabled()
 
         compose.onAllNodesWithText("Borrar").onFirst().performClick()
         awaitText("No hay archivos en este teléfono.")
@@ -768,7 +785,7 @@ class PapersScreenTest {
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número de documento")
         awaitText("foto.jpg")
-        compose.onAllNodesWithText("Borrar")[1].performClick()
+        compose.onAllNodesWithText("Borrar")[1].performScrollTo().performClick()
         awaitText("¿Borrar documento?")
         compose.onAllNodesWithText("Borrar").onLast().performClick()
         awaitText("Nuevo documento")

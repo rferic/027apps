@@ -162,6 +162,53 @@ class PaperAttachmentStore(
     }
 
     /**
+     * Decrypts several attachments in memory under one authentication prompt,
+     * preserving the requested order. Any failure wipes the bytes already
+     * decrypted before propagating the existing error mapping.
+     */
+    suspend fun readAttachments(attachmentIds: List<String>): List<PaperStoredAttachment> {
+        if (attachmentIds.isEmpty()) return emptyList()
+        requireStorageAvailable()
+        if (!indexFile.exists()) throw PaperAttachmentException(PaperAttachmentError.ATTACHMENT_NOT_FOUND)
+        return crypto.withUnlockedKey { key ->
+            val index = readIndex(key)
+            val byId = index.attachments.associateBy { it.attachmentId }
+            val result = mutableListOf<PaperStoredAttachment>()
+            try {
+                for (attachmentId in attachmentIds) {
+                    val attachment = byId[attachmentId]
+                        ?: throw PaperAttachmentException(PaperAttachmentError.ATTACHMENT_NOT_FOUND)
+                    val file = PaperAttachmentPaths.attachmentFile(
+                        rootDir,
+                        attachment.documentId,
+                        attachment.attachmentId,
+                    )
+                    if (!file.exists()) throw PaperAttachmentException(PaperAttachmentError.READ_FAILED)
+                    val encrypted = try {
+                        file.readBytes()
+                    } catch (error: IOException) {
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED, error)
+                    }
+                    val plain = try {
+                        PaperEncryptedBlob.open(key, encrypted)
+                    } catch (error: Exception) {
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED, error)
+                    }
+                    if (plain.size.toLong() != attachment.size) {
+                        plain.fill(0)
+                        throw PaperAttachmentException(PaperAttachmentError.READ_FAILED)
+                    }
+                    result += PaperStoredAttachment(attachment, plain)
+                }
+                result
+            } catch (error: Exception) {
+                result.forEach { it.bytes.fill(0) }
+                throw error
+            }
+        }
+    }
+
+    /**
      * Removes the attachment from the encrypted index first, then deletes its
      * encrypted file. A failing file delete can only leave an orphan file for
      * the next cleanup, never a dangling index entry.

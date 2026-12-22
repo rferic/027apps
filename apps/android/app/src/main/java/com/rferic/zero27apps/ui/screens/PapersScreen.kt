@@ -1275,6 +1275,8 @@ fun PapersScreen(
                         },
                         pendingError = pendingAttachmentError,
                         onPendingErrorConsumed = { pendingAttachmentError = null },
+                        documentSubject = current.subject,
+                        documentCategoryLabel = current.categoryLabel,
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

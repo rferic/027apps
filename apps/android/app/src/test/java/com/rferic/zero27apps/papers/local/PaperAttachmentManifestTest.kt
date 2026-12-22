@@ -9,7 +9,9 @@ import org.junit.Test
 /**
  * Contract checks for the local attachments pieces: the provider is private
  * with temporary grants, the app asks for no external storage permission, and
- * no source file in the new papers packages uses sharing or external storage.
+ * source files in the papers packages keep files private (no external storage,
+ * network or clear cache copies) even though the user can send them through
+ * the system share sheet.
  */
 class PaperAttachmentManifestTest {
     private fun repoFile(vararg candidates: String): File {
@@ -55,14 +57,14 @@ class PaperAttachmentManifestTest {
     }
 
     @Test
-    fun `declares no share action for attachments`() {
+    fun `declares no share intent filter for receiving attachments`() {
         val xml = manifest()
         assertFalse(xml.contains("android.intent.action.SEND"))
         assertFalse(xml.contains("android.intent.action.SEND_MULTIPLE"))
     }
 
     @Test
-    fun `papers sources avoid sharing, external storage and cache`() {
+    fun `papers sources avoid external storage, network and cache`() {
         val sourceRoots = listOf(
             "src/main/java/com/rferic/zero27apps/papers",
             "app/src/main/java/com/rferic/zero27apps/papers",
@@ -73,8 +75,6 @@ class PaperAttachmentManifestTest {
         ).map { File(it) }.filter { it.isDirectory }
         assertTrue("papers source directories not found", sourceRoots.isNotEmpty())
         val forbidden = listOf(
-            "ACTION_SEND",
-            "EXTRA_STREAM",
             "MediaStore",
             "getExternalFilesDir",
             "getExternalStorage",
