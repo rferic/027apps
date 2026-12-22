@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.15",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Dates: sharing an event now uses a searchable multi-select with autocomplete and removable chips, plus a clear guest-without-account flow."),
+                "es" to listOf("Fechas: compartir un evento ahora usa un selector múltiple con buscador y autocompletado, con chips que se pueden quitar, y un flujo claro de invitados sin cuenta."),
+                "ca" to listOf("Dates: compartir un esdeveniment ara fa servir un selector múltiple amb cerca i autocompletat, amb xips que es poden treure, i un flux clar de convidats sense compte."),
+                "gl" to listOf("Datas: compartir un evento agora usa un selector múltiple con busca e autocompletado, con chips que se poden quitar, e un fluxo claro de convidados sen conta."),
+                "eu" to listOf("Datak: gertaera bat partekatzeak orain bilaketa eta autobetetzea duen hautatzaile anizkoitza erabiltzen du, kentzeko moduko txipak eta konturik gabeko gonbidatuen fluxu argia."),
+                "pt" to listOf("Datas: partilhar um evento agora usa um seletor múltiplo com pesquisa e autocompletar, com chips que se podem remover, e um fluxo claro de convidados sem conta."),
+                "fr" to listOf("Dates : partager un événement utilise désormais une sélection multiple avec recherche et autocomplétion, des puces amovibles et un parcours clair pour les invités sans compte."),
+                "it" to listOf("Date: condividere un evento ora usa una selezione multipla con ricerca e autocompletamento, chip rimovibili e un flusso chiaro per gli ospiti senza account."),
+                "de" to listOf("Termine: Das Teilen eines Ereignisses nutzt jetzt eine durchsuchbare Mehrfachauswahl mit Autovervollständigung und entfernbaren Chips sowie einen klaren Ablauf für Gäste ohne Konto."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.14",
             date = "2026-12-22",
             notes = mapOf(

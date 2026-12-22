@@ -14,6 +14,7 @@ import {
 } from "../src/panel";
 import { CategoryChip, CategoryChoices } from "./components/category-style";
 import { EventTimeFields } from "./components/event-time-fields";
+import { ParticipantPicker } from "./components/participant-picker";
 import { ReminderRows } from "./components/reminder-rows";
 
 /** Server actions the admin wrapper injects into the module's panel pages. */
@@ -295,15 +296,11 @@ export function ReminderRowsEditor({
 
 function ParticipantSelector({
   candidates,
-  selectedUserIds,
-  freeNames,
   canManage,
   event,
   tr,
 }: {
   candidates: readonly ParticipantCandidate[];
-  selectedUserIds: ReadonlySet<string>;
-  freeNames: string;
   canManage: boolean;
   event?: EventView;
   tr: Translate;
@@ -320,45 +317,26 @@ function ParticipantSelector({
     );
   }
   return (
-    <fieldset className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-      <legend className="px-1 text-xs font-semibold">{tr("Participants")}</legend>
-      <input type="hidden" name="participants_form" value="1" />
-      <p className="text-[11px] text-muted-foreground">{tr("People with access")}</p>
-      {candidates.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{tr("No people with access.")}</p>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {candidates.map((candidate) => (
-            <label
-              key={candidate.id}
-              className="inline-flex min-h-9 items-center gap-2 rounded-control border border-border bg-background px-2 text-xs"
-            >
-              <input
-                type="checkbox"
-                name="participant_user"
-                value={candidate.id}
-                defaultChecked={selectedUserIds.has(candidate.id)}
-                className="accent-accent"
-              />
-              {candidate.displayName}
-            </label>
-          ))}
-        </div>
-      )}
-      <label className={LABEL}>
-        {tr("Guests")}
-        <input
-          type="text"
-          name="participant_free"
-          defaultValue={freeNames}
-          autoComplete="off"
-          className={INPUT}
-        />
-      </label>
-      <p className="text-[11px] text-muted-foreground">
-        {tr("Names without an account, separated by commas.")}
-      </p>
-    </fieldset>
+    <ParticipantPicker
+      candidates={candidates}
+      initialParticipants={event?.participants ?? []}
+      labels={{
+        participants: tr("Participants"),
+        peopleWithAccess: tr("People with access"),
+        noPeopleWithAccess: tr("No people with access."),
+        searchPeople: tr("Search people…"),
+        noResults: tr("No people match your search."),
+        allSelected: tr("All people with access are selected."),
+        selectedCount: tr("Selected: {count}"),
+        removePerson: tr("Remove {name}"),
+        guests: tr("Guests"),
+        guestTag: tr("Guest"),
+        guestWithoutAccount: tr("Guest without an account"),
+        guestName: tr("Guest name"),
+        addGuest: tr("Add guest"),
+        guestHint: tr("Guests without an account: only their name is saved."),
+      }}
+    />
   );
 }
 
@@ -394,15 +372,6 @@ export function EventForm({
     editing && !event.allDay && event.endsAt
       ? localDateTime(event.endsAt, event.tz)
       : { date: "", time: "" };
-  const selectedUserIds = new Set(
-    (event?.participants ?? [])
-      .map((participant) => participant.userId)
-      .filter((id): id is string => id !== null),
-  );
-  const freeNames = (event?.participants ?? [])
-    .filter((participant) => participant.userId === null)
-    .map((participant) => participant.displayName)
-    .join(", ");
   const action = editing ? actions.update : actions.create;
   const cancelHref = editing
     ? `/panel/dates?event=${encodeURIComponent(event.id)}`
@@ -511,8 +480,6 @@ export function EventForm({
 
       <ParticipantSelector
         candidates={candidates}
-        selectedUserIds={selectedUserIds}
-        freeNames={freeNames}
         canManage={isCreator}
         event={event}
         tr={tr}

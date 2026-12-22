@@ -4,6 +4,7 @@ import type {
   CategoryStyleGroupOption,
   CategoryStyleOption,
 } from "@027apps/dates/admin/components/category-style";
+import type { ParticipantPickerLabels } from "@027apps/dates/admin/components/participant-picker";
 
 /** Failure codes a Dates server action can return; the views translate each one. */
 export type DatesActionFailure =
@@ -69,7 +70,7 @@ export function datesFailureText(
   }
 }
 
-export interface DatesFormLabels extends DatesFailureLabels {
+export interface DatesFormLabels extends DatesFailureLabels, ParticipantPickerLabels {
   type: string;
   title: string;
   notes: string;
@@ -95,9 +96,6 @@ export interface DatesFormLabels extends DatesFailureLabels {
   addReminder: string;
   reminderHint: string;
   maxRemindersNote: string;
-  participants: string;
-  peopleWithAccess: string;
-  noPeopleWithAccess: string;
   freeTextParticipants: string;
   onlyCreatorParticipants: string;
   noParticipants: string;
@@ -154,6 +152,17 @@ export function datesFormLabels(
     participants: tr("Participants"),
     peopleWithAccess: tr("People with access"),
     noPeopleWithAccess: tr("No people with access."),
+    searchPeople: tr("Search people…"),
+    noResults: tr("No people match your search."),
+    allSelected: tr("All people with access are selected."),
+    selectedCount: tr("Selected: {count}"),
+    removePerson: tr("Remove {name}"),
+    guests: tr("Guests"),
+    guestTag: tr("Guest"),
+    guestWithoutAccount: tr("Guest without an account"),
+    guestName: tr("Guest name"),
+    addGuest: tr("Add guest"),
+    guestHint: tr("Guests without an account: only their name is saved."),
     freeTextParticipants: tr("Free-text participants (comma separated)"),
     onlyCreatorParticipants: tr("Only the creator can manage participants."),
     noParticipants: tr("No participants."),

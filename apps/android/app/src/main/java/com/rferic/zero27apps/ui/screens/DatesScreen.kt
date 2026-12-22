@@ -53,11 +53,11 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
-import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.dates.DateCategoryChip
 import com.rferic.zero27apps.ui.dates.DateCategoryGlyph
 import com.rferic.zero27apps.ui.dates.DatesCategoryPickerSheet
 import com.rferic.zero27apps.ui.dates.DatesDateField
+import com.rferic.zero27apps.ui.dates.DatesParticipantPicker
 import com.rferic.zero27apps.ui.dates.DatesShapeOption
 import com.rferic.zero27apps.ui.dates.DatesTimeField
 import com.rferic.zero27apps.ui.dates.DatesTypeField
@@ -934,8 +934,6 @@ internal fun DatesFormPane(
         mutableStateOf(editing?.let(::draftFromEvent) ?: newDateDraft(timezone))
     }
     var localError by remember { mutableStateOf<String?>(null) }
-    var peopleQuery by remember { mutableStateOf("") }
-    var freeName by remember { mutableStateOf("") }
     var typePickerOpen by remember { mutableStateOf(false) }
 
     fun save() {
@@ -1214,75 +1212,30 @@ internal fun DatesFormPane(
                 )
                 Text(strings.datesOnlyCreatorParticipants, fontSize = 11.sp, color = palette.mutedForeground)
             } else {
-                val selectedUserIds = draft.participants.mapNotNull { it.userId }.toSet()
-                val freeParticipants = draft.participants.filter { it.userId == null }
-                if (freeParticipants.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        freeParticipants.forEach { participant ->
-                            DatesPill("${participant.displayName} ×", selected = true) {
-                                draft = draft.copy(
-                                    participants = draft.participants.filterNot {
-                                        it.userId == null && it.displayName == participant.displayName
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-                OutlinedTextField(
-                    value = peopleQuery,
-                    onValueChange = { peopleQuery = it },
-                    label = { Text(strings.search) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                DatesParticipantPicker(
+                    candidates = candidates,
+                    selected = draft.participants,
+                    onAddCandidate = { candidate ->
+                        draft = draft.copy(
+                            participants = addParticipant(draft.participants, candidate),
+                        )
+                    },
+                    onRemoveUser = { userId ->
+                        draft = draft.copy(
+                            participants = removeParticipantByUserId(draft.participants, userId),
+                        )
+                    },
+                    onAddGuest = { name ->
+                        draft = draft.copy(
+                            participants = addGuestParticipant(draft.participants, name),
+                        )
+                    },
+                    onRemoveGuest = { name ->
+                        draft = draft.copy(
+                            participants = removeGuestParticipant(draft.participants, name),
+                        )
+                    },
                 )
-                val filtered = candidates.filter {
-                    peopleQuery.isBlank() || it.displayName.contains(peopleQuery.trim(), ignoreCase = true)
-                }
-                if (candidates.isEmpty()) {
-                    Text(strings.datesNoPeopleWithAccess, fontSize = 12.sp, color = palette.mutedForeground)
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        filtered.chunked(2).forEach { rowCandidates ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                for (candidate in rowCandidates) {
-                                    val selected = candidate.id in selectedUserIds
-                                    DatesPill(
-                                        if (selected) "${candidate.displayName} ✓" else candidate.displayName,
-                                        selected,
-                                    ) {
-                                        draft = if (selected) {
-                                            draft.copy(participants = draft.participants.filterNot { it.userId == candidate.id })
-                                        } else {
-                                            draft.copy(
-                                                participants = draft.participants + DateParticipantInput(candidate.id, candidate.displayName),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = freeName,
-                        onValueChange = { freeName = it },
-                        label = { Text(strings.nameLabel) },
-                        singleLine = true,
-                        keyboardOptions = WordsKeyboardOptions,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = {
-                        val name = freeName.trim()
-                        if (name.isNotEmpty() && draft.participants.none { it.userId == null && it.displayName == name }) {
-                            draft = draft.copy(participants = draft.participants + DateParticipantInput(null, name))
-                        }
-                        freeName = ""
-                    }) {
-                        Text(strings.add, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
             }
 
             Row(

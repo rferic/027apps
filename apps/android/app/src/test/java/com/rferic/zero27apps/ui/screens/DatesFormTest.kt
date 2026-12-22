@@ -14,15 +14,19 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.rferic.zero27apps.data.DateEventDto
+import com.rferic.zero27apps.data.DateParticipantCandidateDto
+import com.rferic.zero27apps.data.DateParticipantDto
 import com.rferic.zero27apps.data.DateSourceDto
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.ThemePreference
 import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +60,7 @@ class DatesFormTest {
     private fun render(
         catalogue: DateCatalogueOptions = this.catalogue,
         editing: DateEventDto? = null,
+        candidates: List<DateParticipantCandidateDto> = emptyList(),
         onSave: (DateEventDraft) -> Unit = {},
     ) {
         compose.setContent {
@@ -68,7 +73,7 @@ class DatesFormTest {
                             timezone = "Europe/Madrid",
                             locale = "es",
                             strings = AppStrings.es,
-                            candidates = emptyList(),
+                            candidates = candidates,
                             catalogue = catalogue,
                             serverError = null,
                             onDismissError = {},
@@ -244,5 +249,129 @@ class DatesFormTest {
         awaitText("Evento enlazado")
         assertTrue(compose.onAllNodesWithTag("dates-type-field").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithTag("dates-starts-on").fetchSemanticsNodes().isEmpty())
+    }
+
+    private val people = listOf(
+        DateParticipantCandidateDto("u-1", "José Pérez"),
+        DateParticipantCandidateDto("u-2", "Ana López"),
+        DateParticipantCandidateDto("u-3", "Luis"),
+    )
+
+    @Test
+    fun `participant search filters accents, selects several and removes chips`() {
+        render(candidates = people)
+        awaitText("Recordatorio")
+
+        compose.onNodeWithTag("dates-participant-search").performScrollTo().performTextInput("jose")
+        compose.waitForIdle()
+        awaitText("José Pérez")
+        assertTrue(
+            compose.onAllNodesWithTag("dates-participant-suggestion-u-2").fetchSemanticsNodes().isEmpty(),
+        )
+
+        compose.onNodeWithTag("dates-participant-suggestion-u-1").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-participant-chip-u-1").assertExists()
+        awaitText("Seleccionados: 1")
+        // The query clears and the list stays open for adding another person.
+        awaitText("Ana López")
+        compose.onNodeWithTag("dates-participant-suggestion-u-2").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-participant-chip-u-2").assertExists()
+        awaitText("Seleccionados: 2")
+
+        compose.onNodeWithTag("dates-participant-chip-u-1-remove").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(
+            compose.onAllNodesWithTag("dates-participant-chip-u-1").fetchSemanticsNodes().isEmpty(),
+        )
+        awaitText("Seleccionados: 1")
+    }
+
+    @Test
+    fun `participant guest without account is added and saved with the selected people`() {
+        var saved: DateEventDraft? = null
+        val event = DateEventDto(
+            id = "e5",
+            title = "Cena",
+            kind = "reminder",
+            allDay = true,
+            startsOn = "2026-12-25",
+            tz = "Europe/Madrid",
+            createdBy = "u1",
+        )
+        render(editing = event, candidates = people, onSave = { saved = it })
+        awaitText("Cena")
+
+        compose.onNodeWithTag("dates-participant-search").performScrollTo().performTextInput("jose")
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-participant-suggestion-u-1").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("dates-participant-guest-input").performScrollTo().performTextInput("Abuela")
+        compose.onNodeWithTag("dates-participant-guest-add").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-participant-chip-guest-Abuela").assertExists()
+        awaitText("Invitado")
+
+        compose.onNodeWithText("Guardar evento").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(
+            listOf(
+                DateParticipantInput("u-1", "José Pérez"),
+                DateParticipantInput(null, "Abuela"),
+            ),
+            saved?.participants,
+        )
+    }
+
+    @Test
+    fun `participant search shows no results and the IME action adds a guest`() {
+        render(candidates = people)
+        awaitText("Recordatorio")
+
+        compose.onNodeWithTag("dates-participant-search").performScrollTo().performTextInput("zzz")
+        compose.waitForIdle()
+        awaitText("No hay personas que coincidan con la búsqueda.")
+        compose.onNodeWithTag("dates-participant-search").performImeAction()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-participant-chip-guest-zzz").assertExists()
+    }
+
+    @Test
+    fun `participant picker shows the all selected state`() {
+        val allSelected = DateEventDto(
+            id = "e6",
+            title = "Cena",
+            kind = "reminder",
+            allDay = true,
+            startsOn = "2026-12-25",
+            tz = "Europe/Madrid",
+            createdBy = "u1",
+            participants = listOf(DateParticipantDto("p1", "José Pérez", "u-1")),
+        )
+        render(editing = allSelected, candidates = listOf(people.first()))
+        awaitText("Todas las personas con acceso están seleccionadas.")
+        assertTrue(compose.onAllNodesWithTag("dates-participant-suggestions").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `non creator sees participants read only without the picker`() {
+        val event = DateEventDto(
+            id = "e7",
+            title = "Cena",
+            kind = "reminder",
+            allDay = true,
+            startsOn = "2026-12-25",
+            tz = "Europe/Madrid",
+            createdBy = "u-other",
+            participants = listOf(DateParticipantDto("p1", "Luis", "u-2")),
+        )
+        render(editing = event, candidates = people)
+        awaitText("Luis")
+        awaitText("Solo la persona creadora puede gestionar los participantes.")
+        assertTrue(compose.onAllNodesWithTag("dates-participant-search").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("dates-participant-guest-input").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("dates-participant-chip-u-2").fetchSemanticsNodes().isEmpty())
     }
 }
