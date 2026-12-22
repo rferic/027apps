@@ -35,7 +35,7 @@ vi.mock("@027apps/core/modules/service.js", () => ({
   readModuleIcon: readModuleIconMock,
 }));
 
-import { actionHref, activeModules, uniqueActions } from "./selection";
+import { actionHref, actionLabel, activeModules, uniqueActions } from "./selection";
 import { loadAppHome, loadAppModules } from "./modules";
 
 function json(body: unknown, status = 200): Response {
@@ -173,6 +173,10 @@ describe("loadAppModules", () => {
     });
 
     expect(actionHref(action("new_task", "new_task"))).toBe("/app/todo/new");
+    expect(actionHref(action("new_event", "new_event", "dates"))).toBe("/app/dates/new");
+    expect(actionHref(action("new_document", "new_document", "papers"))).toBe(
+      "/app/papers/new",
+    );
     expect(actionHref(action("add_expense", "owe_expense", "owe-no"))).toBe(
       "/app/owe-no?new=expense",
     );
@@ -182,6 +186,29 @@ describe("loadAppModules", () => {
     );
     // A screen the web does not have yet opens the module, never a dead route.
     expect(actionHref(action("add_note", "notes", "fixture"))).toBe("/app/fixture");
+  });
+
+  it("translates the known action labels and keeps an unknown one as shipped", () => {
+    const tr = (text: string) =>
+      (
+        {
+          "Add expense": "Añadir gasto",
+          "New task": "Nueva tarea",
+          "New event": "Nuevo evento",
+          "New document": "Nuevo documento",
+        } as Record<string, string>
+      )[text] ?? text;
+    const action = (key: string, label: string) => ({
+      key,
+      label,
+      icon: "add",
+      screen: key,
+      moduleKey: "dates",
+    });
+
+    expect(actionLabel(action("new_event", "New event"), tr)).toBe("Nuevo evento");
+    expect(actionLabel(action("new_document", "New document"), tr)).toBe("Nuevo documento");
+    expect(actionLabel(action("other", "Other"), tr)).toBe("Other");
   });
 
   it("sends an anonymous caller to the existing login", async () => {

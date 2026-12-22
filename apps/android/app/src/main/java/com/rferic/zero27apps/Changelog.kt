@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.4",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Home: dates and papers widgets now show translated labels and categories, and the + button adds New event and New document actions."),
+                "es" to listOf("Inicio: los widgets de fechas y papeles muestran ahora etiquetas y categorías traducidas, y el botón + añade las acciones Nuevo evento y Nuevo documento."),
+                "ca" to listOf("Inici: els widgets de dates i papers mostren ara etiquetes i categories traduïdes, i el botó + afegeix les accions Nou esdeveniment i Nou document."),
+                "gl" to listOf("Inicio: os widgets de datas e papeis amosan agora etiquetas e categorías traducidas, e o botón + engade as accións Novo evento e Novo documento."),
+                "eu" to listOf("Hasiera: daten eta paperen widgetek etiketak eta kategoriak itzulita erakusten dituzte orain, eta + botoiak Gertaera berria eta Dokumentu berria ekintzak gehitzen ditu."),
+                "pt" to listOf("Início: os widgets de datas e papéis mostram agora etiquetas e categorias traduzidas, e o botão + adiciona as ações Novo evento e Novo documento."),
+                "fr" to listOf("Accueil : les widgets Dates et Papiers affichent désormais des libellés et des catégories traduits, et le bouton + ajoute les actions Nouvel événement et Nouveau document."),
+                "it" to listOf("Home: i widget Date e Carte mostrano ora etichette e categorie tradotte, e il pulsante + aggiunge le azioni Nuovo evento e Nuovo documento."),
+                "de" to listOf("Start: Die Termine- und Papiere-Widgets zeigen jetzt übersetzte Bezeichnungen und Kategorien, und die Schaltfläche + ergänzt die Aktionen Neues Ereignis und Neues Dokument."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.3",
             date = "2026-12-22",
             notes = mapOf(

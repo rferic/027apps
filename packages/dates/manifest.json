@@ -259,6 +259,14 @@
       "api_route": "/api/v1/dates"
     }
   ],
+  "app_actions": [
+    {
+      "key": "new_event",
+      "label": "New event",
+      "icon": "add",
+      "screen": "new_event"
+    }
+  ],
   "docs": {
     "readme": "README.md",
     "api": "docs/api.md",

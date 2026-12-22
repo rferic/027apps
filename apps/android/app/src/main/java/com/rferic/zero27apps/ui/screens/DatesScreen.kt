@@ -88,6 +88,8 @@ fun DatesScreen(
     moduleIconUrl: String? = null,
     moduleIconHeaders: Map<String, String> = emptyMap(),
     onBack: () -> Unit,
+    startAction: String? = null,
+    onStartConsumed: () -> Unit = {},
     initialEventId: String? = null,
     onInitialEventConsumed: () -> Unit = {},
     onOpenOrigin: (String) -> Unit = {},
@@ -185,6 +187,13 @@ fun DatesScreen(
         notice = null
         editing = event
         formOpen = true
+    }
+
+    LaunchedEffect(startAction) {
+        if (startAction == "new_event") {
+            openForm(null)
+            onStartConsumed()
+        }
     }
 
     fun performDelete(target: DateEventDto) {

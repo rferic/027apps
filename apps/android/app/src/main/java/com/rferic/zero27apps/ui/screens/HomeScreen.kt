@@ -744,6 +744,26 @@ internal fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?, strings: Stri
                 else -> substituteWidgetParams(resolved?.detail, resolved?.params.orEmpty())
             },
         )
+        // Sprint 28: the papers widgets send English labels and category names;
+        // the app translates both with its own copies and the module catalogue.
+        key.startsWith("papers") -> {
+            val params = resolved?.params.orEmpty()
+            val metric = key.contains("metric") || resolved?.label == "Renewals in window"
+            fun paperText(raw: String?): String? = when (raw) {
+                null -> null
+                "Next renewal" -> strings.paperWidgetNextRenewal
+                "No expiry date" -> strings.paperWidgetNoExpiry
+                "Renewals in window" -> strings.paperWidgetRenewalsWindow
+                "In progress {in_progress} · Expired {expired}" ->
+                    substituteWidgetParams(strings.paperWidgetRenewalDetail, params)
+                else -> strings.paperCategoryLabel(raw)
+            }
+            WidgetCopy(
+                title = if (metric) strings.paperWidgetRenewalsWindow else strings.paperWidgetNextRenewal,
+                label = paperText(resolved?.label),
+                detail = paperText(resolved?.detail),
+            )
+        }
         else -> WidgetCopy(
             title = widget.title,
             label = resolved?.label,

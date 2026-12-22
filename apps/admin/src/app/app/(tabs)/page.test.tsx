@@ -250,6 +250,48 @@ describe("/app home", () => {
     expect(html).not.toContain('href="/app/todo"');
   });
 
+  it("keeps the FAB when only dates and papers offer actions", async () => {
+    requestLocaleMock.mockResolvedValue("es");
+    loadAppHomeMock.mockResolvedValue({
+      modules: [
+        module({
+          key: "dates",
+          name: "Fechas",
+          actions: [
+            {
+              key: "new_event",
+              label: "New event",
+              icon: "add",
+              screen: "new_event",
+              moduleKey: "dates",
+            },
+          ],
+        }),
+        module({
+          key: "papers",
+          name: "Papeles",
+          actions: [
+            {
+              key: "new_document",
+              label: "New document",
+              icon: "add",
+              screen: "new_document",
+              moduleKey: "papers",
+            },
+          ],
+        }),
+      ],
+      widgets: [],
+    });
+
+    const html = await render();
+
+    expect(html).toContain('class="app-fab"');
+    expect(html).toContain('aria-label="Añadir"');
+    expect(html).toContain('href="/app/dates"');
+    expect(html).toContain('href="/app/papers"');
+  });
+
   it("shows the FAB only when an active module offers an action", async () => {
     loadAppHomeMock.mockResolvedValue({
       modules: [module({ actions: [action("add_expense", "Add expense")] })],

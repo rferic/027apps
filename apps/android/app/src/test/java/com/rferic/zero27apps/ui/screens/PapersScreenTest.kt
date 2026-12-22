@@ -349,6 +349,8 @@ class PapersScreenTest {
         store: PaperAttachmentStore? = null,
         initialViewPreference: PaperViewPreference = PaperViewPreference(),
         onViewPreferenceChange: (PaperViewPreference) -> Unit = {},
+        startAction: String? = null,
+        onStartConsumed: () -> Unit = {},
     ) {
         val client = ApiClient(
             "https://example.test",
@@ -364,6 +366,8 @@ class PapersScreenTest {
                         locale = "es",
                         eventsAvailable = eventsAvailable,
                         onBack = {},
+                        startAction = startAction,
+                        onStartConsumed = onStartConsumed,
                         attachmentStore = store,
                         initialViewPreference = initialViewPreference,
                         onViewPreferenceChange = onViewPreferenceChange,
@@ -479,6 +483,22 @@ class PapersScreenTest {
         }
         awaitText("Alertas desactivadas")
         compose.onAllNodes(isToggleable()).onFirst().assertIsOff()
+    }
+
+    @Test
+    fun `new document start action opens the create form once`() {
+        val api = FakePapersApi()
+        var consumed = 0
+        render(
+            api,
+            eventsAvailable = false,
+            startAction = "new_document",
+            onStartConsumed = { consumed++ },
+        )
+
+        awaitText("Crear documento")
+        assertTrue(compose.onAllNodesWithText("Crear documento").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(1, consumed)
     }
 
     @Test

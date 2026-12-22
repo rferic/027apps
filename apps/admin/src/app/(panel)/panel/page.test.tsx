@@ -39,6 +39,12 @@ vi.mock("@/lib/module-messages", () => ({
     "{members} members": "{members} miembros",
     "Upcoming events": "Próximos eventos",
     "Next: {title}": "Próximo: {title}",
+    "Next renewal": "Próxima renovación",
+    "Renewals in window": "Renovaciones en ventana",
+    "No expiry date": "Sin caducidad",
+    "In progress {in_progress} · Expired {expired}":
+      "En trámite {in_progress} · Caducados {expired}",
+    Passport: "Pasaporte",
   }),
 }));
 
@@ -316,5 +322,48 @@ describe("DashboardPage", () => {
     expect(html).toContain("Próximo: Dentist");
     expect(html).not.toContain("Next: {title}");
     expect(html).toContain('href="/panel/dates"');
+  });
+
+  it("translates the papers widgets and their category labels with the module locales", async () => {
+    loadModuleWidgetsMock.mockResolvedValueOnce({
+      ok: true,
+      widgets: [
+        {
+          key: "papers.summary",
+          type: "summary",
+          surface: "app",
+          title: "Next renewal",
+          icon: "file",
+          order: 40,
+          module_key: "papers",
+          data: { value: 4, label: "Next renewal", detail: "Passport" },
+        },
+        {
+          key: "papers.metric",
+          type: "metric",
+          surface: "panel",
+          title: "Renewals in window",
+          icon: "file",
+          order: 95,
+          module_key: "papers",
+          data: {
+            value: 2,
+            label: "Renewals in window",
+            detail: "In progress {in_progress} · Expired {expired}",
+            params: { in_progress: 1, expired: 1 },
+          },
+        },
+      ],
+    } as never);
+
+    const html = renderToStaticMarkup(await DashboardPage());
+
+    expect(html).toContain("Próxima renovación");
+    expect(html).toContain("Pasaporte");
+    expect(html).toContain("Renovaciones en ventana");
+    expect(html).toContain("En trámite 1 · Caducados 1");
+    expect(html).not.toContain("Next renewal");
+    expect(html).not.toContain("Passport");
+    expect(html).not.toContain("Renewals in window");
   });
 });
