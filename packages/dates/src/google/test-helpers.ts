@@ -14,14 +14,17 @@ import type {
   GoogleEventWrite,
   GoogleEventsSyncResult,
   GoogleLinkRecord,
+  GoogleSelectionRecord,
   GoogleSyncSettings,
   GoogleSyncStore,
   GoogleTokenResponse,
   InsertGoogleLink,
   InsertSyncedEvent,
   SaveGoogleConnectionInput,
+  SelectedEventRecord,
   SyncedEventRecord,
   UpdateSyncedEvent,
+  UpsertGoogleSelectionInput,
 } from "./types";
 import { GoogleApiError } from "./types";
 
@@ -45,7 +48,9 @@ export class MemoryGoogleStore implements GoogleSyncStore {
   states: StateRow[] = [];
   connections = new Map<string, ConnectionRow>();
   links: GoogleLinkRecord[] = [];
+  selections: GoogleSelectionRecord[] = [];
   events = new Map<string, SyncedEventRecord>();
+  participants = new Map<string, string[]>();
   reminders = new Map<string, ReminderRow[]>();
   settings: GoogleSyncSettings = { tz: "Europe/Madrid", maxReminders: 5 };
   private counter = 0;
@@ -91,8 +96,16 @@ export class MemoryGoogleStore implements GoogleSyncStore {
     return connection;
   }
 
-  seedEvent(event: Partial<SyncedEventRecord> & { id?: string; createdBy: string }): SyncedEventRecord {
+  seedEvent(
+    event: Partial<SyncedEventRecord> & {
+      id?: string;
+      createdBy: string;
+      participantIds?: readonly string[];
+    },
+  ): SyncedEventRecord {
     const id = event.id ?? this.nextId("evt");
+    const { participantIds, ...rest } = event;
+    if (participantIds) this.participants.set(id, [...participantIds]);
     const record: SyncedEventRecord = {
       id,
       title: "Event",
@@ -110,10 +123,30 @@ export class MemoryGoogleStore implements GoogleSyncStore {
       updatedAt: "2026-12-20T10:00:00.000Z",
       archivedAt: null,
       dismissedAt: null,
-      ...event,
+      ...rest,
     };
     this.events.set(id, record);
     return record;
+  }
+
+  seedSelection(input: Partial<GoogleSelectionRecord> & { userId: string; eventId: string }): GoogleSelectionRecord {
+    const now = "2026-12-20T10:00:00.000Z";
+    const record: GoogleSelectionRecord = {
+      id: this.nextId("sel"),
+      calendarId: "primary",
+      calendarSummary: null,
+      state: "selected",
+      lastError: null,
+      createdAt: now,
+      updatedAt: now,
+      ...input,
+    };
+    const existing = this.selections.findIndex(
+      (row) => row.userId === record.userId && row.eventId === record.eventId,
+    );
+    if (existing >= 0) this.selections.splice(existing, 1, record);
+    else this.selections.push(record);
+    return { ...record };
   }
 
   seedLink(link: Partial<GoogleLinkRecord> & {
@@ -292,6 +325,93 @@ export class MemoryGoogleStore implements GoogleSyncStore {
   }
   async listLinks(userId: string): Promise<GoogleLinkRecord[]> {
     return this.links.filter((link) => link.userId === userId).map((link) => ({ ...link }));
+  }
+  async loadLink(userId: string, eventId: string): Promise<GoogleLinkRecord | null> {
+    const link = this.links.find((row) => row.userId === userId && row.eventId === eventId);
+    return link ? { ...link } : null;
+  }
+  async deleteLink(linkId: string): Promise<void> {
+    this.links = this.links.filter((row) => row.id !== linkId);
+  }
+  async listSelections(userId: string): Promise<GoogleSelectionRecord[]> {
+    return this.selections
+      .filter((row) => row.userId === userId)
+      .map((row) => ({ ...row }))
+      .sort((a, b) => (a.createdAt === b.createdAt ? a.id.localeCompare(b.id) : a.createdAt.localeCompare(b.createdAt)));
+  }
+  async loadSelection(userId: string, eventId: string): Promise<GoogleSelectionRecord | null> {
+    const row = this.selections.find((item) => item.userId === userId && item.eventId === eventId);
+    return row ? { ...row } : null;
+  }
+  async upsertSelection(input: UpsertGoogleSelectionInput): Promise<GoogleSelectionRecord> {
+    const existing = this.selections.find(
+      (row) => row.userId === input.userId && row.eventId === input.eventId,
+    );
+    if (existing) {
+      existing.calendarId = input.calendarId;
+      existing.calendarSummary = input.calendarSummary;
+      existing.state = input.state ?? "selected";
+      existing.lastError = input.lastError ?? null;
+      existing.updatedAt = input.now;
+      return { ...existing };
+    }
+    const record: GoogleSelectionRecord = {
+      id: this.nextId("sel"),
+      userId: input.userId,
+      eventId: input.eventId,
+      calendarId: input.calendarId,
+      calendarSummary: input.calendarSummary,
+      state: input.state ?? "selected",
+      lastError: input.lastError ?? null,
+      createdAt: input.now,
+      updatedAt: input.now,
+    };
+    this.selections.push(record);
+    return { ...record };
+  }
+  async updateSelection(
+    selectionId: string,
+    patch: {
+      calendarId?: string;
+      calendarSummary?: string | null;
+      state?: "selected" | "error";
+      lastError?: string | null;
+      updatedAt: string;
+    },
+  ): Promise<void> {
+    const row = this.selections.find((item) => item.id === selectionId);
+    if (!row) return;
+    if (patch.calendarId !== undefined) row.calendarId = patch.calendarId;
+    if (patch.calendarSummary !== undefined) row.calendarSummary = patch.calendarSummary;
+    if (patch.state !== undefined) row.state = patch.state;
+    if (patch.lastError !== undefined) row.lastError = patch.lastError;
+    row.updatedAt = patch.updatedAt;
+  }
+  async deleteSelection(userId: string, eventId: string): Promise<void> {
+    this.selections = this.selections.filter(
+      (row) => !(row.userId === userId && row.eventId === eventId),
+    );
+  }
+  private canAccess(event: SyncedEventRecord, userId: string): boolean {
+    if (event.archivedAt !== null || event.dismissedAt !== null) return false;
+    if (event.createdBy === userId) return true;
+    return (this.participants.get(event.id) ?? []).includes(userId);
+  }
+  async listSelectedEvents(userId: string): Promise<SelectedEventRecord[]> {
+    const selections = await this.listSelections(userId);
+    return selections.map((selection) => {
+      const event = this.events.get(selection.eventId) ?? null;
+      return {
+        selection,
+        event: event ? { ...event } : null,
+        canAccess: event ? this.canAccess(event, userId) : false,
+      };
+    });
+  }
+  async getVisibleEvent(userId: string, eventId: string): Promise<SyncedEventRecord | null> {
+    const event = this.events.get(eventId);
+    if (!event || !this.canAccess(event, userId)) return null;
+    return { ...event };
   }
   async insertLink(link: InsertGoogleLink): Promise<GoogleLinkRecord> {
     if (this.links.some((row) => row.userId === link.userId && row.eventId === link.eventId)) {

@@ -14,13 +14,16 @@ import type {
   GoogleConnectionRecord,
   GoogleConnectionStatus,
   GoogleLinkRecord,
+  GoogleSelectionRecord,
   GoogleSyncSettings,
   GoogleSyncStore,
   InsertGoogleLink,
   InsertSyncedEvent,
   SaveGoogleConnectionInput,
+  SelectedEventRecord,
   SyncedEventRecord,
   UpdateSyncedEvent,
+  UpsertGoogleSelectionInput,
 } from "./types";
 
 type Row = Record<string, unknown>;
@@ -113,6 +116,47 @@ function toLink(row: Row): GoogleLinkRecord {
     deletedAt: iso(row.deleted_at),
     createdAt: iso(row.created_at) ?? new Date(0).toISOString(),
     updatedAt: iso(row.updated_at) ?? new Date(0).toISOString(),
+  };
+}
+
+function toSelection(row: Row, prefix = ""): GoogleSelectionRecord {
+  const value = (column: string) => row[`${prefix}${column}`];
+  return {
+    id: String(value("id")),
+    userId: textOrNull(value("user_id")) ?? "",
+    eventId: String(value("event_id")),
+    calendarId: String(value("calendar_id")),
+    calendarSummary: textOrNull(value("calendar_summary")),
+    state: value("state") === "error" ? "error" : "selected",
+    lastError: textOrNull(value("last_error")),
+    createdAt: iso(value("created_at")) ?? new Date(0).toISOString(),
+    updatedAt: iso(value("updated_at")) ?? new Date(0).toISOString(),
+  };
+}
+
+const SELECTION_COLUMNS = `
+  id, user_id, event_id, calendar_id, calendar_summary, state, last_error,
+  created_at, updated_at
+`;
+
+const SELECTION_COLUMNS_ALIASED = `
+  s.id as sel_id, s.user_id as sel_user_id, s.event_id as sel_event_id,
+  s.calendar_id as sel_calendar_id, s.calendar_summary as sel_calendar_summary,
+  s.state as sel_state, s.last_error as sel_last_error,
+  s.created_at as sel_created_at, s.updated_at as sel_updated_at
+`;
+
+function toSelectionAliased(row: Row): GoogleSelectionRecord {
+  return {
+    id: String(row.sel_id),
+    userId: textOrNull(row.sel_user_id) ?? "",
+    eventId: String(row.sel_event_id),
+    calendarId: String(row.sel_calendar_id),
+    calendarSummary: textOrNull(row.sel_calendar_summary),
+    state: row.sel_state === "error" ? "error" : "selected",
+    lastError: textOrNull(row.sel_last_error),
+    createdAt: iso(row.sel_created_at) ?? new Date(0).toISOString(),
+    updatedAt: iso(row.sel_updated_at) ?? new Date(0).toISOString(),
   };
 }
 
@@ -343,6 +387,17 @@ export function createPostgresGoogleStore(deps: StoreDeps): GoogleSyncStore {
       );
       return rows.map(toLink);
     },
+    async loadLink(userId, eventId) {
+      const { rows } = await db.query(
+        `select id, user_id, event_id, calendar_id, google_event_id, google_etag,
+                google_updated_at, synced_hash, last_synced_at, deleted_at, created_at, updated_at
+           from module_dates.dates_google_links
+          where user_id = $1 and event_id = $2
+          limit 1`,
+        [userId, eventId],
+      );
+      return rows[0] ? toLink(rows[0]) : null;
+    },
     async insertLink(link: InsertGoogleLink) {
       const { rows } = await db.query(
         `insert into module_dates.dates_google_links
@@ -378,6 +433,9 @@ export function createPostgresGoogleStore(deps: StoreDeps): GoogleSyncStore {
       const { sql, params } = patchWhereId("module_dates.dates_google_links", linkId, plan);
       await db.query(sql, params);
     },
+    async deleteLink(linkId) {
+      await db.query("delete from module_dates.dates_google_links where id = $1", [linkId]);
+    },
     async deleteLinksForUser(userId) {
       await db.query("delete from module_dates.dates_google_links where user_id = $1", [userId]);
     },
@@ -386,6 +444,125 @@ export function createPostgresGoogleStore(deps: StoreDeps): GoogleSyncStore {
         "delete from module_dates.dates_google_links where user_id = $1 and calendar_id <> $2",
         [userId, calendarId],
       );
+    },
+
+    async listSelections(userId) {
+      const { rows } = await db.query(
+        `select ${SELECTION_COLUMNS}
+           from module_dates.dates_google_event_selections
+          where user_id = $1
+          order by created_at asc, id asc`,
+        [userId],
+      );
+      return rows.map((row) => toSelection(row));
+    },
+    async loadSelection(userId, eventId) {
+      const { rows } = await db.query(
+        `select ${SELECTION_COLUMNS}
+           from module_dates.dates_google_event_selections
+          where user_id = $1 and event_id = $2
+          limit 1`,
+        [userId, eventId],
+      );
+      return rows[0] ? toSelection(rows[0]) : null;
+    },
+    async upsertSelection(input: UpsertGoogleSelectionInput) {
+      const { rows } = await db.query(
+        `insert into module_dates.dates_google_event_selections
+           (user_id, event_id, calendar_id, calendar_summary, state, last_error, created_at, updated_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $7)
+         on conflict (user_id, event_id) do update
+           set calendar_id = excluded.calendar_id,
+               calendar_summary = excluded.calendar_summary,
+               state = excluded.state,
+               last_error = excluded.last_error,
+               updated_at = excluded.updated_at
+         returning ${SELECTION_COLUMNS}`,
+        [
+          input.userId,
+          input.eventId,
+          input.calendarId,
+          input.calendarSummary,
+          input.state ?? "selected",
+          input.lastError ?? null,
+          input.now,
+        ],
+      );
+      return toSelection(rows[0]!);
+    },
+    async updateSelection(selectionId, patch) {
+      const plan: UpdatePlan = { sets: [], params: [] };
+      setIfPresent(plan, "calendar_id", patch.calendarId);
+      setIfPresent(plan, "calendar_summary", patch.calendarSummary);
+      setIfPresent(plan, "state", patch.state);
+      setIfPresent(plan, "last_error", patch.lastError);
+      setIfPresent(plan, "updated_at", patch.updatedAt);
+      if (plan.sets.length === 0) return;
+      const { sql, params } = patchWhereId(
+        "module_dates.dates_google_event_selections",
+        selectionId,
+        plan,
+      );
+      await db.query(sql, params);
+    },
+    async deleteSelection(userId, eventId) {
+      await db.query(
+        "delete from module_dates.dates_google_event_selections where user_id = $1 and event_id = $2",
+        [userId, eventId],
+      );
+    },
+    async listSelectedEvents(userId) {
+      const { rows } = await db.query(
+        `select ${SELECTION_COLUMNS_ALIASED},
+                e.id, e.title, e.kind, e.recurrence, e.all_day,
+                to_char(e.starts_on, 'YYYY-MM-DD') as starts_on_text,
+                to_char(e.ends_on, 'YYYY-MM-DD') as ends_on_text,
+                e.starts_at, e.ends_at, e.tz, e.notes, e.reminder_spec,
+                e.created_by, e.last_edited_at, e.updated_at, e.archived_at, e.dismissed_at,
+                (
+                  e.id is not null
+                  and e.archived_at is null
+                  and e.dismissed_at is null
+                  and (
+                    e.created_by = $1
+                    or exists (
+                      select 1
+                        from module_dates.dates_event_participants p
+                       where p.event_id = e.id and p.user_id = $1
+                    )
+                  )
+                ) as can_access
+           from module_dates.dates_google_event_selections s
+           left join module_dates.dates_events e on e.id = s.event_id
+          where s.user_id = $1
+          order by s.created_at asc, s.id asc`,
+        [userId],
+      );
+      return rows.map((row): SelectedEventRecord => ({
+        selection: toSelectionAliased(row),
+        event: row.id ? toEvent(row) : null,
+        canAccess: row.can_access === true,
+      }));
+    },
+    async getVisibleEvent(userId, eventId) {
+      const { rows } = await db.query(
+        `select ${EVENT_COLUMNS}
+           from module_dates.dates_events e
+          where e.id = $2
+            and e.archived_at is null
+            and e.dismissed_at is null
+            and (
+              e.created_by = $1
+              or exists (
+                select 1
+                  from module_dates.dates_event_participants p
+                 where p.event_id = e.id and p.user_id = $1
+              )
+            )
+          limit 1`,
+        [userId, eventId],
+      );
+      return rows[0] ? toEvent(rows[0]) : null;
     },
 
     async readSettings(): Promise<GoogleSyncSettings> {

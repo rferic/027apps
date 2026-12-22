@@ -76,10 +76,11 @@ export async function listWritableGoogleCalendars(
 }
 
 /**
- * Picks the calendar to sync. Changing it starts a clean sync for the new
- * calendar: links are cleared, imported Google events are archived and the
- * sync token is reset; local Dates events stay and are pushed to the new
- * calendar on the next sync.
+ * Picks the connection's default calendar (used for newly selected events and
+ * for Google→Dates import). Changing it resets the import only: previously
+ * imported `google` events owned by the user are archived with their links and
+ * selections removed and the sync token is reset. Explicit per-event
+ * selections stay on their own chosen calendars; local Dates events stay.
  */
 export async function selectGoogleCalendar(
   deps: GoogleConnectionDeps,
@@ -109,7 +110,23 @@ export async function selectGoogleCalendar(
     updatedAt: nowIso,
   });
   if (changed) {
-    await deps.store.deleteLinksForUser(userId);
+    const [links, selections] = await Promise.all([
+      deps.store.listLinks(userId),
+      deps.store.listSelections(userId),
+    ]);
+    for (const link of links) {
+      const event = await deps.store.getEvent(link.eventId);
+      if (event && event.kind === "google" && event.createdBy === userId) {
+        await deps.store.deleteSelection(userId, link.eventId);
+        await deps.store.deleteLink(link.id);
+      }
+    }
+    for (const selection of selections) {
+      const event = await deps.store.getEvent(selection.eventId);
+      if (event && event.kind === "google" && event.createdBy === userId) {
+        await deps.store.deleteSelection(userId, selection.eventId);
+      }
+    }
     await deps.store.archiveImportedGoogleEvents(userId, nowIso);
     await deps.store.updateCredentials(connection.id, { syncToken: null, updatedAt: nowIso });
   }
@@ -119,8 +136,8 @@ export async function selectGoogleCalendar(
 
 /**
  * Revokes the refresh token at Google when possible and deletes the local
- * connection. Synced events and their links are kept so reconnecting the same
- * calendar resumes without duplicates; sync stops immediately.
+ * connection. Synced events, links and per-event selections are kept so
+ * reconnecting resumes on the same chosen calendars; sync stops immediately.
  */
 export async function disconnectGoogleCalendar(
   deps: GoogleConnectionDeps,

@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "fuchsia"
   },
-  "version": "1.5.0",
+  "version": "1.6.0",
   "contract": 1,
   "is_public": false,
   "app": {
@@ -54,6 +54,13 @@
       "down": "./sql/006-google-calendar.down.sql",
       "digest": "sha256:9635e878813c794dd32d382fe493045873cc0927fe7be50db846e3e751e45702",
       "down_digest": "sha256:b1576de7680dcd01ff4c5300b385931ffe6fd2ec0cf3aeef5edce448c53b56b2"
+    },
+    {
+      "version": "1.6.0",
+      "up": "./sql/007-google-event-selections.sql",
+      "down": "./sql/007-google-event-selections.down.sql",
+      "digest": "sha256:422bc88b29b72c02cff05cd0ae1f9b8b500a48e9b459f7c70efe2da73a61c87e",
+      "down_digest": "sha256:068637cd09a1868dc1173c2d023da8a1be5e549809df7d224f6bd43f2e278edb"
     }
   ],
   "demo": {

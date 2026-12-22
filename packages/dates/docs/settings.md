@@ -54,8 +54,16 @@ otherwise the origin of the request (useful for local development at
    Integrations (`integrations.google_client_id` and
    `integrations.google_client_secret`). The settings form masks the secret.
 6. In `/app/dates` open **Google Calendar** and press **Connect Google
-   Calendar**; approve the consent screen, pick a calendar and run **Sync now**
-   (or wait for the next 5-minute module-jobs tick).
+   Calendar**; approve the consent screen and pick the default writable
+   calendar (used for Google→Dates import and as the default when selecting an
+   event).
+7. Connecting does not upload every event. Open each event you want to sync,
+   in the **Google Calendar** section press **Sync with Google Calendar**,
+   choose one of your writable calendars and confirm (repeat per event; each
+   user selects independently, including participants of a shared event).
+   **Sync now** (or the next 5-minute module-jobs tick) pushes selected events
+   and pulls the default calendar. Use **Change calendar** to move one event's
+   Google copy or **Stop syncing** to remove only your copy.
 
 ### Scopes and privacy
 
@@ -64,7 +72,10 @@ The app requests only `openid email` (to display the connected account),
 `https://www.googleapis.com/auth/calendar.calendarlist.readonly` (list the
 user's calendars to choose one). It does not request the broader `calendar`
 scope, does not send Google invitations or attendees and ignores Google
-attendees: participant emails never leave Dates. Disconnecting revokes the
-refresh token at Google when possible and deletes the local connection; synced
-events and their links stay in Dates. See `docs/events.md` for the token
+attendees: participant emails never leave Dates. Sync is explicit per user and
+per event (1.6.0): unselected events are never uploaded, changing an event's
+calendar moves only that user's copy, and several users can sync a shared
+event to their own accounts/calendars. Disconnecting revokes the refresh token
+at Google when possible and deletes the local connection; synced events,
+links and selections stay in Dates. See `docs/events.md` for the token
 storage details and the sync rules.
