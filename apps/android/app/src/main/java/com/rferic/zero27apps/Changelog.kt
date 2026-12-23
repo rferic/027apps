@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.21",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: saving a new or edited document on Android now opens that document's detail with the saved data and its files; if saving fails, the form stays open with the error so you can retry."),
+                "es" to listOf("Papeles: al guardar un documento nuevo o editado en Android se abre ahora la ficha de ese documento con los datos guardados y sus archivos; si el guardado falla, el formulario permanece abierto con el error para reintentarlo."),
+                "ca" to listOf("Papers: en desar un document nou o editat a Android s'obre ara la fitxa d'aquest document amb les dades desades i els seus fitxers; si el desat falla, el formulari roman obert amb l'error per tornar-ho a provar."),
+                "gl" to listOf("Papeis: ao gardar un documento novo ou editado en Android ábrese agora a ficha dese documento cos datos gardados e os seus ficheiros; se o gardado falla, o formulario permanece aberto co erro para volver intentalo."),
+                "eu" to listOf("Paperak: Android-en dokumentu berri edo editatua gordetzean, dokumentu horren fitxa irekitzen da orain gordetako datuekin eta bere fitxategiekin; gordetzeak huts egiten badu, inprimakia irekita geratzen da errorearekin berriro saiatzeko."),
+                "pt" to listOf("Papéis: ao guardar um documento novo ou editado no Android abre-se agora a ficha desse documento com os dados guardados e os seus ficheiros; se o guardar falhar, o formulário permanece aberto com o erro para tentar novamente."),
+                "fr" to listOf("Papiers : enregistrer un document nouveau ou modifié sur Android ouvre désormais la fiche de ce document avec les données enregistrées et ses fichiers ; si l'enregistrement échoue, le formulaire reste ouvert avec l'erreur pour réessayer."),
+                "it" to listOf("Carte: salvando un documento nuovo o modificato su Android si apre ora la scheda di quel documento con i dati salvati e i suoi file; se il salvataggio fallisce, il modulo resta aperto con l'errore per riprovare."),
+                "de" to listOf("Papiere: Das Speichern eines neuen oder bearbeiteten Dokuments auf Android öffnet jetzt die Details dieses Dokuments mit den gespeicherten Daten und seinen Dateien; schlägt das Speichern fehl, bleibt das Formular mit der Fehlermeldung zum erneuten Versuch geöffnet."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.20",
             date = "2026-12-23",
             notes = mapOf(
