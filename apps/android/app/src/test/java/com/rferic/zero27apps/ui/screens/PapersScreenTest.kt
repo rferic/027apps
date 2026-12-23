@@ -630,6 +630,7 @@ class PapersScreenTest {
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
         awaitText("Alertas")
+        awaitText("Las alertas crean un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad")
 
         compose.onAllNodes(isToggleable()).onFirst().assertIsOff()
         compose.onAllNodes(isToggleable()).onFirst().performClick()
@@ -638,6 +639,8 @@ class PapersScreenTest {
         }
         awaitText("Vinculado a un evento")
         compose.onAllNodes(isToggleable()).onFirst().assertIsOn()
+        awaitText("Android tiene las notificaciones bloqueadas para esta app.")
+        awaitText("Abrir ajustes de Android")
 
         compose.onAllNodes(isToggleable()).onFirst().performClick()
         compose.waitUntil(10_000) {
@@ -690,7 +693,7 @@ class PapersScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Aceptar").performClick()
         awaitText("Alertas")
-        awaitText("Crear un evento para esta caducidad")
+        awaitText("Las alertas crean un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad")
     }
 
     @Test

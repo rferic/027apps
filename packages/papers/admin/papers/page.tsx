@@ -310,7 +310,7 @@ function DocumentForm({
               {tr("Alerts")}
             </label>
             <span className="text-[11px] text-muted-foreground">
-              {tr("Create an event for this expiry")}
+              {tr("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry")}
             </span>
           </div>
         ) : null}
@@ -408,7 +408,7 @@ function AlertsSwitch({
         {tr("Alerts")}
       </label>
       <span className="text-[11px] text-muted-foreground">
-        {tr("Create an event for this expiry")}
+        {tr("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry")}
       </span>
       <span data-link-status={link.status} className="text-[11px] text-muted-foreground">
         {linkStatusLabel(link.status, tr)}

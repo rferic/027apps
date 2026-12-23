@@ -62,4 +62,14 @@ class AppStringsTest {
             }
         }
     }
+
+    @Test
+    fun `the papers alerts helper names the 60, 30 and 7 day reminders in every locale`() {
+        for ((locale, strings) in all) {
+            val help = strings.paperCreateEventHelp
+            for (offset in listOf("60", "30", "7")) {
+                assertTrue("$locale helper is missing $offset: $help", help.contains(offset))
+            }
+        }
+    }
 }

@@ -582,7 +582,7 @@
   "Create an API key in OpenRouter and paste it here.": "Crea una clau d'API a OpenRouter i enganxa-la aquí.",
   "Create an API key in the Anthropic console and paste it here.": "Crea una clau d'API a la consola d'Anthropic i enganxa-la aquí.",
   "Create an API key in your OpenAI project and paste it here.": "Crea una clau d'API al teu projecte d'OpenAI i enganxa-la aquí.",
-  "Create an event for this expiry": "Crea un esdeveniment per a aquesta caducitat",
+  "Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry": "Les alertes creen un esdeveniment a Dates amb recordatoris 60, 30 i 7 dies abans de la caducitat",
   "Create another": "Crear-ne una altra",
   "Create API key": "Crea una clau d'API",
   "Create API keys": "Crear claus d'API",

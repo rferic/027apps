@@ -25,9 +25,7 @@ class PushMessagingService : FirebaseMessagingService() {
         val masked = PrefsStringStore(applicationContext).get("privacy.masked") == "true"
         val title = PushText.title(data["module"])
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "027Apps events", NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        ensureChannel(this)
         // An invitation push opens the invitation screen, a date reminder its
         // event and every other push still opens the group it names. The server
         // only sends the request push to administrators, so no role check is
@@ -62,10 +60,22 @@ class PushMessagingService : FirebaseMessagingService() {
         manager.notify(notificationId, builder.build())
     }
 
-    private companion object {
+    companion object {
         const val CHANNEL_ID = "027apps.events"
         const val TODO_REQUEST = "push.todo_request_created"
         /** Every Finances event starts here; a tap opens the named group. */
         const val FINANCES_PREFIX = "push.finances_"
+
+        /**
+         * Creates the notification channel up front (app start and before each
+         * push) so Android settings list it and the first reminder never races
+         * channel creation.
+         */
+        fun ensureChannel(context: Context) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "027Apps events", NotificationManager.IMPORTANCE_DEFAULT),
+            )
+        }
     }
 }

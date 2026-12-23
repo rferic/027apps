@@ -185,6 +185,14 @@ use case's transaction (`@027apps/core/api/event-links.js`):
   no notification type, no `events`/`channels`/`requires` manifest entry and
   never imports another module.
 
+Alerts do not notify by themselves: turning the switch on creates an all-day
+event in Dates (`Renew: {category label}`) whose future 60/30/7-day reminders
+are delivered as `dates.reminder` push notifications by the Dates `remind` job
+(module-jobs tick). The job accepts a reminder up to 24 hours late because the
+GitHub-driven module-jobs tick is sparse (Dates 1.7.0); the device must have an
+active push registration and notifications enabled. The panel, PWA and Android
+helper near the switch explains this in the nine locales.
+
 ## Dashboard widgets
 
 Migration `1.3.0` (`sql/004-widgets.sql`) adds `widget_metric(uid)` for the

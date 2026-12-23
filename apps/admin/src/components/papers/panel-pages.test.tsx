@@ -333,7 +333,7 @@ describe("documents panel create and edit forms", () => {
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain('name="alerts_enabled"');
     expect(html).toContain("Alertas");
-    expect(html).toContain("Crear un evento para esta caducidad");
+    expect(html).toContain("Las alertas crean un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad");
   });
 
   it("shows the alerts switch on edit only with an expiry and an available port", async () => {
@@ -392,7 +392,7 @@ describe("documents panel alerts switch on detail", () => {
     );
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain("Alertas");
-    expect(html).toContain("Crear un evento para esta caducidad");
+    expect(html).toContain("Las alertas crean un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad");
     expect(html).toContain('name="alerts_enabled"');
   });
 

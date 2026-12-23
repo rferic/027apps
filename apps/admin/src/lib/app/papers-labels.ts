@@ -187,7 +187,7 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     removeNumber: tr("Remove number"),
     leaveEmptyNumber: tr("Leave empty to keep the current number."),
     alerts: includeEventLinks ? tr("Alerts") : "",
-    createEventForExpiry: includeEventLinks ? tr("Create an event for this expiry") : "",
+    createEventForExpiry: includeEventLinks ? tr("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry") : "",
     alertsOff: includeEventLinks ? tr("Alerts are off") : "",
     linkedToEvent: includeEventLinks ? tr("Linked to an event") : "",
     notSynced: includeEventLinks ? tr("Not synced") : "",

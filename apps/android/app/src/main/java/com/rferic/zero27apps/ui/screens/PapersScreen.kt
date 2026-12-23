@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.screens
 
+import android.Manifest
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -46,6 +47,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +69,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.DocumentCategoryDto
@@ -154,6 +159,25 @@ fun PapersScreen(
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var notificationsGranted by remember { mutableStateOf(notificationsAllowed(context)) }
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> notificationsGranted = granted }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsGranted = notificationsAllowed(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    fun requestNotificationPermissionIfNeeded() {
+        if (!notificationsAllowed(context)) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     val createdStore = remember(context, strings) {
         context.findFragmentActivity()?.let { activity ->
@@ -804,6 +828,7 @@ fun PapersScreen(
 
     fun setAlerts(enabled: Boolean) {
         val current = detail?.document ?: return
+        if (enabled) requestNotificationPermissionIfNeeded()
         scope.launch {
             busy = true
             detailError = null
@@ -1504,6 +1529,23 @@ fun PapersScreen(
                                         color = palette.mutedForeground,
                                     )
                                 }
+                                Text(
+                                    strings.paperCreateEventHelp,
+                                    fontSize = 11.sp,
+                                    color = palette.mutedForeground,
+                                    modifier = Modifier.testTag("paper-alerts-help"),
+                                )
+                                if (current.alertsEnabled && !notificationsGranted) {
+                                    Text(
+                                        strings.notificationsPermissionBlocked,
+                                        fontSize = 11.sp,
+                                        color = palette.warning,
+                                        modifier = Modifier.testTag("paper-alerts-notifications-blocked"),
+                                    )
+                                    TextButton(
+                                        onClick = { openNotificationSettings(context) },
+                                    ) { Text(strings.notificationsOpenSettings) }
+                                }
                                 if (linkStatus == "dismissed") {
                                     TextButton(
                                         onClick = { setAlerts(true) },
@@ -1778,7 +1820,10 @@ fun PapersScreen(
                         }
                         Switch(
                             checked = form.alertsEnabled,
-                            onCheckedChange = { form = form.copy(alertsEnabled = it) },
+                            onCheckedChange = { checked ->
+                                form = form.copy(alertsEnabled = checked)
+                                if (checked) requestNotificationPermissionIfNeeded()
+                            },
                         )
                     }
                 }

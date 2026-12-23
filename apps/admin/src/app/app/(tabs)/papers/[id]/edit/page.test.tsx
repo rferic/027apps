@@ -119,7 +119,7 @@ describe("/app/papers/[id]/edit", () => {
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain('name="alerts_field"');
     expect(html).toContain('name="alerts_enabled"');
-    expect(html).toContain("Create an event for this expiry");
+    expect(html).toContain("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry");
   });
 
   it("hides the alerts switch without an expiry date even when the port is available", async () => {

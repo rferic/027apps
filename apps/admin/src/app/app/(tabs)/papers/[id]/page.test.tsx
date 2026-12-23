@@ -172,7 +172,7 @@ describe("/app/papers/[id]", () => {
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain('data-link-status="linked"');
     expect(html).toContain("Linked to an event");
-    expect(html).toContain("Create an event for this expiry");
+    expect(html).toContain("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry");
   });
 
   it("shows the dismissed state when the user deleted the linked event", async () => {

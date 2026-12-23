@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "fuchsia"
   },
-  "version": "1.6.0",
+  "version": "1.7.0",
   "contract": 1,
   "is_public": false,
   "app": {
@@ -61,6 +61,13 @@
       "down": "./sql/007-google-event-selections.down.sql",
       "digest": "sha256:422bc88b29b72c02cff05cd0ae1f9b8b500a48e9b459f7c70efe2da73a61c87e",
       "down_digest": "sha256:068637cd09a1868dc1173c2d023da8a1be5e549809df7d224f6bd43f2e278edb"
+    },
+    {
+      "version": "1.7.0",
+      "up": "./sql/008-remind-grace.sql",
+      "down": "./sql/008-remind-grace.down.sql",
+      "digest": "sha256:c84eb34385955c944084531bf73243ec55587a8c4aa592326657cc06cb40257b",
+      "down_digest": "sha256:0a1383318ddb6b38802c49a3806c9170c5d74521310ab9ea5595c9cfe9c1ce11"
     }
   ],
   "demo": {

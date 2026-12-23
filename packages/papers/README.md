@@ -101,7 +101,14 @@ leave inaccessible null-owner rows.
   removals when the bridge returns. The bridge adds no job and no cross-schema
   FK; the module never imports `packages/dates` and never declares `events`,
   `channels` or `requires`. With the port unavailable `event_link` is null and
-  no operation reaches it.
+  no operation reaches it. The alerts switch and form carry a helper in all
+  nine locales explaining that alerts create an event in Dates with reminders
+  60, 30 and 7 days before expiry; the message is only rendered while the
+  dates port is available. On Android, turning alerts on asks for notification
+  permission when it is not granted yet, and a document with alerts on warns
+  when Android has notifications blocked with a shortcut to the system
+  settings. Delivery is Dates' push (`dates.reminder`), so the device needs an
+  active push registration and the notification master switch on.
 - Retention, deletion and clean uninstall: the manifest declares a single daily
   job (`retention`, `30 3 * * *`, `job_retention`) that purges the full number
   of every document archived for 30 days or more while `number_last4` stays.
