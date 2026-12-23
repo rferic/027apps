@@ -7030,6 +7030,28 @@ button.app-action-row {
   background: var(--background);
 }
 
+.app-doc-alerts-state {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.app-doc-alerts-reminders {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-doc-alerts-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .app-doc-form {
   display: flex;
   flex-direction: column;

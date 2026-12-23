@@ -20,8 +20,6 @@ const service = vi.hoisted(() => ({
   deleteDocument: vi.fn(),
   applyRenewalAction: vi.fn(),
   archiveDocument: vi.fn(),
-  enableDocumentAlerts: vi.fn(),
-  disableDocumentAlerts: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -48,7 +46,6 @@ import {
   deleteDocumentAction,
   renewDocumentAction,
   revealPanelDocumentNumberAction,
-  setDocumentAlertsAction,
   updateDocumentAction,
 } from "./actions";
 
@@ -109,14 +106,6 @@ beforeEach(() => {
     renewed_at: null,
     archived_at: "2026-12-20T00:00:00.000Z",
     archived: true,
-  });
-  service.enableDocumentAlerts.mockResolvedValue({
-    document: { ...documentSummary(), alerts_enabled: true },
-    event_link: { status: "linked" },
-  });
-  service.disableDocumentAlerts.mockResolvedValue({
-    document: documentSummary(),
-    event_link: { status: "offered" },
   });
 });
 
@@ -273,7 +262,7 @@ describe("panel document actions", () => {
     expect(service.updateDocument.mock.calls[0]![3]).not.toHaveProperty("alerts_enabled");
   });
 
-  it("passes alert_days on create, update and the alerts switch; malformed lists fail validation", async () => {
+  it("passes alert_days on create and update; malformed lists fail validation", async () => {
     await expect(
       createDocumentAction(
         form({ category_key: "personal.dni", alert_days: "90,14" }),
@@ -294,19 +283,6 @@ describe("panel document actions", () => {
       USER.id,
       DOCUMENT,
       expect.objectContaining({ alert_days: [60, 30, 7] }),
-    );
-
-    service.enableDocumentAlerts.mockClear();
-    await expect(
-      setDocumentAlertsAction(
-        form({ document: DOCUMENT, alerts_field: "1", alerts_enabled: "true", alert_days: "14,7" }),
-      ),
-    ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=alerts_on`);
-    expect(service.enableDocumentAlerts).toHaveBeenLastCalledWith(
-      expect.anything(),
-      USER.id,
-      DOCUMENT,
-      expect.objectContaining({ alert_days: [14, 7] }),
     );
 
     service.createDocument.mockClear();
@@ -403,29 +379,6 @@ describe("panel document actions", () => {
       renewDocumentAction(form({ document: DOCUMENT, action: "finish", expires_on: "2020-01-01" })),
     ).rejects.toThrow(
       `REDIRECT:/panel/papers/papers?document=${DOCUMENT}&error=expiry_not_advanced`,
-    );
-  });
-
-  it("turns alerts on and off through the shared service", async () => {
-    await expect(
-      setDocumentAlertsAction(
-        form({ document: DOCUMENT, alerts_field: "1", alerts_enabled: "true" }),
-      ),
-    ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=alerts_on`);
-    expect(service.enableDocumentAlerts).toHaveBeenCalledWith(
-      expect.objectContaining({ locale: "es" }),
-      USER.id,
-      DOCUMENT,
-      { locale: "es" },
-    );
-
-    await expect(
-      setDocumentAlertsAction(form({ document: DOCUMENT, alerts_field: "1" })),
-    ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=alerts_off`);
-    expect(service.disableDocumentAlerts).toHaveBeenCalledWith(
-      expect.objectContaining({ db: mocks.db }),
-      USER.id,
-      DOCUMENT,
     );
   });
 });

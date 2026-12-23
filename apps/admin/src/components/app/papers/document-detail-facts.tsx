@@ -38,7 +38,7 @@ export function DocumentDetailFacts({
   locale,
   eventLinkAvailable = false,
   archived = false,
-  alertsSwitch,
+  alertsSummary,
 }: {
   categoryLabel: string;
   categoryColor?: DocumentCategoryColor;
@@ -53,7 +53,7 @@ export function DocumentDetailFacts({
   locale: string;
   eventLinkAvailable?: boolean;
   archived?: boolean;
-  alertsSwitch?: ReactNode;
+  alertsSummary?: ReactNode;
 }) {
   const showAlerts = canOfferAlertsSwitch(
     { expires_on: expiry.expires_on, archived_at: archived ? "archived" : null },
@@ -86,7 +86,7 @@ export function DocumentDetailFacts({
           {expiryText("Expiring soon", locale)} · {expiryLabel(expiry, locale)}
         </p>
       ) : null}
-      {showAlerts && alertsSwitch ? <div data-alerts-switch="true">{alertsSwitch}</div> : null}
+      {showAlerts && alertsSummary ? <div data-alerts-summary="true">{alertsSummary}</div> : null}
     </section>
   );
 }

@@ -405,6 +405,28 @@ class PapersModelTest {
     }
 
     @Test
+    fun `reminder day labels localize the configured days in the nine locales`() {
+        val locales = listOf(
+            AppStrings.en,
+            AppStrings.es,
+            AppStrings.ca,
+            AppStrings.gl,
+            AppStrings.eu,
+            AppStrings.fr,
+            AppStrings.de,
+            AppStrings.it,
+            AppStrings.pt,
+        )
+        assertEquals("30 days before expiry", paperReminderDayLabel(30, AppStrings.en))
+        assertEquals("30 días antes de caducar", paperReminderDayLabel(30, AppStrings.es))
+        for (locale in locales) {
+            val label = paperReminderDayLabel(7, locale)
+            assertTrue("label lost the day: $label", label.contains("7"))
+            assertTrue("label kept the placeholder: $label", !label.contains("{days}"))
+        }
+    }
+
+    @Test
     fun `alert days normalize, add, remove and fall back to the default cadence`() {
         assertEquals(listOf(90, 30, 14, 1), paperNormalizeAlertDays(listOf(1, 90, 30, 14, 30)))
         assertEquals(listOf(60, 30, 7), paperNormalizeAlertDays(emptyList()))

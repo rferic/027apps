@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   deletePaper: vi.fn(),
   renewPaper: vi.fn(),
   archivePaper: vi.fn(),
-  setPaperAlerts: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
@@ -30,7 +29,6 @@ vi.mock("@/lib/app/papers", () => ({
   deletePaper: mocks.deletePaper,
   renewPaper: mocks.renewPaper,
   archivePaper: mocks.archivePaper,
-  setPaperAlerts: mocks.setPaperAlerts,
 }));
 
 import {
@@ -39,7 +37,6 @@ import {
   deleteDocumentAction,
   renewDocumentAction,
   revealDocumentNumberAction,
-  setPaperAlertsAction,
   updateDocumentAction,
   type PaperActionState,
 } from "./actions";
@@ -103,7 +100,6 @@ beforeEach(() => {
   mocks.deletePaper.mockResolvedValue(undefined);
   mocks.renewPaper.mockResolvedValue(undefined);
   mocks.archivePaper.mockResolvedValue(undefined);
-  mocks.setPaperAlerts.mockResolvedValue(undefined);
 });
 
 describe("PWA reveal number action", () => {
@@ -460,67 +456,5 @@ describe("archiveDocumentAction", () => {
       archiveDocumentAction(INITIAL, form({ document: DOCUMENT, archived: "maybe" })),
     ).resolves.toEqual({ status: "error", failure: "validation_failed" });
     expect(mocks.refresh).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("setPaperAlertsAction", () => {
-  it("turns alerts on and off with the request locale and refreshes", async () => {
-    await expect(
-      setPaperAlertsAction(
-        INITIAL,
-        form({ document: DOCUMENT }, ["alerts_field", "alerts_enabled"]),
-      ),
-    ).resolves.toEqual({ status: "success" });
-    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, { enabled: true });
-
-    await expect(
-      setPaperAlertsAction(INITIAL, form({ document: DOCUMENT }, ["alerts_field"])),
-    ).resolves.toEqual({ status: "success" });
-    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, { enabled: false });
-    expect(mocks.refresh).toHaveBeenCalledTimes(2);
-  });
-
-  it("forwards alert_days from the detail alerts form and rejects malformed lists", async () => {
-    await expect(
-      setPaperAlertsAction(
-        INITIAL,
-        form({ document: DOCUMENT, alert_days: "60,30" }, ["alerts_field", "alerts_enabled"]),
-      ),
-    ).resolves.toEqual({ status: "success" });
-    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, { enabled: true, alertDays: [60, 30] });
-
-    await expect(
-      setPaperAlertsAction(
-        INITIAL,
-        form({ document: DOCUMENT, alert_days: "" }, ["alerts_field", "alerts_enabled"]),
-      ),
-    ).resolves.toEqual({ status: "success" });
-    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, { enabled: true, alertDays: [] });
-
-    mocks.setPaperAlerts.mockClear();
-    await expect(
-      setPaperAlertsAction(
-        INITIAL,
-        form({ document: DOCUMENT, alert_days: "abc" }, ["alerts_field", "alerts_enabled"]),
-      ),
-    ).resolves.toEqual({ status: "error", failure: "validation_failed" });
-    expect(mocks.setPaperAlerts).not.toHaveBeenCalled();
-  });
-
-  it("requires the alerts field and reports bridge errors", async () => {
-    await expect(
-      setPaperAlertsAction(INITIAL, form({ document: DOCUMENT }, ["alerts_enabled"])),
-    ).resolves.toEqual({ status: "error", failure: "validation_failed" });
-    expect(mocks.setPaperAlerts).not.toHaveBeenCalled();
-
-    mocks.setPaperAlerts.mockRejectedValueOnce(
-      new DocumentsDomainError("event_link_sync_failed", "remove failed"),
-    );
-    await expect(
-      setPaperAlertsAction(
-        INITIAL,
-        form({ document: DOCUMENT }, ["alerts_field", "alerts_enabled"]),
-      ),
-    ).resolves.toEqual({ status: "error", failure: "event_link_sync_failed" });
   });
 });

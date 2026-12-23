@@ -79,7 +79,6 @@ import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.DocumentGroupDto
 import com.rferic.zero27apps.data.DocumentRenewalCycleDto
 import com.rferic.zero27apps.data.DocumentResponse
-import com.rferic.zero27apps.data.DocumentUpdateBody
 import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
 import com.rferic.zero27apps.papers.local.PaperBackupFileKind
 import com.rferic.zero27apps.papers.local.PaperAttachment
@@ -105,6 +104,7 @@ import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.papers.PaperAlertDaysField
+import com.rferic.zero27apps.ui.papers.PaperAlertsSummary
 import com.rferic.zero27apps.ui.papers.PaperAttachmentBadge
 import com.rferic.zero27apps.ui.papers.PaperAttachmentSection
 import com.rferic.zero27apps.ui.papers.PaperCameraCaptureScreen
@@ -134,11 +134,12 @@ private enum class PaperScanTarget { FORM, DETAIL, RENEWAL }
 /**
  * Papers in the Android app: list with category/group filters, category or
  * expiry order, expiry bands and the due-soon block; detail with category,
- * subject, masked number reveal, renewal and history, archive/delete,
- * the opt-in alerts switch and event link; create/edit with mandatory category;
- * and the local encrypted files section from T13. With the events module
- * unavailable the detail renders no switch and no event copy at all, and no
- * file ever travels to the server.
+ * subject, masked number reveal, renewal and history, archive/delete and the
+ * read-only alerts summary with its event link; create/edit with mandatory
+ * category and the alerts switch plus reminder days; and the local encrypted
+ * files section from T13. With the events module unavailable the detail renders
+ * no alerts summary and no event copy at all, and no file ever travels to the
+ * server.
  */
 @Composable
 fun PapersScreen(
@@ -217,7 +218,6 @@ fun PapersScreen(
     var renewalTotalAttachments by remember { mutableStateOf(0) }
     var editing by remember { mutableStateOf<DocumentDto?>(null) }
     var form by remember { mutableStateOf(PaperFormState()) }
-    var detailAlertDaysDraft by remember { mutableStateOf<List<Int>?>(null) }
     var formError by remember { mutableStateOf<String?>(null) }
     var formAttempted by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -499,7 +499,6 @@ fun PapersScreen(
         pane = PaperPane.DETAIL
         refreshAttachmentCounts()
         detail = null
-        detailAlertDaysDraft = null
         cycles = emptyList()
         detailError = null
         renewalDraft = null
@@ -824,59 +823,6 @@ fun PapersScreen(
                 throw cancelled
             } catch (cause: Throwable) {
                 renewalError = paperErrorLabel(cause, strings)
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    fun setAlerts(enabled: Boolean) {
-        val current = detail?.document ?: return
-        if (enabled) requestNotificationPermissionIfNeeded()
-        scope.launch {
-            busy = true
-            detailError = null
-            try {
-                val response = if (enabled) {
-                    api.paperEnableAlerts(current.id)
-                } else {
-                    api.paperDisableAlerts(current.id)
-                }
-                detail = response
-                upsertDocument(response.document)
-                if (!enabled) detailAlertDaysDraft = null
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (cause: Throwable) {
-                detailError = paperErrorLabel(cause, strings)
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    fun saveAlertDays(days: List<Int>) {
-        val current = detail?.document ?: return
-        val normalized = paperNormalizeAlertDays(days)
-        if (normalized == paperNormalizeAlertDays(current.alertDays)) {
-            detailAlertDaysDraft = null
-            return
-        }
-        scope.launch {
-            busy = true
-            detailError = null
-            try {
-                val response = api.paperUpdate(
-                    current.id,
-                    DocumentUpdateBody(alertDays = normalized),
-                )
-                detail = response
-                upsertDocument(response.document)
-                detailAlertDaysDraft = null
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (cause: Throwable) {
-                detailError = paperErrorLabel(cause, strings)
             } finally {
                 busy = false
             }
@@ -1535,81 +1481,16 @@ fun PapersScreen(
                         groupColor = groupStyle.color,
                         groupIcon = groupStyle.icon,
                         attachmentsCount = summary?.count ?: 0,
-                        alertsSwitch = {
-                            val linkStatus = response.eventLink?.status
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        strings.paperAlerts,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = palette.foreground,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Switch(
-                                        checked = current.alertsEnabled,
-                                        onCheckedChange = { setAlerts(it) },
-                                        enabled = !busy,
-                                    )
-                                }
-                                paperLinkStatusLabel(linkStatus, strings)?.let { status ->
-                                    Text(
-                                        status,
-                                        fontSize = 11.sp,
-                                        color = palette.mutedForeground,
-                                    )
-                                }
-                                Text(
-                                    strings.paperCreateEventHelp,
-                                    fontSize = 11.sp,
-                                    color = palette.mutedForeground,
-                                    modifier = Modifier.testTag("paper-alerts-help"),
-                                )
-                                if (current.alertsEnabled) {
-                                    val effectiveDays = detailAlertDaysDraft
-                                        ?: paperNormalizeAlertDays(current.alertDays)
-                                    PaperAlertDaysField(
-                                        days = effectiveDays,
-                                        onChange = { next ->
-                                            detailAlertDaysDraft = next
-                                        },
-                                        testTag = "paper-detail-alert-days",
-                                    )
-                                    if (
-                                        detailAlertDaysDraft != null &&
-                                        effectiveDays != paperNormalizeAlertDays(current.alertDays)
-                                    ) {
-                                        Button(
-                                            onClick = { saveAlertDays(effectiveDays) },
-                                            enabled = !busy,
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.testTag("paper-detail-alert-days-save"),
-                                        ) {
-                                            Text(strings.save)
-                                        }
-                                    }
-                                }
-                                if (current.alertsEnabled && !notificationsGranted) {
-                                    Text(
-                                        strings.notificationsPermissionBlocked,
-                                        fontSize = 11.sp,
-                                        color = palette.warning,
-                                        modifier = Modifier.testTag("paper-alerts-notifications-blocked"),
-                                    )
-                                    TextButton(
-                                        onClick = { openNotificationSettings(context) },
-                                    ) { Text(strings.notificationsOpenSettings) }
-                                }
-                                if (linkStatus == "dismissed") {
-                                    TextButton(
-                                        onClick = { setAlerts(true) },
-                                        enabled = !busy,
-                                    ) { Text(strings.paperRegenerate) }
-                                }
-                            }
+                        alertsSummary = {
+                            PaperAlertsSummary(
+                                alertsEnabled = current.alertsEnabled,
+                                alertDays = current.alertDays,
+                                linkStatus = response.eventLink?.status,
+                                notificationsBlocked = !notificationsGranted,
+                                onOpenNotificationSettings = {
+                                    openNotificationSettings(context)
+                                },
+                            )
                         },
                     )
                     PaperFactRow(strings.paperState, paperStateLabel(current.state, strings))
@@ -1881,6 +1762,7 @@ fun PapersScreen(
                                 form = form.copy(alertsEnabled = checked)
                                 if (checked) requestNotificationPermissionIfNeeded()
                             },
+                            modifier = Modifier.testTag("paper-form-alerts-switch"),
                         )
                     }
                     if (form.alertsEnabled) {

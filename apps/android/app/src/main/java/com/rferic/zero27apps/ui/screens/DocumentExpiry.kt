@@ -356,8 +356,8 @@ internal fun DocumentDueSoonBlock(
 
 /**
  * Detail facts: category with group, subject, expiry badge and the
- * due-soon line. The alerts slot is only composed with an expiry date, a
- * non-archived document and an available event port.
+ * due-soon line. The read-only alerts slot is only composed with an expiry
+ * date, a non-archived document and an available event port.
  */
 @Composable
 internal fun DocumentDetailFacts(
@@ -368,7 +368,7 @@ internal fun DocumentDetailFacts(
     subject: String? = null,
     eventLinkAvailable: Boolean = false,
     archived: Boolean = false,
-    alertsSwitch: (@Composable () -> Unit)? = null,
+    alertsSummary: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     categoryColor: String = "",
     categoryIcon: String = "",
@@ -414,8 +414,8 @@ internal fun DocumentDetailFacts(
                 color = palette.mutedForeground,
             )
         }
-        if (showAlerts && alertsSwitch != null) {
-            alertsSwitch()
+        if (showAlerts && alertsSummary != null) {
+            alertsSummary()
         }
     }
 }

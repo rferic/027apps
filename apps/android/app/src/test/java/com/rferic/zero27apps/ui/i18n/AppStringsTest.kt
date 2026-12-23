@@ -64,18 +64,32 @@ class AppStringsTest {
     }
 
     @Test
-    fun `the papers alerts helpers explain configurable days sent by Dates in every locale`() {
+    fun `the papers alerts helpers explain alerts and reminders in every locale`() {
         for ((locale, strings) in all) {
             val help = strings.paperCreateEventHelp
             assertTrue(
                 "$locale helper still promises fixed 60/30/7 reminders: $help",
                 !help.contains("60, 30 and 7") && !help.contains("60, 30 y 7"),
             )
-            assertTrue("$locale alert days helper is blank", strings.paperAlertDaysHelp.isNotBlank())
+            assertTrue("$locale alert helper is blank", help.isNotBlank())
+            val daysHelp = strings.paperAlertDaysHelp
+            assertTrue("$locale alert days helper is blank", daysHelp.isNotBlank())
+            assertTrue("$locale alert days helper repeats the alerts helper", daysHelp != help)
+            assertTrue("$locale reminders heading is blank", strings.paperReminders.isNotBlank())
             assertTrue(
-                "$locale alert days value keeps the placeholder",
-                strings.paperAlertDaysValue.contains("{days}"),
+                "$locale reminder day keeps the placeholder",
+                strings.paperReminderDaysValue.contains("{days}"),
+            )
+            assertTrue(
+                "$locale dismissed hint is blank",
+                strings.paperEventDismissedHint.isNotBlank(),
             )
         }
+        assertEquals(
+            "Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.",
+            AppStrings.es.paperCreateEventHelp,
+        )
+        assertEquals("Recordatorios", AppStrings.es.paperReminders)
+        assertEquals("{days} días antes de caducar", AppStrings.es.paperReminderDaysValue)
     }
 }

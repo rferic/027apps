@@ -427,6 +427,10 @@ internal fun paperNormalizeAlertDays(days: List<Int>): List<Int> {
     return normalized.ifEmpty { PAPER_DEFAULT_ALERT_DAYS }
 }
 
+/** Read-only reminder chip text for one configured alert day. */
+internal fun paperReminderDayLabel(day: Int, strings: Strings): String =
+    strings.paperReminderDaysValue.replace("{days}", day.toString())
+
 /** Adds one offset, or null when it is out of range, repeated or the list is full. */
 internal fun paperAddAlertDay(current: List<Int>, day: Int): List<Int>? {
     if (day !in PAPER_MIN_ALERT_DAY..PAPER_MAX_ALERT_DAY) return null

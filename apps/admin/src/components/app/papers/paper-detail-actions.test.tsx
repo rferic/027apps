@@ -1,11 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { paperLabels } from "@/lib/app/papers-labels";
-import { PaperAlertsSwitch } from "./paper-alerts-switch";
+import { PaperAlertsSummary } from "./paper-alerts-summary";
 import { PaperDetailActions } from "./paper-detail-actions";
 
 vi.mock("@/app/app/papers/actions", () => ({
-  setPaperAlertsAction: vi.fn(),
   archiveDocumentAction: vi.fn(),
   deleteDocumentAction: vi.fn(),
   renewDocumentAction: vi.fn(),
@@ -14,11 +13,10 @@ vi.mock("@/app/app/papers/actions", () => ({
 const LABELS = paperLabels((text) => text);
 const DOCUMENT = "11111111-1111-4111-8111-111111111111";
 
-describe("PWA PaperAlertsSwitch", () => {
-  it("renders the switch, link status and save button", () => {
+describe("PWA PaperAlertsSummary", () => {
+  it("shows the state, configured reminder chips and link status without an editor", () => {
     const html = renderToStaticMarkup(
-      <PaperAlertsSwitch
-        documentId={DOCUMENT}
+      <PaperAlertsSummary
         enabled
         alertDays={[60, 30, 7]}
         status="linked"
@@ -27,35 +25,65 @@ describe("PWA PaperAlertsSwitch", () => {
       />,
     );
 
-    expect(html).toContain('data-alerts-switch="true"');
-    expect(html).toContain(`value="${DOCUMENT}"`);
-    expect(html).toContain('name="alerts_field"');
-    expect(html).toMatch(/name="alerts_enabled"[^>]*checked/);
+    expect(html).toContain('data-alerts-summary="true"');
+    expect(html).toContain('data-alerts-state="on"');
+    expect(html).toContain("Alerts on");
+    expect(html).toContain(
+      "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
+    );
+    expect(html).toContain('data-alert-reminders="true"');
+    expect(html).toContain("Reminders");
+    expect(html).toContain('data-alert-reminder="60"');
+    expect(html).toContain("60 days before expiry");
+    expect(html).toContain('data-alert-reminder="30"');
+    expect(html).toContain('data-alert-reminder="7"');
     expect(html).toContain('data-link-status="linked"');
     expect(html).toContain("Linked to an event");
-    expect(html).toContain("Alerts create an event in Dates with reminders on the days you choose before expiry");
-    expect(html).toContain('data-alert-days="true"');
-    expect(html).toContain('name="alert_days"');
-    expect(html).toContain('value="60,30,7"');
-    expect(html).toContain('data-alert-day-remove="7"');
-    expect(html).toContain(">Save</button>");
+    expect(html).not.toContain('data-alerts-switch="true"');
+    expect(html).not.toContain('name="alerts_enabled"');
+    expect(html).not.toContain('name="alert_days"');
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("<input");
+    expect(html).not.toContain("<button");
     expect(html).not.toContain('type="file"');
   });
 
-  it("shows the dismissed state without a checked box by default when disabled", () => {
+  it("shows alerts off without reminder chips or editor controls", () => {
     const html = renderToStaticMarkup(
-      <PaperAlertsSwitch
-        documentId={DOCUMENT}
+      <PaperAlertsSummary
         enabled={false}
+        alertDays={[60, 30, 7]}
+        status="offered"
+        statusLabel="Alerts are off"
+        labels={LABELS}
+      />,
+    );
+    expect(html).toContain('data-alerts-summary="true"');
+    expect(html).toContain('data-alerts-state="off"');
+    expect(html).toContain("Alerts are off");
+    expect(html).not.toContain("data-alert-reminders");
+    expect(html).not.toContain("data-alert-reminder");
+    expect(html).not.toContain("data-link-status");
+    expect(html).not.toContain("<input");
+  });
+
+  it("shows a dismissed link with an informational hint and no regenerate button", () => {
+    const html = renderToStaticMarkup(
+      <PaperAlertsSummary
+        enabled
         alertDays={[60, 30, 7]}
         status="dismissed"
         statusLabel="Event dismissed"
         labels={LABELS}
       />,
     );
-    expect(html).not.toMatch(/name="alerts_enabled"[^>]*checked/);
+    expect(html).toContain('data-link-status="dismissed"');
     expect(html).toContain("Event dismissed");
-    expect(html).not.toContain('data-alert-days="true"');
+    expect(html).toContain('data-dismissed-hint="true"');
+    expect(html).toContain("Edit the document to generate it again.");
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("<input");
+    expect(html).not.toContain("Regenerate");
   });
 });
 

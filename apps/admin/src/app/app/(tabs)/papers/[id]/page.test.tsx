@@ -21,7 +21,6 @@ vi.mock("@/lib/app/icons", () => ({
 }));
 vi.mock("@/app/app/papers/actions", () => ({
   revealDocumentNumberAction: vi.fn(),
-  setPaperAlertsAction: vi.fn(),
   archiveDocumentAction: vi.fn(),
   deleteDocumentAction: vi.fn(),
   renewDocumentAction: vi.fn(),
@@ -167,16 +166,52 @@ describe("/app/papers/[id]", () => {
     expect(visible(html)).not.toMatch(FORBIDDEN);
   });
 
-  it("paints the alerts switch and status only with an expiry date and an available port", async () => {
-    mocks.loadPaperDetail.mockResolvedValue(detail({ link: LINK }));
+  it("paints the read-only alerts summary and status only with an expiry date and an available port", async () => {
+    mocks.loadPaperDetail.mockResolvedValue(
+      detail({
+        document: { alerts_enabled: true, alert_days: [60, 30, 7] },
+        link: LINK,
+      }),
+    );
     const html = await render();
-    expect(html).toContain('data-alerts-switch="true"');
+    expect(html).toContain('data-alerts-summary="true"');
+    expect(html).toContain('data-alerts-state="on"');
+    expect(html).toContain("Alerts on");
+    expect(html).toContain(
+      "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
+    );
+    expect(html).toContain('data-alert-reminders="true"');
+    expect(html).toContain("Reminders");
+    expect(html).toContain('data-alert-reminder="60"');
+    expect(html).toContain("60 days before expiry");
+    expect(html).toContain('data-alert-reminder="30"');
+    expect(html).toContain('data-alert-reminder="7"');
     expect(html).toContain('data-link-status="linked"');
     expect(html).toContain("Linked to an event");
-    expect(html).toContain("Alerts create an event in Dates with reminders on the days you choose before expiry");
+    expect(html).not.toContain('data-alerts-switch="true"');
+    expect(html).not.toContain('name="alerts_enabled"');
+    expect(html).not.toContain('name="alert_days"');
+    expect(html).not.toContain('type="checkbox"');
   });
 
-  it("shows the dismissed state when the user deleted the linked event", async () => {
+  it("shows alerts off without reminder chips or editor controls", async () => {
+    mocks.loadPaperDetail.mockResolvedValue(
+      detail({
+        document: { alerts_enabled: false, alert_days: [60, 30, 7] },
+        link: { ...LINK, status: "offered" },
+      }),
+    );
+    const html = await render();
+    expect(html).toContain('data-alerts-summary="true"');
+    expect(html).toContain('data-alerts-state="off"');
+    expect(html).toContain("Alerts are off");
+    expect(html).not.toContain('data-alert-reminders="true"');
+    expect(html).not.toContain('data-alert-reminder="60"');
+    expect(html).not.toContain('name="alerts_enabled"');
+    expect(html).not.toContain('name="alert_days"');
+  });
+
+  it("shows the dismissed state with an informational hint and no regenerate control", async () => {
     mocks.loadPaperDetail.mockResolvedValue(
       detail({
         document: { alerts_enabled: true },
@@ -186,16 +221,21 @@ describe("/app/papers/[id]", () => {
     const html = await render();
     expect(html).toContain('data-link-status="dismissed"');
     expect(html).toContain("Event dismissed");
-    expect(html).toContain('name="alerts_enabled"');
+    expect(html).toContain('data-dismissed-hint="true"');
+    expect(html).toContain("Edit the document to generate it again.");
+    expect(html).not.toContain('name="alerts_enabled"');
+    expect(html).not.toContain('name="alert_days"');
+    expect(html).not.toContain("Regenerate");
   });
 
-  it("never paints the alerts switch without an expiry date or a port", async () => {
+  it("never paints the alerts summary without an expiry date or a port", async () => {
     mocks.loadPaperDetail.mockResolvedValue(
       detail({ document: { expires_on: null, alerts_enabled: false }, link: null }),
     );
     const noExpiry = await render();
     expect(noExpiry).toContain("No expiry date");
     expect(noExpiry).not.toContain("data-alerts-switch");
+    expect(noExpiry).not.toContain("data-alerts-summary");
     expect(noExpiry).not.toContain("Start renewal");
     expect(visible(noExpiry)).not.toMatch(FORBIDDEN);
   });

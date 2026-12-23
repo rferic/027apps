@@ -71,7 +71,6 @@ export interface DocumentPanelActions {
   remove?: (formData: FormData) => void | Promise<void>;
   renew?: (formData: FormData) => void | Promise<void>;
   archive?: (formData: FormData) => void | Promise<void>;
-  setAlerts?: (formData: FormData) => void | Promise<void>;
   revealNumber?: (documentId: string) => Promise<{
     ok: boolean;
     number?: string;
@@ -119,7 +118,7 @@ const DEFAULT_ALERT_DAYS = [60, 30, 7];
 function alertDaysLabels(tr: Translate) {
   return {
     legend: tr("Days before expiry"),
-    help: tr("Choose how many days before expiry to be reminded. Reminders are sent by Dates."),
+    help: tr("Choose the days before expiry for reminders. Dates sends one reminder for each day in the list."),
     presets: tr("Quick presets"),
     inputLabel: tr("Days before"),
     add: tr("Add reminder"),
@@ -331,7 +330,7 @@ function DocumentForm({
             </label>
             <span className="text-[11px] text-muted-foreground">
               {tr(
-                "Alerts create an event in Dates with reminders on the days you choose before expiry",
+                "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
               )}
             </span>
             <AlertDaysField
@@ -405,50 +404,61 @@ function RenewalHistory({
   );
 }
 
-function AlertsSwitch({
+function AlertsSummary({
   document,
   link,
   tr,
-  actions,
 }: {
   document: DocumentView;
   link: DocumentEventLinkView;
   tr: Translate;
-  actions: DocumentPanelActions;
 }) {
+  const alertDays = document.alert_days ?? DEFAULT_ALERT_DAYS;
   return (
-    <form
-      action={actions.setAlerts}
-      data-alerts-switch="true"
+    <section
+      data-alerts-summary="true"
+      aria-label={tr("Alerts")}
       className="flex flex-col gap-1 rounded-card border border-border bg-surface p-3"
     >
-      <input type="hidden" name="document" value={document.id} />
-      <input type="hidden" name="alerts_field" value="1" />
-      <label className="flex items-center gap-2 text-xs font-semibold">
-        <input
-          type="checkbox"
-          name="alerts_enabled"
-          value="true"
-          defaultChecked={document.alerts_enabled}
-        />
-        {tr("Alerts")}
-      </label>
+      <span className="text-xs font-semibold">{tr("Alerts")}</span>
+      <span
+        data-alerts-state={document.alerts_enabled ? "on" : "off"}
+        className="text-sm font-semibold"
+      >
+        {document.alerts_enabled ? tr("Alerts on") : tr("Alerts are off")}
+      </span>
       <span className="text-[11px] text-muted-foreground">
-        {tr("Alerts create an event in Dates with reminders on the days you choose before expiry")}
+        {tr(
+          "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
+        )}
       </span>
-      <AlertDaysField
-        initial={document.alert_days ?? DEFAULT_ALERT_DAYS}
-        labels={alertDaysLabels(tr)}
-      />
-      <span data-link-status={link.status} className="text-[11px] text-muted-foreground">
-        {linkStatusLabel(link.status, tr)}
-      </span>
-      <div>
-        <button type="submit" className={CONTROL}>
-          {tr("Save")}
-        </button>
-      </div>
-    </form>
+      {document.alerts_enabled ? (
+        <div data-alert-reminders="true" className="flex flex-col gap-1">
+          <span className="text-xs font-semibold">{tr("Reminders")}</span>
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {alertDays.map((day) => (
+              <li
+                key={day}
+                data-alert-reminder={day}
+                className="rounded-full border border-border bg-background px-2 py-1 text-xs font-semibold"
+              >
+                {tr("{days} days before expiry", { days: day })}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {link.status === "dismissed" ? (
+        <span data-dismissed-hint="true" className="text-[11px] text-muted-foreground">
+          {tr("Edit the document to generate it again.")}
+        </span>
+      ) : null}
+      {link.status !== "offered" ? (
+        <span data-link-status={link.status} className="text-[11px] text-muted-foreground">
+          {linkStatusLabel(link.status, tr)}
+        </span>
+      ) : null}
+    </section>
   );
 }
 
@@ -594,7 +604,7 @@ function DocumentDetail({
           <p className="text-xs font-semibold text-muted-foreground">{tr("Archived")}</p>
         ) : null}
         {showAlerts && link ? (
-          <AlertsSwitch document={document} link={link} tr={tr} actions={actions} />
+          <AlertsSummary document={document} link={link} tr={tr} />
         ) : null}
       </section>
 
@@ -1206,9 +1216,10 @@ async function renderList(
 
 /**
  * Documents workspace in the panel: list with category/group filters and
- * category order, detail with renew/archive/delete and the optional alerts
- * switch, create with mandatory category, and edit. Only metadata is managed:
- * no screen uploads, stores or displays files.
+ * category order, detail with renew/archive/delete and a read-only alerts
+ * summary, create with mandatory category, and edit with the alerts switch and
+ * reminder days. Only metadata is managed: no screen uploads, stores or
+ * displays files.
  */
 export default async function DocumentsPanelPage({
   context,
