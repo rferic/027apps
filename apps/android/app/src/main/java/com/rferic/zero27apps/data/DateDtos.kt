@@ -116,3 +116,94 @@ data class DateCatalogueResponse(
     val categories: List<DateCategoryDto> = emptyList(),
     val source: DateCatalogueSourceDto? = null,
 )
+
+// --- Dates ⇄ Google Calendar API contract (/api/v1/dates/google) -----------
+
+@Serializable
+data class DateGoogleConnectionDto(
+    @SerialName("googleAccountEmail") val googleAccountEmail: String? = null,
+    @SerialName("calendarId") val calendarId: String = "primary",
+    @SerialName("calendarSummary") val calendarSummary: String? = null,
+    @SerialName("status") val status: String = "connected",
+    @SerialName("lastSyncAt") val lastSyncAt: String? = null,
+    @SerialName("lastError") val lastError: String? = null,
+)
+
+@Serializable
+data class DateGoogleStatusResponse(
+    @SerialName("configured") val configured: Boolean = false,
+    @SerialName("redirectUri") val redirectUri: String? = null,
+    @SerialName("connection") val connection: DateGoogleConnectionDto? = null,
+)
+
+@Serializable
+data class DateGoogleCalendarDto(
+    @SerialName("id") val id: String = "",
+    @SerialName("summary") val summary: String = "",
+    @SerialName("primary") val primary: Boolean = false,
+    @SerialName("accessRole") val accessRole: String = "",
+)
+
+@Serializable
+data class DateGoogleCalendarsResponse(
+    @SerialName("calendars") val calendars: List<DateGoogleCalendarDto> = emptyList(),
+)
+
+@Serializable
+data class DateGoogleConnectResponse(
+    @SerialName("authUrl") val authUrl: String = "",
+    @SerialName("redirectUri") val redirectUri: String? = null,
+)
+
+@Serializable
+data class DateGoogleCalendarSelectResponse(
+    @SerialName("connection") val connection: DateGoogleConnectionDto? = null,
+)
+
+@Serializable
+data class DateGoogleDisconnectResponse(
+    @SerialName("disconnected") val disconnected: Boolean = false,
+)
+
+@Serializable
+data class DateGoogleSyncResultDto(
+    @SerialName("status") val status: String = "",
+    @SerialName("pushed") val pushed: Int = 0,
+    @SerialName("pulled") val pulled: Int = 0,
+    @SerialName("deleted") val deleted: Int = 0,
+    @SerialName("lastError") val lastError: String? = null,
+)
+
+@Serializable
+data class DateGoogleSyncResponse(
+    @SerialName("result") val result: DateGoogleSyncResultDto? = null,
+    @SerialName("connection") val connection: DateGoogleConnectionDto? = null,
+)
+
+@Serializable
+data class DateGoogleEventSyncDto(
+    @SerialName("selected") val selected: Boolean = false,
+    @SerialName("calendarId") val calendarId: String? = null,
+    @SerialName("calendarSummary") val calendarSummary: String? = null,
+    @SerialName("googleEventId") val googleEventId: String? = null,
+    @SerialName("status") val status: String = "not_selected",
+    @SerialName("lastError") val lastError: String? = null,
+    @SerialName("lastSyncedAt") val lastSyncedAt: String? = null,
+)
+
+@Serializable
+data class DateGoogleEventResponse(
+    @SerialName("configured") val configured: Boolean = false,
+    @SerialName("connection") val connection: DateGoogleConnectionDto? = null,
+    @SerialName("sync") val sync: DateGoogleEventSyncDto? = null,
+)
+
+@Serializable
+data class DateGoogleCalendarSelectBody(
+    @SerialName("calendarId") val calendarId: String,
+)
+
+@Serializable
+data class DateGoogleEventSelectBody(
+    @SerialName("calendarId") val calendarId: String? = null,
+)

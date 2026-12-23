@@ -404,6 +404,56 @@ class ApiClient(
         if (!response.status.isSuccess()) throw errorOf(response)
     }
 
+    /** The caller's Google Calendar connection state (no credentials) and whether OAuth is configured. */
+    suspend fun datesGoogleStatus(): DateGoogleStatusResponse =
+        read(request(HttpMethod.Get, "/api/v1/dates/google/status"))
+
+    /** Starts OAuth: returns the Google authorization URL to open in the browser. */
+    suspend fun datesGoogleConnect(): DateGoogleConnectResponse =
+        read(request(HttpMethod.Post, "/api/v1/dates/google/connect", emptyBody()))
+
+    /** The caller's writable Google calendars (primary first). */
+    suspend fun datesGoogleCalendars(): List<DateGoogleCalendarDto> =
+        read<DateGoogleCalendarsResponse>(request(HttpMethod.Get, "/api/v1/dates/google/calendars")).calendars
+
+    /** Selects the caller's default calendar (changing it archives imported Google events). */
+    suspend fun datesGoogleSelectCalendar(calendarId: String): DateGoogleConnectionDto? =
+        read<DateGoogleCalendarSelectResponse>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/dates/google/calendar",
+                DateGoogleCalendarSelectBody(calendarId),
+            ),
+        ).connection
+
+    /** Runs the caller's Google sync now (busy when a tick holds the claim). */
+    suspend fun datesGoogleSyncNow(): DateGoogleSyncResponse =
+        read(request(HttpMethod.Post, "/api/v1/dates/google/sync", emptyBody()))
+
+    /** Revokes at Google when possible and deletes the local connection. */
+    suspend fun datesGoogleDisconnect(): Boolean =
+        read<DateGoogleDisconnectResponse>(
+            request(HttpMethod.Post, "/api/v1/dates/google/disconnect", emptyBody()),
+        ).disconnected
+
+    /** The caller's own Google Calendar sync state for one visible event. */
+    suspend fun dateGoogle(eventId: String): DateGoogleEventResponse =
+        read(request(HttpMethod.Get, "/api/v1/dates/$eventId/google"))
+
+    /** Selects (or moves) the caller's Google sync for one event; null calendar uses the default. */
+    suspend fun dateGoogleSelect(eventId: String, calendarId: String? = null): DateGoogleEventResponse =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/dates/$eventId/google",
+                DateGoogleEventSelectBody(calendarId),
+            ),
+        )
+
+    /** Removes only the caller's selection and Google copy for one event. */
+    suspend fun dateGoogleUnselect(eventId: String): DateGoogleEventResponse =
+        read(request(HttpMethod.Delete, "/api/v1/dates/$eventId/google"))
+
     // --- OweNo module -------------------------------------------------------
 
     suspend fun oweGroups(): List<OweGroupDto> = read<OweGroupList>(request(HttpMethod.Get, "/api/v1/owe-no/groups")).groups
