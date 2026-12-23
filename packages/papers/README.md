@@ -98,7 +98,11 @@ leave inaccessible null-owner rows.
   `alert_days` (default 60/30/7) are sent and the title is
   `Renew: {category label}` without subject or number.
   `alerts_enabled` starts off; enabling requires an expiry and `available()`
-  and creates/updates the event before responding; disabling or removing the
+  and creates/updates the event before responding; the host injects
+  `resolveHostEventLinkPort` (which registers the Dates factory in the current
+  runtime before resolving, because serverless route bundles do not share the
+  instrumentation hook's module instance) as `resolveEventLinkPort` in
+  `documentsDeps()` and `handleDocuments()`; disabling or removing the
   expiry calls `remove(source)` (a failure keeps the link and switch, or leaves
   a pending removal when the expiry is removed). Changing `alert_days` while
   alerts are on pushes `update` with the new reminder spec so Dates cancels

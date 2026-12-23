@@ -468,7 +468,10 @@ describe("POST /api/v1/papers", () => {
     expect(payload.document).not.toHaveProperty("number");
     expect(JSON.stringify(payload)).not.toContain(FULL_NUMBER);
     expect(service.createDocument).toHaveBeenCalledWith(
-      expect.objectContaining({ db: expect.anything() }),
+      expect.objectContaining({
+        db: expect.anything(),
+        resolveEventLinkPort: expect.any(Function),
+      }),
       USER,
       expect.objectContaining({
         category_key: "vehicle.insurance",
@@ -817,7 +820,10 @@ describe("event link routes", () => {
     );
     expect(enabled.status).toBe(200);
     expect(service.enableDocumentAlerts).toHaveBeenCalledWith(
-      expect.objectContaining({ db: expect.anything() }),
+      expect.objectContaining({
+        db: expect.anything(),
+        resolveEventLinkPort: expect.any(Function),
+      }),
       USER,
       DOCUMENT,
       { locale: "en" },
