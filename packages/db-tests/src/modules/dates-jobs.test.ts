@@ -307,6 +307,43 @@ describe("dates remind job", () => {
     });
   });
 
+  it("sends a reminder up to 24 hours late when the dispatcher tick was sparse", async () => {
+    await inRollback(async (c) => {
+      await setup(c);
+      const ana = await session(c, "user");
+      const now = await txNow(c);
+      const startsAt = new Date(now.getTime() + 86_400_000).toISOString();
+      const eventId = await insertEvent(c, {
+        title: "Passport renewal",
+        startsAt,
+        createdBy: ana.userId!,
+      });
+      const reminderId = await insertReminder(c, eventId, {
+        value: 60,
+        unit: "days",
+        occurrenceAt: startsAt,
+        // The GitHub-driven dispatcher lands hours after the 09:00 anchor.
+        remindAt: new Date(now.getTime() - 6 * 3_600_000).toISOString(),
+      });
+
+      const result = await runRemind(c);
+      expect(result.notices).toHaveLength(1);
+      expect(result.notices[0]).toMatchObject({
+        type: "dates.reminder",
+        target: "user",
+        subject_id: ana.userId!,
+        resource: { event_id: eventId, title: "Passport renewal", value: 60, unit: "days" },
+      });
+      const { rows } = await query(
+        c,
+        "select state, sent_at is not null as sent from module_dates.dates_event_reminders where id = $1",
+        [reminderId],
+      );
+      expect(rows[0]).toEqual({ state: "sent", sent: true });
+      expect((await runRemind(c)).notices).toEqual([]);
+    });
+  });
+
   it("skips late reminders and reminders with no recipients", async () => {
     await inRollback(async (c) => {
       await setup(c);
@@ -316,9 +353,10 @@ describe("dates remind job", () => {
       const due = new Date(now.getTime() - 60_000).toISOString();
 
       const lateEvent = await insertEvent(c, { createdBy: ana.userId!, startsAt });
+      // More than the 24-hour grace: the next tick can no longer announce it.
       const lateReminder = await insertReminder(c, lateEvent, {
         occurrenceAt: startsAt,
-        remindAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+        remindAt: new Date(now.getTime() - 25 * 3_600_000).toISOString(),
       });
 
       const emptyEvent = await insertEvent(c, { createdBy: null, startsAt });

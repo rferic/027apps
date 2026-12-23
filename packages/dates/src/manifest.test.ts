@@ -81,7 +81,7 @@ describe("dates manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("dates");
     expect(parsed.name).toBe("Dates");
-    expect(parsed.version).toBe("1.6.0");
+    expect(parsed.version).toBe("1.7.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("fuchsia");    expect(parsed.scopes).toEqual(["dates:read", "dates:read_write"]);
@@ -200,7 +200,7 @@ describe("dates manifest", () => {
     }
   });
 
-  it("declares the 1.0.0 through 1.6.0 migrations with matching digests", () => {
+  it("declares the 1.0.0 through 1.7.0 migrations with matching digests", () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -209,8 +209,9 @@ describe("dates manifest", () => {
       "1.4.0",
       "1.5.0",
       "1.6.0",
+      "1.7.0",
     ]);
-    const [foundation, source, widgets, demo, categories, google, selections] =
+    const [foundation, source, widgets, demo, categories, google, selections, remindGrace] =
       manifest.migrations;
     expect(foundation).toBeDefined();
     expect(foundation?.up).toBe("./sql/001-init.sql");
@@ -247,6 +248,24 @@ describe("dates manifest", () => {
     expect(selections?.down).toBe("./sql/007-google-event-selections.down.sql");
     expect(sha(selections!.up), "1.6.0 up").toBe(selections?.digest);
     expect(sha(selections!.down), "1.6.0 down").toBe(selections?.down_digest);
+    expect(remindGrace).toBeDefined();
+    expect(remindGrace?.up).toBe("./sql/008-remind-grace.sql");
+    expect(remindGrace?.down).toBe("./sql/008-remind-grace.down.sql");
+    expect(sha(remindGrace!.up), "1.7.0 up").toBe(remindGrace?.digest);
+    expect(sha(remindGrace!.down), "1.7.0 down").toBe(remindGrace?.down_digest);
+  });
+
+  it("ships the 1.7.0 reminder grace window and restores the 1.3.0 body on down", async () => {
+    const up = flat(await readFile(resolve(ROOT, "sql/008-remind-grace.sql"), "utf8"));
+    expect(up).toContain("create or replace function job_remind() returns jsonb");
+    expect(up.match(/interval '24 hours'/g)).toHaveLength(3);
+    expect(up).not.toContain("interval '1 hour'");
+    const down = flat(
+      await readFile(resolve(ROOT, "sql/008-remind-grace.down.sql"), "utf8"),
+    );
+    expect(down).toContain("create or replace function job_remind() returns jsonb");
+    expect(down.match(/interval '1 hour'/g)).toHaveLength(3);
+    expect(down).not.toContain("interval '24 hours'");
   });
 
   it("ships the 1.6.0 per-event Google selection table, RLS and active-link backfill", async () => {

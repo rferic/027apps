@@ -582,7 +582,7 @@
   "Create an API key in OpenRouter and paste it here.": "Sortu API gako bat OpenRouterren eta itsatsi hemen.",
   "Create an API key in the Anthropic console and paste it here.": "Sortu API gako bat Anthropic kontsolan eta itsatsi hemen.",
   "Create an API key in your OpenAI project and paste it here.": "Sortu API gako bat zure OpenAI proiektuan eta itsatsi hemen.",
-  "Create an event for this expiry": "Sortu gertaera bat iraungitze-data honetarako",
+  "Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry": "Alertek Datak atalean gertaera bat sortzen dute, iraungitze-data baino 60, 30 eta 7 egun lehenago gogorarazteko.",
   "Create another": "Beste bat sortu",
   "Create API key": "Sortu API gakoa",
   "Create API keys": "API gakoak sortu",

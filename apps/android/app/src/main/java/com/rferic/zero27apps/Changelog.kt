@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.22",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: the alerts switch now explains that it creates an event in Dates with reminders 60, 30 and 7 days before expiry; turning alerts on asks for notification permission when needed and warns if notifications are blocked, and date reminders arrive even when the server tick runs late."),
+                "es" to listOf("Papeles: el interruptor de alertas explica ahora que crea un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad; al activarlo pide permiso de notificaciones si hace falta y avisa si están bloqueadas, y los recordatorios de fechas llegan aunque el tick del servidor se retrase."),
+                "ca" to listOf("Papers: l'interruptor d'alertes explica ara que crea un esdeveniment a Dates amb recordatoris 60, 30 i 7 dies abans de la caducitat; en activar-lo demana permís de notificacions si cal i avisa si estan bloquejades, i els recordatoris de dates arriben encara que el tick del servidor es retardi."),
+                "gl" to listOf("Papeis: o interruptor de alertas explica agora que crea un evento en Datas con recordatorios 60, 30 e 7 días antes da caducidade; ao activalo pide permiso de notificacións se fai falta e avisa se están bloqueadas, e os recordatorios de datas chegan aínda que o tick do servidor se atrase."),
+                "eu" to listOf("Paperak: alerten etengailuak orain azaltzen du Datak atalean gertaera bat sortzen duela, iraungitze-data baino 60, 30 eta 7 egun lehenago gogorarazpenekin; piztean, behar izanez gero jakinarazpen-baimena eskatzen du eta blokeatuta badaude ohartarazten du, eta datei buruzko gogorarazpenak iristen dira zerbitzariaren tick-a berandutu arren."),
+                "pt" to listOf("Papéis: o interruptor de alertas explica agora que cria um evento em Datas com recordatórios 60, 30 e 7 dias antes da validade; ao ativá-lo pede permissão de notificações se necessário e avisa se estiverem bloqueadas, e os recordatórios de datas chegam mesmo quando o tick do servidor se atrasa."),
+                "fr" to listOf("Papiers : l'interrupteur d'alertes explique désormais qu'il crée un événement dans Dates avec des rappels 60, 30 et 7 jours avant l'expiration ; l'activer demande l'autorisation des notifications si nécessaire et avertit si elles sont bloquées, et les rappels de dates arrivent même si le tick du serveur est retardé."),
+                "it" to listOf("Carte: l'interruttore degli avvisi spiega ora che crea un evento in Date con promemoria 60, 30 e 7 giorni prima della scadenza; attivarlo chiede il permesso delle notifiche se necessario e avvisa se sono bloccate, e i promemoria delle date arrivano anche se il tick del server è in ritardo."),
+                "de" to listOf("Papiere: Der Warnungsschalter erklärt jetzt, dass er einen Termin in Termine mit Erinnerungen 60, 30 und 7 Tage vor Ablauf erstellt; beim Einschalten wird bei Bedarf die Benachrichtigungsberechtigung abgefragt und gewarnt, wenn Benachrichtigungen blockiert sind, und Datumserinnerungen kommen auch dann an, wenn sich der Server-Tick verzögert."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.21",
             date = "2026-12-23",
             notes = mapOf(

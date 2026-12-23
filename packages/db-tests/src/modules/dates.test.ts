@@ -216,7 +216,7 @@ async function tryInsertReminder(
 }
 
 describe("dates package", () => {
-  it("installs the 1.6.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
+  it("installs the 1.7.0 package, seeds settings and translations, and uninstalls cleanly", async () => {
     await inRollback(async (c) => {
       const { manifest, superAdmin } = await setup(c);
 
@@ -363,7 +363,7 @@ describe("dates package", () => {
         c,
         "select version, jobs, public_names from public.module_registry where key = 'dates'",
       );
-      expect(registry[0]?.version).toBe("1.6.0");
+      expect(registry[0]?.version).toBe("1.7.0");
       expect(registry[0]?.jobs).toEqual([
         { key: "remind", schedule: "*/5 * * * *", fn: "job_remind", timeout_seconds: 60 },
         { key: "reconcile", schedule: "10 0 * * *", fn: "job_reconcile", timeout_seconds: 120 },

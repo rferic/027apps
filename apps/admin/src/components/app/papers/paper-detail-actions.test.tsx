@@ -32,7 +32,7 @@ describe("PWA PaperAlertsSwitch", () => {
     expect(html).toMatch(/name="alerts_enabled"[^>]*checked/);
     expect(html).toContain('data-link-status="linked"');
     expect(html).toContain("Linked to an event");
-    expect(html).toContain("Create an event for this expiry");
+    expect(html).toContain("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry");
     expect(html).toContain(">Save</button>");
     expect(html).not.toContain('type="file"');
   });

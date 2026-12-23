@@ -37,9 +37,13 @@ credential/state tables are service-role only, and authenticated clients have
 no write policy. The 1.6.0 migration adds `dates_google_event_selections` for
 explicit per-user, per-event opt-in (unique `(user_id, event_id)`, own-row
 SELECT RLS, no write policy) and backfills active 1.5.0 links as selections on
-their calendar (tombstoned links stay tombstones). Activating makes the module
-visible to the users it is granted to. Uninstalling reverses the migrations and
-drops the schema.
+their calendar (tombstoned links stay tombstones). The 1.7.0 migration replaces
+`job_remind` with a 24-hour late window: the module-jobs dispatcher is driven
+by a sparse GitHub schedule (ticks hours apart), so the old one-hour window
+discarded most reminders as `late`; a reminder still goes out on the first
+tick within 24 hours and anything older stays `skipped`/`late`. Activating
+makes the module visible to the users it is granted to. Uninstalling reverses
+the migrations and drops the schema.
 
 ## Capabilities
 

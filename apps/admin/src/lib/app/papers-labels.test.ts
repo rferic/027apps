@@ -22,7 +22,7 @@ describe("paperLabels", () => {
   it("includes the alerts switch copy when the event port is available", () => {
     const labels = paperLabels(TR, true);
     expect(labels.alerts).toBe("Alerts");
-    expect(labels.createEventForExpiry).toBe("Create an event for this expiry");
+    expect(labels.createEventForExpiry).toBe("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry");
     expect(labels.alertsOn).toBe("Alerts on");
     expect(labels.errors.alerts_require_expiry).toBe("Alerts require an expiry date.");
   });

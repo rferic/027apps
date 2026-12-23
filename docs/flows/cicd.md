@@ -129,6 +129,12 @@ por tick (y 100 escrituras por conexión), con `maxDuration = 60` en la ruta y
 `--max-time 60` en el workflow. La respuesta incluye `google_sync` con el
 recuento.
 
+Por la misma razón (ticks separados horas, a veces media jornada) `job_remind`
+de Dates tolera hasta **24 horas** de retraso en un recordatorio: el primer
+tick del día todavía lo entrega y solo lo que llega con más de un día de
+retraso se marca `skipped`/`late` (Dates 1.7.0). Declarar el recordatorio `late`
+a la primera hora perdida descartaba casi todos los avisos en staging.
+
 El **outbox de eventos no espera a este tick**: el door publica lo pendiente al terminar
 cualquier escritura correcta (`afterWrite`), así que realtime y push salen en el mismo
 segundo de la acción. El job `outbox.publish` sigue existiendo para reintentos, eventos

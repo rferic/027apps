@@ -64,7 +64,11 @@ One call claims due `scheduled` reminders in `remind_at` order and returns
 `resource: { event_id, title, value, unit, starts_at }`. If the transaction
 fails, the claimed rows stay `scheduled`.
 
-- A reminder more than one hour late becomes `skipped` / `late`.
+- A reminder more than 24 hours late becomes `skipped` / `late`. The window is
+  deliberately wider than the 5-minute schedule because the platform's
+  module-jobs dispatcher runs from a sparse GitHub tick (observed hours apart,
+  see `docs/flows/cicd.md`): the first tick within a day still delivers it,
+  while a day-old reminder is not sent with stale wording.
 - A due reminder with no active event or no user audience becomes `skipped` /
   `no_recipients`.
 - At most 200 rows and 400 notices (counting recipients) are claimed per call.
@@ -95,9 +99,9 @@ A dismissed `source` projection keeps its terna (`dismissed_at`/`dismissed_by`
 is never cleared by the origin's `create` or `update`) and is hidden from the
 audience view, API, MCP and widgets. Dismissing it also clears `reminder_spec`
 and cancels its scheduled reminders in the service. In the database 1.3.0 job
-functions, `job_remind` and `job_reconcile` ignore archived events and dismissed
-projections entirely: they never claim, skip, advance, cancel or materialise
-their reminders. `dates.reminder` push delivery is additionally filtered by
+functions (with the 1.7.0 24-hour `remind` grace), `job_remind` and
+`job_reconcile` ignore archived events and dismissed projections entirely: they
+never claim, skip, advance, cancel or materialise their reminders. `dates.reminder` push delivery is additionally filtered by
 Core to devices whose user still has active access to the `dates` module, and a
 participant who leaves stops being part of the audience before the next claim.
 

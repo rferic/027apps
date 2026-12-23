@@ -21,6 +21,7 @@ class Zero27AppsApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         FcmRegistrar.initializeFromStorage(this)
+        PushMessagingService.ensureChannel(this)
         // The APK downloaded by the last update is no longer needed: this process
         // started after the installer finished (or failed), so drop it now.
         Updater(this).cleanup()
