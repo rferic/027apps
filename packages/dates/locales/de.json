@@ -100,7 +100,6 @@
   "Starts on": "Beginnt am",
   "The date of an event linked to another module is managed by that module.": "Das Datum eines mit einem anderen Modul verknüpften Ereignisses wird von diesem Modul verwaltet.",
   "The event owner cannot leave.": "Die erstellende Person kann das Ereignis nicht verlassen.",
-  "The next 30 days of your events and shared events.": "Die nächsten 30 Tage deiner Ereignisse und der mit dir geteilten.",
   "This event is linked to another module. Its date is read-only here; the title and reminders are edited here.": "Dieses Ereignis ist mit einem anderen Modul verknüpft. Sein Datum ist hier schreibgeschützt; Titel und Erinnerungen werden hier bearbeitet.",
   "Time": "Zeit",
   "Time range": "Zeitraum",
@@ -116,5 +115,6 @@
   "Work": "Arbeit",
   "You do not have permission to edit this event.": "Du hast keine Berechtigung, dieses Ereignis zu bearbeiten.",
   "You left the event.": "Du hast das Ereignis verlassen.",
-  "Your events and the ones shared with you.": "Deine Ereignisse und die mit dir geteilten."
+  "Your events and the ones shared with you.": "Deine Ereignisse und die mit dir geteilten.",
+  "Your upcoming events and the ones shared with you.": "Deine nächsten Ereignisse und die mit dir geteilten."
 }

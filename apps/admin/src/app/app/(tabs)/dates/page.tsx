@@ -44,7 +44,7 @@ function loadEvents(
   tab: DatesTab,
   month: string,
 ): Promise<EventView[] | null> {
-  return tab === "calendar" ? loadDatesCalendar(user, month) : loadDatesUpcoming(user, 30);
+  return tab === "calendar" ? loadDatesCalendar(user, month) : loadDatesUpcoming(user);
 }
 
 function DatesTabs({
@@ -132,7 +132,7 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
   const subtitle =
     tab === "calendar"
       ? tr("Your events and the ones shared with you.")
-      : tr("The next 30 days of your events and shared events.");
+      : tr("Your upcoming events and the ones shared with you.");
 
   return (
     <div className="app-page app-dates">

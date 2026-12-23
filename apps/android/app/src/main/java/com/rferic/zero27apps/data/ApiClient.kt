@@ -345,9 +345,15 @@ class ApiClient(
 
     // --- Dates module -------------------------------------------------------
 
-    /** The caller's events starting in the next [days] days, ordered by start. */
-    suspend fun datesUpcoming(days: Int = 30): List<DateEventDto> =
-        read<DateEventsResponse>(request(HttpMethod.Get, "/api/v1/dates/upcoming?days=$days")).events
+    /**
+     * The caller's upcoming events ordered by start. Without [days] the server
+     * returns every future event (up to 50), so events months away are listed;
+     * [days] keeps the bounded 1..365-day window when a caller wants it.
+     */
+    suspend fun datesUpcoming(days: Int? = null): List<DateEventDto> {
+        val query = days?.let { "?days=$it" }.orEmpty()
+        return read<DateEventsResponse>(request(HttpMethod.Get, "/api/v1/dates/upcoming$query")).events
+    }
 
     /** The caller's events occupying the inclusive calendar-day range [from, to]. */
     suspend fun datesRange(from: String, to: String, kind: String? = null): List<DateEventDto> {

@@ -118,7 +118,7 @@ export default async function EventsUpcomingPage({ context, actions }: EventsUpc
   let events: EventView[] = [];
   let loadFailed = false;
   try {
-    const result = await upcomingEvents({ db: context.db }, context.caller.userId, { days: 30 });
+    const result = await upcomingEvents({ db: context.db }, context.caller.userId, {});
     events = kind ? result.filter((event) => event.kind === kind) : result;
   } catch {
     loadFailed = true;
@@ -132,7 +132,7 @@ export default async function EventsUpcomingPage({ context, actions }: EventsUpc
           <h1 id="events-upcoming-title" className="text-base font-bold">
             {tr("Upcoming")}
           </h1>
-          <p className="text-xs text-muted-foreground">{tr("The next 30 days of your events and shared events.")}</p>
+          <p className="text-xs text-muted-foreground">{tr("Your upcoming events and the ones shared with you.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <form method="get" className="flex flex-wrap items-end gap-2">

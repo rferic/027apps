@@ -100,7 +100,6 @@
   "Starts on": "Hasi",
   "The date of an event linked to another module is managed by that module.": "Beste modulu batera lotutako gertaera baten data modulu horrek kudeatzen du.",
   "The event owner cannot leave.": "Gertaeraren sortzaileak ezin du irten.",
-  "The next 30 days of your events and shared events.": "Zure gertaeren eta zurekin partekatuen hurrengo 30 egunak.",
   "This event is linked to another module. Its date is read-only here; the title and reminders are edited here.": "Gertaera beste modulu batekin lotuta dago. Bere data hemen irakurtzeko soilik da; izenburua eta gogorarazpenak hemen editatzen dira.",
   "Time": "Ordua",
   "Time range": "Ordu-tartea",
@@ -116,5 +115,6 @@
   "Work": "Lana",
   "You do not have permission to edit this event.": "Ez duzu gertaera hau editatzeko baimenik.",
   "You left the event.": "Gertaeratik irten zara.",
-  "Your events and the ones shared with you.": "Zure gertaerak eta zurekin partekatuak."
+  "Your events and the ones shared with you.": "Zure gertaerak eta zurekin partekatuak.",
+  "Your upcoming events and the ones shared with you.": "Zure hurrengo gertaerak eta zurekin partekatuak."
 }

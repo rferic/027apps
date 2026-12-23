@@ -33,11 +33,12 @@ and on update (including a change from one shape to another):
 
 ### `dates_list_upcoming`
 
-List the caller's upcoming family events in the next N days, ordered by
+List the caller's upcoming family events (all future events up to 50, or only
+those starting within the next N days when `days` is given), ordered by
 `starts_at` (the derived 09:00 `tz` anchor for an all-day event).
 
 - Kind: `read` · Scope: `dates:read` · Exposure: `default`
-- Arguments: `days?` (integer 1..365, default 30).
+- Arguments: `days?` (integer 1..365; omitted means every future event, at most 50).
 - Returns: `{ events: Event[] }` for the caller's audience (creator or
   participant with a `user_id`); archived and dismissed events are omitted.
   Each event carries `id`, `title`, `kind`, `category`, `recurrence`, `allDay`,

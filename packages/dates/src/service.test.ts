@@ -260,12 +260,17 @@ class FakeEventsDb {
       if (s.includes("and e.starts_at >= $2")) {
         const userId = String(params[0]);
         const from = String(params[1]);
-        const until = String(params[2]);
+        const until = params[2] === null || params[2] === undefined ? null : String(params[2]);
+        const limit = Number(s.match(/limit (\d+)/)?.[1] ?? Number.POSITIVE_INFINITY);
         rows = rows
           .filter((event) => event.archived_at === null && event.dismissed_at === null)
           .filter((event) => this.isAudience(event, userId))
-          .filter((event) => event.starts_at >= from && event.starts_at <= until)
-          .sort((a, b) => a.starts_at.localeCompare(b.starts_at) || a.id.localeCompare(b.id));
+          .filter(
+            (event) =>
+              event.starts_at >= from && (until === null || event.starts_at <= until),
+          )
+          .sort((a, b) => a.starts_at.localeCompare(b.starts_at) || a.id.localeCompare(b.id))
+          .slice(0, limit);
       } else if (s.includes("and ($2::text is null or e.kind = $2)")) {
         const userId = String(params[0]);
         const kind = params[1] === null ? null : String(params[1]);
@@ -1069,6 +1074,49 @@ describe("lists, upcoming and candidates", () => {
     await expect(rejected(() => upcomingEvents(deps, OWNER, { days: 366 }))).resolves.toMatchObject({
       code: "validation_failed",
     });
+    await expect(rejected(() => upcomingEvents(deps, OWNER, { days: 0 }))).resolves.toMatchObject({
+      code: "validation_failed",
+    });
+  });
+
+  it("lists upcoming events months ahead when days is omitted, still filtering audience and dismissal", async () => {
+    const db = new FakeEventsDb();
+    const deps = depsWith(db);
+    db.seedEvent({ title: "Febrero", starts_at: "2027-02-05T09:00:00.000Z" });
+    db.seedEvent({ title: "Antes", starts_at: "2026-12-25T09:00:00.000Z" });
+    db.seedEvent({ title: "Pasado", starts_at: "2026-12-19T09:00:00.000Z" });
+    db.seedEvent({ title: "Lejano", starts_at: "2027-03-01T09:00:00.000Z" });
+    const shared = db.seedEvent({ title: "Compartido", starts_at: "2027-01-05T09:00:00.000Z" });
+    db.seedParticipant(shared.id, OTHER);
+    db.seedEvent({ title: "Archivado", starts_at: "2027-02-10T09:00:00.000Z", archived_at: NOW });
+    db.seedEvent({ title: "Descartado", starts_at: "2027-02-11T09:00:00.000Z", dismissed_at: NOW });
+    db.seedEvent({ title: "Ajeno", created_by: THIRD, starts_at: "2027-02-12T09:00:00.000Z" });
+
+    const upcoming = await upcomingEvents(deps, OWNER);
+    expect(upcoming.map((event) => event.title)).toEqual(["Antes", "Compartido", "Febrero", "Lejano"]);
+
+    const sharedByOther = await upcomingEvents(deps, OTHER);
+    expect(sharedByOther.map((event) => event.title)).toEqual(["Compartido"]);
+
+    const bounded = await upcomingEvents(deps, OWNER, { days: 30 });
+    expect(bounded.map((event) => event.title)).toEqual(["Antes", "Compartido"]);
+  });
+
+  it("caps an unbounded upcoming list at 50 events ordered by start", async () => {
+    const db = new FakeEventsDb();
+    const deps = depsWith(db);
+    for (let index = 0; index < 55; index += 1) {
+      const day = String((index % 28) + 1).padStart(2, "0");
+      const month = index < 28 ? "01" : "02";
+      db.seedEvent({
+        title: `Evento ${String(index).padStart(2, "0")}`,
+        starts_at: `2027-${month}-${day}T09:00:${String(index % 60).padStart(2, "0")}.000Z`,
+      });
+    }
+    const upcoming = await upcomingEvents(deps, OWNER);
+    expect(upcoming).toHaveLength(50);
+    const starts = upcoming.map((event) => event.startsAt);
+    expect(starts).toEqual([...starts].sort());
   });
 
   it("offers only people with access as participant candidates", async () => {

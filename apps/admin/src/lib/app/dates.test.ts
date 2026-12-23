@@ -128,7 +128,18 @@ describe("loadDatesUpcoming", () => {
     expect(mocks.upcomingEvents).not.toHaveBeenCalled();
   });
 
-  it("reads the caller's 30-day window through the use case", async () => {
+  it("reads every upcoming event through the use case by default", async () => {
+    const events = [event()];
+    mocks.upcomingEvents.mockResolvedValue(events);
+    await expect(loadDatesUpcoming(USER)).resolves.toEqual(events);
+    expect(mocks.upcomingEvents).toHaveBeenCalledWith(
+      expect.objectContaining({ db }),
+      USER.id,
+      {},
+    );
+  });
+
+  it("keeps an explicit day window when one is passed", async () => {
     const events = [event()];
     mocks.upcomingEvents.mockResolvedValue(events);
     await expect(loadDatesUpcoming(USER, 30)).resolves.toEqual(events);

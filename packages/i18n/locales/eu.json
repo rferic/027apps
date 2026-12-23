@@ -2592,5 +2592,6 @@
   "Your settings will appear here.": "Zure ezarpenak hemen agertuko dira.",
   "Your space": "Zure espazioa",
   "Your Supabase project issues tokens lasting {observed} s. Set the JWT expiry to {expected} seconds in the Supabase dashboard (Auth → Sessions), then sign in again: a session opened before the change keeps the old lifetime.": "Zure Supabase proiektuak {observed} s irauten duten tokenak ematen ditu. Ezarri JWT-aren iraungitzea {expected} segundotan Supabase panelan (Auth → Sessions) eta sartu berriro: aldaketa baino lehen irekitako saio batek iraupen zaharra mantentzen du.",
+  "Your upcoming events and the ones shared with you.": "Zure hurrengo gertaerak eta zurekin partekatuak.",
   "Yours": "Zurea"
 }

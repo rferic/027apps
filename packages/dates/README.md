@@ -141,7 +141,7 @@ the migrations and drops the schema.
   the fields of the selected shape are shown and update live), reminders editor
   (existing reminders with add/remove rows up to the configured maximum),
   participant selector (people with access plus free-text guests) and
-  linked-source read-only date; `/panel/dates/upcoming` with the 30-day list
+  linked-source read-only date; `/panel/dates/upcoming` with the upcoming list
   showing the start time or "All day"), wired through the manifest
   `admin_pages`/`admin_screens` and the panel's server actions. Any audience
   edits, deletes and leaves; the creator sees the disabled leave action with

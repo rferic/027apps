@@ -100,7 +100,6 @@
   "Starts on": "Comeza o",
   "The date of an event linked to another module is managed by that module.": "A data dun evento vinculado a outro módulo xestiona ese módulo.",
   "The event owner cannot leave.": "A persoa creadora do evento non pode saír.",
-  "The next 30 days of your events and shared events.": "Os próximos 30 días dos teus eventos e dos compartidos contigo.",
   "This event is linked to another module. Its date is read-only here; the title and reminders are edited here.": "Este evento está vinculado a outro módulo. A súa data é de só lectura aquí; o título e os recordatorios edítanse aquí.",
   "Time": "Hora",
   "Time range": "Rango con hora",
@@ -116,5 +115,6 @@
   "Work": "Traballo",
   "You do not have permission to edit this event.": "Non tes permiso para editar este evento.",
   "You left the event.": "Saíches do evento.",
-  "Your events and the ones shared with you.": "Os teus eventos e os compartidos contigo."
+  "Your events and the ones shared with you.": "Os teus eventos e os compartidos contigo.",
+  "Your upcoming events and the ones shared with you.": "Os teus próximos eventos e os compartidos contigo."
 }

@@ -209,11 +209,14 @@ class FakeDb {
     if (!s.includes("from module_dates.dates_events e") || !s.includes("e.starts_at >= $2")) return null;
     const userId = String(params[0]);
     const from = String(params[1]);
-    const until = String(params[2]);
+    const rawUntil = params[2];
+    const until = rawUntil === null || rawUntil === undefined ? null : String(rawUntil);
+    const limit = Number(s.match(/limit (\d+)/)?.[1] ?? Number.POSITIVE_INFINITY);
     const found = this.events
       .filter((view) => this.audience(view, userId))
-      .filter((view) => view.startsAt >= from && view.startsAt <= until)
-      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      .filter((view) => view.startsAt >= from && (until === null || view.startsAt <= until))
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+      .slice(0, limit);
     return { rows: found.map(row) };
   }
 
@@ -483,6 +486,27 @@ describe("Events panel upcoming list", () => {
     expect(html).toContain('<option value="trip">Trip</option>');
     expect(html).toContain('<option value="paperwork">Paperwork</option>');
     expect(html).toContain('<option value="source">Linked event</option>');
+  });
+
+  it("shows a future event further than 30 days away", async () => {
+    const later = new Date(Date.now() + 45 * DAY);
+    const day = later.toISOString().slice(0, 10);
+    const db = new FakeDb([
+      event({
+        id: "10000000-0000-4000-8000-000000000006",
+        title: "Renovar seguro",
+        allDay: true,
+        startsOn: day,
+        startsAt: `${day}T09:00:00.000Z`,
+        tz: "UTC",
+      }),
+    ]);
+    const html = renderToStaticMarkup(
+      await EventsUpcomingPage({ context: context(db), actions: { remove: noop, leave: noop, update: noop, create: noop } }),
+    );
+    expect(html).toContain("Renovar seguro");
+    expect(html).toContain("All day");
+    expect(html).not.toContain("No upcoming events.");
   });
 });
 

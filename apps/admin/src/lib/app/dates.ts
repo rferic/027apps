@@ -59,14 +59,14 @@ function isHidden(error: unknown): boolean {
   );
 }
 
-/** The caller's events in the default 30-day window, or `null` without access. */
+/** The caller's upcoming events (all future, or bounded to `days`), or `null` without access. */
 export async function loadDatesUpcoming(
   user: PanelUser,
-  days = 30,
+  days?: number,
 ): Promise<EventView[] | null> {
   if (!(await hasDatesAccess(user))) return null;
   const { events } = await datesEventsContext();
-  return upcomingEvents(events, user.id, { days });
+  return upcomingEvents(events, user.id, days === undefined ? {} : { days });
 }
 
 /** Every event of the caller occupying any day of `month`, or `null` without access. */
