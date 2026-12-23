@@ -42,6 +42,10 @@ import com.rferic.zero27apps.data.OweImportNewMember
 import com.rferic.zero27apps.data.OweImportPreviewDto
 import com.rferic.zero27apps.data.OweImportResultDto
 import com.rferic.zero27apps.data.OweMappingOptionDto
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.io.IOException
@@ -138,8 +142,37 @@ fun OweImportScreen(api: ApiClient, groupId: String, onClose: () -> Unit) {
 
     fun isMapped(name: String): Boolean = mapping.containsKey(name) || pending.containsKey(name)
 
+    fun confirmImport() {
+        if (busy) return
+        val text = csv ?: return
+        busy = true
+        val key = commitKey ?: java.util.UUID.randomUUID().toString()
+        commitKey = key
+        scope.launch {
+            runCatching {
+                api.oweImportCommit(
+                    groupId,
+                    text,
+                    mapping.ifEmpty { null },
+                    pending.values.toList().ifEmpty { null },
+                    duplicates,
+                    key,
+                )
+            }.onSuccess {
+                commitKey = null
+                result = it
+            }.onFailure { error = oweErrorText(it, strings) }
+            busy = false
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -164,12 +197,7 @@ fun OweImportScreen(api: ApiClient, groupId: String, onClose: () -> Unit) {
                 "${strings.errorsLabel}: ${result!!.errors}",
                 "${strings.categoriesLabel}: ${result!!.categories}",
             ), palette.surface, palette.border, palette.mutedForeground)
-            Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(strings.done) }
             return@Column
-        }
-
-        Button(onClick = { picker.launch("text/*") }, modifier = Modifier.fillMaxWidth()) {
-            Text(strings.chooseCsv)
         }
 
         val current = preview
@@ -221,10 +249,6 @@ fun OweImportScreen(api: ApiClient, groupId: String, onClose: () -> Unit) {
             }
         }
 
-        val ready = current.currencies.size <= 1 &&
-            current.errors.isEmpty() &&
-            current.unresolved.all { isMapped(it) } &&
-            (current.duplicates == 0 || duplicates)
         val whyDisabled = when {
             current.currencies.size > 1 -> strings.multiCurrency
             current.errors.isNotEmpty() -> strings.fileError
@@ -235,32 +259,38 @@ fun OweImportScreen(api: ApiClient, groupId: String, onClose: () -> Unit) {
         if (whyDisabled != null) {
             Text(whyDisabled, fontSize = 12.sp, color = palette.mutedForeground)
         }
-        Button(
-            onClick = {
-                val text = csv ?: return@Button
-                busy = true
-                val key = commitKey ?: java.util.UUID.randomUUID().toString()
-                commitKey = key
-                scope.launch {
-                    runCatching {
-                        api.oweImportCommit(
-                            groupId,
-                            text,
-                            mapping.ifEmpty { null },
-                            pending.values.toList().ifEmpty { null },
-                            duplicates,
-                            key,
-                        )
-                    }.onSuccess {
-                        commitKey = null
-                        result = it
-                    }.onFailure { error = oweErrorText(it, strings) }
-                    busy = false
-                }
-            },
-            enabled = ready && !busy,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(strings.confirmImport) }
+    }
+    val currentPreview = preview
+    val ready = currentPreview != null &&
+        currentPreview.currencies.size <= 1 &&
+        currentPreview.errors.isEmpty() &&
+        currentPreview.unresolved.all { isMapped(it) } &&
+        (currentPreview.duplicates == 0 || duplicates)
+    if (result != null) {
+        BottomActionDock(
+            navigationBarsPadding = false,
+            actions = listOf(primaryDockAction(strings.done, onClose)),
+        )
+    } else if (currentPreview == null) {
+        BottomActionDock(
+            navigationBarsPadding = false,
+            actions = listOf(
+                primaryDockAction(strings.chooseCsv, { picker.launch("text/*") }),
+            ),
+        )
+    } else {
+        BottomActionDock(
+            navigationBarsPadding = false,
+            actions = listOf(
+                secondaryDockAction(strings.chooseCsv, { picker.launch("text/*") }),
+                primaryDockAction(
+                    label = strings.confirmImport,
+                    onClick = ::confirmImport,
+                    enabled = ready && !busy,
+                ),
+            ),
+        )
+    }
     }
 
     mappingName?.let { name ->
@@ -289,7 +319,7 @@ fun OweImportScreen(api: ApiClient, groupId: String, onClose: () -> Unit) {
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { mappingName = null }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { mappingName = null }) },
         )
     }
 }

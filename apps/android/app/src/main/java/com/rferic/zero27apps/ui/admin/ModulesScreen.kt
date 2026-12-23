@@ -51,6 +51,8 @@ import com.rferic.zero27apps.data.AdminModuleScreenDto
 import com.rferic.zero27apps.data.AdminModuleSettingDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
@@ -351,7 +353,7 @@ private fun ModuleDetail(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { screenNotice = null }) { Text(strings.close) } },
+            confirmButton = { DialogConfirmButton(strings.close, onClick = { screenNotice = null }) },
         )
     }
 
@@ -491,9 +493,12 @@ private fun EditSettingDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(Modules.settingValue(kind, text, flag)) }) { Text(strings.save) }
+            DialogConfirmButton(
+                label = strings.save,
+                onClick = { onSave(Modules.settingValue(kind, text, flag)) },
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -570,7 +575,8 @@ private fun InstallModuleDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = strings.adminInstall,
                 enabled = key.isNotBlank() && !busy,
                 onClick = {
                     busy = true
@@ -582,9 +588,9 @@ private fun InstallModuleDialog(
                         busy = false
                     }
                 },
-            ) { Text(strings.adminInstall) }
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 

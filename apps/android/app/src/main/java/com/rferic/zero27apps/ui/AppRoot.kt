@@ -58,6 +58,8 @@ import com.rferic.zero27apps.StartAction
 import com.rferic.zero27apps.StartTarget
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.AppBottomBar
 import com.rferic.zero27apps.data.InvitationQuotaDto
 import com.rferic.zero27apps.papers.local.PaperLocalAttachments
@@ -454,14 +456,16 @@ fun AppRoot(
                             )
                         },
                         confirmButton = {
-                            TextButton(onClick = viewModel::confirmInviteSwitch) {
-                                Text(inviteStrings.inviteSignOutAndContinue)
-                            }
+                            DialogConfirmButton(
+                                label = inviteStrings.inviteSignOutAndContinue,
+                                onClick = viewModel::confirmInviteSwitch,
+                            )
                         },
                         dismissButton = {
-                            TextButton(onClick = viewModel::cancelInvite) {
-                                Text(inviteStrings.cancel)
-                            }
+                            DialogDismissButton(
+                                label = inviteStrings.cancel,
+                                onClick = viewModel::cancelInvite,
+                            )
                         },
                     )
                 }
@@ -482,14 +486,16 @@ fun AppRoot(
                             )
                         },
                         confirmButton = {
-                            TextButton(onClick = viewModel::confirmMigrationLink) {
-                                Text(strings.confirm)
-                            }
+                            DialogConfirmButton(
+                                label = strings.confirm,
+                                onClick = viewModel::confirmMigrationLink,
+                            )
                         },
                         dismissButton = {
-                            TextButton(onClick = viewModel::stopMigration) {
-                                Text(strings.cancel)
-                            }
+                            DialogDismissButton(
+                                label = strings.cancel,
+                                onClick = viewModel::stopMigration,
+                            )
                         },
                     )
                 }
@@ -514,20 +520,23 @@ fun AppRoot(
                         },
                         confirmButton = {
                             if (migrationError == MigrationError.SIGNED_IN) {
-                                TextButton(onClick = viewModel::signOutAndMigrate) {
-                                    Text(strings.migrationSignOutAndScan)
-                                }
+                                DialogConfirmButton(
+                                    label = strings.migrationSignOutAndScan,
+                                    onClick = viewModel::signOutAndMigrate,
+                                )
                             } else {
-                                TextButton(onClick = viewModel::stopMigration) {
-                                    Text(strings.migrationClose)
-                                }
+                                DialogConfirmButton(
+                                    label = strings.migrationClose,
+                                    onClick = viewModel::stopMigration,
+                                )
                             }
                         },
                         dismissButton = if (migrationError == MigrationError.SIGNED_IN) {
                             {
-                                TextButton(onClick = viewModel::stopMigration) {
-                                    Text(strings.cancel)
-                                }
+                                DialogDismissButton(
+                                    label = strings.cancel,
+                                    onClick = viewModel::stopMigration,
+                                )
                             }
                         } else {
                             null
@@ -556,9 +565,10 @@ fun AppRoot(
                             )
                         },
                         confirmButton = {
-                            TextButton(onClick = viewModel::dismissJoinLink) {
-                                Text(strings.inviteClose)
-                            }
+                            DialogConfirmButton(
+                                label = strings.inviteClose,
+                                onClick = viewModel::dismissJoinLink,
+                            )
                         },
                     )
                 }

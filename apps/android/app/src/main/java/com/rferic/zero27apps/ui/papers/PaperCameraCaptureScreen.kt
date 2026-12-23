@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -58,6 +59,9 @@ import com.rferic.zero27apps.papers.local.PaperImageDecoder
 import com.rferic.zero27apps.papers.local.PaperPendingPhoto
 import com.rferic.zero27apps.papers.local.PaperPhotoCompressor
 import com.rferic.zero27apps.papers.local.PaperPhotoSession
+import com.rferic.zero27apps.ui.components.ActionDockRow
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.util.concurrent.Executors
@@ -241,6 +245,7 @@ fun PaperCameraCaptureScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(palette.surface.copy(alpha = 0.94f))
+                .navigationBarsPadding()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -287,48 +292,43 @@ fun PaperCameraCaptureScreen(
                     }
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                OutlinedButton(
-                    onClick = { takePhoto() },
-                    enabled = granted && !saving && session.count < remainingSlots,
-                ) {
-                    Text(strings.paperAttachmentCapture)
-                }
-                Button(
-                    onClick = {
-                        if (saving) return@Button
-                        saving = true
-                        error = null
-                        scope.launch {
-                            try {
-                                onSavePhotos(session.snapshot())
-                                session.clear()
-                                photos = emptyList()
-                                onClose()
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (failure: PaperAttachmentException) {
-                                error = failure.error
-                                onError(failure.error)
-                            } catch (failure: Exception) {
-                                error = PaperAttachmentError.WRITE_FAILED
-                                onError(PaperAttachmentError.WRITE_FAILED)
-                            } finally {
-                                saving = false
+            ActionDockRow(
+                actions = listOf(
+                    ghostDockAction(
+                        label = strings.paperAttachmentCapture,
+                        onClick = { takePhoto() },
+                        enabled = granted && !saving && session.count < remainingSlots,
+                    ),
+                    primaryDockAction(
+                        label = if (saving) strings.paperAttachmentSaving else strings.paperAttachmentSavePhotos,
+                        onClick = {
+                            if (!saving) {
+                                saving = true
+                                error = null
+                                scope.launch {
+                                    try {
+                                        onSavePhotos(session.snapshot())
+                                        session.clear()
+                                        photos = emptyList()
+                                        onClose()
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: PaperAttachmentException) {
+                                        error = failure.error
+                                        onError(failure.error)
+                                    } catch (failure: Exception) {
+                                        error = PaperAttachmentError.WRITE_FAILED
+                                        onError(PaperAttachmentError.WRITE_FAILED)
+                                    } finally {
+                                        saving = false
+                                    }
+                                }
                             }
-                        }
-                    },
-                    enabled = photos.isNotEmpty() && !saving,
-                ) {
-                    Text(
-                        if (saving) strings.paperAttachmentSaving
-                        else strings.paperAttachmentSavePhotos,
-                    )
-                }
-            }
+                        },
+                        enabled = photos.isNotEmpty() && !saving,
+                    ),
+                ),
+            )
         }
     }
 }

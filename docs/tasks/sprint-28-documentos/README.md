@@ -9,6 +9,24 @@ plan: docs/tasks/sprint-28-documentos/spec.md
 
 # Sprint 28 — Documentos y renovaciones
 
+> **Actualización 2026-12-23 (item 255, estándar de botones de acciones al pie en Android, 0.27.29).**
+> Se aplica en toda la app el estándar aprobado por el propietario para acciones al pie de
+> pantalla, hojas y diálogos mediante un único componente compartido
+> (`ui/components/BottomActionDock.kt`): dock fijo con fondo `surface`, filete superior y área
+> segura; acciones agrupadas al final con una sola primaria rellena a la derecha, hasta dos
+> secundarias suaves a su izquierda y el resto en un menú «Más»; destructivo aislado al inicio con
+> confirmación; filas de diálogo alineadas a la derecha con «Cancelar» como texto y confirmación
+> rellena (roja si es destructiva). Se actualizan Papeles (lista, ficha, formulario, visor QR y
+> hojas), Fechas (ficha, formulario, Google Calendar y selectores), OweNo (grupos, actividad,
+> balances, miembros, importación y diálogos), Finanzas (grupos, cuentas, movimientos, presupuestos,
+> importación/revisión, recurrentes, filtros y hojas), NotNow (tablero, grupo, detalle de tarea y
+> poder), Invitaciones, Migración, Login, Ajustes/Conexiones/Soporte/Notificaciones y
+> administración; la barra de navegación inferior (`AppBottomBar`) no cambia. Copia nueva «Más» en
+> los nueve idiomas; pruebas compartidas (`BottomActionDockTest`, ancho 360 dp y RTL) y de humo
+> (`BottomActionScreenSmokeTest`), suites existentes actualizadas; versión 0.27.29
+> (`versionCode` 2729) con entrada en `Changelog.kt` en los nueve idiomas; sin cambios de backend,
+> BD, API ni PWA. Nota de diseño: [`docs/design/action-dock.md`](../../design/action-dock.md).
+>
 > **Actualización 2026-12-23 (item 252, puente de eventos en serverless).** En producción y
 > staging las alertas no creaban el evento en Dates (`503 event_link_unavailable`) aunque `dates`
 > estuviera activo y público: `registerModulePorts()` se ejecutaba en el hook de

@@ -70,9 +70,16 @@ import com.rferic.zero27apps.ui.InviteJoinError
 import com.rferic.zero27apps.ui.InviteMembersError
 import com.rferic.zero27apps.ui.InviteMembersState
 import com.rferic.zero27apps.ui.JoinCodeState
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.migration.joinCodeQrContent
@@ -431,17 +438,27 @@ private fun ShareLinkDialog(
                         textAlign = TextAlign.Center,
                     )
                 }
-                Button(onClick = { copied = true; onCopy() }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (copied) strings.inviteCopied else strings.inviteQrCopyLink)
-                }
-                TextButton(
-                    onClick = { confirmingRevoke = true },
-                    enabled = link.invitationId != null,
-                ) {
-                    Text(strings.inviteRevoke, color = palette.destructive)
-                }
             }
-            TextButton(onClick = onDismiss) { Text(strings.inviteClose) }
+            ActionDockRow(
+                leading = listOf(
+                    destructiveDockAction(
+                        label = strings.inviteRevoke,
+                        onClick = { confirmingRevoke = true },
+                        enabled = link.invitationId != null,
+                    ),
+                ),
+                actions = listOf(
+                    ghostDockAction(strings.inviteClose, onDismiss),
+                    primaryDockAction(
+                        label = if (copied) strings.inviteCopied else strings.inviteQrCopyLink,
+                        onClick = {
+                            copied = true
+                            onCopy()
+                        },
+                        enabled = url != null && !link.loading,
+                    ),
+                ),
+            )
         }
     }
 
@@ -452,15 +469,17 @@ private fun ShareLinkDialog(
             title = { Text(strings.inviteRevokeTitle) },
             text = { Text(strings.inviteRevokeBody) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmingRevoke = false
-                    onRevoke(invitationId)
-                }) {
-                    Text(strings.inviteRevoke, color = palette.destructive)
-                }
+                DialogConfirmButton(
+                    label = strings.inviteRevoke,
+                    onClick = {
+                        confirmingRevoke = false
+                        onRevoke(invitationId)
+                    },
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmingRevoke = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmingRevoke = false })
             },
         )
     }
@@ -470,27 +489,12 @@ private fun ShareLinkDialog(
 @Composable
 private fun InviteActionsRow(onShowQr: () -> Unit, onCreateLink: () -> Unit) {
     val strings = LocalStrings.current
-    val palette = LocalPalette.current
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(
-            onClick = onShowQr,
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = palette.accent,
-                contentColor = palette.accentForeground,
-            ),
-        ) { Text(strings.inviteShowQr, fontSize = 13.sp) }
-        Button(
-            onClick = onCreateLink,
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = palette.primary,
-                contentColor = palette.primaryForeground,
-            ),
-        ) { Text(strings.inviteCreateLink, fontSize = 13.sp) }
-    }
+    ActionDockRow(
+        actions = listOf(
+            secondaryDockAction(strings.inviteShowQr, onShowQr),
+            primaryDockAction(strings.inviteCreateLink, onCreateLink),
+        ),
+    )
 }
 
 /**
@@ -723,12 +727,15 @@ private fun RequestForm(onSubmit: (Int, String?) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
         )
-        Button(
-            onClick = { if (valid) onSubmit(parsed, reason.trim().ifEmpty { null }) },
-            enabled = valid,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-        ) { Text(strings.inviteRequestSubmit, fontSize = 13.sp) }
+        ActionDockRow(
+            actions = listOf(
+                primaryDockAction(
+                    label = strings.inviteRequestSubmit,
+                    onClick = { if (valid) onSubmit(parsed, reason.trim().ifEmpty { null }) },
+                    enabled = valid,
+                ),
+            ),
+        )
     }
 }
 
@@ -837,11 +844,11 @@ private fun AdminRequestsSection(
             }
         }
 
-        Button(
-            onClick = onManagePanel,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-        ) { Text(strings.inviteManagePanel, fontSize = 13.sp) }
+        ActionDockRow(
+            actions = listOf(
+                primaryDockAction(strings.inviteManagePanel, onManagePanel),
+            ),
+        )
         Text(
             strings.inviteManagePanelNote,
             fontSize = 12.sp,
@@ -990,7 +997,9 @@ private fun InviteQrScreen(
                         fontSize = 13.sp,
                     )
                     Spacer(Modifier.height(8.dp))
-                    Button(onClick = onMint) { Text(strings.tryAgain) }
+                    ActionDockRow(
+                        actions = listOf(primaryDockAction(strings.tryAgain, onMint)),
+                    )
                 }
 
                 bitmap != null -> {
@@ -1016,13 +1025,18 @@ private fun InviteQrScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(strings.inviteQrRenews, fontSize = 11.sp, color = palette.mutedForeground, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
-                    Button(
-                        onClick = {
-                            state.code?.let { code ->
-                                copyToClipboard(context, joinCodeQrContent(instance, code))
-                            }
-                        },
-                    ) { Text(strings.inviteQrCopyLink) }
+                    ActionDockRow(
+                        actions = listOf(
+                            primaryDockAction(
+                                label = strings.inviteQrCopyLink,
+                                onClick = {
+                                    state.code?.let { code ->
+                                        copyToClipboard(context, joinCodeQrContent(instance, code))
+                                    }
+                                },
+                            ),
+                        ),
+                    )
                 }
             }
 

@@ -44,7 +44,9 @@ import com.rferic.zero27apps.data.WidgetDto
 import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.ui.UpdateState
 import androidx.compose.material3.Surface
+import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import kotlinx.serialization.json.JsonArray
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -284,7 +286,7 @@ private fun UpdateBanner(update: UpdateState, onInstall: () -> Unit) {
                     fontSize = 13.sp,
                 )
             }
-            Button(onClick = onInstall) { Text(strings.updateInstall) }
+            DockActionButton(primaryDockAction(strings.updateInstall, onInstall))
         }
     }
     val note = when (update) {

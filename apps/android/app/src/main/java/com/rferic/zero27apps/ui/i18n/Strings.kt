@@ -113,6 +113,7 @@ class Strings(private val values: Map<String, String>) {
     val todoMemberCountOne: String get() = values.getValue("todoMemberCountOne")
     val use: String get() = values.getValue("use")
     val cancel: String get() = values.getValue("cancel")
+    val more: String get() = values.getValue("more")
     val edit: String get() = values.getValue("edit")
     val invalidUrl: String get() = values.getValue("invalidUrl")
     val tryAgain: String get() = values.getValue("tryAgain")
@@ -1612,6 +1613,7 @@ object AppStrings {
         "add" to "Add",
         "use" to "Use",
         "cancel" to "Cancel",
+        "more" to "More",
         "edit" to "Edit",
         "invalidUrl" to "That is not a valid URL for this build.",
         "tryAgain" to "Try again",
@@ -2679,6 +2681,7 @@ object AppStrings {
         "add" to "Añadir",
         "use" to "Usar",
         "cancel" to "Cancelar",
+        "more" to "Más",
         "edit" to "Editar",
         "invalidUrl" to "Esa URL no es válida para esta versión.",
         "tryAgain" to "Reintentar",
@@ -3746,6 +3749,7 @@ object AppStrings {
         "add" to "Afegeix",
         "use" to "Fes servir",
         "cancel" to "Cancel·la",
+        "more" to "Més",
         "edit" to "Edita",
         "invalidUrl" to "Aquesta URL no és vàlida per a aquesta versió.",
         "tryAgain" to "Torna-ho a provar",
@@ -4813,6 +4817,7 @@ object AppStrings {
         "add" to "Engadir",
         "use" to "Usar",
         "cancel" to "Cancelar",
+        "more" to "Máis",
         "edit" to "Editar",
         "invalidUrl" to "Ese URL non é válido para esta versión.",
         "tryAgain" to "Tentar de novo",
@@ -5880,6 +5885,7 @@ object AppStrings {
         "add" to "Gehitu",
         "use" to "Erabili",
         "cancel" to "Utzi",
+        "more" to "Gehiago",
         "edit" to "Editatu",
         "invalidUrl" to "URL hori ez da baliozkoa bertsio honetarako.",
         "tryAgain" to "Saiatu berriro",
@@ -6947,6 +6953,7 @@ object AppStrings {
         "add" to "Ajouter",
         "use" to "Utiliser",
         "cancel" to "Annuler",
+        "more" to "Plus",
         "edit" to "Modifier",
         "invalidUrl" to "Cette URL n'est pas valide pour cette version.",
         "tryAgain" to "Réessayer",
@@ -8014,6 +8021,7 @@ object AppStrings {
         "add" to "Hinzufügen",
         "use" to "Verwenden",
         "cancel" to "Abbrechen",
+        "more" to "Mehr",
         "edit" to "Bearbeiten",
         "invalidUrl" to "Diese URL ist für diese Version ungültig.",
         "tryAgain" to "Erneut versuchen",
@@ -9081,6 +9089,7 @@ object AppStrings {
         "add" to "Aggiungi",
         "use" to "Usa",
         "cancel" to "Annulla",
+        "more" to "Altro",
         "edit" to "Modifica",
         "invalidUrl" to "Questo URL non è valido per questa versione.",
         "tryAgain" to "Riprova",
@@ -10148,6 +10157,7 @@ object AppStrings {
         "add" to "Adicionar",
         "use" to "Usar",
         "cancel" to "Cancelar",
+        "more" to "Mais",
         "edit" to "Editar",
         "invalidUrl" to "Este URL não é válido para esta versão.",
         "tryAgain" to "Tentar novamente",

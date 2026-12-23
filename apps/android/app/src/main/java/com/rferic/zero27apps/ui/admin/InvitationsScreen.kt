@@ -41,6 +41,8 @@ import com.rferic.zero27apps.data.AdminInvitationCreateBody
 import com.rferic.zero27apps.data.AdminInvitationDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -255,17 +257,21 @@ private fun InvitationRow(
             title = { Text(strings.adminRevoke) },
             text = { Text(Invitations.displayName(invitation.email, invitation.name)) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmingRevoke = false
-                    scope.launch {
-                        run {
-                            api.adminRevokeInvitation(invitation.id)
-                            strings.adminStatusRevoked
+                DialogConfirmButton(
+                    label = strings.adminRevoke,
+                    destructive = true,
+                    onClick = {
+                        confirmingRevoke = false
+                        scope.launch {
+                            run {
+                                api.adminRevokeInvitation(invitation.id)
+                                strings.adminStatusRevoked
+                            }
                         }
-                    }
-                }) { Text(strings.adminRevoke) }
+                    },
+                )
             },
-            dismissButton = { TextButton(onClick = { confirmingRevoke = false }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { confirmingRevoke = false }) },
         )
     }
 }
@@ -310,7 +316,8 @@ private fun CreateInvitation(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = strings.confirm,
                 enabled = Invitations.isSubmittable(email, name) && !busy,
                 onClick = {
                     busy = true
@@ -332,8 +339,8 @@ private fun CreateInvitation(
                         busy = false
                     }
                 },
-            ) { Text(strings.confirm) }
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }

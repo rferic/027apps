@@ -19,12 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,9 +41,17 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.DateEventDto
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -65,52 +69,6 @@ import kotlinx.coroutines.launch
 private fun googleErrorFrom(cause: Throwable, strings: Strings): String = when (cause) {
     is ApiException -> dateGoogleApiErrorText(cause, strings)
     else -> strings.datesErrorGeneric
-}
-
-@Composable
-private fun GooglePrimaryButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val palette = LocalPalette.current
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = palette.primary,
-            contentColor = palette.primaryForeground,
-        ),
-    ) {
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun GoogleOutlinedButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    destructive: Boolean = false,
-) {
-    val palette = LocalPalette.current
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = RoundedCornerShape(14.dp),
-    ) {
-        Text(
-            label,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (destructive) palette.destructive else palette.foreground,
-        )
-    }
 }
 
 @Composable
@@ -365,6 +323,7 @@ internal fun DatesGoogleSettingsPane(
         }
     }
 
+    val current = status
     Column(Modifier.fillMaxSize()) {
         DatesHeader(
             title = strings.datesGoogleTitle,
@@ -376,12 +335,12 @@ internal fun DatesGoogleSettingsPane(
         DatesBanner(banner, { banner = null }, palette, strings, destructive = bannerError)
         Column(
             Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val current = status
             when {
                 current == null && !loaded && loadError == null -> Box(
                     Modifier.fillMaxWidth().padding(24.dp),
@@ -391,14 +350,6 @@ internal fun DatesGoogleSettingsPane(
                 }
                 current == null && loadError != null -> {
                     Text(loadError.orEmpty(), fontSize = 13.sp, color = palette.destructive)
-                    GoogleOutlinedButton(
-                        label = strings.tryAgain,
-                        onClick = {
-                            loadError = null
-                            loaded = false
-                            scope.launch { loadStatus(announceConnect = false) }
-                        },
-                    )
                 }
                 current != null -> when (dateGoogleSettingsMode(current)) {
                     DateGoogleSettingsMode.NOT_CONFIGURED -> Text(
@@ -408,12 +359,6 @@ internal fun DatesGoogleSettingsPane(
                     )
                     DateGoogleSettingsMode.NOT_CONNECTED -> {
                         Text(strings.datesGoogleIntro, fontSize = 13.sp, color = palette.foreground)
-                        GooglePrimaryButton(
-                            label = strings.datesGoogleConnect,
-                            onClick = ::startConnect,
-                            enabled = busy == null,
-                            modifier = Modifier.testTag("google-settings-connect"),
-                        )
                         Text(strings.datesGoogleOnlySelected, fontSize = 11.sp, color = palette.mutedForeground)
                     }
                     DateGoogleSettingsMode.CONNECTED, DateGoogleSettingsMode.NEEDS_REAUTH -> {
@@ -425,12 +370,6 @@ internal fun DatesGoogleSettingsPane(
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.destructive,
-                                )
-                                GooglePrimaryButton(
-                                    label = strings.datesGoogleReconnect,
-                                    onClick = ::startConnect,
-                                    enabled = busy == null,
-                                    modifier = Modifier.testTag("google-settings-reconnect"),
                                 )
                             }
                             GoogleInfoRow(
@@ -456,12 +395,6 @@ internal fun DatesGoogleSettingsPane(
                             }
                             if (!connection.needsReauth) {
                                 DatesSectionTitle(strings.datesGoogleDefaultCalendar, palette)
-                                GoogleOutlinedButton(
-                                    label = strings.datesGoogleDefaultCalendar,
-                                    onClick = { chooserOpen = true },
-                                    enabled = busy == null,
-                                    modifier = Modifier.testTag("google-settings-calendar"),
-                                )
                                 Text(strings.datesGoogleCalendarHint, fontSize = 11.sp, color = palette.mutedForeground)
                                 Text(strings.datesGoogleCalendarChangeHint, fontSize = 11.sp, color = palette.mutedForeground)
                                 calendarError?.let { error ->
@@ -469,19 +402,6 @@ internal fun DatesGoogleSettingsPane(
                                 }
                             }
                             DatesSectionTitle(strings.datesGoogleSyncNow, palette)
-                            GooglePrimaryButton(
-                                label = if (busy == "sync") strings.datesGoogleSyncing else strings.datesGoogleSyncNow,
-                                onClick = ::syncNow,
-                                enabled = busy == null && !connection.needsReauth,
-                                modifier = Modifier.testTag("google-settings-sync"),
-                            )
-                            GoogleOutlinedButton(
-                                label = strings.datesGoogleDisconnect,
-                                onClick = { confirmDisconnect = true },
-                                enabled = busy == null,
-                                destructive = true,
-                                modifier = Modifier.testTag("google-settings-disconnect"),
-                            )
                             Text(strings.datesGoogleOnlySelected, fontSize = 11.sp, color = palette.mutedForeground)
                         }
                     }
@@ -489,6 +409,72 @@ internal fun DatesGoogleSettingsPane(
                 loadError != null -> Text(loadError.orEmpty(), fontSize = 13.sp, color = palette.destructive)
             }
             Spacer(Modifier.size(12.dp))
+        }
+        val connection = current?.connection
+        val mode = current?.let { dateGoogleSettingsMode(it) }
+        if (current == null && loadError != null) {
+            BottomActionDock(
+                navigationBarsPadding = false,
+                actions = listOf(
+                    primaryDockAction(
+                        label = strings.tryAgain,
+                        onClick = {
+                            loadError = null
+                            loaded = false
+                            scope.launch { loadStatus(announceConnect = false) }
+                        },
+                    ),
+                ),
+            )
+        } else if (mode == DateGoogleSettingsMode.NOT_CONNECTED) {
+            BottomActionDock(
+                navigationBarsPadding = false,
+                actions = listOf(
+                    primaryDockAction(
+                        label = strings.datesGoogleConnect,
+                        onClick = ::startConnect,
+                        enabled = busy == null,
+                        testTag = "google-settings-connect",
+                    ),
+                ),
+            )
+        } else if (connection != null && (mode == DateGoogleSettingsMode.CONNECTED || mode == DateGoogleSettingsMode.NEEDS_REAUTH)) {
+            BottomActionDock(
+                navigationBarsPadding = false,
+                leading = listOf(
+                    destructiveDockAction(
+                        label = strings.datesGoogleDisconnect,
+                        onClick = { confirmDisconnect = true },
+                        enabled = busy == null,
+                        testTag = "google-settings-disconnect",
+                    ),
+                ),
+                actions = if (connection.needsReauth) {
+                    listOf(
+                        primaryDockAction(
+                            label = strings.datesGoogleReconnect,
+                            onClick = ::startConnect,
+                            enabled = busy == null,
+                            testTag = "google-settings-reconnect",
+                        ),
+                    )
+                } else {
+                    listOf(
+                        secondaryDockAction(
+                            label = strings.datesGoogleDefaultCalendar,
+                            onClick = { chooserOpen = true },
+                            enabled = busy == null,
+                            testTag = "google-settings-calendar",
+                        ),
+                        primaryDockAction(
+                            label = if (busy == "sync") strings.datesGoogleSyncing else strings.datesGoogleSyncNow,
+                            onClick = ::syncNow,
+                            enabled = busy == null,
+                            testTag = "google-settings-sync",
+                        ),
+                    )
+                },
+            )
         }
     }
 
@@ -512,15 +498,17 @@ internal fun DatesGoogleSettingsPane(
             title = { Text(strings.datesGoogleDisconnect) },
             text = { Text(strings.datesGoogleDisconnectConfirm) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmDisconnect = false
-                    disconnect()
-                }) {
-                    Text(strings.datesGoogleDisconnect)
-                }
+                DialogConfirmButton(
+                    label = strings.datesGoogleDisconnect,
+                    onClick = {
+                        confirmDisconnect = false
+                        disconnect()
+                    },
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmDisconnect = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmDisconnect = false })
             },
         )
     }
@@ -660,13 +648,18 @@ internal fun DatesGoogleEventSection(
             current == null && !loaded && loadError == null -> LoadingIndicator(size = 22.dp)
             current == null -> {
                 Text(loadError ?: strings.datesErrorGeneric, fontSize = 13.sp, color = palette.destructive)
-                TextButton(onClick = {
-                    loadError = null
-                    loaded = false
-                    scope.launch { loadState() }
-                }) {
-                    Text(strings.tryAgain, fontSize = 13.sp)
-                }
+                ActionDockRow(
+                    actions = listOf(
+                        ghostDockAction(
+                            label = strings.tryAgain,
+                            onClick = {
+                                loadError = null
+                                loaded = false
+                                scope.launch { loadState() }
+                            },
+                        ),
+                    ),
+                )
             }
             else -> {
                 val mode = dateGoogleEventMode(current)
@@ -680,20 +673,27 @@ internal fun DatesGoogleEventSection(
                         fontWeight = FontWeight.SemiBold,
                         color = palette.destructive,
                     )
-                    GoogleOutlinedButton(
-                        label = strings.datesGoogleReconnect,
-                        onClick = onOpenGoogleSettings,
-                        modifier = Modifier.testTag("google-event-reconnect"),
+                    ActionDockRow(
+                        leading = if (current.sync.selected) {
+                            listOf(
+                                destructiveDockAction(
+                                    label = strings.datesGoogleStopSyncing,
+                                    onClick = { confirmStop = true },
+                                    enabled = !busy,
+                                    testTag = "google-event-stop",
+                                ),
+                            )
+                        } else {
+                            emptyList()
+                        },
+                        actions = listOf(
+                            primaryDockAction(
+                                label = strings.datesGoogleReconnect,
+                                onClick = onOpenGoogleSettings,
+                                testTag = "google-event-reconnect",
+                            ),
+                        ),
                     )
-                    if (current.sync.selected) {
-                        GoogleOutlinedButton(
-                            label = strings.datesGoogleStopSyncing,
-                            onClick = { confirmStop = true },
-                            enabled = !busy,
-                            destructive = true,
-                            modifier = Modifier.testTag("google-event-stop"),
-                        )
-                    }
                 } else {
                     when (mode) {
                         DateGoogleEventMode.NOT_CONFIGURED -> Text(
@@ -703,10 +703,14 @@ internal fun DatesGoogleEventSection(
                         )
                         DateGoogleEventMode.NOT_CONNECTED -> {
                             Text(strings.datesGoogleEventIntro, fontSize = 13.sp, color = palette.foreground)
-                            GooglePrimaryButton(
-                                label = strings.datesGoogleConnect,
-                                onClick = onOpenGoogleSettings,
-                                modifier = Modifier.testTag("google-event-connect"),
+                            ActionDockRow(
+                                actions = listOf(
+                                    primaryDockAction(
+                                        label = strings.datesGoogleConnect,
+                                        onClick = onOpenGoogleSettings,
+                                        testTag = "google-event-connect",
+                                    ),
+                                ),
                             )
                         }
                         DateGoogleEventMode.NOT_SELECTED -> {
@@ -718,11 +722,15 @@ internal fun DatesGoogleEventSection(
                                     fontSize = 12.sp,
                                     color = palette.mutedForeground,
                                 )
-                                GooglePrimaryButton(
-                                    label = strings.datesGoogleSyncEvent,
-                                    onClick = { chooserOpen = true },
-                                    enabled = !busy,
-                                    modifier = Modifier.testTag("google-event-sync"),
+                                ActionDockRow(
+                                    actions = listOf(
+                                        primaryDockAction(
+                                            label = strings.datesGoogleSyncEvent,
+                                            onClick = { chooserOpen = true },
+                                            enabled = !busy,
+                                            testTag = "google-event-sync",
+                                        ),
+                                    ),
                                 )
                             }
                         }
@@ -746,20 +754,27 @@ internal fun DatesGoogleEventSection(
                                     color = palette.destructive,
                                 )
                             }
-                            if (dateGoogleEventCanSelect(event.kind)) {
-                                GoogleOutlinedButton(
-                                    label = strings.datesGoogleChangeCalendar,
-                                    onClick = { chooserOpen = true },
-                                    enabled = !busy,
-                                    modifier = Modifier.testTag("google-event-change"),
-                                )
-                            }
-                            GoogleOutlinedButton(
-                                label = strings.datesGoogleStopSyncing,
-                                onClick = { confirmStop = true },
-                                enabled = !busy,
-                                destructive = true,
-                                modifier = Modifier.testTag("google-event-stop"),
+                            ActionDockRow(
+                                leading = listOf(
+                                    destructiveDockAction(
+                                        label = strings.datesGoogleStopSyncing,
+                                        onClick = { confirmStop = true },
+                                        enabled = !busy,
+                                        testTag = "google-event-stop",
+                                    ),
+                                ),
+                                actions = if (dateGoogleEventCanSelect(event.kind)) {
+                                    listOf(
+                                        secondaryDockAction(
+                                            label = strings.datesGoogleChangeCalendar,
+                                            onClick = { chooserOpen = true },
+                                            enabled = !busy,
+                                            testTag = "google-event-change",
+                                        ),
+                                    )
+                                } else {
+                                    emptyList()
+                                },
                             )
                         }
                     }
@@ -800,15 +815,17 @@ internal fun DatesGoogleEventSection(
             title = { Text(strings.datesGoogleStopSyncing) },
             text = { Text(strings.datesGoogleStopConfirm) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmStop = false
-                    stopSyncing()
-                }) {
-                    Text(strings.datesGoogleStopSyncing)
-                }
+                DialogConfirmButton(
+                    label = strings.datesGoogleStopSyncing,
+                    onClick = {
+                        confirmStop = false
+                        stopSyncing()
+                    },
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmStop = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmStop = false })
             },
         )
     }

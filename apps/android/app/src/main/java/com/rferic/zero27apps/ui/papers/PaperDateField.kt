@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.LocalDate
@@ -86,20 +88,26 @@ internal fun PaperDateField(
         DatePickerDialog(
             onDismissRequest = { picking = false },
             confirmButton = {
-                TextButton(onClick = {
-                    onValueChange(paperDateFromPickerMillis(state.selectedDateMillis))
-                    picking = false
-                }) { Text(strings.accept) }
+                DialogConfirmButton(
+                    label = strings.accept,
+                    onClick = {
+                        onValueChange(paperDateFromPickerMillis(state.selectedDateMillis))
+                        picking = false
+                    },
+                )
             },
             dismissButton = {
-                Row {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
                     if (value.isNotBlank()) {
-                        TextButton(onClick = {
-                            onValueChange("")
-                            picking = false
-                        }) { Text(strings.remove) }
+                        DialogDismissButton(
+                            label = strings.remove,
+                            onClick = {
+                                onValueChange("")
+                                picking = false
+                            },
+                        )
                     }
-                    TextButton(onClick = { picking = false }) { Text(strings.cancel) }
+                    DialogDismissButton(strings.cancel, onClick = { picking = false })
                 }
             },
         ) {

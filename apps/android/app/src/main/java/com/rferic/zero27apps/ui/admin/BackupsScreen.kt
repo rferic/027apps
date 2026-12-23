@@ -37,8 +37,14 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.AdminBackupOverviewDto
 import com.rferic.zero27apps.data.AdminBackupRunDto
 import com.rferic.zero27apps.data.ApiClient
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -213,22 +219,20 @@ private fun BackupsContent(
     ) {
         item { Summary(overview) }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(onClick = onBackup, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(strings.adminBackupNow)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = onVerify, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Text(strings.adminBackupVerify, fontSize = 12.sp)
-                    }
-                    TextButton(onClick = onDrill, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Text(strings.adminBackupDrill, fontSize = 12.sp)
-                    }
-                }
-                TextButton(onClick = onRestore, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(strings.adminBackupRestore, color = palette.destructive)
-                }
-            }
+            ActionDockRow(
+                leading = listOf(
+                    destructiveDockAction(
+                        label = strings.adminBackupRestore,
+                        onClick = onRestore,
+                        enabled = !busy,
+                    ),
+                ),
+                actions = listOf(
+                    ghostDockAction(strings.adminBackupVerify, onVerify, enabled = !busy),
+                    ghostDockAction(strings.adminBackupDrill, onDrill, enabled = !busy),
+                    primaryDockAction(strings.adminBackupNow, onBackup, enabled = !busy),
+                ),
+            )
         }
         if (notice != null) {
             item { Text(notice, fontSize = 12.sp, color = palette.mutedForeground) }
@@ -372,12 +376,13 @@ private fun DrillDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = strings.adminBackupDrill,
                 enabled = Backups.isValidSnapshot(snapshot) && !busy,
                 onClick = { onRun(snapshot.trim()) },
-            ) { Text(strings.adminBackupDrill) }
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -420,12 +425,14 @@ private fun RestoreDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = strings.adminBackupRestore,
                 enabled = Backups.canPrepareRestore(snapshot, target, typed) && !busy,
+                destructive = true,
                 onClick = { onPrepare(snapshot.trim(), target.trim()) },
-            ) { Text(strings.adminBackupRestore, color = palette.destructive) }
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 

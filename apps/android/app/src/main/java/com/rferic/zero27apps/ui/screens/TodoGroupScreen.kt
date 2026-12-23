@@ -49,11 +49,18 @@ import com.rferic.zero27apps.data.TodoCandidateDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoMemberDto
 import com.rferic.zero27apps.data.TodoTaskDto
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.SheetAction
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.ZoneId
@@ -149,11 +156,16 @@ fun TodoGroupPane(
                 )
             }
         }
-        Button(
-            onClick = onNewTask,
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
-            shape = RoundedCornerShape(14.dp),
-        ) { Text(strings.todoNewTask) }
+        BottomActionDock(
+            navigationBarsPadding = false,
+            actions = listOf(
+                primaryDockAction(
+                    label = strings.todoNewTask,
+                    onClick = onNewTask,
+                    icon = Icons.Filled.Add,
+                ),
+            ),
+        )
     }
 }
 
@@ -191,20 +203,32 @@ fun TodoGroupSettingsDialog(
         } else {
             strings.todoNoPower
         },
-        secondaryLabel = strings.close,
-        onSecondary = onDismiss,
+        footer = {
+            ActionDockRow(
+                leading = listOf(
+                    if (isOwner) {
+                        destructiveDockAction(
+                            label = strings.todoDelete,
+                            onClick = { confirmingDelete = true },
+                            icon = Icons.Filled.Delete,
+                        )
+                    } else {
+                        destructiveDockAction(
+                            label = strings.leaveGroup,
+                            onClick = { confirmingLeave = true },
+                            icon = Icons.Filled.ExitToApp,
+                        )
+                    },
+                ),
+                actions = buildList {
+                    add(ghostDockAction(strings.close, onDismiss))
+                    if (isOwner) {
+                        add(primaryDockAction(strings.edit, onEdit, icon = Icons.Filled.Edit))
+                    }
+                },
+            )
+        },
         content = {
-            // Editing is a proper button, not a loose row: it is the first thing
-            // an owner reaches for in a settings sheet.
-            if (isOwner) {
-                TodoSheetButton(
-                    strings.edit,
-                    icon = Icons.Filled.Edit,
-                    outlined = true,
-                    onClick = onEdit,
-                )
-            }
-
             TodoSectionLabel(strings.todoMembers)
             members.forEach { member ->
                 Row(
@@ -300,27 +324,6 @@ fun TodoGroupSettingsDialog(
                 }
             }
 
-            // The way out lives apart, under a rule and in red: it is not one
-            // more row of the sheet.
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(palette.border))
-            if (isOwner) {
-                TodoSheetButton(
-                    strings.todoDelete,
-                    icon = Icons.Filled.Delete,
-                    outlined = true,
-                    destructive = true,
-                    onClick = { confirmingDelete = true },
-                )
-            } else {
-                TodoSheetButton(
-                    strings.leaveGroup,
-                    icon = Icons.Filled.ExitToApp,
-                    outlined = true,
-                    destructive = true,
-                    onClick = { confirmingLeave = true },
-                )
-            }
         },
     )
 
@@ -330,15 +333,17 @@ fun TodoGroupSettingsDialog(
             title = { Text(strings.todoDeleteGroupConfirm) },
             text = { Text(group.name) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = strings.todoDelete,
                     onClick = {
                         confirmingDelete = false
                         onDelete()
                     },
-                ) { Text(strings.todoDelete) }
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmingDelete = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmingDelete = false })
             },
         )
     }
@@ -349,15 +354,17 @@ fun TodoGroupSettingsDialog(
             title = { Text(strings.todoLeaveGroupConfirm) },
             text = { Text(group.name) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = strings.leaveGroup,
                     onClick = {
                         confirmingLeave = false
                         onLeave()
                     },
-                ) { Text(strings.leaveGroup) }
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmingLeave = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmingLeave = false })
             },
         )
     }

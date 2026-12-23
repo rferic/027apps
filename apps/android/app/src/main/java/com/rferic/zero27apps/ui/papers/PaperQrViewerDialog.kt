@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +65,8 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperImageDecoder
 import com.rferic.zero27apps.papers.local.PaperQrCrop
 import com.rferic.zero27apps.papers.local.PaperQrDecoder
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.screens.DocumentExpiryBadge
 import com.rferic.zero27apps.ui.screens.maskedDocumentNumber
@@ -385,6 +388,18 @@ fun PaperQrViewerDialog(
                             }
                         }
                     }
+                    if (onEdit != null) {
+                        BottomActionDock(
+                            navigationBarsPadding = true,
+                            actions = listOf(
+                                primaryDockAction(
+                                    label = strings.edit,
+                                    onClick = onEdit,
+                                    icon = Icons.Filled.Edit,
+                                ),
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -475,16 +490,6 @@ private fun QrViewerHeader(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-            }
-            if (onEdit != null) {
-                OutlinedButton(
-                    onClick = onEdit,
-                    modifier = Modifier.heightIn(min = 44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text(strings.edit, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

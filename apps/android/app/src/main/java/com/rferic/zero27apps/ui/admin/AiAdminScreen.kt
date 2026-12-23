@@ -51,6 +51,8 @@ import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.AiText
@@ -330,8 +332,10 @@ private fun AiConnectorsTab(api: ApiClient, locale: String) {
             title = { Text(strings.aiArchiveQuestion) },
             text = { Text(AiConnectors.archiveConfirmText(target, strings), fontSize = 12.sp) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = if (archiving) strings.aiArchiving else strings.aiArchive,
                     enabled = !archiving,
+                    destructive = true,
                     onClick = {
                         archivingId = target.id
                         actionError = null
@@ -355,10 +359,13 @@ private fun AiConnectorsTab(api: ApiClient, locale: String) {
                             archiveTarget = null
                         }
                     },
-                ) { Text(if (archiving) strings.aiArchiving else strings.aiArchive, color = palette.destructive) }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { if (!archiving) archiveTarget = null }) { Text(strings.cancel) }
+                DialogDismissButton(
+                    label = strings.cancel,
+                    onClick = { if (!archiving) archiveTarget = null },
+                )
             },
         )
     }

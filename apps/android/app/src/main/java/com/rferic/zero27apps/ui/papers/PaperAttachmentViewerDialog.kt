@@ -40,6 +40,8 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentPhotos
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperQrCrop
 import com.rferic.zero27apps.papers.local.PaperQrDecoder
+import com.rferic.zero27apps.ui.components.ActionDockRow
+import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
@@ -200,7 +202,11 @@ fun PaperAttachmentViewerDialog(
                         }
                     }
                 }
-                TextButton(onClick = onDismiss) { Text(strings.paperAttachmentClose) }
+                ActionDockRow(
+                    actions = listOf(
+                        ghostDockAction(strings.paperAttachmentClose, onDismiss),
+                    ),
+                )
             }
         }
     }

@@ -68,7 +68,11 @@ import com.rferic.zero27apps.papers.local.PaperQrCrop
 import com.rferic.zero27apps.papers.local.PaperQrCropRenderer
 import com.rferic.zero27apps.papers.local.PaperQrEnlargedSource
 import com.rferic.zero27apps.papers.local.PaperQrKind
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -205,17 +209,16 @@ fun PaperQrActionsContent(
                 )
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = if (wallet) strings.paperQrAdd else strings.paperQrOpen,
                     onClick = {
                         confirmAction = null
                         openQrUrl(context, classified, strings)
                     },
-                ) {
-                    Text(if (wallet) strings.paperQrAdd else strings.paperQrOpen)
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmAction = null }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmAction = null })
             },
         )
     }
@@ -347,19 +350,15 @@ fun PaperQrFullscreenDialog(
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
                 )
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.heightIn(min = 44.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(strings.paperAttachmentClose, color = Color.Black)
-                }
+                ActionDockRow(
+                    actions = listOf(
+                        ghostDockAction(
+                            label = strings.paperAttachmentClose,
+                            onClick = onDismiss,
+                            icon = Icons.Filled.Close,
+                        ),
+                    ),
+                )
             }
         }
     }

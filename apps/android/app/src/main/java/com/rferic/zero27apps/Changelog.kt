@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.29",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Android: bottom action buttons across Papers, Dates, OweNo, Finances, NotNow and the shared sheets and dialogs now follow one standard dock: actions grouped on the right with a single primary at the far right, destructive actions isolated on the left, and extra actions in a More menu, with consistent spacing, safe-area padding and right-aligned dialog buttons."),
+                "es" to listOf("Android: los botones de acción al pie de Papeles, Fechas, OweNo, Finanzas, NotNow y de las hojas y diálogos compartidos siguen ahora un mismo estándar: acciones agrupadas a la derecha con una sola primaria en el extremo derecho, lo destructivo aislado a la izquierda y las acciones extra en un menú «Más», con espaciado coherente, respeto por el área segura y botones de diálogo alineados a la derecha."),
+                "ca" to listOf("Android: els botons d'acció al peu de Papers, Dates, OweNo, Finances, NotNow i de les fulles i diàlegs compartits segueixen ara un mateix estàndard: accions agrupades a la dreta amb una sola primària a l'extrem dret, el destructiu aïllat a l'esquerra i les accions extra en un menú «Més», amb espaiat coherent, respecte per l'àrea segura i botons de diàleg alineats a la dreta."),
+                "gl" to listOf("Android: os botóns de acción ao pé de Papers, Datas, OweNo, Finanzas, NotNow e das follas e diálogos compartidos seguen agora un mesmo estándar: accións agrupadas á dereita cunha soa primaria no extremo dereito, o destructivo illado á esquerda e as accións extra nun menú «Máis», con espazado coherente, respecto pola área segura e botóns de diálogo aliñados á dereita."),
+                "eu" to listOf("Android: Paperak, Datak, OweNo, Finantzak, NotNow eta partekatutako orri eta elkarrizketen beheko ekintza-botoiek estandar bera darabilte orain: ekintzak eskuinean multzokatuta, primario bakarra eskuin muturrean, suntsitzailea ezkerrean bakartuta eta gainerako ekintzak «Gehiago» menu batean, tarte koherenteekin, eremu segurua errespetatuz eta elkarrizketetako botoiak eskuinera lerrokatuta."),
+                "pt" to listOf("Android: os botões de ação no rodapé de Papers, Datas, OweNo, Finanças, NotNow e das folhas e diálogos partilhados seguem agora um único padrão: ações agrupadas à direita com uma só primária no extremo direito, o destrutivo isolado à esquerda e as ações extra num menu «Mais», com espaçamento coerente, respeito pela área segura e botões de diálogo alinhados à direita."),
+                "fr" to listOf("Android : les boutons d'action en bas de Papiers, Dates, OweNo, Finances, NotNow et des feuilles et boîtes de dialogue partagées suivent désormais un même standard : actions regroupées à droite avec une seule action principale tout à droite, le destructif isolé à gauche et les actions supplémentaires dans un menu « Plus », avec un espacement cohérent, le respect de la zone sûre et des boutons de dialogue alignés à droite."),
+                "it" to listOf("Android: i pulsanti di azione in fondo a Carte, Date, OweNo, Finanze, NotNow e ai fogli e dialoghi condivisi seguono ora un unico standard: azioni raggruppate a destra con una sola primaria all'estremità destra, il distruttivo isolato a sinistra e le azioni extra in un menu «Altro», con spaziatura coerente, rispetto della safe area e pulsanti dei dialoghi allineati a destra."),
+                "de" to listOf("Android: Die Aktionsschaltflächen am unteren Rand von Papiere, Termine, OweNo, Finanzen, NotNow sowie der gemeinsamen Sheets und Dialoge folgen jetzt einem einheitlichen Standard: Aktionen rechts gruppiert mit genau einer primären Aktion ganz rechts, Destruktives isoliert links und weitere Aktionen im Menü „Mehr“, mit einheitlichen Abständen, sicherer Bildschirmzone und rechtsbündigen Dialogschaltflächen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.28",
             date = "2026-12-23",
             notes = mapOf(

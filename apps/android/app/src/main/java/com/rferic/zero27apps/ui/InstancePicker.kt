@@ -2,6 +2,8 @@ package com.rferic.zero27apps.ui
 
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.AppFormSheet
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,14 +62,18 @@ fun InstancePickerDialog(
             title = { Text(strings.removeInstanceTitle) },
             text = { Text(strings.removeInstanceBody.replace("{instance}", url)) },
             confirmButton = {
-                TextButton(onClick = {
-                    onRemove(url)
-                    pendingRemove = null
-                    if (selected == url) selected = current
-                }) { Text(strings.remove) }
+                DialogConfirmButton(
+                    label = strings.remove,
+                    onClick = {
+                        onRemove(url)
+                        pendingRemove = null
+                        if (selected == url) selected = current
+                    },
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { pendingRemove = null }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { pendingRemove = null })
             },
         )
     }
@@ -144,10 +150,13 @@ fun InstancePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onPick(selected) }) { Text(strings.use) }
+            DialogConfirmButton(
+                label = strings.use,
+                onClick = { onPick(selected) },
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.cancel) }
+            DialogDismissButton(strings.cancel, onClick = onDismiss)
         },
     )
 }

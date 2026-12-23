@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.ui.components.ActionDockRow
+import com.rferic.zero27apps.ui.components.secondaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
@@ -57,54 +59,22 @@ fun PaperAttachmentActions(
                 fontSize = 12.sp,
             )
         }
-        Row(
-            modifier = Modifier.heightIn(min = 44.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                onClick = onTakePhoto,
-                enabled = enabled,
-                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                shape = RoundedCornerShape(13.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-            ) {
-                Icon(
-                    imageVector = paperAttachmentIcon("camera"),
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    strings.paperAttachmentTakePhoto,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-            }
-            OutlinedButton(
-                onClick = onChooseFile,
-                enabled = enabled,
-                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                shape = RoundedCornerShape(13.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-            ) {
-                Icon(
-                    imageVector = paperAttachmentIcon("paperclip"),
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    strings.paperAttachmentChooseFile,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-            }
-        }
+        ActionDockRow(
+            actions = listOf(
+                secondaryDockAction(
+                    label = strings.paperAttachmentTakePhoto,
+                    onClick = onTakePhoto,
+                    enabled = enabled,
+                    icon = paperAttachmentIcon("camera"),
+                ),
+                secondaryDockAction(
+                    label = strings.paperAttachmentChooseFile,
+                    onClick = onChooseFile,
+                    enabled = enabled,
+                    icon = paperAttachmentIcon("paperclip"),
+                ),
+            ),
+        )
         if (attachmentsAvailable && !canAddMore) {
             Text(
                 strings.paperAttachmentTooMany,

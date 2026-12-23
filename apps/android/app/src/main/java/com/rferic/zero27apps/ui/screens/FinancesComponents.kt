@@ -54,7 +54,12 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesEnvelopeDto
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.privacy.Amount
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -556,7 +561,40 @@ internal fun FinancesMovementFiltersSheet(
     var draft by remember { mutableStateOf(initial) }
     var invalidDate by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
-    AppSheet(onDismissRequest = onDismiss, title = strings.financesFilters) {
+    fun clearFilters() {
+        // Clearing is an immediate action: apply the empty filters right away
+        // so the host closes the sheet and the list/report visibly resets
+        // instead of waiting for a second tap on Apply.
+        val cleared = FinancesMovementFilters()
+        draft = cleared
+        invalidDate = false
+        onApply(cleared)
+    }
+    fun applyFilters() {
+        if (!financesFiltersValid(draft)) {
+            invalidDate = true
+        } else {
+            onApply(draft)
+        }
+    }
+    AppSheet(
+        onDismissRequest = onDismiss,
+        title = strings.financesFilters,
+        footer = {
+            ActionDockRow(
+                actions = listOf(
+                    ghostDockAction(
+                        label = strings.financesClearFilters,
+                        onClick = ::clearFilters,
+                    ),
+                    primaryDockAction(
+                        label = strings.financesApply,
+                        onClick = ::applyFilters,
+                    ),
+                ),
+            )
+        },
+    ) {
         OutlinedTextField(
             value = draft.concept,
             onValueChange = { draft = draft.copy(concept = it); invalidDate = false },
@@ -714,31 +752,6 @@ internal fun FinancesMovementFiltersSheet(
             },
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(
-                onClick = {
-                    // Clearing is an immediate action: apply the empty filters
-                    // right away so the host closes the sheet and the list/report
-                    // visibly resets instead of waiting for a second tap on Apply.
-                    val cleared = FinancesMovementFilters()
-                    draft = cleared
-                    invalidDate = false
-                    onApply(cleared)
-                },
-                modifier = Modifier.weight(1f),
-            ) { Text(strings.financesClearFilters) }
-            Button(
-                onClick = {
-                    if (!financesFiltersValid(draft)) {
-                        invalidDate = true
-                    } else {
-                        onApply(draft)
-                    }
-                },
-                modifier = Modifier.weight(1f),
-            ) { Text(strings.financesApply) }
-        }
-        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -782,15 +795,18 @@ private fun FinancesDateRangeDialog(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
-                val from = isoFromMillis(state.selectedStartDateMillis)
-                val end = isoFromMillis(state.selectedEndDateMillis)
-                val to = if (from.isNotEmpty() && end.isEmpty()) from else end
-                onApply(from, to)
-            }) { Text(strings.financesApply) }
+            DialogConfirmButton(
+                label = strings.financesApply,
+                onClick = {
+                    val from = isoFromMillis(state.selectedStartDateMillis)
+                    val end = isoFromMillis(state.selectedEndDateMillis)
+                    val to = if (from.isNotEmpty() && end.isEmpty()) from else end
+                    onApply(from, to)
+                },
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.cancel) }
+            DialogDismissButton(strings.cancel, onClick = onDismiss)
         },
     ) {
         DateRangePicker(

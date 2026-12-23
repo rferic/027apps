@@ -43,6 +43,8 @@ import com.rferic.zero27apps.data.AdminApiKeyDto
 import com.rferic.zero27apps.data.AdminApiKeyScopesDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -182,11 +184,13 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
             title = { Text(strings.adminRevoke) },
             text = { Text(key.name) },
             confirmButton = {
-                TextButton(onClick = { confirming = false; onRevoke() }) {
-                    Text(strings.adminRevoke, color = LocalPalette.current.destructive)
-                }
+                DialogConfirmButton(
+                    label = strings.adminRevoke,
+                    onClick = { confirming = false; onRevoke() },
+                    destructive = true,
+                )
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { confirming = false }) },
         )
     }
 }
@@ -250,7 +254,8 @@ private fun CreateApiKeyDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = strings.save,
                 enabled = ApiKeys.canCreate(name, chosen) && !busy,
                 onClick = {
                     busy = true
@@ -269,9 +274,9 @@ private fun CreateApiKeyDialog(
                         busy = false
                     }
                 },
-            ) { Text(strings.save) }
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -298,6 +303,6 @@ private fun ShowSecretDialog(secret: String, onDismiss: () -> Unit) {
                 }) { Text(strings.adminCopy) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.done) } },
+        confirmButton = { DialogConfirmButton(strings.done, onClick = onDismiss) },
     )
 }

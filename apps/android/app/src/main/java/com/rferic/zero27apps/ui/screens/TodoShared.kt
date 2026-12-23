@@ -324,57 +324,6 @@ internal fun powerPeriodName(period: String?, strings: Strings): String? = when 
     else -> null
 }
 
-/** One sheet action, full width: filled for the primary, outlined for the rest. */
-@Composable
-internal fun TodoSheetButton(
-    label: String,
-    icon: ImageVector? = null,
-    outlined: Boolean = false,
-    destructive: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val palette = LocalPalette.current
-    val content: @Composable RowScope.() -> Unit = {
-        if (icon != null) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (outlined) {
-                    if (destructive) palette.destructive else palette.foreground
-                } else {
-                    palette.accentForeground
-                },
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    }
-    if (outlined) {
-        OutlinedButton(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, if (destructive) palette.destructive else palette.border),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = if (destructive) palette.destructive else palette.foreground,
-            ),
-            content = content,
-        )
-    } else {
-        Button(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = palette.accent,
-                contentColor = palette.accentForeground,
-            ),
-            content = content,
-        )
-    }
-}
-
 /** The same list with one item moved; out-of-range positions change nothing. */
 internal fun <T> moved(items: List<T>, from: Int, to: Int): List<T> {
     if (from == to || from !in items.indices || to !in items.indices) return items
