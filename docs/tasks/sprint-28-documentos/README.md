@@ -9,6 +9,18 @@ plan: docs/tasks/sprint-28-documentos/spec.md
 
 # Sprint 28 — Documentos y renovaciones
 
+> **Actualización 2026-12-23 (item 252, puente de eventos en serverless).** En producción y
+> staging las alertas no creaban el evento en Dates (`503 event_link_unavailable`) aunque `dates`
+> estuviera activo y público: `registerModulePorts()` se ejecutaba en el hook de
+> `instrumentation.ts`, pero el bundle de la ruta de Papers es otro runtime y su mapa de fábricas
+> seguía vacío. Ahora `apps/admin/src/lib/module-ports.ts` expone `resolveHostEventLinkPort`, que
+> vuelve a registrar las fábricas (idempotente) y resuelve el puerto en la misma instancia;
+> `documentsDeps()` y `handleDocuments()` en `apps/admin/src/lib/papers.ts` lo inyectan como
+> `resolveEventLinkPort`, así que la API, el panel, la PWA y el MCP resuelven siempre el adaptador
+> real de Dates. Sin cambios de esquema ni de clientes; la app Android sigue llamando a la misma
+> API. Tests de regresión en `apps/admin/src/lib/papers-event-port.test.ts` y
+> `apps/admin/src/app/api/v1/papers/routes.test.ts`.
+>
 > **Actualización 2026-12-23 (Papers 1.9.0, días de alerta configurables, item 250).** Las
 > alertas dejan de ser fijas 60/30/7: cada documento guarda `alert_days` (`int[]`, por defecto
 > `[60, 30, 7]`, 1..10 enteros únicos 1..365 normalizados de mayor a menor) mediante la

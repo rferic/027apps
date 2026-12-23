@@ -18,6 +18,7 @@ import { ZodError, z } from "zod";
 import type { RevealDocumentNumberResult } from "@/lib/document-numbers";
 import { getInfra, runInTransaction } from "@/lib/api/door";
 import { resolveLocale } from "@/lib/locale";
+import { resolveHostEventLinkPort } from "@/lib/module-ports";
 
 /** The shared budget bucket of the explicit number reveal (60 per user per hour). */
 export const DOCUMENT_NUMBER_REVEAL_BUCKET = "papers:number-reveal";
@@ -33,7 +34,11 @@ export async function documentsDeps(): Promise<{
   return {
     door: deps,
     auth,
-    documents: { db: settingsDeps.db, withTransaction: runInTransaction },
+    documents: {
+      db: settingsDeps.db,
+      withTransaction: runInTransaction,
+      resolveEventLinkPort: resolveHostEventLinkPort,
+    },
     userId: documentsUserId,
   };
 }
@@ -155,6 +160,7 @@ export function handleDocuments(
               withTransaction: runInTransaction,
               caller: ctx.caller,
               locale,
+              resolveEventLinkPort: resolveHostEventLinkPort,
             },
             userId,
             locale,
