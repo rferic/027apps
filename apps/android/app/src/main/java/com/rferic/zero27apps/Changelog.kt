@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.18",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Dates: Google Calendar settings let you connect your account, choose the default calendar, see the connection status and sync on demand; from an event's detail you can sync that event to the calendar you choose, change its calendar or stop syncing it, and only events you select are synced."),
+                "es" to listOf("Fechas: los ajustes de Google Calendar permiten conectar tu cuenta, elegir el calendario predeterminado, ver el estado de la conexión y sincronizar cuando quieras; desde la ficha de un evento puedes sincronizarlo con el calendario que elijas, cambiar su calendario o dejar de sincronizarlo, y solo se sincronizan los eventos que seleccionas."),
+                "ca" to listOf("Dates: els ajustos de Google Calendar permeten connectar el teu compte, triar el calendari predeterminat, veure l'estat de la connexió i sincronitzar quan vulguis; des de la fitxa d'un esdeveniment pots sincronitzar-lo amb el calendari que triïs, canviar-li el calendari o deixar de sincronitzar-lo, i només se sincronitzen els esdeveniments que selecciones."),
+                "gl" to listOf("Datas: os axustes de Google Calendar permiten conectar a túa conta, escoller o calendario predeterminado, ver o estado da conexión e sincronizar cando queiras; desde a ficha dun evento podes sincronizalo co calendario que escolleas, cambiar o seu calendario ou deixar de sincronizalo, e só se sincronizan os eventos que seleccionas."),
+                "eu" to listOf("Datak: Google Calendar-eko ezarpenek zure kontua konektatzeko, egutegi lehenetsia aukeratzeko, konexioaren egoera ikusteko eta nahi duzunean sinkronizatzeko aukera ematen dute; gertaera baten fitxatik gertaera hori aukeratzen duzun egutegiarekin sinkroniza dezakezu, bere egutegia aldatu edo sinkronizatzeari utzi, eta hautatzen dituzun gertaerak baino ez dira sinkronizatzen."),
+                "pt" to listOf("Datas: as definições do Google Calendar permitem ligar a tua conta, escolher o calendário predefinido, ver o estado da ligação e sincronizar quando quiseres; na ficha de um evento podes sincronizá-lo com o calendário que escolheres, alterar o seu calendário ou parar de o sincronizar, e só são sincronizados os eventos que selecionas."),
+                "fr" to listOf("Dates : les réglages de Google Agenda permettent de connecter votre compte, de choisir le calendrier par défaut, de voir l'état de la connexion et de synchroniser à la demande ; depuis la fiche d'un événement, vous pouvez le synchroniser avec le calendrier de votre choix, changer son calendrier ou arrêter sa synchronisation, et seuls les événements que vous sélectionnez sont synchronisés."),
+                "it" to listOf("Date: le impostazioni di Google Calendar permettono di collegare il tuo account, scegliere il calendario predefinito, vedere lo stato della connessione e sincronizzare quando vuoi; dalla scheda di un evento puoi sincronizzarlo con il calendario che scegli, cambiarne il calendario o smettere di sincronizzarlo, e vengono sincronizzati solo gli eventi che selezioni."),
+                "de" to listOf("Termine: In den Google Kalender-Einstellungen kannst du dein Konto verbinden, den Standardkalender wählen, den Verbindungsstatus sehen und auf Wunsch synchronisieren; in der Terminansicht kannst du einen Termin mit dem gewählten Kalender synchronisieren, seinen Kalender ändern oder die Synchronisierung beenden, und nur ausgewählte Termine werden synchronisiert."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.17",
             date = "2026-12-23",
             notes = mapOf(

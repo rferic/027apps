@@ -205,6 +205,7 @@ internal fun kindLabel(kind: String, strings: Strings): String = when (kind) {
     "anniversary" -> strings.datesKindAnniversary
     "reminder" -> strings.datesKindReminder
     "source" -> strings.datesKindSource
+    "google" -> strings.datesKindGoogle
     else -> kind
 }
 

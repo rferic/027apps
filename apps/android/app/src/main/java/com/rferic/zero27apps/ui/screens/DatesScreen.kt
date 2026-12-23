@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -123,6 +124,7 @@ fun DatesScreen(
     var notice by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf<DateEventDto?>(null) }
     var confirmLeave by remember { mutableStateOf<DateEventDto?>(null) }
+    var googleSettingsOpen by remember { mutableStateOf(false) }
 
     fun fail(cause: Throwable) {
         if (cause is CancellationException) throw cause
@@ -254,12 +256,13 @@ fun DatesScreen(
         }
     }
 
-    BackHandler(enabled = formOpen || detail != null) {
+    BackHandler(enabled = formOpen || detail != null || googleSettingsOpen) {
         when {
             formOpen -> {
                 formOpen = false
                 editing = null
             }
+            googleSettingsOpen -> googleSettingsOpen = false
             detail != null -> detail = null
         }
     }
@@ -283,6 +286,13 @@ fun DatesScreen(
                 onOpenOrigin = onOpenOrigin,
                 onSave = ::saveDraft,
             )
+        } else if (googleSettingsOpen) {
+            DatesGoogleSettingsPane(
+                api = api,
+                timezone = zone.id,
+                locale = locale,
+                onBack = { googleSettingsOpen = false },
+            )
         } else {
             val current = detail
             if (current != null) {
@@ -299,14 +309,17 @@ fun DatesScreen(
                     DatesDetailPane(
                         event = current,
                         userId = userId,
+                        timezone = zone.id,
                         locale = locale,
                         strings = strings,
                         people = peopleNames,
                         catalogue = catalogue,
+                        api = api,
                         onEdit = { openForm(current) },
                         onDelete = { confirmDelete = current },
                         onLeave = { confirmLeave = current },
                         onOpenOrigin = onOpenOrigin,
+                        onOpenGoogleSettings = { googleSettingsOpen = true },
                     )
                 }
             } else {
@@ -318,6 +331,13 @@ fun DatesScreen(
                         logoHeaders = moduleIconHeaders,
                         strings = strings,
                         trailing = {
+                            IconButton(onClick = { googleSettingsOpen = true }) {
+                                Icon(
+                                    Icons.Filled.Settings,
+                                    contentDescription = strings.datesGoogleTitle,
+                                    tint = palette.foreground,
+                                )
+                            }
                             IconButton(onClick = { openForm(null) }) {
                                 Icon(
                                     Icons.Filled.Add,
@@ -418,7 +438,7 @@ fun DatesScreen(
 }
 
 @Composable
-private fun DatesHeader(
+internal fun DatesHeader(
     title: String,
     onBack: () -> Unit,
     logoUrl: String?,
@@ -456,7 +476,7 @@ private fun DatesHeader(
 }
 
 @Composable
-private fun DatesBanner(
+internal fun DatesBanner(
     message: String?,
     onDismiss: () -> Unit,
     palette: com.rferic.zero27apps.ui.theme.Palette,
@@ -774,14 +794,17 @@ private fun DatesMonthPane(
 private fun DatesDetailPane(
     event: DateEventDto,
     userId: String?,
+    timezone: String,
     locale: String,
     strings: Strings,
     people: Map<String, String>,
     catalogue: DateCatalogueOptions,
+    api: ApiClient,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onLeave: () -> Unit,
     onOpenOrigin: (String) -> Unit,
+    onOpenGoogleSettings: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val isCreator = userId != null && event.createdBy == userId
@@ -871,6 +894,14 @@ private fun DatesDetailPane(
             Text(notes, fontSize = 13.sp, color = palette.foreground)
         }
 
+        DatesGoogleEventSection(
+            api = api,
+            event = event,
+            timezone = timezone,
+            locale = locale,
+            onOpenGoogleSettings = onOpenGoogleSettings,
+        )
+
         val edited = lastEditedText(event, userId, people, locale, strings)
         if (edited != null) {
             Text(edited, fontSize = 11.sp, color = palette.mutedForeground)
@@ -900,7 +931,7 @@ private fun DatesDetailPane(
 }
 
 @Composable
-private fun DatesSectionTitle(text: String, palette: com.rferic.zero27apps.ui.theme.Palette) {
+internal fun DatesSectionTitle(text: String, palette: com.rferic.zero27apps.ui.theme.Palette) {
     Text(
         text.uppercase(),
         fontSize = 11.sp,
