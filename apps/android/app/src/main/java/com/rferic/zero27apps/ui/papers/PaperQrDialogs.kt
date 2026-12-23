@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -62,7 +64,9 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
 import com.rferic.zero27apps.papers.local.PaperQrClassifier
 import com.rferic.zero27apps.papers.local.PaperQrContent
-import com.rferic.zero27apps.papers.local.PaperQrGenerator
+import com.rferic.zero27apps.papers.local.PaperQrCrop
+import com.rferic.zero27apps.papers.local.PaperQrCropRenderer
+import com.rferic.zero27apps.papers.local.PaperQrEnlargedSource
 import com.rferic.zero27apps.papers.local.PaperQrKind
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -84,6 +88,7 @@ fun PaperQrActionsContent(
     modifier: Modifier = Modifier,
     onOpenFile: (() -> Unit)? = null,
     openFileEnabled: Boolean = true,
+    originalCrop: PaperQrCrop? = null,
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
@@ -176,6 +181,7 @@ fun PaperQrActionsContent(
         PaperQrFullscreenDialog(
             content = content,
             originalBitmap = originalBitmap,
+            originalCrop = originalCrop,
             onDismiss = { showFullscreen = false },
         )
     }
@@ -271,19 +277,28 @@ internal fun PaperQrActionButton(
 }
 
 /**
- * Full-screen QR on white with maximum brightness so another reader can scan
- * it. A crisp QR is re-generated from the content; the original image is only
- * a fallback if generation fails.
+ * Full-screen QR on a light scanning surface with maximum brightness so
+ * another reader can scan it. When the attachment image and its saved crop
+ * rect are available, the enlarged view shows the original code cropped and
+ * scaled up; otherwise a crisp QR is re-generated from the decoded payload.
  */
 @Composable
 fun PaperQrFullscreenDialog(
     content: String,
     originalBitmap: Bitmap?,
     onDismiss: () -> Unit,
+    originalCrop: PaperQrCrop? = null,
 ) {
     val strings = LocalStrings.current
-    val qrBitmap = remember(content) {
-        PaperQrGenerator.render(content, PaperQrGenerator.DEFAULT_SIZE)
+    val enlarged = remember(content, originalBitmap, originalCrop) {
+        PaperQrCropRenderer.render(content, originalBitmap, originalCrop)
+    }
+    DisposableEffect(enlarged) {
+        onDispose {
+            if (enlarged != null && enlarged.source != PaperQrEnlargedSource.ORIGINAL_IMAGE) {
+                enlarged.bitmap.recycle()
+            }
+        }
     }
     Dialog(
         onDismissRequest = onDismiss,
@@ -302,14 +317,29 @@ fun PaperQrFullscreenDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
-                val shown = qrBitmap ?: originalBitmap
+                val shown = enlarged?.bitmap
                 if (shown != null) {
-                    Image(
-                        bitmap = shown.asImageBitmap(),
-                        contentDescription = strings.paperQrTitle,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
-                    )
+                    val sourceTag = when (enlarged.source) {
+                        PaperQrEnlargedSource.ORIGINAL_CROP -> "paper-qr-fullscreen-original"
+                        else -> "paper-qr-fullscreen-regenerated"
+                    }
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 520.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .background(Color.White, RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            bitmap = shown.asImageBitmap(),
+                            contentDescription = strings.paperQrTitle,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(sourceTag),
+                        )
+                    }
                 }
                 Text(
                     strings.paperQrFullscreenHint,

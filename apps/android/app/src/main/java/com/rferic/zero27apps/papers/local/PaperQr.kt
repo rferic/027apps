@@ -12,11 +12,15 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.InvertedLuminanceSource
 import com.google.zxing.LuminanceSource
 import com.google.zxing.MultiFormatReader
+import com.google.zxing.Result
+import com.google.zxing.ResultPoint
 import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeWriter
 import java.net.URI
 import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.serialization.Serializable
 
 /**
  * Local QR support for Papers attachments.
@@ -107,6 +111,49 @@ object PaperQrClassifier {
 }
 
 /**
+ * Normalized crop of the detected code inside the original attachment image,
+ * plus the clockwise rotation (degrees) applied to the image before decoding
+ * it (0, 90, 180 or 270). Coordinates are fractions of the image width and
+ * height (0..1), already include a small quiet-zone margin around the symbol
+ * and are independent of the size at which the image is decoded. The crop is
+ * optional metadata so local indexes and exports written before it existed
+ * keep loading as `null` and fall back to a regenerated code.
+ */
+@Serializable
+data class PaperQrCrop(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val rotation: Int = 0,
+) {
+    /** Returns a clamped, non-empty copy with a valid quarter-turn, or null. */
+    fun sanitized(): PaperQrCrop? {
+        if (!left.isFinite() || !top.isFinite() || !right.isFinite() || !bottom.isFinite()) {
+            return null
+        }
+        val safeLeft = left.coerceIn(0f, 1f)
+        val safeTop = top.coerceIn(0f, 1f)
+        val safeRight = right.coerceIn(0f, 1f)
+        val safeBottom = bottom.coerceIn(0f, 1f)
+        if (safeRight <= safeLeft || safeBottom <= safeTop) return null
+        val normalizedRotation = ((rotation % 360) + 360) % 360
+        val safeRotation = if (normalizedRotation in QUARTER_TURNS) normalizedRotation else 0
+        return PaperQrCrop(safeLeft, safeTop, safeRight, safeBottom, safeRotation)
+    }
+
+    companion object {
+        private val QUARTER_TURNS = setOf(0, 90, 180, 270)
+    }
+}
+
+/** Decoded payload and, when available, the crop of the code in the image. */
+data class PaperQrDetection(
+    val text: String,
+    val crop: PaperQrCrop? = null,
+)
+
+/**
  * Decodes a machine-readable code (QR, Aztec, PDF417 or Data Matrix) from an
  * image. Boarding passes and travel tickets often use Aztec codes instead of
  * QR. Full-resolution pixels are tried first: dense codes inside screenshots
@@ -120,6 +167,10 @@ object PaperQrClassifier {
  * screenshots, a bounded 2x upscale for tiny dense codes and a downscaled pass
  * for large noisy photos. Any failure returns null and scanning stays bounded
  * in memory and time.
+ *
+ * The same decode also reports the bounding box of the symbol in normalized
+ * image coordinates (with a small quiet-zone margin) so the enlarged viewer can
+ * zoom the original code instead of re-encoding its payload.
  */
 object PaperQrDecoder {
     private const val MAX_DIMENSION = 2048
@@ -128,6 +179,9 @@ object PaperQrDecoder {
     private const val MAX_UPSCALE_SOURCE_PIXELS = 2_000_000L
     private const val MAX_TILE_ATTEMPTS = 96
     private const val TILE_QUIET_ZONE = 16
+    private const val QUIET_ZONE_FRACTION = 0.08f
+    private const val MIN_QR_DIMENSION = 21
+    private const val MAX_QR_DIMENSION = 177
     private val FORMATS = listOf(
         BarcodeFormat.QR_CODE,
         BarcodeFormat.AZTEC,
@@ -138,21 +192,27 @@ object PaperQrDecoder {
         { HybridBinarizer(it) },
         { GlobalHistogramBinarizer(it) },
     )
+    private val DECODE_HINTS: Map<DecodeHintType, Any> = mapOf(
+        DecodeHintType.POSSIBLE_FORMATS to FORMATS,
+        DecodeHintType.TRY_HARDER to true,
+    )
 
-    fun containsQr(bytes: ByteArray): Boolean = decode(bytes) != null
+    fun containsQr(bytes: ByteArray): Boolean = detect(bytes) != null
 
-    fun decode(bytes: ByteArray): String? {
+    fun decode(bytes: ByteArray): String? = detect(bytes)?.text
+
+    fun detect(bytes: ByteArray): PaperQrDetection? {
         if (bytes.isEmpty()) return null
-        decodeBytes(bytes, MAX_DIMENSION)?.let { return it }
+        detectBytes(bytes, MAX_DIMENSION)?.let { return it }
         if (!sourceExceeds(bytes, MAX_DIMENSION)) return null
-        return decodeBytes(bytes, FALLBACK_SOURCE_DIMENSION)
+        return detectBytes(bytes, FALLBACK_SOURCE_DIMENSION)
     }
 
-    private fun decodeBytes(bytes: ByteArray, maxDimension: Int): String? {
+    private fun detectBytes(bytes: ByteArray, maxDimension: Int): PaperQrDetection? {
         return try {
             val bitmap = PaperImageDecoder.decode(bytes, maxDimension = maxDimension)
             try {
-                decode(bitmap)
+                detect(bitmap)
             } finally {
                 bitmap.recycle()
             }
@@ -173,19 +233,31 @@ object PaperQrDecoder {
         }
     }
 
-    fun decode(bitmap: Bitmap): String? {
+    fun decode(bitmap: Bitmap): String? = detect(bitmap)?.text
+
+    fun detect(bitmap: Bitmap): PaperQrDetection? {
         if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
         val native = cap(bitmap, MAX_DIMENSION)
         try {
             val luminance = luminanceOf(native)
-            decodeLuminance(luminance, native.width, native.height)?.let { return it }
-            decodeTiles(luminance, native.width, native.height)?.let { return it }
+            detectLuminance(luminance, native.width, native.height)?.let { frame ->
+                return frame.toDetection(native.width, native.height)
+            }
+            detectTiles(luminance, native.width, native.height)?.let { frame ->
+                return frame.toDetection(native.width, native.height)
+            }
             if (maxOf(native.width, native.height) > FALLBACK_DECODE_DIMENSION) {
                 val smaller = cap(native, FALLBACK_DECODE_DIMENSION)
                 try {
                     if (smaller !== native) {
                         val scaled = luminanceOf(smaller)
-                        decodeLuminance(scaled, smaller.width, smaller.height)?.let { return it }
+                        detectLuminance(scaled, smaller.width, smaller.height)?.let { frame ->
+                            val scaledFrame = frame.scaledBy(
+                                native.width.toFloat() / smaller.width,
+                                native.height.toFloat() / smaller.height,
+                            )
+                            return scaledFrame.toDetection(native.width, native.height)
+                        }
                     }
                 } finally {
                     if (smaller !== native) smaller.recycle()
@@ -193,7 +265,9 @@ object PaperQrDecoder {
             }
             if (native.width.toLong() * native.height <= MAX_UPSCALE_SOURCE_PIXELS) {
                 val upscaled = upscale2x(luminance, native.width, native.height)
-                decodeLuminance(upscaled.luminance, upscaled.width, upscaled.height)?.let { return it }
+                detectLuminance(upscaled.luminance, upscaled.width, upscaled.height)?.let { frame ->
+                    return frame.scaledBy(0.5f, 0.5f).toDetection(native.width, native.height)
+                }
             }
             return null
         } catch (_: Exception) {
@@ -233,12 +307,12 @@ object PaperQrDecoder {
         return luminance
     }
 
-    private fun decodeLuminance(
+    private fun detectLuminance(
         luminance: ByteArray,
         width: Int,
         height: Int,
         budget: AttemptBudget? = null,
-    ): String? {
+    ): FrameDetection? {
         var current = luminance
         var currentWidth = width
         var currentHeight = height
@@ -249,7 +323,10 @@ object PaperQrDecoder {
                 currentWidth = currentHeight
                 currentHeight = previousWidth
             }
-            decodeOrientation(current, currentWidth, currentHeight, budget)?.let { return it }
+            decodeOrientation(current, currentWidth, currentHeight, budget)?.let { oriented ->
+                val bounds = oriented.bounds?.let { unrotateBounds(it, turn, width, height) }
+                return FrameDetection(oriented.text, bounds, turn * 90)
+            }
             if (budget?.exhausted == true) return null
         }
         return null
@@ -260,25 +337,20 @@ object PaperQrDecoder {
         width: Int,
         height: Int,
         budget: AttemptBudget?,
-    ): String? {
+    ): OrientedDetection? {
         val source = ByteLuminanceSource(width, height, luminance)
         val candidates = listOf(source, InvertedLuminanceSource(source))
         for (candidate in candidates) {
             for (binarizerFor in BINARIZERS) {
                 if (budget != null && !budget.tryConsume()) return null
-                val reader = MultiFormatReader().apply {
-                    setHints(
-                        mapOf(
-                            DecodeHintType.POSSIBLE_FORMATS to FORMATS,
-                            DecodeHintType.TRY_HARDER to true,
-                        ),
-                    )
-                }
+                val binary = BinaryBitmap(binarizerFor(candidate))
+                val reader = MultiFormatReader().apply { setHints(DECODE_HINTS) }
                 try {
-                    val text = reader.decodeWithState(
-                        BinaryBitmap(binarizerFor(candidate)),
-                    ).text
-                    if (!text.isNullOrEmpty()) return text
+                    val result = reader.decodeWithState(binary)
+                    val text = result.text
+                    if (!text.isNullOrEmpty()) {
+                        return OrientedDetection(text, boundsFor(result, binary))
+                    }
                 } catch (_: Exception) {
                     // NotFound/Format/Checksum: try the next binarizer or inversion.
                 } finally {
@@ -289,16 +361,220 @@ object PaperQrDecoder {
         return null
     }
 
+    private fun boundsFor(result: Result, binary: BinaryBitmap): PixelBounds? {
+        val points = result.resultPoints?.filterNotNull() ?: return null
+        if (points.isEmpty()) return null
+        val bounds = try {
+            when (result.barcodeFormat) {
+                BarcodeFormat.QR_CODE -> qrBounds(points, binary)
+                else -> boundsOf(points)
+            }
+        } catch (_: Exception) {
+            null
+        } catch (_: OutOfMemoryError) {
+            null
+        }
+        return bounds?.takeIf { it.isValid() }
+    }
+
+    /**
+     * QR result points are the three finder-pattern centers (3.5 modules in
+     * from the edges); the sampled matrix dimension gives the exact module
+     * count, so the four symbol corners follow from the finder geometry.
+     */
+    private fun qrBounds(points: List<ResultPoint>, binary: BinaryBitmap): PixelBounds? {
+        if (points.size < 3) return boundsOf(points)
+        val topLeft = points[1]
+        val sideA = points[0]
+        val sideB = points[2]
+        val dimension = qrDimension(binary) ?: estimateQrDimension(points) ?: return null
+        if (dimension !in MIN_QR_DIMENSION..MAX_QR_DIMENSION) return null
+        val span = (dimension - 7).toFloat()
+        val ux = (sideA.x - topLeft.x) / span
+        val uy = (sideA.y - topLeft.y) / span
+        val vx = (sideB.x - topLeft.x) / span
+        val vy = (sideB.y - topLeft.y) / span
+        if (!ux.isFinite() || !uy.isFinite() || !vx.isFinite() || !vy.isFinite()) return null
+        val far = dimension - 3.5f
+        return boundsOfCorners(
+            listOf(
+                (topLeft.x - 3.5f * ux - 3.5f * vx) to (topLeft.y - 3.5f * uy - 3.5f * vy),
+                (topLeft.x + far * ux - 3.5f * vx) to (topLeft.y + far * uy - 3.5f * vy),
+                (topLeft.x - 3.5f * ux + far * vx) to (topLeft.y - 3.5f * uy + far * vy),
+                (topLeft.x + far * ux + far * vx) to (topLeft.y + far * uy + far * vy),
+            ),
+        )
+    }
+
+    private fun qrDimension(binary: BinaryBitmap): Int? {
+        return try {
+            val detector = com.google.zxing.qrcode.detector.Detector(binary.blackMatrix)
+            val result = detector.detect(DECODE_HINTS)
+            val width = result.bits.width
+            val height = result.bits.height
+            if (width == height && width in MIN_QR_DIMENSION..MAX_QR_DIMENSION && width % 4 == 1) {
+                width
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        } catch (_: OutOfMemoryError) {
+            null
+        }
+    }
+
+    /** Recovers the module dimension from the optional alignment pattern. */
+    private fun estimateQrDimension(points: List<ResultPoint>): Int? {
+        if (points.size < 4) return null
+        val topLeft = points[1]
+        val sideA = points[0]
+        val sideB = points[2]
+        val alignment = points[3]
+        val sx = sideA.x + sideB.x - 2f * topLeft.x
+        val sy = sideA.y + sideB.y - 2f * topLeft.y
+        val dx = alignment.x - topLeft.x
+        val dy = alignment.y - topLeft.y
+        val lengthSquared = sx * sx + sy * sy
+        if (lengthSquared < 1e-6f) return null
+        val ratio = (dx * sx + dy * sy) / lengthSquared
+        if (ratio <= 0f || ratio >= 1f) return null
+        val estimated = 7f + 3f / (1f - ratio)
+        val version = ((estimated - 17f) / 4f).roundToInt().coerceIn(1, 40)
+        return 17 + 4 * version
+    }
+
+    private fun boundsOf(points: List<ResultPoint>): PixelBounds? {
+        var left = Float.POSITIVE_INFINITY
+        var top = Float.POSITIVE_INFINITY
+        var right = Float.NEGATIVE_INFINITY
+        var bottom = Float.NEGATIVE_INFINITY
+        for (point in points) {
+            if (!point.x.isFinite() || !point.y.isFinite()) continue
+            if (point.x < left) left = point.x
+            if (point.y < top) top = point.y
+            if (point.x > right) right = point.x
+            if (point.y > bottom) bottom = point.y
+        }
+        return PixelBounds(left, top, right, bottom).takeIf { it.isValid() }
+    }
+
+    private fun boundsOfCorners(corners: List<Pair<Float, Float>>): PixelBounds? {
+        return boundsOf(corners.map { (x, y) -> ResultPoint(x, y) })
+    }
+
+    private fun unrotateBounds(
+        bounds: PixelBounds,
+        turns: Int,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): PixelBounds {
+        if (turns == 0) return bounds
+        val corners = listOf(
+            bounds.left to bounds.top,
+            bounds.right to bounds.top,
+            bounds.left to bounds.bottom,
+            bounds.right to bounds.bottom,
+        ).map { (x, y) -> unrotatePoint(x, y, turns, frameWidth, frameHeight) }
+        return boundsOfCorners(corners) ?: bounds
+    }
+
+    private fun unrotatePoint(
+        pointX: Float,
+        pointY: Float,
+        turns: Int,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): Pair<Float, Float> {
+        var x = pointX
+        var y = pointY
+        var width = if (turns % 2 == 0) frameWidth else frameHeight
+        var height = if (turns % 2 == 0) frameHeight else frameWidth
+        repeat(turns) {
+            val previousX = y
+            val previousY = width - 1f - x
+            x = previousX
+            y = previousY
+            val previousWidth = height
+            val previousHeight = width
+            width = previousWidth
+            height = previousHeight
+        }
+        return x to y
+    }
+
+    private data class OrientedDetection(val text: String, val bounds: PixelBounds?)
+
+    private data class FrameDetection(
+        val text: String,
+        val bounds: PixelBounds?,
+        val rotation: Int,
+    ) {
+        fun translated(dx: Float, dy: Float): FrameDetection = copy(
+            bounds = bounds?.let {
+                PixelBounds(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy)
+            },
+        )
+
+        fun scaledBy(scaleX: Float, scaleY: Float): FrameDetection = copy(
+            bounds = bounds?.let {
+                PixelBounds(
+                    it.left * scaleX,
+                    it.top * scaleY,
+                    it.right * scaleX,
+                    it.bottom * scaleY,
+                )
+            },
+        )
+
+        fun toDetection(frameWidth: Int, frameHeight: Int): PaperQrDetection =
+            PaperQrDetection(text, bounds?.let { cropFrom(it, frameWidth, frameHeight, rotation) })
+    }
+
+    private data class PixelBounds(
+        val left: Float,
+        val top: Float,
+        val right: Float,
+        val bottom: Float,
+    ) {
+        val width: Float get() = right - left
+        val height: Float get() = bottom - top
+
+        fun isValid(): Boolean =
+            left.isFinite() && top.isFinite() && right.isFinite() && bottom.isFinite() &&
+                right > left && bottom > top
+    }
+
+    private fun cropFrom(
+        bounds: PixelBounds,
+        frameWidth: Int,
+        frameHeight: Int,
+        rotation: Int,
+    ): PaperQrCrop? {
+        if (frameWidth <= 0 || frameHeight <= 0 || !bounds.isValid()) return null
+        val margin = maxOf(bounds.width, bounds.height) * QUIET_ZONE_FRACTION
+        val left = ((bounds.left - margin) / frameWidth).coerceIn(0f, 1f)
+        val top = ((bounds.top - margin) / frameHeight).coerceIn(0f, 1f)
+        val right = ((bounds.right + margin) / frameWidth).coerceIn(0f, 1f)
+        val bottom = ((bounds.bottom + margin) / frameHeight).coerceIn(0f, 1f)
+        return PaperQrCrop(left, top, right, bottom, rotation).sanitized()
+    }
+
     private data class Tile(val left: Int, val top: Int, val width: Int, val height: Int)
 
-    private fun decodeTiles(luminance: ByteArray, width: Int, height: Int): String? {
+    private fun detectTiles(luminance: ByteArray, width: Int, height: Int): FrameDetection? {
         val tiles = tilesFor(width, height)
         if (tiles.isEmpty()) return null
         val budget = AttemptBudget(MAX_TILE_ATTEMPTS)
         for (tile in tiles) {
             if (budget.exhausted) break
             val crop = cropWithQuietZone(luminance, width, tile)
-            decodeLuminance(crop.luminance, crop.width, crop.height, budget)?.let { return it }
+            detectLuminance(crop.luminance, crop.width, crop.height, budget)?.let { frame ->
+                return frame.translated(
+                    (tile.left - TILE_QUIET_ZONE).toFloat(),
+                    (tile.top - TILE_QUIET_ZONE).toFloat(),
+                )
+            }
         }
         return null
     }

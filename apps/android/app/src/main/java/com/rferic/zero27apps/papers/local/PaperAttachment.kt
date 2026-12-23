@@ -40,6 +40,12 @@ data class PaperAttachment(
      * closed renewal id keeps the file under that cycle in the history.
      */
     val cycleId: String? = null,
+    /**
+     * Normalized crop of the detected code in the original image, used by the
+     * enlarged viewer to show the original code instead of regenerating it.
+     * Optional so indexes and exports from older versions keep loading.
+     */
+    val qrCrop: PaperQrCrop? = null,
 )
 
 /**

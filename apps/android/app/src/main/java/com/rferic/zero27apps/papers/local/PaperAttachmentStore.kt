@@ -30,7 +30,7 @@ class PaperAttachmentStore(
     private val clock: () -> Long = System::currentTimeMillis,
     private val newAttachmentId: () -> String = { UUID.randomUUID().toString() },
     private val fileDeleter: (File) -> Boolean = { it.delete() },
-    private val qrProbe: (ByteArray) -> Boolean = { bytes -> PaperQrDecoder.containsQr(bytes) },
+    private val qrProbe: (ByteArray) -> PaperQrDetection? = { bytes -> PaperQrDecoder.detect(bytes) },
 ) {
     internal val rootDir: File = PaperAttachmentPaths.root(filesDir)
     private val metaFile: File get() = PaperAttachmentPaths.metaIndex(rootDir)
@@ -136,6 +136,7 @@ class PaperAttachmentStore(
                 val added = prepared.map { item ->
                     val attachmentId = newAttachmentId()
                     PaperAttachmentPaths.requireAttachmentId(attachmentId)
+                    val detection = qrDetectionFor(item.mime, item.bytes)
                     val attachment = PaperAttachment(
                         documentId = documentId,
                         attachmentId = attachmentId,
@@ -144,8 +145,9 @@ class PaperAttachmentStore(
                         size = item.bytes.size.toLong(),
                         createdAt = clock(),
                         originalName = item.originalName,
-                        qr = qrFlagFor(item.mime, item.bytes),
+                        qr = detection != null,
                         cycleId = cycleId,
+                        qrCrop = detection?.crop,
                     )
                     val encrypted = PaperEncryptedBlob.seal(key, item.bytes)
                     val file = PaperAttachmentPaths.attachmentFile(rootDir, documentId, attachmentId)
@@ -256,6 +258,7 @@ class PaperAttachmentStore(
             val added = prepared.map { item ->
                 val attachmentId = newAttachmentId()
                 PaperAttachmentPaths.requireAttachmentId(attachmentId)
+                val detection = qrDetectionFor(item.mime, item.bytes)
                 val attachment = PaperAttachment(
                     documentId = documentId,
                     attachmentId = attachmentId,
@@ -264,8 +267,9 @@ class PaperAttachmentStore(
                     size = item.bytes.size.toLong(),
                     createdAt = clock(),
                     originalName = item.originalName,
-                    qr = qrFlagFor(item.mime, item.bytes),
+                    qr = detection != null,
                     cycleId = null,
+                    qrCrop = detection?.crop,
                 )
                 PendingFileWrite(attachment, PaperEncryptedBlob.seal(key, item.bytes))
             }
@@ -672,8 +676,14 @@ class PaperAttachmentStore(
             try {
                 for (item in validated) {
                     val original = item.attachment
+                    val detection = qrDetectionFor(original.mime, item.bytes)
                     val attachment = original.copy(
-                        qr = qrFlagFor(original.mime, item.bytes),
+                        qr = detection != null,
+                        qrCrop = if (detection != null) {
+                            original.qrCrop?.sanitized() ?: detection.crop?.sanitized()
+                        } else {
+                            null
+                        },
                     )
                     if (attachment.attachmentId in existingIds) {
                         skipped++
@@ -788,14 +798,43 @@ class PaperAttachmentStore(
     }
 
     /**
-     * Runs inside the unlocked session after authentication: an image with a
-     * machine-readable code only stores the boolean flag in the metadata index,
-     * never its payload. PDFs and images without a code stay unflagged; detection
-     * is automatic for every add path.
+     * Stores the crop rect of an already-detected code when an older metadata
+     * entry lacked it (lazy migration on open). Does nothing when the entry is
+     * missing, has no QR or already holds the same crop.
      */
-    private fun qrFlagFor(mime: String, bytes: ByteArray): Boolean {
-        if (mime == PaperAttachmentMimes.PDF) return false
-        return runCatching { qrProbe(bytes) }.getOrDefault(false)
+    suspend fun refreshQrCrop(attachmentId: String, crop: PaperQrCrop): Boolean {
+        val safeCrop = crop.sanitized() ?: return false
+        requireStorageAvailable()
+        if (!metaFile.exists() && !legacyIndexFile.exists()) return false
+        return crypto.withUnlockedKey { key ->
+            val index = loadUnlockedIndex(key)
+            val target = index.attachments.firstOrNull { it.attachmentId == attachmentId }
+                ?: return@withUnlockedKey false
+            if (!target.qr || target.qrCrop == safeCrop) return@withUnlockedKey false
+            val updated = index.attachments.map { attachment ->
+                if (attachment.attachmentId == attachmentId) {
+                    attachment.copy(qrCrop = safeCrop)
+                } else {
+                    attachment
+                }
+            }
+            writeMetadataIndex(index.copy(attachments = updated))
+            true
+        }
+    }
+
+    /**
+     * Runs inside the unlocked session after authentication: an image with a
+     * machine-readable code stores only the boolean flag and the optional crop
+     * rect in the metadata index, never its payload. PDFs and images without a
+     * code stay unflagged; detection is automatic for every add path.
+     */
+    private fun qrDetectionFor(mime: String, bytes: ByteArray): PaperQrDetection? {
+        if (mime == PaperAttachmentMimes.PDF) return null
+        return runCatching { qrProbe(bytes) }.getOrNull()?.let { detection ->
+            val safeCrop = detection.crop?.sanitized()
+            if (safeCrop == detection.crop) detection else detection.copy(crop = safeCrop)
+        }
     }
 
     private fun requireStorageAvailable() {
