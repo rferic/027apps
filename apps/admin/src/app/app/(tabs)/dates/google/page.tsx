@@ -22,6 +22,7 @@ import {
   selectCalendarAction,
   syncNowAction,
 } from "./actions";
+import { ActionRow } from "@/components/ui/action-dock";
 
 /** Reads the session, the locale and the connection per request. */
 export const instant = false;
@@ -72,11 +73,13 @@ function GoogleNotice({
 
 function ConnectForm({ label }: { label: string }) {
   return (
-    <form action={connectGoogleAction}>
-      <button type="submit" className="app-btn app-btn--primary app-btn--block">
-        {label}
-      </button>
-    </form>
+    <ActionRow>
+      <form action={connectGoogleAction}>
+        <button type="submit" className="app-btn app-btn--primary">
+          {label}
+        </button>
+      </form>
+    </ActionRow>
   );
 }
 
@@ -172,9 +175,11 @@ function CalendarSection({
             </option>
           ))}
         </select>
-        <button type="submit" className="app-btn app-btn--ghost app-btn--block">
-          {tr("Save calendar")}
-        </button>
+        <ActionRow>
+          <button type="submit" className="app-btn app-btn--ghost">
+            {tr("Save calendar")}
+          </button>
+        </ActionRow>
       </form>
       <p className="app-settings-muted">
         {tr("The default calendar for newly selected events and Google→Dates import. Each event chooses its own calendar when you sync it.")}
@@ -190,16 +195,20 @@ function SyncSection({ selectionCount, tr }: { selectionCount: number; tr: Trans
   return (
     <section className="app-settings-section">
       <h2 className="app-settings-title">{tr("Sync")}</h2>
-      <form action={syncNowAction}>
-        <button type="submit" className="app-btn app-btn--primary app-btn--block">
-          {tr("Sync now")}
-        </button>
-      </form>
-      <form action={disconnectGoogleAction}>
-        <button type="submit" className="app-btn app-btn--ghost app-btn--block">
-          {tr("Disconnect Google Calendar")}
-        </button>
-      </form>
+      <ActionRow>
+        <form action={syncNowAction}>
+          <button type="submit" className="app-btn app-btn--primary">
+            {tr("Sync now")}
+          </button>
+        </form>
+      </ActionRow>
+      <ActionRow>
+        <form action={disconnectGoogleAction}>
+          <button type="submit" className="app-btn app-btn--ghost">
+            {tr("Disconnect Google Calendar")}
+          </button>
+        </form>
+      </ActionRow>
       <p className="app-settings-muted">
         {tr("Events synced to Google: {count}", { count: selectionCount })}
       </p>

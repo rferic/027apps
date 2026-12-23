@@ -52,7 +52,7 @@ export function ConfirmForm({
   const bodyId = `${titleId}-body`;
 
   const sizeClasses =
-    size === "sm" ? "min-h-9 px-2 text-[11px]" : "min-h-11 px-3 text-xs";
+    size === "sm" ? "min-h-11 px-2 text-[11px]" : "min-h-11 px-3 text-xs";
   const trigger =
     variant === "danger"
       ? `justify-center rounded-control border border-border font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${sizeClasses}`
@@ -86,14 +86,14 @@ export function ConfirmForm({
         <p id={bodyId} className="mt-1 text-xs text-muted-foreground">
           {body}
         </p>
-        <form action={action} className="mt-4 flex flex-wrap items-center justify-end gap-3">
+        <form action={action} className="action-dialog-actions mt-4">
           {Object.entries(fields).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold hover:bg-muted"
+            className="inline-flex min-h-11 items-center rounded-control px-3 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {cancelLabel}
           </button>

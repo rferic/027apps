@@ -6,7 +6,8 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormAlert } from "@/components/ui/form";
+import { DialogActions } from "@/components/ui/action-dock";
+import { FormAlert } from "@/components/ui/form";
 import { panelErrorCodeLabel } from "@/lib/panel-errors";
 import { canConfirmPurge, PURGE_REDIRECT, purgeCopy } from "@/lib/member-form";
 import { purgeMember, type MutationResult } from "@/lib/member-mutations";
@@ -121,10 +122,10 @@ export function MemberPurgeAction({ id, name, isSelf, messages }: MemberPurgeAct
           />
         )}
 
-        <FormActions className="mt-3">
+        <DialogActions className="mt-3">
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => dialogRef.current?.close()}
             disabled={deleting}
@@ -133,14 +134,14 @@ export function MemberPurgeAction({ id, name, isSelf, messages }: MemberPurgeAct
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            variant="danger"
             className="min-h-11"
             onClick={handlePurge}
             disabled={deleting || !canConfirmPurge(typed, name)}
           >
             {deleting ? t("Deleting…", messages) : copy.confirm}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
     </section>
   );

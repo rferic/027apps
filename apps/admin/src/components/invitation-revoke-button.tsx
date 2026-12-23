@@ -6,7 +6,8 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormAlert } from "@/components/ui/form";
+import { DialogActions } from "@/components/ui/action-dock";
+import { FormAlert } from "@/components/ui/form";
 import { revokeInvitation } from "@/lib/invitation-mutations";
 import type { MutationFailure } from "@/lib/mutation-result";
 
@@ -62,7 +63,7 @@ export function InvitationRevokeButton({
   return (
     <>
       <Button
-        variant="secondary"
+        variant="destructive"
         className="min-h-11"
         aria-label={t("Revoke invitation for {name}", messages, { name })}
         onClick={() => {
@@ -101,9 +102,9 @@ export function InvitationRevokeButton({
           />
         )}
 
-        <FormActions className="mt-3">
+        <DialogActions className="mt-3">
           <Button
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => dialogRef.current?.close()}
             disabled={revoking}
@@ -111,14 +112,14 @@ export function InvitationRevokeButton({
             {t("Cancel", messages)}
           </Button>
           <Button
-            variant="destructive"
+            variant="danger"
             className="min-h-11"
             onClick={handleRevoke}
             disabled={revoking}
           >
             {revoking ? t("Revoking…", messages) : t("Revoke invitation", messages)}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
     </>
   );

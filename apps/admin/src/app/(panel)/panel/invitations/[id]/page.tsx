@@ -27,6 +27,7 @@ import {
 import { loadPanelMessages } from "@/lib/panel-i18n";
 import { loadPanelSettings, loadPanelTimeZone, publicUrlFromSettings } from "@/lib/panel-settings";
 import { requirePanel } from "@/lib/panel-guard";
+import { ActionRow } from "@/components/ui/action-dock";
 
 /**
  * The page reads the session and the invitation while rendering; the layout's
@@ -248,7 +249,7 @@ function InvitationDangerZone({
           messages,
         )}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <ActionRow>
         <InvitationRevokeButton
           id={invitation.id}
           name={invitation.name ?? invitationTitle(invitation, messages)}
@@ -256,7 +257,7 @@ function InvitationDangerZone({
           redirectTo="/panel/invitations"
           messages={messages}
         />
-      </div>
+      </ActionRow>
     </section>
   );
 }

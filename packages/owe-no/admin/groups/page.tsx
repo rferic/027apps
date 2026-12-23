@@ -370,7 +370,7 @@ function NewGroup({
               className={`${control} w-32 font-mono font-normal uppercase`}
             />
           </Field>
-                  <div className="flex flex-wrap items-center justify-end gap-3">
+                  <div className="action-row">
             <a href="?" className={link}>
               {tr("Cancel")}
             </a>
@@ -445,15 +445,15 @@ function GroupDetail({
       >
         {/* Only the two day-to-day actions live here. Archiving and deleting
             wait at the bottom of the page, behind "Danger zone". */}
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-          {!group.archived ? (
-            <AnchorTag href={href(group.id, "movement")} className={`${primary} whitespace-nowrap`}>
-              {tr("Add expense")}
-            </AnchorTag>
-          ) : null}
+        <div className="action-row w-full sm:w-auto">
           {!group.archived ? (
             <AnchorTag href={href(group.id, "settle")} className={`${secondary} whitespace-nowrap`}>
               {tr("Settle up")}
+            </AnchorTag>
+          ) : null}
+          {!group.archived ? (
+            <AnchorTag href={href(group.id, "movement")} className={`${primary} whitespace-nowrap`}>
+              {tr("Add expense")}
             </AnchorTag>
           ) : null}
         </div>
@@ -468,7 +468,7 @@ function GroupDetail({
             key={entry.key}
             href={tabHref(entry.key)}
             aria-current={tab === entry.key ? "page" : undefined}
-            className={`min-h-9 rounded-control px-3 py-1.5 font-semibold ${
+            className={`min-h-11 rounded-control px-3 py-1.5 font-semibold ${
               tab === entry.key ? "bg-accent/10 text-accent" : "text-muted-foreground"
             }`}
           >
@@ -639,7 +639,7 @@ function GroupDetail({
                   <span className="flex items-center gap-2">
                     <AnchorTag
                       href={href(group.id, "movement", { edit: movement.id })}
-                      className="inline-flex min-h-9 items-center rounded-control border border-border px-2 text-[11px] font-semibold"
+                      className="inline-flex min-h-11 items-center rounded-control border border-border px-2 text-[11px] font-semibold"
                     >
                       {tr("Edit")}
                     </AnchorTag>
@@ -946,7 +946,7 @@ function MovementView({
             </span>
           </fieldset>
 
-                  <div className="flex flex-wrap items-center justify-end gap-3">
+                  <div className="action-row">
             <a href={href(group.id)} className={link}>
               {tr("Cancel")}
             </a>
@@ -1060,7 +1060,7 @@ function SettleView({
               />
             </Field>
           </div>
-                  <div className="flex flex-wrap items-center justify-end gap-3">
+                  <div className="action-row">
             <a href={href(group.id)} className={link}>
               {tr("Cancel")}
             </a>
@@ -1129,7 +1129,7 @@ function MemberView({
               "If your account does not appear, it is already in the group. Accounts already here cannot be added twice.",
             )}
           </p>
-                  <div className="flex flex-wrap items-center justify-end gap-3">
+                  <div className="action-row">
             <a href={href(detail.group.id)} className={link}>
               {tr("Cancel")}
             </a>
@@ -1191,7 +1191,7 @@ function LinkView({
             <p className="text-[11px] text-muted-foreground">
               {tr("Accounts already in the group are disabled: each account can belong to one member.")}
             </p>
-                      <div className="flex flex-wrap items-center justify-end gap-3">
+                      <div className="action-row">
               <a href={href(detail.group.id)} className={link}>
                 {tr("Cancel")}
               </a>

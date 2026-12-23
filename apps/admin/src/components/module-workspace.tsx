@@ -114,7 +114,7 @@ export function ModuleTabs({
             key={entry.route}
             href={entry.href}
             aria-current={current ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-control px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            className={`inline-flex min-h-11 items-center rounded-control px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               current
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -182,7 +182,7 @@ export function ModuleUnavailable({
       </p>
       <Link
         href={`${base}/settings`}
-        className="inline-flex min-h-9 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {t("Open settings", messages)}
       </Link>

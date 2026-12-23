@@ -35,9 +35,7 @@ const INPUT =
   "min-h-11 w-full rounded-control border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const LABEL = "flex flex-col gap-1 text-[11px] font-semibold text-muted-foreground";
 const PRIMARY =
-  "min-h-11 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50";
-const SECONDARY =
-  "min-h-11 rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "min-h-11 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 const LINK =
   "font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -485,13 +483,20 @@ export function EventForm({
         tr={tr}
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className={PRIMARY}>
-          {editing ? tr("Save event") : tr("Create event")}
-        </button>
-        <a href={cancelHref} className={SECONDARY}>
-          {tr("Cancel")}
-        </a>
+      <div className="action-dock">
+        <div className="action-dock__start">
+          <a
+            href={cancelHref}
+            className="inline-flex min-h-11 items-center rounded-control px-2 text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {tr("Cancel")}
+          </a>
+        </div>
+        <div className="action-dock__actions">
+          <button type="submit" className={PRIMARY}>
+            {editing ? tr("Save event") : tr("Create event")}
+          </button>
+        </div>
       </div>
     </form>
   );

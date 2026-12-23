@@ -84,7 +84,7 @@ export default async function AppConnectionsPage() {
                   <SettingsActionButton
                     action="revoke-connection"
                     connectionId={grant.clientId}
-                    variant="ghost"
+                    variant="danger"
                     label={tr("Disconnect")}
                     pendingLabel={tr("Disconnecting…")}
                     failedLabel={tr("Could not disconnect. Try again.")}

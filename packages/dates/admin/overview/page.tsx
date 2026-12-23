@@ -80,11 +80,11 @@ function weekdayIndex(date: string): number {
 }
 
 const PRIMARY_BUTTON =
-  "inline-flex min-h-10 items-center justify-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const SECONDARY_BUTTON =
-  "inline-flex min-h-10 items-center justify-center rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-11 items-center justify-center rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const ICON_BUTTON =
-  "inline-flex h-10 w-10 items-center justify-center rounded-control border border-border bg-surface text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex h-11 w-11 items-center justify-center rounded-control border border-border bg-surface text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function dayLabel(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
@@ -457,23 +457,6 @@ function DetailView({
             <span>{eventTimeSummary(event, context.locale, tr)}</span>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`/panel/dates?edit=${encodeURIComponent(event.id)}`}
-            className="inline-flex min-h-9 items-center rounded-control border border-border bg-surface px-3 text-xs font-semibold"
-          >
-            {tr("Edit")}
-          </a>
-          <form action={actions.remove}>
-            <input type="hidden" name="event" value={event.id} />
-            <button
-              type="submit"
-              className="min-h-9 rounded-control border border-destructive/40 px-3 text-xs font-semibold text-destructive"
-            >
-              {tr("Delete event")}
-            </button>
-          </form>
-        </div>
       </header>
 
       {source ? (
@@ -529,34 +512,53 @@ function DetailView({
         </p>
       ) : null}
 
-      <section className="flex flex-wrap items-center gap-3">
-        {isCreator ? (
-          <>
+      <div className="action-dock">
+        <div className="action-dock__start">
+          <form action={actions.remove}>
+            <input type="hidden" name="event" value={event.id} />
+            <button
+              type="submit"
+              className="inline-flex min-h-11 items-center rounded-control border border-destructive/40 bg-surface px-3 text-xs font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {tr("Delete event")}
+            </button>
+          </form>
+        </div>
+        <div className="action-dock__actions">
+          {isCreator ? (
             <button
               type="button"
               disabled
               aria-disabled="true"
               title={tr("The event owner cannot leave.")}
-              className="min-h-9 rounded-control border border-border px-3 text-xs font-semibold opacity-50"
+              className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold opacity-50"
             >
               {tr("Leave event")}
             </button>
-            <p role="alert" data-code="owner_cannot_leave" className="text-xs font-semibold text-destructive">
-              {tr("The event owner cannot leave.")}
-            </p>
-          </>
-        ) : isParticipant ? (
-          <form action={actions.leave}>
-            <input type="hidden" name="event" value={event.id} />
-            <button
-              type="submit"
-              className="min-h-9 rounded-control border border-border bg-surface px-3 text-xs font-semibold"
-            >
-              {tr("Leave event")}
-            </button>
-          </form>
-        ) : null}
-      </section>
+          ) : isParticipant ? (
+            <form action={actions.leave}>
+              <input type="hidden" name="event" value={event.id} />
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center rounded-control border border-border bg-surface px-3 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {tr("Leave event")}
+              </button>
+            </form>
+          ) : null}
+          <a
+            href={`/panel/dates?edit=${encodeURIComponent(event.id)}`}
+            className="inline-flex min-h-11 items-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {tr("Edit")}
+          </a>
+        </div>
+      </div>
+      {isCreator ? (
+        <p role="alert" data-code="owner_cannot_leave" className="text-xs font-semibold text-destructive">
+          {tr("The event owner cannot leave.")}
+        </p>
+      ) : null}
     </>
   );
 }

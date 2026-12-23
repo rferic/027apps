@@ -113,6 +113,8 @@ describe("PWA PaperDetailActions", () => {
     expect(html).toContain("Delete");
     expect(html).not.toContain("Finish renewal");
     expect(html).not.toContain('type="file"');
+    expect(html).toContain('data-action-dock="true"');
+    expect(html.indexOf("Delete")).toBeLessThan(html.indexOf("Start renewal"));
   });
 
   it("offers finish with a new date and cancel while in progress", () => {
@@ -122,6 +124,9 @@ describe("PWA PaperDetailActions", () => {
     expect(html).toContain("Finish renewal");
     expect(html).toContain("Cancel renewal");
     expect(html).not.toContain("Start renewal");
+    expect(html).toContain("action-overflow");
+    expect(html).toContain(">More</summary>");
+    expect(html).toContain('form="paper-renew-' + DOCUMENT + '"');
   });
 
   it("offers a new cycle from a renewed document with an expiry", () => {

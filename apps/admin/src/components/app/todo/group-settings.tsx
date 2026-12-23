@@ -17,6 +17,8 @@ import {
 } from "@/components/app/owe-no/emoji-palette";
 import type { MemberCandidate } from "@027apps/todo/domain/groups.js";
 
+import { ActionRow, DialogActions } from "@/components/ui/action-dock";
+
 const INITIAL_GROUP: GroupState = { status: "idle" };
 
 type Period = "infinite" | "weekly" | "monthly" | "yearly";
@@ -147,11 +149,11 @@ export function GroupSettingsForm({
         </p>
       ) : null}
 
-      <div className="app-form-actions">
+      <ActionRow>
         <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
           {labels.save}
         </button>
-      </div>
+      </ActionRow>
     </form>
   );
 }
@@ -343,28 +345,33 @@ export function GroupDanger({
           <p className="app-todo-confirm-text">
             {isOwner ? labels.deleteConfirm : labels.leaveConfirm}
           </p>
-          <form action={isOwner ? deleteAction : leaveAction}>
-            <input type="hidden" name="group" value={groupId} />
-            <button type="submit" className="app-btn app-btn--danger app-btn--block" disabled={deleting || leaving}>
-              {isOwner ? labels.delete : labels.leave}
+          <DialogActions>
+            <button
+              type="button"
+              className="app-btn app-btn--text"
+              onClick={() => setConfirming(false)}
+            >
+              {labels.cancel}
             </button>
-          </form>
-          <button
-            type="button"
-            className="app-btn app-btn--ghost app-btn--block"
-            onClick={() => setConfirming(false)}
-          >
-            {labels.cancel}
-          </button>
+            <form action={isOwner ? deleteAction : leaveAction}>
+              <input type="hidden" name="group" value={groupId} />
+              <button type="submit" className="app-btn app-btn--danger" disabled={deleting || leaving}>
+                {isOwner ? labels.delete : labels.leave}
+              </button>
+            </form>
+          </DialogActions>
         </div>
       ) : (
-        <button
-          type="button"
-          className="app-btn app-btn--ghost app-btn--block app-btn--danger"
-          onClick={() => setConfirming(true)}
-        >
-          {isOwner ? labels.delete : labels.leave}
-        </button>
+        <ActionRow>
+          <button
+            type="button"
+            className="app-btn app-btn--danger-soft"
+            aria-haspopup="dialog"
+            onClick={() => setConfirming(true)}
+          >
+            {isOwner ? labels.delete : labels.leave}
+          </button>
+        </ActionRow>
       )}
       {state.status === "error" ? (
         <p role="alert" className="app-form-error">

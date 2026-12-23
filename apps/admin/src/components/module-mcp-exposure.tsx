@@ -37,7 +37,7 @@ const TOOL_EXPOSURE_LABELS: Record<ModuleMcpToolExposure, string> = {
 };
 
 const adminLinkClasses =
-  "inline-flex min-h-9 w-fit items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-11 w-fit items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function ToolTable({
   tools,

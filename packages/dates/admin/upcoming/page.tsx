@@ -78,23 +78,23 @@ function UpcomingList({
               <span>{eventTimeSummary(event, context.locale, tr)}</span>
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={`/panel/dates?edit=${encodeURIComponent(event.id)}`}
-              className="inline-flex min-h-9 items-center rounded-control border border-border bg-background px-3 text-xs font-semibold"
-            >
-              {tr("Edit")}
-            </a>
+          <div className="action-row">
             <form action={actions.remove}>
               <input type="hidden" name="event" value={event.id} />
               <input type="hidden" name="returnTo" value="upcoming" />
               <button
                 type="submit"
-                className="min-h-9 rounded-control border border-destructive/40 px-3 text-xs font-semibold text-destructive"
+                className="inline-flex min-h-11 items-center rounded-control border border-destructive/40 bg-background px-3 text-xs font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {tr("Delete event")}
               </button>
             </form>
+            <a
+              href={`/panel/dates?edit=${encodeURIComponent(event.id)}`}
+              className="inline-flex min-h-11 items-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {tr("Edit")}
+            </a>
           </div>
         </li>
       ))}

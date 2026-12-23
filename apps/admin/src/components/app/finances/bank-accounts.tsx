@@ -128,16 +128,16 @@ export function FinancesBankAccountsManager({
         <div className="app-fin-actions" role="status" data-testid="finances-bank-account-added">
           <span className="app-fin-note">{labels.bankAccountCreated}</span>
           <Link
-            className="app-btn app-btn--primary"
-            href={`/app/finances/movements?${accountQuery}`}
-          >
-            {labels.movements}
-          </Link>
-          <Link
             className="app-btn app-btn--ghost"
             href={`/app/finances/report?${accountQuery}`}
           >
             {labels.report}
+          </Link>
+          <Link
+            className="app-btn app-btn--primary"
+            href={`/app/finances/movements?${accountQuery}`}
+          >
+            {labels.movements}
           </Link>
         </div>
       ) : null}

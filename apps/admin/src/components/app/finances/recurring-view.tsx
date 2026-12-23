@@ -337,7 +337,7 @@ export function FinancesPwaRecurringView({
                               ) : null}
                               <button
                                 type="button"
-                                className="app-btn app-btn--ghost app-fin-recurring-mute"
+                                className="app-btn app-btn--danger-soft app-fin-recurring-mute"
                                 data-testid={`finances-pwa-recurring-mute-${entry.series_key}`}
                                 aria-label={tr("Silence {label}", { label: entry.label })}
                                 disabled={busy}

@@ -146,7 +146,7 @@ export function CategoryModules({
           messages={messages}
         />
       ) : assignable.length > 0 ? (
-        <form onSubmit={handleAssign} className="flex flex-wrap items-end gap-2">
+        <form onSubmit={handleAssign} className="flex flex-wrap items-end justify-end gap-2">
           <label htmlFor="category-module-add" className="flex flex-col gap-1 text-xs font-semibold">
             {t("Assign module", messages)}
             <Select id="category-module-add" name="moduleKey" required>

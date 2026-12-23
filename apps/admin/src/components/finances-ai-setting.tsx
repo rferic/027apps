@@ -21,6 +21,7 @@ import { loadAiConnectorModels } from "@/lib/ai-connector-mutations";
 import { AiProviderLogo } from "@/components/ai-provider-logo";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
+import { ActionRow } from "@/components/ui/action-dock";
 
 export interface FinancesAiConnectorChoice {
   id: string;
@@ -158,7 +159,7 @@ function ModelChoiceEditor({
               <button
                 type="button"
                 onClick={onMoveUp}
-                className="min-h-9 rounded-control border border-border px-2 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-accent"
+                className="min-h-11 rounded-control border border-border px-2 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-accent"
               >
                 {t("Move up", messages)}
               </button>
@@ -167,7 +168,7 @@ function ModelChoiceEditor({
               <button
                 type="button"
                 onClick={onMoveDown}
-                className="min-h-9 rounded-control border border-border px-2 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-accent"
+                className="min-h-11 rounded-control border border-border px-2 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-accent"
               >
                 {t("Move down", messages)}
               </button>
@@ -176,7 +177,7 @@ function ModelChoiceEditor({
               <button
                 type="button"
                 onClick={onRemove}
-                className="min-h-9 rounded-control border border-destructive/40 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-accent"
+                className="min-h-11 rounded-control border border-destructive/40 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-accent"
               >
                 {t("Remove", messages)}
               </button>
@@ -476,15 +477,7 @@ export function FinancesAiSetting({
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={saving}
-          className="min-h-11 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {saving ? t("Saving…", messages) : t("Save changes", messages)}
-        </button>
+      <ActionRow>
         {saveState.status === "ok" ? (
           <p role="status" className="text-xs text-success">
             {t("Changes saved.", messages)}
@@ -499,7 +492,15 @@ export function FinancesAiSetting({
             {t("Save failed", messages)}
           </p>
         ) : null}
-      </div>
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={saving}
+          className="min-h-11 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          {saving ? t("Saving…", messages) : t("Save changes", messages)}
+        </button>
+      </ActionRow>
     </div>
   );
 }

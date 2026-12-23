@@ -22,6 +22,7 @@ import {
   type ImportCommitResponse,
   type ImportPreviewResult,
 } from "@/lib/app/owe-no-import";
+import { ActionRow } from "@/components/ui/action-dock";
 
 /** Every sentence the import screen shows, already translated by the page. */
 export interface ImportLabels {
@@ -270,14 +271,16 @@ export function ImportMappingStep({
           {labels.validationFailed}
         </p>
       ) : null}
-      <button
-        type="button"
-        className="app-btn app-btn--primary"
-        disabled={blocker !== null || busy}
-        onClick={onConfirm}
-      >
-        {busy ? labels.importing : labels.confirm}
-      </button>
+      <ActionRow>
+        <button
+          type="button"
+          className="app-btn app-btn--primary"
+          disabled={blocker !== null || busy}
+          onClick={onConfirm}
+        >
+          {busy ? labels.importing : labels.confirm}
+        </button>
+      </ActionRow>
     </section>
   );
 }
@@ -298,9 +301,11 @@ export function ImportResultStep({
         <Stat label={labels.created} value={result.created} />
         <Stat label={labels.alreadyThere} value={result.skipped_duplicates} />
       </dl>
-      <button type="button" className="app-btn app-btn--ghost" onClick={onAgain}>
-        {labels.again}
-      </button>
+      <ActionRow>
+        <button type="button" className="app-btn app-btn--ghost" onClick={onAgain}>
+          {labels.again}
+        </button>
+      </ActionRow>
     </section>
   );
 }

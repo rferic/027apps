@@ -11,6 +11,7 @@ import type {
 import type { FinancesHomeLabels } from "@/lib/app/finances-labels";
 import { capitalizeName } from "@/lib/name-case";
 import { resetConfirmationMatches, resetSuccessNotice } from "@/lib/finances-reset";
+import { DialogActions } from "@/components/ui/action-dock";
 
 export type FinancesSheetAction = (
   state: FinancesFormState,
@@ -156,14 +157,14 @@ export function NewAccountSheet({
                 {failureMessage(state.failure, labels)}
               </p>
             ) : null}
-            <div className="app-form-actions">
-              <button type="button" className="app-btn app-btn--ghost" onClick={close} disabled={pending}>
+            <DialogActions>
+              <button type="button" className="app-btn app-btn--text" onClick={close} disabled={pending}>
                 {labels.cancel}
               </button>
               <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
                 {labels.create}
               </button>
-            </div>
+            </DialogActions>
           </form>
         </SheetShell>
       ) : null}
@@ -363,14 +364,14 @@ export function NewBankAccountSheet({
                 {failureMessage(state.failure, labels)}
               </p>
             ) : null}
-            <div className="app-form-actions">
-              <button type="button" className="app-btn app-btn--ghost" onClick={close} disabled={pending}>
+            <DialogActions>
+              <button type="button" className="app-btn app-btn--text" onClick={close} disabled={pending}>
                 {labels.cancel}
               </button>
               <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
                 {labels.create}
               </button>
-            </div>
+            </DialogActions>
           </form>
         </SheetShell>
       ) : null}
@@ -684,10 +685,10 @@ export function FinancesMembersManager({
                 {failureMessage(failure, labels)}
               </p>
             ) : null}
-            <div className="app-form-actions">
+            <DialogActions>
               <button
                 type="button"
-                className="app-btn app-btn--ghost"
+                className="app-btn app-btn--text"
                 onClick={closeReset}
                 disabled={pending}
               >
@@ -700,7 +701,7 @@ export function FinancesMembersManager({
               >
                 {pending ? labels.clearing : labels.clearImportedData}
               </button>
-            </div>
+            </DialogActions>
           </form>
         </SheetShell>
       ) : null}

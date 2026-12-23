@@ -3,6 +3,7 @@
 import { useActionState, useId, useRef, useState } from "react";
 import { EmojiPalette, type EmojiLabels } from "./emoji-palette";
 import { insertEmojiAtSelection } from "@/lib/app/owe-no-form";
+import { ActionRow } from "@/components/ui/action-dock";
 
 export interface GroupTitleLabels {
   name: string;
@@ -75,7 +76,7 @@ export function GroupTitleForm({
           <EmojiPalette labels={labels.emoji} onPick={insert} />
         </span>
       </div>
-      <div className="app-form-actions">
+      <ActionRow>
         {state.status === "success" ? (
           <p role="status" className="app-form-note">
             {labels.saved}
@@ -89,7 +90,7 @@ export function GroupTitleForm({
         <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
           {labels.save}
         </button>
-      </div>
+      </ActionRow>
     </form>
   );
 }

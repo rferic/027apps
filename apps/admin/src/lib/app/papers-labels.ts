@@ -19,6 +19,7 @@ export interface PaperLabels extends DocumentListLabels {
   edit: string;
   delete: string;
   cancel: string;
+  more: string;
   save: string;
   saveChanges: string;
   createDocument: string;
@@ -248,6 +249,7 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     edit: tr("Edit"),
     delete: tr("Delete"),
     cancel: tr("Cancel"),
+    more: tr("More"),
     save: tr("Save"),
     saveChanges: tr("Save changes"),
     createDocument: tr("Create document"),

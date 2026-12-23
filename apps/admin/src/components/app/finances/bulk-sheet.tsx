@@ -25,6 +25,7 @@ import { failureLabel } from "@/lib/finances-errors";
 import { CategoryIcon } from "@/components/finances/category-icon";
 import { financesCategoryLookup } from "@/lib/finances-category";
 import { financesCategoryLabel } from "@/lib/app/finances-format";
+import { DialogActions } from "@/components/ui/action-dock";
 
 const ATTRIBUTE_FIELDS: Array<{
   field: "nature" | "recurring" | "cost_type" | "beneficiary" | "reimbursable";
@@ -155,7 +156,7 @@ export function FinancesBulkPreview({
           <span className="app-fin-alert-code">{failure.reason ?? failure.code}</span>
         </div>
       ) : null}
-      <div className="app-fin-filter-actions">
+      <DialogActions className="app-fin-filter-actions">
         <button
           type="button"
           className="app-btn app-btn--ghost"
@@ -174,7 +175,7 @@ export function FinancesBulkPreview({
         >
           {busy ? bulk.applying : fill(bulk.apply, { count: preview.matched_count })}
         </button>
-      </div>
+      </DialogActions>
     </>
   );
 }
@@ -401,10 +402,10 @@ export function FinancesBulkSheet({
                 <span className="app-fin-alert-code">{failure.reason ?? failure.code}</span>
               </div>
             ) : null}
-            <div className="app-fin-filter-actions">
+            <DialogActions className="app-fin-filter-actions">
               <button
                 type="button"
-                className="app-btn app-btn--ghost"
+                className="app-btn app-btn--text"
                 onClick={onCancel}
                 disabled={busy}
               >
@@ -420,7 +421,7 @@ export function FinancesBulkSheet({
               >
                 {busy ? bulk.previewing : bulk.preview}
               </button>
-            </div>
+            </DialogActions>
           </>
         ) : preview ? (
           <FinancesBulkPreview

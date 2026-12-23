@@ -6,7 +6,8 @@ import { SUPPORTED_LOCALES } from "@027apps/core/settings/catalog.js";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { LOCALE_LABELS } from "@/lib/locale";
-import { FormActions, FormAlert, FormField } from "@/components/ui/form";
+import { ActionDock, ActionDockActions, ActionDockStart } from "@/components/ui/action-dock";
+import { FormAlert, FormField } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { TimeZoneInput } from "@/components/ui/time-zone-input";
 import {
@@ -291,20 +292,24 @@ export function MemberProfileForm({
         messages={messages}
       />
 
-      <FormActions>
-        {saved && (
-          <p role="status" className="mr-auto text-xs font-semibold text-success">
-            {t("Changes saved.", messages)}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex min-h-11 items-center rounded-control border border-transparent bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {saving ? t("Saving…", messages) : t("Save changes", messages)}
-        </button>
-      </FormActions>
+      <ActionDock className="action-dock--card">
+        <ActionDockStart>
+          {saved && (
+            <p role="status" className="text-xs font-semibold text-success">
+              {t("Changes saved.", messages)}
+            </p>
+          )}
+        </ActionDockStart>
+        <ActionDockActions>
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex min-h-11 items-center justify-center rounded-control border border-transparent bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {saving ? t("Saving…", messages) : t("Save changes", messages)}
+          </button>
+        </ActionDockActions>
+      </ActionDock>
 
       {error && <SaveErrorAlert error={error} messages={messages} />}
     </form>

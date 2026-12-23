@@ -135,8 +135,8 @@ export function AlertDaysField({
                 aria-pressed={active}
                 className={
                   active
-                    ? "min-h-9 rounded-full border border-accent bg-accent px-3 text-xs font-semibold text-accent-foreground"
-                    : "min-h-9 rounded-full border border-border bg-background px-3 text-xs font-semibold"
+                    ? "min-h-11 rounded-full border border-accent bg-accent px-3 text-xs font-semibold text-accent-foreground"
+                    : "min-h-11 rounded-full border border-border bg-background px-3 text-xs font-semibold"
                 }
                 onClick={() => togglePreset(preset)}
               >

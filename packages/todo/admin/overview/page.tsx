@@ -21,7 +21,7 @@ type Translate = (text: string, params?: Record<string, string | number>) => str
  * and the accent only marks the way forward, never a column of links.
  */
 const CONTROL =
-  "inline-flex min-h-9 items-center justify-center rounded-control border border-border bg-surface px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-11 items-center justify-center rounded-control border border-border bg-surface px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const LINK =
   "font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 

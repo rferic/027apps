@@ -8,6 +8,12 @@ import {
   type EmojiLabels,
 } from "@/components/app/owe-no/emoji-palette";
 import type { TodoRecurrence } from "@027apps/todo/domain/types.js";
+import {
+  ActionDock,
+  ActionDockActions,
+  ActionDockStart,
+  DialogActions,
+} from "@/components/ui/action-dock";
 
 const INITIAL_STATE: TaskState = { status: "idle" };
 
@@ -567,20 +573,29 @@ export function TaskForm({
         </p>
       ) : null}
 
-      <div className="app-form-actions">
-        {cancelHref ? (
-          <Link className="app-btn app-btn--ghost" href={cancelHref}>
-            {labels.cancel}
-          </Link>
-        ) : (
-          <button type="button" className="app-btn app-btn--ghost" onClick={onCancel}>
+      {cancelHref ? (
+        <ActionDock>
+          <ActionDockStart>
+            <Link className="app-btn app-btn--text" href={cancelHref}>
+              {labels.cancel}
+            </Link>
+          </ActionDockStart>
+          <ActionDockActions>
+            <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
+              {labels.save}
+            </button>
+          </ActionDockActions>
+        </ActionDock>
+      ) : (
+        <DialogActions>
+          <button type="button" className="app-btn app-btn--text" onClick={onCancel}>
             {labels.cancel}
           </button>
-        )}
-        <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
-          {labels.save}
-        </button>
-      </div>
+          <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
+            {labels.save}
+          </button>
+        </DialogActions>
+      )}
     </form>
   );
 }

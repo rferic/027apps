@@ -35,6 +35,8 @@ describe("DatesDetailActions", () => {
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Leave event<\/button>/);
     expect(html).toContain('data-code="owner_cannot_leave"');
     expect(html).toContain("The event owner cannot leave.");
+    expect(html).toContain('data-action-dock="true"');
+    expect(html.indexOf("Delete event")).toBeLessThan(html.indexOf("Edit"));
   });
 
   it("lets a participant edit, delete and leave", () => {

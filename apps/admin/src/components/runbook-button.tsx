@@ -29,7 +29,7 @@ export function RunbookButton({
     <button
       type="button"
       onClick={copy}
-      className="min-h-9 rounded-control border border-border px-3 text-xs font-semibold"
+      className="min-h-11 rounded-control border border-border px-3 text-xs font-semibold"
     >
       {state === "copied" ? copied : state === "failed" ? failed : label}
     </button>

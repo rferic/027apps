@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import {
   archiveDocumentAction,
@@ -9,6 +10,13 @@ import {
 } from "@/app/app/papers/actions";
 import { maskedDocumentNumber } from "@027apps/papers/numbers.js";
 import { paperFailureText, type PaperLabels } from "@/lib/app/papers-labels";
+import {
+  ActionDock,
+  ActionDockActions,
+  ActionDockStart,
+  ActionOverflowMenu,
+  DialogActions,
+} from "@/components/ui/action-dock";
 
 const INITIAL_STATE: PaperActionState = { status: "idle" };
 
@@ -30,214 +38,396 @@ export type PaperDetailActionsLabels = Pick<
   | "areYouSure"
   | "cancel"
   | "errors"
+  | "edit"
+  | "more"
 >;
 
 type FormAction = (formData: FormData) => void | Promise<void>;
 
-function StartRenewalForm({
+/** The in-progress renewal fields; the primary submit lives in the dock. */
+function RenewalFieldsForm({
+  id,
+  documentId,
+  numberLast4,
+  action,
+  labels,
+}: {
+  id: string;
+  documentId: string;
+  numberLast4: string | null;
+  action: FormAction;
+  labels: PaperDetailActionsLabels;
+}) {
+  const [numberMode, setNumberMode] = useState<"keep" | "change">("keep");
+  const currentNumber = maskedDocumentNumber(numberLast4);
+  return (
+    <form id={id} action={action} className="app-doc-renew">
+      <input type="hidden" name="document" value={documentId} />
+      <input type="hidden" name="action" value="finish" />
+      <label className="app-field">
+        <span className="app-field-label">{labels.newExpiryDate}</span>
+        <input name="expires_on" type="date" required className="app-input" />
+      </label>
+      <fieldset className="app-doc-renew-number">
+        <legend className="app-field-label">{labels.numberChange}</legend>
+        <label className="app-check">
+          <input
+            type="radio"
+            name="number_mode"
+            value="keep"
+            checked={numberMode === "keep"}
+            onChange={() => setNumberMode("keep")}
+          />
+          <span>
+            {labels.keepNumber}
+            {currentNumber ? ` (${currentNumber})` : ""}
+          </span>
+        </label>
+        <label className="app-check">
+          <input
+            type="radio"
+            name="number_mode"
+            value="change"
+            checked={numberMode === "change"}
+            onChange={() => setNumberMode("change")}
+          />
+          <span>{labels.changeNumber}</span>
+        </label>
+        {numberMode === "change" ? (
+          <label className="app-field">
+            <span className="app-field-label">{labels.newNumber}</span>
+            <input
+              name="number"
+              type="text"
+              maxLength={40}
+              autoComplete="off"
+              required
+              className="app-input"
+            />
+            <span className="app-member-note">{labels.newNumberHistory}</span>
+          </label>
+        ) : (
+          <p className="app-member-note">{labels.keepNumberHint}</p>
+        )}
+      </fieldset>
+    </form>
+  );
+}
+
+function SingleActionForm({
   documentId,
   action,
-  pending,
+  field,
+  value,
   label,
+  className,
+  pending,
 }: {
   documentId: string;
   action: FormAction;
-  pending: boolean;
+  field: string;
+  value: string;
   label: string;
+  className: string;
+  pending: boolean;
 }) {
   return (
     <form action={action}>
       <input type="hidden" name="document" value={documentId} />
-      <input type="hidden" name="action" value="start" />
-      <button
-        type="submit"
-        className="app-btn app-btn--primary app-btn--block"
-        disabled={pending}
-      >
+      <input type="hidden" name={field} value={value} />
+      <button type="submit" className={className} disabled={pending}>
         {label}
       </button>
     </form>
   );
 }
 
-function InProgressForms({
+function PaperEditLink({
+  href,
+  label,
+  primary = false,
+}: {
+  href: string;
+  label: string;
+  primary?: boolean;
+}) {
+  return (
+    <Link className={primary ? "app-btn app-btn--primary" : "app-btn app-btn--ghost"} href={href}>
+      {label}
+    </Link>
+  );
+}
+
+function PaperDeleteConfirm({
   documentId,
-  numberLast4,
   action,
   pending,
   labels,
+  onCancel,
 }: {
   documentId: string;
-  numberLast4: string | null;
   action: FormAction;
   pending: boolean;
   labels: PaperDetailActionsLabels;
+  onCancel: () => void;
 }) {
-  const [numberMode, setNumberMode] = useState<"keep" | "change">("keep");
-  const currentNumber = maskedDocumentNumber(numberLast4);
   return (
-    <>
-      <form action={action} className="app-doc-renew">
-        <input type="hidden" name="document" value={documentId} />
-        <input type="hidden" name="action" value="finish" />
-        <label className="app-field">
-          <span className="app-field-label">{labels.newExpiryDate}</span>
-          <input name="expires_on" type="date" required className="app-input" />
-        </label>
-        <fieldset className="app-doc-renew-number">
-          <legend className="app-field-label">{labels.numberChange}</legend>
-          <label className="app-check">
-            <input
-              type="radio"
-              name="number_mode"
-              value="keep"
-              checked={numberMode === "keep"}
-              onChange={() => setNumberMode("keep")}
-            />
-            <span>
-              {labels.keepNumber}
-              {currentNumber ? ` (${currentNumber})` : ""}
-            </span>
-          </label>
-          <label className="app-check">
-            <input
-              type="radio"
-              name="number_mode"
-              value="change"
-              checked={numberMode === "change"}
-              onChange={() => setNumberMode("change")}
-            />
-            <span>{labels.changeNumber}</span>
-          </label>
-          {numberMode === "change" ? (
-            <label className="app-field">
-              <span className="app-field-label">{labels.newNumber}</span>
-              <input
-                name="number"
-                type="text"
-                maxLength={40}
-                autoComplete="off"
-                required
-                className="app-input"
-              />
-              <span className="app-member-note">{labels.newNumberHistory}</span>
-            </label>
-          ) : (
-            <p className="app-member-note">{labels.keepNumberHint}</p>
-          )}
-        </fieldset>
-        <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
-          {labels.finishRenewal}
-        </button>
-      </form>
-      <form action={action}>
-        <input type="hidden" name="document" value={documentId} />
-        <input type="hidden" name="action" value="cancel" />
+    <div role="alertdialog" aria-label={labels.areYouSure} className="app-todo-confirm">
+      <p className="app-todo-confirm-text">{labels.areYouSure}</p>
+      <DialogActions>
         <button
-          type="submit"
-          className="app-btn app-btn--ghost app-btn--block"
+          type="button"
+          className="app-btn app-btn--text"
+          onClick={onCancel}
           disabled={pending}
         >
-          {labels.cancelRenewal}
+          {labels.cancel}
         </button>
-      </form>
+        <form action={action}>
+          <input type="hidden" name="document" value={documentId} />
+          <button type="submit" className="app-btn app-btn--danger" disabled={pending}>
+            {labels.delete}
+          </button>
+        </form>
+      </DialogActions>
+    </div>
+  );
+}
+
+function PaperInProgressActions({
+  documentId,
+  renewFormId,
+  renewAction,
+  renewPending,
+  archiveAction,
+  archivePending,
+  editHref,
+  labels,
+}: {
+  documentId: string;
+  renewFormId: string;
+  renewAction: FormAction;
+  renewPending: boolean;
+  archiveAction: FormAction;
+  archivePending: boolean;
+  editHref: string;
+  labels: PaperDetailActionsLabels;
+}) {
+  return (
+    <>
+      <SingleActionForm
+        documentId={documentId}
+        action={renewAction}
+        field="action"
+        value="cancel"
+        label={labels.cancelRenewal}
+        className="app-btn app-btn--text"
+        pending={renewPending}
+      />
+      <ActionOverflowMenu label={labels.more}>
+        <PaperEditLink href={editHref} label={labels.edit} />
+        <SingleActionForm
+          documentId={documentId}
+          action={archiveAction}
+          field="archived"
+          value="true"
+          label={labels.archive}
+          className="app-btn app-btn--ghost"
+          pending={archivePending}
+        />
+      </ActionOverflowMenu>
+      <button
+        type="submit"
+        form={renewFormId}
+        className="app-btn app-btn--primary"
+        disabled={renewPending}
+      >
+        {labels.finishRenewal}
+      </button>
     </>
   );
 }
 
-function RenewalSection({
+function PaperArchivedActions({
   documentId,
-  documentState,
-  expiresOn,
-  numberLast4,
-  archived,
-  action,
-  pending,
+  archiveAction,
+  archivePending,
+  editHref,
   labels,
 }: {
   documentId: string;
-  documentState: "pending" | "in_progress" | "renewed";
-  expiresOn: string | null;
-  numberLast4: string | null;
-  archived: boolean;
-  action: FormAction;
-  pending: boolean;
+  archiveAction: FormAction;
+  archivePending: boolean;
+  editHref: string;
   labels: PaperDetailActionsLabels;
 }) {
-  if (archived) return null;
-  if (documentState === "in_progress") {
-    return (
-      <InProgressForms
+  return (
+    <>
+      <PaperEditLink href={editHref} label={labels.edit} />
+      <SingleActionForm
         documentId={documentId}
-        numberLast4={numberLast4}
-        action={action}
-        pending={pending}
+        action={archiveAction}
+        field="archived"
+        value="false"
+        label={labels.unarchive}
+        className="app-btn app-btn--primary"
+        pending={archivePending}
+      />
+    </>
+  );
+}
+
+function PaperRenewalActions({
+  documentId,
+  renewAction,
+  renewPending,
+  archiveAction,
+  archivePending,
+  editHref,
+  labels,
+}: {
+  documentId: string;
+  renewAction: FormAction;
+  renewPending: boolean;
+  archiveAction: FormAction;
+  archivePending: boolean;
+  editHref: string;
+  labels: PaperDetailActionsLabels;
+}) {
+  return (
+    <>
+      <PaperEditLink href={editHref} label={labels.edit} />
+      <SingleActionForm
+        documentId={documentId}
+        action={archiveAction}
+        field="archived"
+        value="true"
+        label={labels.archive}
+        className="app-btn app-btn--ghost"
+        pending={archivePending}
+      />
+      <SingleActionForm
+        documentId={documentId}
+        action={renewAction}
+        field="action"
+        value="start"
+        label={labels.startRenewal}
+        className="app-btn app-btn--primary"
+        pending={renewPending}
+      />
+    </>
+  );
+}
+
+function PaperNoRenewalActions({
+  documentId,
+  archiveAction,
+  archivePending,
+  editHref,
+  labels,
+}: {
+  documentId: string;
+  archiveAction: FormAction;
+  archivePending: boolean;
+  editHref: string;
+  labels: PaperDetailActionsLabels;
+}) {
+  return (
+    <>
+      <SingleActionForm
+        documentId={documentId}
+        action={archiveAction}
+        field="archived"
+        value="true"
+        label={labels.archive}
+        className="app-btn app-btn--ghost"
+        pending={archivePending}
+      />
+      <PaperEditLink href={editHref} label={labels.edit} primary />
+    </>
+  );
+}
+
+function PaperDockActions({
+  archived,
+  inProgress,
+  hasRenewal,
+  documentId,
+  renewFormId,
+  editHref,
+  renewAction,
+  renewPending,
+  archiveAction,
+  archivePending,
+  labels,
+}: {
+  archived: boolean;
+  inProgress: boolean;
+  hasRenewal: boolean;
+  documentId: string;
+  renewFormId: string;
+  editHref: string;
+  renewAction: FormAction;
+  renewPending: boolean;
+  archiveAction: FormAction;
+  archivePending: boolean;
+  labels: PaperDetailActionsLabels;
+}) {
+  if (inProgress) {
+    return (
+      <PaperInProgressActions
+        documentId={documentId}
+        renewFormId={renewFormId}
+        renewAction={renewAction}
+        renewPending={renewPending}
+        archiveAction={archiveAction}
+        archivePending={archivePending}
+        editHref={editHref}
         labels={labels}
       />
     );
   }
-  if (expiresOn === null) return null;
-  return (
-    <StartRenewalForm
-      documentId={documentId}
-      action={action}
-      pending={pending}
-      label={labels.startRenewal}
-    />
-  );
-}
-
-function DeleteSection({
-  documentId,
-  action,
-  pending,
-  labels,
-}: {
-  documentId: string;
-  action: FormAction;
-  pending: boolean;
-  labels: PaperDetailActionsLabels;
-}) {
-  const [confirming, setConfirming] = useState(false);
-  if (confirming) {
+  if (archived) {
     return (
-      <div role="alertdialog" aria-label={labels.areYouSure} className="app-todo-confirm">
-        <p className="app-todo-confirm-text">{labels.areYouSure}</p>
-        <form action={action}>
-          <input type="hidden" name="document" value={documentId} />
-          <button
-            type="submit"
-            className="app-btn app-btn--danger app-btn--block"
-            disabled={pending}
-          >
-            {labels.delete}
-          </button>
-        </form>
-        <button
-          type="button"
-          className="app-btn app-btn--ghost app-btn--block"
-          onClick={() => setConfirming(false)}
-        >
-          {labels.cancel}
-        </button>
-      </div>
+      <PaperArchivedActions
+        documentId={documentId}
+        archiveAction={archiveAction}
+        archivePending={archivePending}
+        editHref={editHref}
+        labels={labels}
+      />
+    );
+  }
+  if (hasRenewal) {
+    return (
+      <PaperRenewalActions
+        documentId={documentId}
+        renewAction={renewAction}
+        renewPending={renewPending}
+        archiveAction={archiveAction}
+        archivePending={archivePending}
+        editHref={editHref}
+        labels={labels}
+      />
     );
   }
   return (
-    <button
-      type="button"
-      className="app-btn app-btn--ghost app-btn--block app-btn--danger"
-      onClick={() => setConfirming(true)}
-    >
-      {labels.delete}
-    </button>
+    <PaperNoRenewalActions
+      documentId={documentId}
+      archiveAction={archiveAction}
+      archivePending={archivePending}
+      editHref={editHref}
+      labels={labels}
+    />
   );
 }
 
 /**
  * Renewal, archive and delete for one paper. The renewal forms follow the
  * three-state machine (start, finish with a later date or cancel) and never
- * appear on an archived document; delete asks for confirmation first.
+ * appear on an archived document; delete asks for confirmation first. Screen
+ * actions follow the shared dock: delete isolated at the start, the primary
+ * action at the far end and the secondaries grouped before it.
  */
 export function PaperDetailActions({
   documentId,
@@ -245,6 +435,7 @@ export function PaperDetailActions({
   expiresOn,
   numberLast4 = null,
   archived,
+  editHref,
   labels,
 }: {
   documentId: string;
@@ -252,6 +443,7 @@ export function PaperDetailActions({
   expiresOn: string | null;
   numberLast4?: string | null;
   archived: boolean;
+  editHref?: string;
   labels: PaperDetailActionsLabels;
 }) {
   const [renewState, renewAction, renewPending] = useActionState(
@@ -266,41 +458,64 @@ export function PaperDetailActions({
     deleteDocumentAction,
     INITIAL_STATE,
   );
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const failed = [renewState, archiveState, deleteState].find(
     (state) => state.status === "error",
   );
+  const inProgress = !archived && documentState === "in_progress";
+  const hasRenewal = !archived && documentState !== "in_progress" && expiresOn !== null;
+  const edits = editHref ?? `/app/papers/${documentId}/edit`;
+  const renewFormId = `paper-renew-${documentId}`;
 
   return (
     <section className="app-doc-actions" data-document-actions="true">
-      <RenewalSection
-        documentId={documentId}
-        documentState={documentState}
-        expiresOn={expiresOn}
-        numberLast4={numberLast4}
-        archived={archived}
-        action={renewAction}
-        pending={renewPending}
-        labels={labels}
-      />
+      {inProgress ? (
+        <RenewalFieldsForm
+          id={renewFormId}
+          documentId={documentId}
+          numberLast4={numberLast4}
+          action={renewAction}
+          labels={labels}
+        />
+      ) : null}
 
-      <form action={archiveAction}>
-        <input type="hidden" name="document" value={documentId} />
-        <input type="hidden" name="archived" value={archived ? "false" : "true"} />
-        <button
-          type="submit"
-          className="app-btn app-btn--ghost app-btn--block"
-          disabled={archivePending}
-        >
-          {archived ? labels.unarchive : labels.archive}
-        </button>
-      </form>
+      {confirmDelete ? (
+        <PaperDeleteConfirm
+          documentId={documentId}
+          action={deleteAction}
+          pending={deletePending}
+          labels={labels}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      ) : null}
 
-      <DeleteSection
-        documentId={documentId}
-        action={deleteAction}
-        pending={deletePending}
-        labels={labels}
-      />
+      <ActionDock>
+        <ActionDockStart>
+          <button
+            type="button"
+            className="app-btn app-btn--danger-soft"
+            aria-haspopup="dialog"
+            onClick={() => setConfirmDelete(true)}
+          >
+            {labels.delete}
+          </button>
+        </ActionDockStart>
+        <ActionDockActions>
+          <PaperDockActions
+            archived={archived}
+            inProgress={inProgress}
+            hasRenewal={hasRenewal}
+            documentId={documentId}
+            renewFormId={renewFormId}
+            editHref={edits}
+            renewAction={renewAction}
+            renewPending={renewPending}
+            archiveAction={archiveAction}
+            archivePending={archivePending}
+            labels={labels}
+          />
+        </ActionDockActions>
+      </ActionDock>
 
       {failed ? (
         <p role="alert" className="app-form-error">

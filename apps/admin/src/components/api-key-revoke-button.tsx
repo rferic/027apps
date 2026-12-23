@@ -7,7 +7,8 @@ import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormAlert } from "@/components/ui/form";
+import { DialogActions } from "@/components/ui/action-dock";
+import { FormAlert } from "@/components/ui/form";
 import { revokeApiKey } from "@/lib/api-key-mutations";
 import type { MutationFailure } from "@/lib/mutation-result";
 
@@ -66,7 +67,7 @@ export function ApiKeyRevokeButton({
   return (
     <>
       <Button
-        variant="secondary"
+        variant="destructive"
         className="min-h-11"
         aria-label={t("Revoke the API key {name}", messages, { name })}
         onClick={() => {
@@ -118,19 +119,19 @@ export function ApiKeyRevokeButton({
           />
         )}
 
-        <FormActions className="mt-3">
+        <DialogActions className="mt-3">
           <Button
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => dialogRef.current?.close()}
             disabled={revoking}
           >
             {t("Cancel", messages)}
           </Button>
-          <Button variant="destructive" className="min-h-11" onClick={handleRevoke} disabled={revoking}>
+          <Button variant="danger" className="min-h-11" onClick={handleRevoke} disabled={revoking}>
             {revoking ? t("Revoking…", messages) : t("Revoke key", messages)}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
     </>
   );

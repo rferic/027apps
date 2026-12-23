@@ -20,6 +20,7 @@ import {
   requestUpdateRule,
   type FinancesFailure,
 } from "@/lib/finances-client";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -369,10 +370,10 @@ export function FinancesRulesManager({
             </Select>
           </FormField>
           {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               className="min-h-11"
               onClick={() => editRef.current?.close()}
               disabled={busy}
@@ -382,7 +383,7 @@ export function FinancesRulesManager({
             <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
               {busy ? tr("Saving…") : tr("Save changes")}
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
 
@@ -395,10 +396,10 @@ export function FinancesRulesManager({
             {tr("Delete the manual rule {pattern}?", { pattern: deleting?.pattern ?? "" })}
           </p>
           {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               className="min-h-11"
               onClick={() => deleteRef.current?.close()}
               disabled={busy}
@@ -407,7 +408,7 @@ export function FinancesRulesManager({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="danger"
               className="min-h-11"
               data-testid="finances-confirm-delete-rule"
               disabled={busy}
@@ -415,7 +416,7 @@ export function FinancesRulesManager({
             >
               {busy ? tr("Saving…") : tr("Delete")}
             </Button>
-          </div>
+          </DialogActions>
         </div>
       </Dialog>
     </div>

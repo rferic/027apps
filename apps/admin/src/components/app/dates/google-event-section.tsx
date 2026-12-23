@@ -10,6 +10,7 @@ import {
   syncGoogleEventAction,
   unselectGoogleEventAction,
 } from "@/app/app/dates/google-actions";
+import { ActionRow } from "@/components/ui/action-dock";
 
 interface CalendarOption {
   id: string;
@@ -75,9 +76,11 @@ function CalendarChooser({
           </option>
         ))}
       </select>
-      <button type="submit" className="app-btn app-btn--primary app-btn--block">
-        {submitLabel}
-      </button>
+      <ActionRow>
+        <button type="submit" className="app-btn app-btn--primary">
+          {submitLabel}
+        </button>
+      </ActionRow>
     </form>
   );
 }
@@ -96,9 +99,11 @@ function ConnectBlock({ tr }: { tr: Translator }) {
       <p className="app-dates-hint">
         {tr("Connect your Google account to sync this event to a calendar you choose.")}
       </p>
-      <Link className="app-btn app-btn--primary app-btn--block" href="/app/dates/google">
-        {tr("Connect Google Calendar")}
-      </Link>
+      <ActionRow>
+        <Link className="app-btn app-btn--primary" href="/app/dates/google">
+          {tr("Connect Google Calendar")}
+        </Link>
+      </ActionRow>
     </>
   );
 }
@@ -109,9 +114,11 @@ function ReconnectBlock({ tr }: { tr: Translator }) {
       <p role="alert" className="app-form-error">
         {tr("Google access expired. Reconnect Google Calendar to keep syncing.")}
       </p>
-      <Link className="app-btn app-btn--ghost app-btn--block" href="/app/dates/google">
-        {tr("Reconnect Google Calendar")}
-      </Link>
+      <ActionRow>
+        <Link className="app-btn app-btn--ghost" href="/app/dates/google">
+          {tr("Reconnect Google Calendar")}
+        </Link>
+      </ActionRow>
     </>
   );
 }
@@ -150,7 +157,7 @@ function SyncedBlock({
       {needsReauth ? null : (
         <>
           <details className="app-dates-google-details">
-            <summary className="app-btn app-btn--ghost app-btn--block">
+            <summary className="app-btn app-btn--ghost">
               {tr("Change calendar")}
             </summary>
             <CalendarChooser
@@ -161,12 +168,14 @@ function SyncedBlock({
               tr={tr}
             />
           </details>
-          <form action={unselectGoogleEventAction}>
-            <input type="hidden" name="event" value={eventId} />
-            <button type="submit" className="app-btn app-btn--ghost app-btn--block">
-              {tr("Stop syncing")}
-            </button>
-          </form>
+          <ActionRow>
+            <form action={unselectGoogleEventAction}>
+              <input type="hidden" name="event" value={eventId} />
+              <button type="submit" className="app-btn app-btn--ghost">
+                {tr("Stop syncing")}
+              </button>
+            </form>
+          </ActionRow>
         </>
       )}
     </>
@@ -186,7 +195,7 @@ function ChooseBlock({
 }) {
   return (
     <details className="app-dates-google-details">
-      <summary className="app-btn app-btn--primary app-btn--block">
+      <summary className="app-btn app-btn--primary">
         {tr("Sync with Google Calendar")}
       </summary>
       <CalendarChooser

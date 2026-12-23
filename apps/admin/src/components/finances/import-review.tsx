@@ -74,6 +74,7 @@ import {
   type ReviewState,
 } from "@/components/finances/review-state";
 import { reviewWarningText } from "@/components/finances/review-warning";
+import { ActionDock, ActionDockActions, ActionDockStart, DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -261,10 +262,10 @@ function ClassificationEditDialog({
           messages={messages}
           onChange={change}
         />
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <DialogActions>
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             data-testid="finances-edit-cancel"
             onClick={onCancel}
@@ -279,7 +280,7 @@ function ClassificationEditDialog({
           >
             {tr("Save changes")}
           </Button>
-        </div>
+        </DialogActions>
       </div>
     </Dialog>
   );
@@ -920,7 +921,7 @@ function IdenticalWarning({
       <Button
         type="button"
         variant="ghost"
-        className="min-h-9 px-1"
+        className="min-h-11 px-1"
         data-testid={`finances-drop-one-${row.row_id}`}
         onClick={onDropOne}
       >
@@ -1003,7 +1004,7 @@ function ConceptMovementList({
             <Button
               type="button"
               variant="ghost"
-              className="min-h-9 px-2"
+              className="min-h-11 px-2"
               data-testid={`finances-drop-${row.row_id}`}
               onClick={() => onAction({ type: "dropRow", rowId: row.row_id })}
             >
@@ -1100,17 +1101,16 @@ function ConceptMovementsDialog({
           locale={locale}
           onAction={onAction}
         />
-        <div className="flex items-center justify-end">
+        <DialogActions>
           <Button
             type="button"
-            variant="secondary"
             className="min-h-11"
             data-testid="finances-movements-close"
             onClick={onClose}
           >
             {tr("Close")}
           </Button>
-        </div>
+        </DialogActions>
       </div>
     </Dialog>
   );
@@ -1250,7 +1250,7 @@ const ConceptCard = memo(function ConceptCard({
             <Button
               type="button"
               variant="ghost"
-              className="min-h-10 self-start"
+              className="min-h-11 self-start"
               onClick={() =>
                 onAction({
                   type: "setConceptVariable",
@@ -1268,7 +1268,7 @@ const ConceptCard = memo(function ConceptCard({
         <Button
           type="button"
           variant="secondary"
-          className="min-h-10"
+          className="min-h-11"
           data-testid={`finances-concept-edit-${group.key}`}
           onClick={() => setEditing(true)}
         >
@@ -1277,7 +1277,7 @@ const ConceptCard = memo(function ConceptCard({
         <Button
           type="button"
           variant="secondary"
-          className="min-h-10"
+          className="min-h-11"
           data-testid={`finances-concept-movements-${group.key}`}
           aria-haspopup="dialog"
           onClick={() => setMovementsOpen(true)}
@@ -1444,7 +1444,7 @@ function IndividualRowCard({
         <Button
           type="button"
           variant="secondary"
-          className="min-h-10"
+          className="min-h-11"
           data-testid={`finances-row-edit-${row.row_id}`}
           onClick={() => setEditing(true)}
         >
@@ -1532,7 +1532,7 @@ function ReviewHeader({
           data-testid="finances-review-discard"
           disabled={state.status === "submitting"}
           onClick={onReset}
-          className="ml-auto min-h-9 rounded-control px-2 text-[11px] font-semibold text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+          className="ml-auto min-h-11 rounded-control px-2 text-[11px] font-semibold text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         >
           {tr("Discard review")}
         </button>
@@ -1748,19 +1748,21 @@ function ReviewBlockersStep({
         </section>
       ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
-      <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-end">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ActionDock className="action-dock--card">
+        <ActionDockStart>
           <Button
             type="button"
-            variant="secondary"
-            className="min-h-11 w-full sm:w-auto"
+            variant="ghost"
+            className="min-h-11"
             onClick={onReset}
           >
             {tr("Discard review")}
           </Button>
+        </ActionDockStart>
+        <ActionDockActions>
           <Button
             type="button"
-            className="min-h-11 w-full sm:w-auto"
+            className="min-h-11"
             data-testid="finances-review-continue"
             disabled={!canContinue(state)}
             aria-describedby="finances-review-blockers"
@@ -1768,8 +1770,8 @@ function ReviewBlockersStep({
           >
             {tr("Continue to confirmation")}
           </Button>
-        </div>
-      </div>
+        </ActionDockActions>
+      </ActionDock>
     </div>
   );
 }
@@ -1995,22 +1997,22 @@ function ReviewConfirmStep({
         </p>
       ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
-      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <Button
-          type="button"
-          variant="secondary"
-          className="min-h-11 w-full sm:w-auto"
-          data-testid="finances-review-back"
-          disabled={submitting}
-          onClick={() => onAction({ type: "setStep", step: 1 })}
-        >
-          {tr("Back")}
-        </Button>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ActionDock className="action-dock--card">
+        <ActionDockActions>
           <Button
             type="button"
-            variant="secondary"
-            className="min-h-11 w-full sm:w-auto"
+            variant="ghost"
+            className="min-h-11"
+            data-testid="finances-review-back"
+            disabled={submitting}
+            onClick={() => onAction({ type: "setStep", step: 1 })}
+          >
+            {tr("Back")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11"
             onClick={onReset}
             disabled={submitting}
           >
@@ -2019,7 +2021,7 @@ function ReviewConfirmStep({
           {individual ? (
             <Button
               type="button"
-              className="min-h-11 w-full sm:w-auto"
+              className="min-h-11"
               data-testid="finances-review-continue-individual"
               disabled={!canContinueToIndividual(state)}
               aria-describedby="finances-review-summary"
@@ -2030,7 +2032,7 @@ function ReviewConfirmStep({
           ) : (
             <Button
               type="button"
-              className="min-h-11 w-full sm:w-auto"
+              className="min-h-11"
               data-testid="finances-import-confirm"
               disabled={!canConfirm(state)}
               aria-busy={submitting}
@@ -2040,8 +2042,8 @@ function ReviewConfirmStep({
               {submitting ? tr("Confirming…") : tr("Confirm import")}
             </Button>
           )}
-        </div>
-      </div>
+        </ActionDockActions>
+      </ActionDock>
       </div>
       {submitting ? (
         <BlockingProgressDialog
@@ -2137,7 +2139,7 @@ function ReviewIndividualStep({
             <Button
               type="button"
               variant="secondary"
-              className="min-h-9"
+              className="min-h-11"
               aria-pressed={!showAll}
               data-testid="finances-individual-show-pending"
               onClick={goToPending}
@@ -2147,7 +2149,7 @@ function ReviewIndividualStep({
             <Button
               type="button"
               variant="secondary"
-              className="min-h-9"
+              className="min-h-11"
               aria-pressed={showAll}
               data-testid="finances-individual-show-all"
               onClick={() => setShowAll(true)}
@@ -2246,22 +2248,22 @@ function ReviewIndividualStep({
         </button>
       ) : null}
       {state.failure ? <FailureAlert failure={state.failure} messages={messages} /> : null}
-      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <Button
-          type="button"
-          variant="secondary"
-          className="min-h-11 w-full sm:w-auto"
-          data-testid="finances-review-back"
-          disabled={submitting}
-          onClick={() => onAction({ type: "setStep", step: 2 })}
-        >
-          {tr("Back")}
-        </Button>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ActionDock className="action-dock--card">
+        <ActionDockActions>
           <Button
             type="button"
-            variant="secondary"
-            className="min-h-11 w-full sm:w-auto"
+            variant="ghost"
+            className="min-h-11"
+            data-testid="finances-review-back"
+            disabled={submitting}
+            onClick={() => onAction({ type: "setStep", step: 2 })}
+          >
+            {tr("Back")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11"
             onClick={onReset}
             disabled={submitting}
           >
@@ -2269,7 +2271,7 @@ function ReviewIndividualStep({
           </Button>
           <Button
             type="button"
-            className="min-h-11 w-full sm:w-auto"
+            className="min-h-11"
             data-testid="finances-import-confirm"
             disabled={!canConfirm(state)}
             aria-busy={submitting}
@@ -2278,8 +2280,8 @@ function ReviewIndividualStep({
           >
             {submitting ? tr("Confirming…") : tr("Confirm import")}
           </Button>
-        </div>
-      </div>
+        </ActionDockActions>
+      </ActionDock>
       </div>
       {submitting ? (
         <BlockingProgressDialog
@@ -2400,7 +2402,7 @@ function BudgetAlerts({
       <a
         href={`/panel/finances/budgets?account=${encodeURIComponent(accountId)}&budget_month=${encodeURIComponent(month)}`}
         data-testid="finances-budget-alerts-link"
-        className="inline-flex min-h-9 items-center font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {tr("View monthly budgets")}
       </a>

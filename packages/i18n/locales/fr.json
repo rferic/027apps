@@ -2593,5 +2593,6 @@
   "Your space": "Votre espace",
   "Your Supabase project issues tokens lasting {observed} s. Set the JWT expiry to {expected} seconds in the Supabase dashboard (Auth → Sessions), then sign in again: a session opened before the change keeps the old lifetime.": "Votre projet Supabase émet des jetons d'une durée de {observed} s. Réglez l'expiration JWT sur {expected} secondes dans le tableau de bord Supabase (Auth → Sessions), puis reconnectez-vous : une session ouverte avant le changement conserve l'ancienne durée.",
   "Your upcoming events and the ones shared with you.": "Vos prochains événements et ceux partagés avec vous.",
-  "Yours": "La vôtre"
+  "Yours": "La vôtre",
+  "More": "Plus"
 }

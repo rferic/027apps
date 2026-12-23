@@ -13,6 +13,7 @@ import {
   type PaymentLabels,
   type PaymentMember,
 } from "./payment-sheet";
+import { ActionRow, DialogActions } from "@/components/ui/action-dock";
 
 export interface SettlementTransferView {
   from: string;
@@ -92,8 +93,8 @@ function SettleAllConfirm({
   return (
     <div className="app-settle-confirm">
       <p className="app-member-note">{body}</p>
-      <div className="app-form-actions">
-        <button type="button" className="app-btn app-btn--ghost" onClick={onCancel} disabled={busy}>
+      <DialogActions>
+        <button type="button" className="app-btn app-btn--text" onClick={onCancel} disabled={busy}>
           {cancelLabel}
         </button>
         <button
@@ -104,7 +105,7 @@ function SettleAllConfirm({
         >
           {confirmLabel}
         </button>
-      </div>
+      </DialogActions>
     </div>
   );
 }
@@ -268,7 +269,7 @@ export function SettlementPanel({
 
   return (
     <section className="app-settlement">
-      <div className="app-settlement-actions">
+      <ActionRow className="app-settlement-actions">
         <button
           type="button"
           className="app-btn app-btn--ghost"
@@ -286,7 +287,7 @@ export function SettlementPanel({
             {labels.settleAll}
           </button>
         ) : null}
-      </div>
+      </ActionRow>
 
       <SettlementBody
         transfers={transfers}

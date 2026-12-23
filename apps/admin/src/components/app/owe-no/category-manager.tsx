@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { ActionRow } from "@/components/ui/action-dock";
 
 export interface CategoryOption {
   id: string;
@@ -73,9 +74,11 @@ export function CategoryManager({
             placeholder={labels.name}
           />
         </label>
-        <button type="submit" className="app-btn app-btn--ghost" disabled={pending}>
-          {labels.create}
-        </button>
+        <ActionRow>
+          <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
+            {labels.create}
+          </button>
+        </ActionRow>
       </form>
 
       {state.status === "error" ? (

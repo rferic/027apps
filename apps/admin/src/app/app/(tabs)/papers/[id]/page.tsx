@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DocumentDetailFacts } from "@/components/app/papers/document-detail-facts";
 import { PaperDetailActions } from "@/components/app/papers/paper-detail-actions";
@@ -70,12 +69,11 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
         module={papersModule}
       />
 
-      <div className="app-doc-head-actions">
-        <Link className="app-btn app-btn--ghost" href={`/app/papers/${view.id}/edit`}>
-          {labels.edit}
-        </Link>
-        {archived ? <span className="app-doc-chip">{labels.archived}</span> : null}
-      </div>
+      {archived ? (
+        <div className="app-doc-head-actions">
+          <span className="app-doc-chip">{labels.archived}</span>
+        </div>
+      ) : null}
       <p data-files-notice="true" className="app-member-note">
         {labels.filesNotice}
       </p>
@@ -116,6 +114,7 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
         expiresOn={view.expires_on}
         numberLast4={view.number_last4}
         archived={archived}
+        editHref={`/app/papers/${view.id}/edit`}
         labels={labels}
       />
     </div>
