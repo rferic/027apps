@@ -550,6 +550,11 @@ fun PapersScreen(
         pane = PaperPane.FORM
     }
 
+    fun loadLocalCycles(documentId: String) {
+        val targetStore = store ?: return
+        cycles = runCatching { targetStore.listCycles(documentId) }.getOrDefault(cycles)
+    }
+
     fun submitForm() {
         formAttempted = true
         if (paperFormIssue(form) != null) return
@@ -567,12 +572,28 @@ fun PapersScreen(
                         paperUpdateBody(original, form, eventsAvailable),
                     )
                 }
+                // A successful create or edit always lands on the saved
+                // document's detail with fresh state: clear stale errors and
+                // pending flags from any previous document, load its local
+                // renewal history, and reload the list below.
                 detail = response
                 upsertDocument(response.document)
-                if (original == null) cycles = emptyList()
+                detailError = null
+                detailLoading = false
+                renewalDraft = null
+                renewalError = null
+                pendingAdded = null
+                pendingAttachmentError = null
+                if (original == null) {
+                    cycles = emptyList()
+                } else {
+                    loadLocalCycles(response.document.id)
+                }
+                historyRefresh++
                 editing = null
                 formAttachments = emptyList()
                 formAttachmentError = null
+                formError = null
                 pendingKey = 0
                 pane = PaperPane.DETAIL
                 if (pending.isNotEmpty()) {
@@ -586,7 +607,6 @@ fun PapersScreen(
                                 pending.map { it.input },
                             )
                             pendingAdded = added
-                            refreshAttachmentCounts()
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: PaperAttachmentException) {
@@ -596,20 +616,18 @@ fun PapersScreen(
                         }
                     }
                 }
+                refreshAttachmentCounts()
                 reloadDocuments()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (cause: Throwable) {
+                // The save failed: stay on the form with the entered values
+                // and files so the user can fix and retry.
                 formError = paperErrorLabel(cause, strings)
             } finally {
                 busy = false
             }
         }
-    }
-
-    fun loadLocalCycles(documentId: String) {
-        val targetStore = store ?: return
-        cycles = runCatching { targetStore.listCycles(documentId) }.getOrDefault(cycles)
     }
 
     fun openRenewal() {
@@ -971,6 +989,7 @@ fun PapersScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .testTag("papers-list")
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp)
                     .padding(bottom = 24.dp),
@@ -1375,6 +1394,7 @@ fun PapersScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .testTag("papers-detail")
                     .verticalScroll(detailScroll)
                     .padding(20.dp)
                     .padding(bottom = 24.dp),
@@ -1608,6 +1628,7 @@ fun PapersScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .testTag("papers-form")
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp)
                     .padding(bottom = 24.dp),

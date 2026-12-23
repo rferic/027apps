@@ -349,3 +349,15 @@ diseño.
   endpoint existente `GET /api/v1/papers` (sin cambios de API, backend ni BD; PWA y panel sin
   cambios). Cadena nueva `paperWidgetUpcomingRenewals` en los nueve idiomas, versión 0.27.20
   (`versionCode` 2720) con entrada en `Changelog.kt` y pruebas unitarias/Robolectric en verde.
+- **Ficha del documento guardado al crear o editar en Android (2026-12-23, 0.27.21).** Al guardar
+  con éxito un documento nuevo o editado en el formulario Android, la app aterriza en la ficha del
+  documento guardado con los datos persistidos, el recuento de archivos y los adjuntos pendientes
+  que se acaban de añadir; el formulario desaparece, la lista se recarga en segundo plano y la
+  ficha limpia errores/borradores caducados de otro documento, carga el historial local de ciclos
+  y refresca su sección de archivos. Un guardado fallido (crear o editar) permanece en el
+  formulario con el error localizado y conserva los valores y archivos introducidos, sin abrir la
+  ficha ni recargar la lista. Se añaden etiquetas de prueba de los paneles (`papers-list`,
+  `papers-detail`, `papers-form`) y pruebas unitarias/Robolectric de navegación tras crear y
+  editar, de los dos fallos de guardado, de limpiar un error previo de ficha y de mostrar el
+  adjunto pendiente en la ficha; versión 0.27.21 (`versionCode` 2721) con entrada en
+  `Changelog.kt` en los nueve idiomas y sin cambios de copy, backend, BD, API ni PWA.

@@ -165,6 +165,7 @@ class PapersScreenTest {
         val documents = initialDocuments.toMutableList()
         val links = initialLinks.toMutableMap()
         var failCreate = false
+        var failUpdate = false
         val requests = mutableListOf<Pair<HttpMethod, String>>()
         val bodies = mutableListOf<Pair<String, String>>()
         var listResponseIds: List<String>? = null
@@ -190,6 +191,71 @@ class PapersScreenTest {
                 status = status,
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
+
+        private fun stringField(body: String, name: String): String? =
+            Regex("\"$name\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(body)?.groupValues?.get(1)
+
+        private fun hasNullField(body: String, name: String): Boolean =
+            body.contains("\"$name\":null")
+
+        private fun categoryFor(key: String?): DocumentCategoryDto? = when (key) {
+            dni.key -> dni
+            insurance.key -> insurance
+            else -> null
+        }
+
+        private fun createdDocument(body: String): DocumentDto {
+            val base = documents.firstOrNull() ?: doc(state = "pending")
+            val category = categoryFor(stringField(body, "category_key"))
+            val title = stringField(body, "title")
+            val subject = stringField(body, "subject")
+            val issuer = stringField(body, "issuer")
+            return base.copy(
+                categoryKey = category?.key ?: base.categoryKey,
+                categoryLabel = category?.label ?: base.categoryLabel,
+                categoryColor = category?.color ?: base.categoryColor,
+                categoryIcon = category?.icon ?: base.categoryIcon,
+                groupKey = category?.groupKey ?: base.groupKey,
+                groupLabel = category?.let {
+                    if (it.groupKey == "personal") "Personal" else "Vehículo"
+                } ?: base.groupLabel,
+                title = if (hasNullField(body, "title")) null else title ?: base.title,
+                subject = if (hasNullField(body, "subject")) null else subject ?: base.subject,
+                issuer = if (hasNullField(body, "issuer")) null else issuer ?: base.issuer,
+            )
+        }
+
+        private fun updatedDocument(found: DocumentDto, body: String): DocumentDto {
+            val category = categoryFor(stringField(body, "category_key"))
+            val title = stringField(body, "title")
+            val subject = stringField(body, "subject")
+            val issuer = stringField(body, "issuer")
+            return found.copy(
+                categoryKey = category?.key ?: found.categoryKey,
+                categoryLabel = category?.label ?: found.categoryLabel,
+                categoryColor = category?.color ?: found.categoryColor,
+                categoryIcon = category?.icon ?: found.categoryIcon,
+                groupKey = category?.groupKey ?: found.groupKey,
+                groupLabel = category?.let {
+                    if (it.groupKey == "personal") "Personal" else "Vehículo"
+                } ?: found.groupLabel,
+                title = when {
+                    hasNullField(body, "title") -> null
+                    title != null -> title
+                    else -> found.title
+                },
+                subject = when {
+                    hasNullField(body, "subject") -> null
+                    subject != null -> subject
+                    else -> found.subject
+                },
+                issuer = when {
+                    hasNullField(body, "issuer") -> null
+                    issuer != null -> issuer
+                    else -> found.issuer
+                },
+            )
+        }
 
         fun engine(): MockEngine = MockEngine { req ->
             val path = req.url.encodedPath
@@ -224,14 +290,31 @@ class PapersScreenTest {
                     if (failCreate) {
                         error(HttpStatusCode.InternalServerError, "unavailable")
                     } else {
-                    val created = documents.firstOrNull() ?: doc(state = "pending")
-                    respondJson(
-                        json.encodeToString(
-                            DocumentResponse.serializer(),
-                            DocumentResponse(created, links[created.id]),
-                        ),
-                        HttpStatusCode.Created,
-                    )
+                        val created = createdDocument(body)
+                        respondJson(
+                            json.encodeToString(
+                                DocumentResponse.serializer(),
+                                DocumentResponse(created, links[created.id]),
+                            ),
+                            HttpStatusCode.Created,
+                        )
+                    }
+                }
+                req.method == HttpMethod.Patch && node != null && tail == null -> {
+                    val found = documents.firstOrNull { it.id == node }
+                    if (failUpdate) {
+                        error(HttpStatusCode.InternalServerError, "unavailable")
+                    } else if (found == null) {
+                        error(HttpStatusCode.NotFound, "not_found")
+                    } else {
+                        val updated = updatedDocument(found, body)
+                        documents.replaceAll { if (it.id == found.id) updated else it }
+                        respondJson(
+                            json.encodeToString(
+                                DocumentResponse.serializer(),
+                                DocumentResponse(updated, links[node]),
+                            ),
+                        )
                     }
                 }
                 req.method == HttpMethod.Get && node != null && tail == null -> {
@@ -1507,6 +1590,9 @@ class PapersScreenTest {
         )
         assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second == "/api/v1/papers" })
         awaitText("Número o referencia")
+        compose.onNodeWithTag("papers-detail").assertExists()
+        awaitText("Editar")
+        awaitText("Archivos (1)")
     }
 
     @Test
@@ -1546,6 +1632,137 @@ class PapersScreenTest {
         awaitText("PDF")
         assertTrue(compose.onAllNodesWithText("Crear documento").fetchSemanticsNodes().isNotEmpty())
         assertTrue(runBlocking { store.listAttachments(docId) }.isEmpty())
+        compose.onNodeWithTag("papers-form").assertExists()
+        assertTrue(compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Editar").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `successful create opens the saved document detail with the saved data and refreshed list`() {
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
+        awaitText("DNI")
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-title").performScrollTo().performTextInput("DNI de Ana")
+
+        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
+        }
+        awaitText("Editar")
+        awaitText("DNI de Ana")
+        awaitText("DNI")
+        compose.onNodeWithTag("papers-detail").assertExists()
+        assertTrue(compose.onAllNodesWithTag("papers-form").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("papers-list").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Crear documento").fetchSemanticsNodes().isEmpty())
+        compose.waitUntil(10_000) {
+            api.requests.count {
+                it.first == HttpMethod.Get && it.second == "/api/v1/papers"
+            } >= 2
+        }
+    }
+
+    @Test
+    fun `successful edit opens the saved document detail with the updated data`() {
+        val api = FakePapersApi(initialDocuments = listOf(doc(title = "Seguro viejo")))
+        render(api, eventsAvailable = false)
+
+        awaitText("Seguro viejo")
+        compose.onNodeWithText("Seguro viejo").performClick()
+        awaitText("Número o referencia")
+        compose.onNodeWithTag("papers-detail").assertExists()
+        compose.onNodeWithText("Editar").performClick()
+        awaitText("Editar documento")
+        compose.onNodeWithTag("papers-form").assertExists()
+        compose.onNodeWithTag("paper-title").performScrollTo().performTextClearance()
+        compose.onNodeWithTag("paper-title").performTextInput("Seguro nuevo")
+        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
+        }
+        awaitText("Seguro nuevo")
+        awaitText("Editar")
+        compose.onNodeWithTag("papers-detail").assertExists()
+        assertTrue(compose.onAllNodesWithTag("papers-form").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("papers-list").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Guardar cambios").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Seguro viejo").fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            api.bodies.any {
+                it.first == "PATCH" && it.second.contains("\"title\":\"Seguro nuevo\"")
+            },
+        )
+        compose.waitUntil(10_000) {
+            api.requests.count {
+                it.first == HttpMethod.Get && it.second == "/api/v1/papers"
+            } >= 2
+        }
+    }
+
+    @Test
+    fun `failed edit stays on the form with the error and the edited values`() {
+        val api = FakePapersApi(initialDocuments = listOf(doc(title = "Seguro viejo")))
+        api.failUpdate = true
+        render(api, eventsAvailable = false)
+
+        awaitText("Seguro viejo")
+        compose.onNodeWithText("Seguro viejo").performClick()
+        awaitText("Número o referencia")
+        compose.onNodeWithText("Editar").performClick()
+        awaitText("Editar documento")
+        compose.onNodeWithTag("paper-title").performScrollTo().performTextClearance()
+        compose.onNodeWithTag("paper-title").performTextInput("Seguro nuevo")
+        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+
+        awaitText("El módulo no está disponible.")
+        compose.onNodeWithTag("papers-form").assertExists()
+        assertTrue(compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Guardar cambios").assertExists()
+        assertTrue(compose.onAllNodesWithText("Seguro nuevo").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(
+            1,
+            api.requests.count { it.first == HttpMethod.Get && it.second == "/api/v1/papers" },
+        )
+    }
+
+    @Test
+    fun `saving a document clears a previous detail error`() {
+        val api = FakePapersApi(initialDocuments = listOf(doc(title = "Oculto")))
+        api.hiddenDetailIds += docId
+        render(api, eventsAvailable = false)
+
+        awaitText("Oculto")
+        compose.onNodeWithText("Oculto").performClick()
+        awaitText("Ese elemento ya no existe.")
+        compose.onNodeWithContentDescription("Atrás").performClick()
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
+        awaitText("DNI")
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
+        }
+        awaitText("Editar")
+        assertTrue(
+            compose.onAllNodesWithText("Ese elemento ya no existe.").fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test
