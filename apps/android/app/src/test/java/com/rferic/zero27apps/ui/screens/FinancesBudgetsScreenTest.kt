@@ -245,7 +245,7 @@ class FinancesBudgetsScreenTest {
 
     @Test
     fun editorValidatesTheAmountAndSavesOrRemovesABudget() {
-        val requests = Collections.synchronizedList(mutableListOf<Pair<HttpMethod, String>>())
+        val requests = java.util.concurrent.CopyOnWriteArrayList<Pair<HttpMethod, String>>()
         val vm = FinancesViewModel(FinancesExtractionRunner()).also { it.catalogue = catalogue }
         val account = FinancesAccountDto(id = "a1", name = "Familia", role = "owner")
         setContent {
@@ -267,9 +267,14 @@ class FinancesBudgetsScreenTest {
         compose.waitUntil(5_000) { requests.any { it.first == HttpMethod.Put } }
         assertTrue(requests.any { it.first == HttpMethod.Put && it.second.endsWith("/budgets/home") })
 
+        // The save response closes the form and enables the remove button;
+        // waiting only for the request left the click on a still-disabled button.
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("finances-budget-form").fetchSemanticsNodes().isEmpty()
+        }
         compose.waitForIdle()
         compose.onNodeWithTag("finances-budget-remove-food").performClick()
-        compose.waitUntil(5_000) { requests.any { it.first == HttpMethod.Delete } }
+        compose.waitUntil(10_000) { requests.any { it.first == HttpMethod.Delete } }
         assertTrue(requests.any { it.first == HttpMethod.Delete && it.second.endsWith("/budgets/food") })
     }
 
