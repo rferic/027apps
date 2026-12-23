@@ -32,6 +32,8 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperPdfSessions
 import com.rferic.zero27apps.papers.local.PaperQrGenerator
+import com.rferic.zero27apps.papers.local.PaperUnlockSession
+import com.rferic.zero27apps.papers.local.SessionFakeUnlockableCrypto
 import com.rferic.zero27apps.papers.local.paperTestsUseSunJce
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -402,6 +404,59 @@ class PaperQrDialogsTest {
         assertEquals("${compose.activity.packageName}.papers.attachments", data.authority)
         assertEquals("view", data.pathSegments[0])
         assertEquals(attachment.attachmentId, PaperPdfSessions.peek(data.lastPathSegment!!))
+    }
+
+    @Test
+    fun `QR viewer opening a file reuses the unlock from decoding the QR`() {
+        val session = PaperUnlockSession(clock = { 1_700_000_000_000L })
+        val crypto = SessionFakeUnlockableCrypto(session)
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-session-${System.nanoTime()}"),
+            crypto = crypto,
+            authenticator = FakeAuthenticator(),
+        )
+        val qr = PaperQrGenerator.render("https://example.com/ticket/42", 512)!!
+        val jpeg = ByteArrayOutputStream().also {
+            assertTrue(qr.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it))
+        }.toByteArray()
+        qr.recycle()
+        val attachment = runBlocking {
+            store.add(
+                "doc-1",
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, jpeg, "ticket.jpg"),
+            )
+        }
+        assertTrue(attachment.qr)
+        assertEquals(1, crypto.unlocks)
+        // Start with no unlocked session: decoding the QR is the first prompt.
+        store.clearUnlockSession()
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperQrViewerDialog(
+                        document = viewerDoc(),
+                        store = store,
+                        attachments = listOf(attachment),
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Abrir enlace")
+        assertEquals(2, crypto.unlocks)
+
+        compose.onNodeWithText("Abrir archivo").performClick()
+        compose.waitForIdle()
+
+        val started = shadowOf(compose.activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals(Intent.ACTION_VIEW, started!!.action)
+        assertEquals("image/jpeg", started.type)
+        assertEquals(attachment.attachmentId, PaperPdfSessions.peek(started.data!!.lastPathSegment!!))
+        // Opening the file reused the unlock from the QR decode: no second prompt.
+        assertEquals(2, crypto.unlocks)
     }
 
     @Test

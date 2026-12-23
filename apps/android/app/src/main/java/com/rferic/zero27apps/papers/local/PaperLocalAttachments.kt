@@ -7,9 +7,18 @@ import java.io.File
 
 /**
  * Factory that wires the production encrypted store: new auth-bound Android
- * Keystore key, per-action BiometricPrompt, private `filesDir/027apps/papers` root.
+ * Keystore key, one in-memory unlock session shared by every store instance in
+ * the process (cleared on background and cleared by process death), and the
+ * private `filesDir/027apps/papers` root.
  */
 object PaperLocalAttachments {
+    /**
+     * Process-wide unlock session: one authentication covers every protected
+     * local-attachment operation until two minutes of inactivity, the app goes
+     * to the background or the process dies. It is never persisted.
+     */
+    private val unlockSession = PaperUnlockSession()
+
     fun createStore(
         context: Context,
         activityProvider: () -> FragmentActivity?,
@@ -24,7 +33,11 @@ object PaperLocalAttachments {
             subtitle = subtitle,
         )
         val rootDir = PaperAttachmentPaths.root(applicationContext.filesDir)
-        val crypto = KeystorePaperAttachmentCrypto(rootDir, authenticator)
+        val crypto = KeystorePaperAttachmentCrypto(
+            rootDir = rootDir,
+            authenticator = authenticator,
+            unlockSession = unlockSession,
+        )
         return PaperAttachmentStore(
             filesDir = applicationContext.filesDir,
             crypto = crypto,
@@ -46,4 +59,12 @@ object PaperLocalAttachments {
     /** Whether this phone holds any local encrypted attachment files. */
     fun hasStoredAttachments(filesDir: File): Boolean =
         PaperAttachmentPaths.hasStoredAttachments(PaperAttachmentPaths.root(filesDir))
+
+    /**
+     * Wipes the in-memory unlock session (called when the app goes to the
+     * background) so the next protected operation asks for authentication again.
+     */
+    fun clearUnlockSession() {
+        unlockSession.clear()
+    }
 }

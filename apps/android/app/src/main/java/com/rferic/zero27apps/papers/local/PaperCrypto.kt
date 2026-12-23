@@ -27,14 +27,19 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Gives the store a short-lived data key only after the phone's lock has been
- * authenticated for this single action; the key is wiped in `finally`.
+ * Gives the store the data key after the phone's lock has been authenticated
+ * once for an unlock session; callers wipe the key copy in `finally`.
  */
 interface PaperUnlockableCrypto {
     suspend fun <T> withUnlockedKey(block: (SecretKey) -> T): T
+
+    /** Wipes any cached in-memory unlock session so the next use authenticates again. */
+    fun clearUnlockSession() {}
 }
 
 /** Device lock and per-use authentication gate for the local attachments. */
@@ -218,27 +223,119 @@ private fun mapKeyError(
 }
 
 /**
+ * In-memory unlock session for the store data key. One successful
+ * authentication opens the session; protected operations reuse the cached key
+ * until [timeoutMillis] of inactivity pass, [clear] runs or the process dies.
+ * The key is never persisted and [clear] wipes it from memory. Expiry is
+ * enforced on the next access, and each successful access refreshes the
+ * inactivity window.
+ */
+class PaperUnlockSession(
+    private val timeoutMillis: Long = DEFAULT_INACTIVITY_TIMEOUT_MS,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private var key: ByteArray? = null
+    private var lastUsedAt: Long = 0L
+
+    /**
+     * Returns a private copy of the unlocked data key and refreshes the
+     * inactivity window, or null when there is no live session. Callers must
+     * wipe the returned array after use.
+     */
+    @Synchronized
+    fun acquireKey(): ByteArray? {
+        val current = key ?: return null
+        val now = clock()
+        if (now - lastUsedAt >= timeoutMillis) {
+            clear()
+            return null
+        }
+        lastUsedAt = now
+        return current.copyOf()
+    }
+
+    /** Stores a private copy of [dataKey] and starts a fresh inactivity window. */
+    @Synchronized
+    fun remember(dataKey: ByteArray) {
+        clear()
+        key = dataKey.copyOf()
+        lastUsedAt = clock()
+    }
+
+    /** Wipes the cached key; the next protected operation authenticates again. */
+    @Synchronized
+    fun clear() {
+        key?.fill(0)
+        key = null
+        lastUsedAt = 0L
+    }
+
+    companion object {
+        /** Inactivity window of the in-memory unlock session: two minutes. */
+        const val DEFAULT_INACTIVITY_TIMEOUT_MS = 2 * 60 * 1000L
+    }
+}
+
+/**
+ * Base for encrypted stores that keep one successful authentication as a
+ * short-lived in-memory unlock session. [unlockDataKey] runs once per session
+ * under a mutex, so concurrent callers wait for that single prompt and then
+ * reuse the unlocked key. [clearUnlockSession] wipes it for the next prompt.
+ */
+abstract class CachedPaperUnlockableCrypto(
+    private val session: PaperUnlockSession,
+) : PaperUnlockableCrypto {
+    private val unlockMutex = Mutex()
+
+    /** Unwraps or creates the store data key, authenticating when required. */
+    protected abstract suspend fun unlockDataKey(): ByteArray
+
+    final override suspend fun <T> withUnlockedKey(block: (SecretKey) -> T): T {
+        val dataKey = unlockedKeyBytes()
+        return try {
+            block(SecretKeySpec(dataKey, DATA_KEY_ALGORITHM))
+        } finally {
+            dataKey.fill(0)
+        }
+    }
+
+    private suspend fun unlockedKeyBytes(): ByteArray {
+        session.acquireKey()?.let { return it }
+        return unlockMutex.withLock {
+            session.acquireKey()?.let { return@withLock it }
+            unlockDataKey().also { session.remember(it) }
+        }
+    }
+
+    final override fun clearUnlockSession() {
+        session.clear()
+    }
+
+    private companion object {
+        const val DATA_KEY_ALGORITHM = "AES"
+    }
+}
+
+/**
  * Envelope encryption for the local store. A new auth-bound AES-256-GCM
  * Android Keystore key wraps a random 256-bit store data key; the wrapped data
- * key lives in `filesDir/027apps/papers/.store.key`. Every add/open/delete asks for
- * authentication once (timeout 0) to unwrap the data key, uses AES-256-GCM with
- * fresh IVs for the file and the index, then wipes the data key from memory.
- * There is no grace period and no cached unlocked key.
+ * key lives in `filesDir/027apps/papers/.store.key`. The first protected
+ * operation unwraps it with the Keystore key (timeout 0, one prompt) and keeps
+ * it in the in-memory [PaperUnlockSession]; later operations reuse that key
+ * until two minutes of inactivity, [clearUnlockSession] (app going to the
+ * background) or process death. File and index encryption stay AES-256-GCM
+ * with fresh IVs, and the cached key is never persisted.
  */
 class KeystorePaperAttachmentCrypto(
     private val rootDir: File,
     private val authenticator: PaperAuthenticator,
     private val keyAlias: String = DEFAULT_KEY_ALIAS,
     private val random: SecureRandom = SecureRandom(),
-) : PaperUnlockableCrypto {
-    override suspend fun <T> withUnlockedKey(block: (SecretKey) -> T): T {
+    unlockSession: PaperUnlockSession = PaperUnlockSession(),
+) : CachedPaperUnlockableCrypto(unlockSession) {
+    override suspend fun unlockDataKey(): ByteArray {
         val wrapper = PaperAttachmentPaths.keyWrapper(rootDir)
-        val dataKey = if (wrapper.exists()) unlock(wrapper) else create(wrapper)
-        return try {
-            block(SecretKeySpec(dataKey, KEY_ALGORITHM))
-        } finally {
-            dataKey.fill(0)
-        }
+        return if (wrapper.exists()) unlock(wrapper) else create(wrapper)
     }
 
     private suspend fun create(wrapper: File): ByteArray {
@@ -331,7 +428,6 @@ class KeystorePaperAttachmentCrypto(
         const val DEFAULT_KEY_ALIAS = "027apps_papers_files"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
-        const val KEY_ALGORITHM = "AES"
         const val DATA_KEY_BYTES = 32
     }
 }

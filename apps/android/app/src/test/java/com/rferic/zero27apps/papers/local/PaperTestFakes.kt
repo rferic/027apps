@@ -30,6 +30,24 @@ internal class FakeUnlockableCrypto(
     }
 }
 
+/**
+ * In-memory unlock session double: counts real key unwraps, so reuse through
+ * [CachedPaperUnlockableCrypto] leaves [unlocks] untouched.
+ */
+internal class SessionFakeUnlockableCrypto(
+    session: PaperUnlockSession,
+    private val keyBytes: ByteArray = ByteArray(32) { (it + 1).toByte() },
+) : CachedPaperUnlockableCrypto(session) {
+    var unlocks = 0
+    var beforeUnlock: suspend () -> Unit = {}
+
+    override suspend fun unlockDataKey(): ByteArray {
+        unlocks++
+        beforeUnlock()
+        return keyBytes.copyOf()
+    }
+}
+
 internal class FakeAuthenticator(
     var secure: Boolean = true,
     var canAuth: Boolean = true,

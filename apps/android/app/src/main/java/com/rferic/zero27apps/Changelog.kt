@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.23",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: unlocking your files once now lasts for the app session, so opening a QR code and then viewing, opening or sharing a file no longer asks for your screen lock again; the unlock is cleared when the app goes to the background or after two minutes without use, and never survives an app restart."),
+                "es" to listOf("Papeles: desbloquear tus archivos una vez dura ahora toda la sesión de la app, así que abrir un código QR y luego ver, abrir o compartir un archivo ya no vuelve a pedir el bloqueo de pantalla; el desbloqueo se borra cuando la app pasa a segundo plano o tras dos minutos sin usarlo, y nunca sobrevive a reiniciar la app."),
+                "ca" to listOf("Papers: desbloquejar els fitxers una vegada dura ara tota la sessió de l'app, així que obrir un codi QR i després veure, obrir o compartir un fitxer ja no torna a demanar el bloqueig de pantalla; el desbloqueig s'esborra quan l'app passa a segon pla o després de dos minuts sense fer-lo servir, i mai sobreviu a reiniciar l'app."),
+                "gl" to listOf("Papeis: desbloquear os ficheiros unha vez dura agora toda a sesión da app, así que abrir un código QR e logo ver, abrir ou compartir un ficheiro xa non volve pedir o bloqueo de pantalla; o desbloqueo bórrase cando a app pasa a segundo plano ou tras dous minutos sen usalo, e nunca sobrevive a reiniciar a app."),
+                "eu" to listOf("Paperak: fitxategiak behin desblokeatzeak orain aplikazioaren saio osoa irauten du, beraz QR kode bat ireki eta gero fitxategi bat ikusi, ireki edo partekatzeak ez du berriro pantaila-blokeoa eskatuko; desblokeoa aplikazioa bigarren planora pasatzean edo bi minutuz erabili gabe egotean ezabatzen da, eta ez da inoiz aplikazioa berrabiaraztean mantentzen."),
+                "pt" to listOf("Papéis: desbloquear os ficheiros uma vez dura agora toda a sessão da app, por isso abrir um código QR e depois ver, abrir ou partilhar um ficheiro já não pede novamente o bloqueio de ecrã; o desbloqueio é limpo quando a app passa para segundo plano ou após dois minutos sem uso, e nunca sobrevive a reiniciar a app."),
+                "fr" to listOf("Papiers : déverrouiller vos fichiers une fois dure désormais toute la session de l'application ; ouvrir un code QR puis consulter, ouvrir ou partager un fichier ne redemande donc plus le verrouillage de l'écran. Le déverrouillage est effacé lorsque l'application passe en arrière-plan ou après deux minutes sans utilisation, et ne survit jamais à un redémarrage de l'application."),
+                "it" to listOf("Carte: sbloccare i file una volta dura ora tutta la sessione dell'app, quindi aprire un codice QR e poi vedere, aprire o condividere un file non richiede più di nuovo il blocco schermo; lo sblocco viene cancellato quando l'app va in background o dopo due minuti senza utilizzo, e non sopravvive mai al riavvio dell'app."),
+                "de" to listOf("Papiere: Das einmalige Entsperren Ihrer Dateien gilt jetzt für die gesamte App-Sitzung; wer zuerst einen QR-Code öffnet und danach eine Datei ansieht, öffnet oder teilt, wird nicht erneut nach der Bildschirmsperre gefragt. Die Entsperrung wird gelöscht, wenn die App in den Hintergrund wechselt oder nach zwei Minuten ohne Nutzung, und übersteht niemals einen Neustart der App."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.22",
             date = "2026-12-23",
             notes = mapOf(
