@@ -127,6 +127,7 @@ enum class PaperAttachmentError {
     INVALID_DOCUMENT_ID,
     INVALID_ATTACHMENT_ID,
     NO_PDF_VIEWER,
+    NO_VIEWER,
     NO_ATTACHMENTS,
     NO_SHARE_TARGET,
 }

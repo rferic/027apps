@@ -9,6 +9,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,11 +37,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -55,6 +59,7 @@ import com.rferic.zero27apps.papers.local.PaperAttachment
 import com.rferic.zero27apps.papers.local.PaperAttachmentError
 import com.rferic.zero27apps.papers.local.PaperAttachmentException
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
+import com.rferic.zero27apps.papers.local.PaperAttachmentOpener
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperImageDecoder
 import com.rferic.zero27apps.papers.local.PaperQrDecoder
@@ -70,6 +75,7 @@ import com.rferic.zero27apps.ui.screens.paperExpiryProjection
 import com.rferic.zero27apps.ui.screens.paperStateLabel
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * Full-height QR viewer shared by the document list and the detail sheet: a
@@ -96,6 +102,8 @@ fun PaperQrViewerDialog(
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val defaultId = remember(attachments, initialAttachmentId) {
         initialAttachmentId?.takeIf { id -> attachments.any { it.attachmentId == id } }
             ?: attachments.firstOrNull { it.qr }?.attachmentId
@@ -110,6 +118,29 @@ fun PaperQrViewerDialog(
     var bitmap by remember(selectedKey) { mutableStateOf<Bitmap?>(null) }
     var loading by remember(selectedKey) { mutableStateOf(selected?.qr == true) }
     var error by remember(selectedKey) { mutableStateOf<PaperAttachmentError?>(null) }
+    var openingFile by remember(selectedKey) { mutableStateOf(false) }
+    var openError by remember(selectedKey) { mutableStateOf<PaperAttachmentError?>(null) }
+
+    fun openAttachmentFile(attachment: PaperAttachment) {
+        if (openingFile) return
+        scope.launch {
+            openingFile = true
+            openError = null
+            try {
+                PaperAttachmentOpener.openAttachment(context, store, attachment.attachmentId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: PaperAttachmentException) {
+                openError = failure.error
+                onError(failure.error)
+            } catch (_: Exception) {
+                openError = PaperAttachmentError.READ_FAILED
+                onError(PaperAttachmentError.READ_FAILED)
+            } finally {
+                openingFile = false
+            }
+        }
+    }
 
     DisposableEffect(selectedKey) {
         onDispose { bitmap?.recycle() }
@@ -243,6 +274,8 @@ fun PaperQrViewerDialog(
                                     },
                                     onAction = onOpenDocument,
                                     tag = "paper-qr-no-qr",
+                                    onOpenFile = { openAttachmentFile(attachment) },
+                                    openFileEnabled = !openingFile,
                                 )
                                 loading -> Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -261,6 +294,8 @@ fun PaperQrViewerDialog(
                                     actionLabel = null,
                                     onAction = null,
                                     tag = "paper-qr-not-found",
+                                    onOpenFile = { openAttachmentFile(attachment) },
+                                    openFileEnabled = !openingFile,
                                 )
                                 else -> {
                                     val shown = bitmap
@@ -319,9 +354,18 @@ fun PaperQrViewerDialog(
                                             content = content!!,
                                             originalBitmap = bitmap,
                                             modifier = Modifier.fillMaxWidth(),
+                                            onOpenFile = { openAttachmentFile(attachment) },
+                                            openFileEnabled = !openingFile,
                                         )
                                     }
                                 }
+                            }
+                            openError?.let { failure ->
+                                Text(
+                                    failure.userMessage(strings),
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 12.sp,
+                                )
                             }
                         }
                     }
@@ -494,6 +538,7 @@ private fun QrFileOption(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QrMessageCard(
     title: String,
@@ -501,7 +546,10 @@ private fun QrMessageCard(
     actionLabel: String?,
     onAction: (() -> Unit)?,
     tag: String,
+    onOpenFile: (() -> Unit)? = null,
+    openFileEnabled: Boolean = true,
 ) {
+    val strings = LocalStrings.current
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(16.dp)
     Column(
@@ -523,12 +571,30 @@ private fun QrMessageCard(
         }
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = palette.foreground)
         Text(body, fontSize = 12.sp, color = palette.mutedForeground)
-        if (actionLabel != null && onAction != null) {
-            OutlinedButton(
-                onClick = onAction,
+        if (onOpenFile != null || (actionLabel != null && onAction != null)) {
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-            ) { Text(actionLabel, fontSize = 13.sp) }
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (onOpenFile != null) {
+                    PaperQrActionButton(
+                        label = strings.paperQrOpenFile,
+                        icon = paperAttachmentIcon("open-file"),
+                        onClick = onOpenFile,
+                        enabled = openFileEnabled,
+                        tag = "$tag-open-file",
+                    )
+                }
+                if (actionLabel != null && onAction != null) {
+                    PaperQrActionButton(
+                        label = actionLabel,
+                        icon = paperAttachmentIcon("file"),
+                        onClick = onAction,
+                        tag = "$tag-document",
+                    )
+                }
+            }
         }
     }
 }

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.19",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: the QR viewer actions now show icons in a compact aligned layout, the new Open file button opens the current attachment in the external viewer, and the same actions appear when a file has no QR."),
+                "es" to listOf("Papeles: las acciones del visor QR muestran ahora iconos en una disposición compacta y alineada, el nuevo botón Abrir archivo abre el adjunto actual en el visor externo y las mismas acciones aparecen cuando un archivo no tiene QR."),
+                "ca" to listOf("Papers: les accions del visor QR mostren ara icones en una disposició compacta i alineada, el nou botó Obrir fitxer obre l'adjunt actual al visor extern i les mateixes accions apareixen quan un fitxer no té QR."),
+                "gl" to listOf("Papeis: as accións do visor QR amosan agora iconas nunha disposición compacta e aliñada, o novo botón Abrir ficheiro abre o adxunto actual no visor externo e as mesmas accións aparecen cando un ficheiro non ten QR."),
+                "eu" to listOf("Paperak: QR ikuslearen ekintzek ikonoak dituzte orain, diseinu trinko eta lerrokatuan, Ireki fitxategia botoi berriak uneko eranskina kanpo-ikusle batean irekitzen du, eta ekintza berak agertzen dira fitxategi batek QR-rik ez duenean."),
+                "pt" to listOf("Papéis: as ações do visualizador QR mostram agora ícones numa disposição compacta e alinhada, o novo botão Abrir ficheiro abre o anexo atual no visualizador externo e as mesmas ações aparecem quando um ficheiro não tem QR."),
+                "fr" to listOf("Papiers : les actions de la visionneuse QR affichent désormais des icônes dans une disposition compacte et alignée, le nouveau bouton Ouvrir le fichier ouvre la pièce jointe actuelle dans la visionneuse externe et les mêmes actions apparaissent lorsqu'un fichier n'a pas de QR."),
+                "it" to listOf("Carte: le azioni del visualizzatore QR mostrano ora icone in una disposizione compatta e allineata, il nuovo pulsante Apri file apre l'allegato corrente nel visualizzatore esterno e le stesse azioni compaiono quando un file non ha QR."),
+                "de" to listOf("Papiere: Die QR-Ansicht zeigt ihre Aktionen jetzt mit Symbolen in einem kompakten, ausgerichteten Layout, die neue Schaltfläche Datei öffnen öffnet den aktuellen Anhang in der externen Ansicht, und dieselben Aktionen erscheinen auch bei Dateien ohne QR."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.18",
             date = "2026-12-23",
             notes = mapOf(

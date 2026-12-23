@@ -15,15 +15,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,11 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -64,11 +76,14 @@ private enum class PaperQrConfirmAction { OPEN_LINK, ADD_WALLET }
  * ask for confirmation with the host first; Wallet save links offer "Add to
  * Google Wallet"; dangerous schemes can only be copied or shown.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PaperQrActionsContent(
     content: String,
     originalBitmap: Bitmap?,
     modifier: Modifier = Modifier,
+    onOpenFile: (() -> Unit)? = null,
+    openFileEnabled: Boolean = true,
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
@@ -111,24 +126,49 @@ fun PaperQrActionsContent(
                 color = palette.mutedForeground,
             )
         }
-        when (classified.kind) {
-            PaperQrKind.WALLET_SAVE -> Button(
-                onClick = { confirmAction = PaperQrConfirmAction.ADD_WALLET },
-            ) {
-                Text(strings.paperQrAddToWallet)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (classified.kind) {
+                PaperQrKind.WALLET_SAVE -> PaperQrActionButton(
+                    label = strings.paperQrAddToWallet,
+                    icon = paperAttachmentIcon("wallet"),
+                    onClick = { confirmAction = PaperQrConfirmAction.ADD_WALLET },
+                    tag = "paper-qr-add-wallet",
+                    emphasized = true,
+                )
+                PaperQrKind.WEB_URL -> PaperQrActionButton(
+                    label = strings.paperQrOpenLink,
+                    icon = paperAttachmentIcon("link"),
+                    onClick = { confirmAction = PaperQrConfirmAction.OPEN_LINK },
+                    tag = "paper-qr-open-link",
+                    emphasized = true,
+                )
+                else -> Unit
             }
-            PaperQrKind.WEB_URL -> OutlinedButton(
-                onClick = { confirmAction = PaperQrConfirmAction.OPEN_LINK },
-            ) {
-                Text(strings.paperQrOpenLink)
+            if (onOpenFile != null) {
+                PaperQrActionButton(
+                    label = strings.paperQrOpenFile,
+                    icon = paperAttachmentIcon("open-file"),
+                    onClick = onOpenFile,
+                    enabled = openFileEnabled,
+                    tag = "paper-qr-open-file",
+                )
             }
-            else -> Unit
-        }
-        OutlinedButton(onClick = { showFullscreen = true }) {
-            Text(strings.paperQrViewFull)
-        }
-        OutlinedButton(onClick = { copyQrContent(context, content, strings) }) {
-            Text(strings.paperQrCopy)
+            PaperQrActionButton(
+                label = strings.paperQrViewFull,
+                icon = paperAttachmentIcon("fullscreen"),
+                onClick = { showFullscreen = true },
+                tag = "paper-qr-view-full",
+            )
+            PaperQrActionButton(
+                label = strings.paperQrCopy,
+                icon = paperAttachmentIcon("copy"),
+                onClick = { copyQrContent(context, content, strings) },
+                tag = "paper-qr-copy",
+            )
         }
     }
 
@@ -172,6 +212,61 @@ fun PaperQrActionsContent(
                 TextButton(onClick = { confirmAction = null }) { Text(strings.cancel) }
             },
         )
+    }
+}
+
+/**
+ * Compact icon+label action shared by the QR actions flow and the message
+ * cards: 44dp touch target, rounded 12dp shape, accent icon on outlined
+ * buttons and on-primary icon on the primary (link/Wallet) action.
+ */
+@Composable
+internal fun PaperQrActionButton(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tag: String? = null,
+    enabled: Boolean = true,
+    emphasized: Boolean = false,
+) {
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(12.dp)
+    val tagged = if (tag != null) modifier.testTag(tag) else modifier
+    val body: @Composable () -> Unit = {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (emphasized) MaterialTheme.colorScheme.onPrimary else palette.accent,
+            modifier = Modifier
+                .size(17.dp)
+                .then(if (tag != null) Modifier.testTag("$tag-icon") else Modifier),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    if (emphasized) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = tagged.heightIn(min = 44.dp),
+            shape = shape,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        ) { body() }
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = tagged.heightIn(min = 44.dp),
+            shape = shape,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        ) { body() }
     }
 }
 
@@ -222,7 +317,17 @@ fun PaperQrFullscreenDialog(
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
                 )
-                TextButton(onClick = onDismiss) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.heightIn(min = 44.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(strings.paperAttachmentClose, color = Color.Black)
                 }
             }

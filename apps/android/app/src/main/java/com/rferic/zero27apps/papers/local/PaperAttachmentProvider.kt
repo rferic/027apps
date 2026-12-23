@@ -21,7 +21,7 @@ class PaperAttachmentProvider : ContentProvider() {
     private companion object {
         /** Fits in any fresh Linux pipe (PIPE_BUF is 4096 bytes). */
         const val SYNC_PIPE_LIMIT = 4096
-        val ACCESS_PATHS = setOf("pdf", "share")
+        val ACCESS_PATHS = setOf("pdf", "view", "share")
     }
 
     override fun onCreate(): Boolean = true

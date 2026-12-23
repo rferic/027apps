@@ -120,6 +120,25 @@ class PaperAttachmentProviderTest {
     }
 
     @Test
+    fun `serves a view path image session once with its mime and wipes it`() {
+        val image = ByteArray(64) { index -> (index % 251).toByte() }
+        val token = PaperPdfSessions.registerAttachment(
+            attachmentId = "att-view",
+            bytes = image,
+            mime = "image/jpeg",
+            displayName = "entrada.jpg",
+        )
+        val uri = PaperAttachmentOpener.viewUri(context, token)
+        assertEquals("image/jpeg", provider.getType(uri))
+
+        val descriptor = provider.openFile(uri, "r")
+        val downloaded = readComplete(descriptor, image.size)
+        assertArrayEquals(image, downloaded)
+        assertEquals(0, PaperPdfSessions.activeCount())
+        assertNull(provider.getType(uri))
+    }
+
+    @Test
     fun `query exposes the requested columns for PDF and share paths`() {
         val pdf = "%PDF-1.7\npdf-name".encodeToByteArray()
         val pdfToken = PaperPdfSessions.registerAttachment(
