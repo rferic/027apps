@@ -60,6 +60,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.BrandWordmark
 import com.rferic.zero27apps.ui.components.AppBottomBar
 import com.rferic.zero27apps.data.InvitationQuotaDto
+import com.rferic.zero27apps.papers.local.PaperLocalAttachments
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.migration.MigrationProgressScreen
@@ -190,7 +191,8 @@ fun AppRoot(
 
     // Coming back to the app is the natural moment to ask for a newer build and
     // to notice that the session was revoked while the app was in the
-    // background; the view model throttles the update check.
+    // background; the view model throttles the update check. Going to the
+    // background also wipes the Papers in-memory unlock session.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -198,6 +200,8 @@ fun AppRoot(
                 viewModel.checkForUpdate()
                 viewModel.revalidateSession()
                 viewModel.refreshPaperRenewals()
+            } else if (event == Lifecycle.Event.ON_STOP) {
+                PaperLocalAttachments.clearUnlockSession()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

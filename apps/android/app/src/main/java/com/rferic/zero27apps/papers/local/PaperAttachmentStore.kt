@@ -18,10 +18,10 @@ import kotlinx.serialization.json.Json
  * Listing files and counting them reads only [index.meta.json], so showing a
  * document's files never asks for the screen lock. Attachment bytes stay
  * AES-256-GCM encrypted; opening, adding, deleting, sharing, exporting or
- * decoding a QR still authenticates the user once per action through
- * [PaperAuthenticator], and the unlocked data key exists only inside that call.
- * The local index records exactly the fields in [PaperAttachment]; no field or
- * file content ever leaves the phone.
+ * decoding a QR authenticates the user through [PaperAuthenticator] once per
+ * unlock session, and the unlocked data key exists only in that in-memory
+ * session. The local index records exactly the fields in [PaperAttachment]; no
+ * field or file content ever leaves the phone.
  */
 class PaperAttachmentStore(
     filesDir: File,
@@ -45,6 +45,14 @@ class PaperAttachmentStore(
         authenticator.isDeviceSecure() && authenticator.canAuthenticate()
 
     fun isScreenLockEnabled(): Boolean = authenticator.isDeviceSecure()
+
+    /**
+     * Wipes the in-memory unlock session so the next protected operation asks
+     * for authentication again. Called when the app goes to the background.
+     */
+    fun clearUnlockSession() {
+        crypto.clearUnlockSession()
+    }
 
     /**
      * True when files exist only in the legacy encrypted index and the user has
@@ -780,7 +788,7 @@ class PaperAttachmentStore(
     }
 
     /**
-     * Runs inside the unlocked block after BiometricPrompt: an image with a
+     * Runs inside the unlocked session after authentication: an image with a
      * machine-readable code only stores the boolean flag in the metadata index,
      * never its payload. PDFs and images without a code stay unflagged; detection
      * is automatic for every add path.

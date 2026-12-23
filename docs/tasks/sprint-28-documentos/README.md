@@ -361,3 +361,13 @@ diseño.
   editar, de los dos fallos de guardado, de limpiar un error previo de ficha y de mostrar el
   adjunto pendiente en la ficha; versión 0.27.21 (`versionCode` 2721) con entrada en
   `Changelog.kt` en los nueve idiomas y sin cambios de copy, backend, BD, API ni PWA.
+- **Un único desbloqueo por sesión en Android (2026-12-23, 0.27.23).** Un solo acierto del bloqueo
+  de pantalla abre una sesión de desbloqueo en memoria que reutilizan todas las operaciones
+  protegidas de los archivos locales: ver/decodificar el QR, abrir o compartir un archivo desde la
+  ficha, la lista o el historial, añadir o borrar, renovar archivos y exportar/importar. Así, tras
+  desbloquear al abrir el QR, pulsar «Abrir archivo» ya no vuelve a pedir biometría. La clave de
+  datos sigue solo en memoria, nunca se persiste, el cifrado en reposo no cambia y la sesión se
+  borra al pasar la app a segundo plano (`ON_STOP`), tras dos minutos de inactividad o al morir el
+  proceso; las operaciones que no descifran (listar, contar, ciclos, huérfanos) no piden desbloqueo.
+  Versión 0.27.23 (`versionCode` 2723) con entrada en `Changelog.kt` en los nueve idiomas y pruebas
+  unitarias/Robolectric; sin cambios de copy, backend, BD, API ni PWA.
