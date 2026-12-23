@@ -2,6 +2,7 @@ package com.rferic.zero27apps.papers.local
 
 import android.app.Application
 import android.content.Intent
+import android.graphics.Bitmap
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -15,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -684,5 +686,37 @@ class PaperExportImportServiceTest {
         assertEquals(PaperImportSummary(restored = 1, unmatched = 0, skipped = 0), legacySummary)
         assertEquals(null, legacyStore.listAttachments("doc-a").single().cycleId)
         assertArrayEquals(bytes, legacyStore.readAttachment("legacy-att").bytes)
+    }
+
+    @Test
+    fun `export and import recompute the QR crop from the image bytes`() = runBlocking {
+        val sourceStore = newStore(temp.newFolder("source-qr-crop"))
+        val qr = PaperQrGenerator.render("https://example.com/ticket/import", 320)
+            ?: error("QR generation failed")
+        val jpeg = ByteArrayOutputStream().also {
+            assertTrue(qr.compress(Bitmap.CompressFormat.JPEG, 95, it))
+        }.toByteArray()
+        qr.recycle()
+        val added = sourceStore.add(
+            "doc-a",
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, jpeg, "qr.jpg"),
+        )
+        assertTrue(added.qr)
+        val crop = added.qrCrop
+        assertNotNull("adding a QR image should store its crop", crop)
+
+        val out = ByteArrayOutputStream()
+        PaperExportImport(sourceStore).export("correct horse battery") { out }
+        val targetStore = newStore(temp.newFolder("target-qr-crop"), FakeUnlockableCrypto(), FakeAuthenticator())
+        val summary = PaperExportImport(targetStore).import(
+            "correct horse battery",
+            { ByteArrayInputStream(out.toByteArray()) },
+            setOf("doc-a"),
+        )
+        assertEquals(PaperImportSummary(restored = 1, unmatched = 0, skipped = 0), summary)
+        val restored = targetStore.listAttachments("doc-a").single()
+        assertTrue(restored.qr)
+        assertEquals(crop, restored.qrCrop)
+        assertArrayEquals(jpeg, targetStore.readAttachment(restored.attachmentId).bytes)
     }
 }

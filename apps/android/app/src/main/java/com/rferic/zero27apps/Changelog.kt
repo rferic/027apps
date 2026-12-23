@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.24",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: “View enlarged QR” now shows the actual code from the image zoomed in with a small margin around it instead of regenerating it, so custom colors, logos and layout look the same; older attachments detect and save the area the first time you open them, and a regenerated code is still used when no image crop is available."),
+                "es" to listOf("Papeles: «Ver QR ampliado» muestra ahora el código real de la imagen ampliado con un pequeño margen alrededor en lugar de regenerarlo, así que los colores, logotipos y diseño personalizados se ven igual; los adjuntos antiguos detectan y guardan la zona la primera vez que los abres, y se sigue usando un código regenerado cuando no hay recorte de imagen disponible."),
+                "ca" to listOf("Papers: «Veure QR ampliat» mostra ara el codi real de la imatge ampliat amb un petit marge al voltant en lloc de regenerar-lo, de manera que els colors, logotips i disseny personalitzats es veuen igual; els adjunts antics detecten i desen la zona el primer cop que els obres, i es continua fent servir un codi regenerat quan no hi ha retall d'imatge disponible."),
+                "gl" to listOf("Papeis: «Ver QR ampliado» mostra agora o código real da imaxe ampliado cun pequeno marxe arredor en lugar de rexeralo, así que as cores, logotipos e deseño personalizados vense igual; os anexos antigos detectan e gardan a zona a primeira vez que os abres, e séguise usando un código rexerado cando non hai recorte de imaxe dispoñible."),
+                "eu" to listOf("Paperak: «Ikusi QR handituta» orain irudiko benetako kodea erakusten du handituta, inguruan marjin txiki batekin, berriro sortu beharrean, beraz kolore, logo eta diseinu pertsonalizatuek itxura bera dute; eranskin zaharrek zona detektatu eta gordetzen dute lehen aldiz irekitzean, eta kode birsortua erabiltzen jarraitzen da irudiko mozketa eskuragarri ez dagoenean."),
+                "pt" to listOf("Papéis: «Ver QR ampliado» mostra agora o código real da imagem ampliado com uma pequena margem à volta em vez de o regenerar, por isso cores, logótipos e design personalizados ficam iguais; os anexos antigos detetam e guardam a zona na primeira vez que os abres, e continua a ser usado um código regenerado quando não há recorte da imagem disponível."),
+                "fr" to listOf("Papiers : « Voir le QR agrandi » affiche désormais le vrai code de l'image agrandi avec une petite marge autour au lieu de le régénérer, afin que les couleurs, logos et mises en page personnalisés restent identiques ; les pièces jointes plus anciennes détectent et enregistrent la zone à la première ouverture, et un code régénéré reste utilisé lorsqu'aucun recadrage de l'image n'est disponible."),
+                "it" to listOf("Carte: «Visualizza QR ingrandito» mostra ora il codice reale dell'immagine ingrandito con un piccolo margine attorno invece di rigenerarlo, così colori, loghi e layout personalizzati restano uguali; gli allegati più vecchi rilevano e salvano l'area alla prima apertura, e viene ancora usato un codice rigenerato quando non è disponibile un ritaglio dell'immagine."),
+                "de" to listOf("Papiere: „QR vergrößert ansehen“ zeigt jetzt den tatsächlichen Code aus dem Bild vergrößert mit einem kleinen Rand darum, statt ihn neu zu erzeugen; eigene Farben, Logos und Layout bleiben dadurch gleich. Ältere Anhänge erkennen und speichern den Bereich beim ersten Öffnen, und wenn kein Bildausschnitt verfügbar ist, wird weiterhin ein neu erzeugter Code verwendet."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.23",
             date = "2026-12-23",
             notes = mapOf(

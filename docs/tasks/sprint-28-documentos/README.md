@@ -371,3 +371,23 @@ diseño.
   proceso; las operaciones que no descifran (listar, contar, ciclos, huérfanos) no piden desbloqueo.
   Versión 0.27.23 (`versionCode` 2723) con entrada en `Changelog.kt` en los nueve idiomas y pruebas
   unitarias/Robolectric; sin cambios de copy, backend, BD, API ni PWA.
+- **QR ampliado con el código original en Android (2026-12-23, 0.27.24).** El visor QR de Android
+  detecta ahora el rectángulo del código en la imagen original (QR, Aztec, PDF417 y Data Matrix)
+  durante la decodificación (`PaperQrDecoder`), normalizado por ancho y alto e incluyendo un
+  margen de zona de silencio del 8 %; también guarda la orientación (giros de 90° aplicados
+  antes de decodificar). El índice local `index.meta.json` añade el campo opcional `qrCrop`
+  (`left`, `top`, `right`, `bottom`, `rotation`) al adjunto, sin alterar el formato de exportación
+  cifrado: al importar se vuelve a detectar desde los bytes y los índices antiguos sin `qrCrop`
+  cargan como `null`. Al abrir un adjunto antiguo sin recorte, el visor lo detecta y lo guarda de
+  forma perezosa (`refreshQrCrop`, mejor esfuerzo) para las siguientes aperturas. «Ver QR
+  ampliado» recorta la imagen original a ese rectángulo y la escala con filtro bilineal
+  antialias a un cuadrado de 1024 px que conserva la proporción y usa como fondo el promedio de
+  las esquinas del recorte, de modo que los colores, logotipos y diseños personalizados (y los
+  códigos claros u oscuros) se ven como en la imagen; si faltan la imagen o el recorte, o el
+  recorte es inválido, se sigue regenerando el QR desde el contenido con `PaperQrGenerator`. Las
+  acciones existentes (copiar, abrir enlace/Wallet, abrir archivo, selector de archivos y Editar)
+  no cambian. Pruebas unitarias/Robolectric de modelo, serialización/JSON y compatibilidad con
+  índices antiguos, detección de recorte en los cuatro formatos y con QR girado, selección de la
+  ruta original frente a la regenerada, persistencia en `index.meta.json`, migración perezosa,
+  exportación/importación y diálogo ampliado; versión 0.27.24 (`versionCode` 2724) con entrada en
+  `Changelog.kt` en los nueve idiomas; sin cambios de copy, backend, BD, API ni PWA.

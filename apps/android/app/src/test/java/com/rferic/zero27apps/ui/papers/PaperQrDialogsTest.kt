@@ -31,6 +31,8 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentInput
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperPdfSessions
+import com.rferic.zero27apps.papers.local.PaperQrCrop
+import com.rferic.zero27apps.papers.local.PaperQrDetection
 import com.rferic.zero27apps.papers.local.PaperQrGenerator
 import com.rferic.zero27apps.papers.local.PaperUnlockSession
 import com.rferic.zero27apps.papers.local.SessionFakeUnlockableCrypto
@@ -77,13 +79,16 @@ class PaperQrDialogsTest {
         onOpenFile: (() -> Unit)? = null,
         theme: ThemePreference = ThemePreference.LIGHT,
         openFileEnabled: Boolean = true,
+        originalBitmap: Bitmap? = null,
+        originalCrop: PaperQrCrop? = null,
     ) {
         compose.setContent {
             Zero27AppsTheme(preference = theme) {
                 CompositionLocalProvider(LocalStrings provides AppStrings.es) {
                     PaperQrActionsContent(
                         content = content,
-                        originalBitmap = null,
+                        originalBitmap = originalBitmap,
+                        originalCrop = originalCrop,
                         onOpenFile = onOpenFile,
                         openFileEnabled = openFileEnabled,
                     )
@@ -288,12 +293,128 @@ class PaperQrDialogsTest {
         compose.waitForIdle()
         awaitText("Sube el brillo y acerca la pantalla al lector.")
         compose.onNodeWithText("Sube el brillo y acerca la pantalla al lector.").assertIsDisplayed()
+        compose.onNodeWithTag("paper-qr-fullscreen-regenerated").assertExists()
+        compose.onNodeWithTag("paper-qr-fullscreen-original").assertDoesNotExist()
         compose.onNodeWithText("Cerrar").performClick()
         compose.waitForIdle()
         assertTrue(
             compose.onAllNodesWithText("Sube el brillo y acerca la pantalla al lector.")
                 .fetchSemanticsNodes().isEmpty(),
         )
+    }
+
+    @Test
+    fun `enlarged QR falls back to a regenerated code without a crop`() {
+        val original = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        original.eraseColor(Color.rgb(20, 40, 120))
+        render("https://example.com/ticket", originalBitmap = original, originalCrop = null)
+        compose.onNodeWithText("Ver QR ampliado").performClick()
+        compose.waitForIdle()
+        awaitText("Sube el brillo y acerca la pantalla al lector.")
+        compose.onNodeWithTag("paper-qr-fullscreen-regenerated").assertExists()
+        compose.onNodeWithTag("paper-qr-fullscreen-original").assertDoesNotExist()
+        compose.onNodeWithText("Cerrar").performClick()
+        compose.waitForIdle()
+        original.recycle()
+    }
+
+    @Test
+    fun `enlarged QR uses the original crop persisted for the attachment`() {
+        val content = "https://example.com/ticket/custom"
+        val raw = PaperQrGenerator.render(content, 512) ?: error("QR generation failed")
+        val navy = Color.rgb(20, 40, 120)
+        val yellow = Color.rgb(255, 220, 80)
+        val colored = raw.copy(Bitmap.Config.ARGB_8888, true)
+        for (y in 0 until raw.height) {
+            for (x in 0 until raw.width) {
+                colored.setPixel(x, y, if (raw.getPixel(x, y) == Color.BLACK) navy else yellow)
+            }
+        }
+        raw.recycle()
+        val jpeg = ByteArrayOutputStream().also {
+            assertTrue(colored.compress(Bitmap.CompressFormat.JPEG, 95, it))
+        }.toByteArray()
+        colored.recycle()
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-crop-${System.nanoTime()}"),
+            crypto = FakeUnlockableCrypto(),
+            authenticator = FakeAuthenticator(),
+        )
+        val attachment = runBlocking {
+            store.add(
+                "doc-1",
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, jpeg, "custom-qr.jpg"),
+            )
+        }
+        assertTrue(attachment.qr)
+        assertNotNull("adding the image should persist its crop rect", attachment.qrCrop)
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperQrViewerDialog(
+                        document = viewerDoc(),
+                        store = store,
+                        attachments = listOf(attachment),
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Ver QR ampliado")
+        compose.onNodeWithText("Ver QR ampliado").performClick()
+        compose.waitForIdle()
+        awaitText("Sube el brillo y acerca la pantalla al lector.")
+        compose.onNodeWithTag("paper-qr-fullscreen-original").assertExists()
+        compose.onNodeWithTag("paper-qr-fullscreen-regenerated").assertDoesNotExist()
+        compose.onNodeWithText("Cerrar").performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `QR viewer refreshes a missing crop rect lazily on open`() {
+        val content = "https://example.com/ticket/lazy"
+        val raw = PaperQrGenerator.render(content, 420) ?: error("QR generation failed")
+        val jpeg = ByteArrayOutputStream().also {
+            assertTrue(raw.compress(Bitmap.CompressFormat.JPEG, 95, it))
+        }.toByteArray()
+        raw.recycle()
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-lazy-${System.nanoTime()}"),
+            crypto = FakeUnlockableCrypto(),
+            authenticator = FakeAuthenticator(),
+            qrProbe = { PaperQrDetection(content) },
+        )
+        val attachment = runBlocking {
+            store.add(
+                "doc-1",
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, jpeg, "legacy.jpg"),
+            )
+        }
+        assertTrue(attachment.qr)
+        assertNull(attachment.qrCrop)
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperQrViewerDialog(
+                        document = viewerDoc(),
+                        store = store,
+                        attachments = listOf(attachment),
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Ver QR ampliado")
+        compose.onNodeWithText("Ver QR ampliado").performClick()
+        compose.waitForIdle()
+        awaitText("Sube el brillo y acerca la pantalla al lector.")
+        compose.onNodeWithTag("paper-qr-fullscreen-original").assertExists()
+        val refreshed = runBlocking { store.listAttachments("doc-1").single() }
+        assertNotNull("opening the QR should persist the detected crop", refreshed.qrCrop)
     }
 
     private fun qrStoreAndAttachment(content: String): Pair<PaperAttachmentStore, com.rferic.zero27apps.papers.local.PaperAttachment> {

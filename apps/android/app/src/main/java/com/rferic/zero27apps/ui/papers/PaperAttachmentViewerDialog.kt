@@ -38,6 +38,7 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentOpener
 import com.rferic.zero27apps.papers.local.PaperAttachmentPhotos
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
+import com.rferic.zero27apps.papers.local.PaperQrCrop
 import com.rferic.zero27apps.papers.local.PaperQrDecoder
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -62,6 +63,7 @@ fun PaperAttachmentViewerDialog(
     val scope = rememberCoroutineScope()
     var bitmap by remember(attachment.attachmentId) { mutableStateOf<Bitmap?>(null) }
     var qrContent by remember(attachment.attachmentId) { mutableStateOf<String?>(null) }
+    var qrCrop by remember(attachment.attachmentId) { mutableStateOf<PaperQrCrop?>(null) }
     var error by remember(attachment.attachmentId) { mutableStateOf<PaperAttachmentError?>(null) }
     var openingFile by remember(attachment.attachmentId) { mutableStateOf(false) }
     var openError by remember(attachment.attachmentId) { mutableStateOf<PaperAttachmentError?>(null) }
@@ -74,6 +76,7 @@ fun PaperAttachmentViewerDialog(
     LaunchedEffect(attachment.attachmentId) {
         loading = true
         error = null
+        qrCrop = null
         try {
             if (attachment.mime == PaperAttachmentMimes.PDF) {
                 PaperAttachmentOpener.openPdf(context, store, attachment.attachmentId)
@@ -81,7 +84,19 @@ fun PaperAttachmentViewerDialog(
             } else {
                 val decoded = PaperAttachmentPhotos.load(store, attachment.attachmentId)
                 bitmap = decoded
-                qrContent = PaperQrDecoder.decode(decoded)
+                val detection = PaperQrDecoder.detect(decoded)
+                qrContent = detection?.text
+                val detectedCrop = detection?.crop
+                qrCrop = detectedCrop ?: attachment.qrCrop
+                if (detectedCrop != null && attachment.qrCrop == null) {
+                    try {
+                        store.refreshQrCrop(attachment.attachmentId, detectedCrop)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Metadata refresh is best effort; the crop still renders.
+                    }
+                }
                 loading = false
             }
         } catch (cancelled: CancellationException) {
@@ -146,6 +161,7 @@ fun PaperAttachmentViewerDialog(
                             PaperQrActionsContent(
                                 content = qr,
                                 originalBitmap = shown,
+                                originalCrop = qrCrop,
                                 modifier = Modifier.fillMaxWidth(),
                                 onOpenFile = {
                                     if (!openingFile) {
