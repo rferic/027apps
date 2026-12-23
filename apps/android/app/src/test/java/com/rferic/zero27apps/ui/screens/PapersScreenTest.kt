@@ -380,6 +380,8 @@ class PapersScreenTest {
         onViewPreferenceChange: (PaperViewPreference) -> Unit = {},
         startAction: String? = null,
         onStartConsumed: () -> Unit = {},
+        initialDocumentId: String? = null,
+        onInitialDocumentConsumed: () -> Unit = {},
     ) {
         val client = ApiClient(
             "https://example.test",
@@ -397,6 +399,8 @@ class PapersScreenTest {
                         onBack = {},
                         startAction = startAction,
                         onStartConsumed = onStartConsumed,
+                        initialDocumentId = initialDocumentId,
+                        onInitialDocumentConsumed = onInitialDocumentConsumed,
                         attachmentStore = store,
                         initialViewPreference = initialViewPreference,
                         onViewPreferenceChange = onViewPreferenceChange,
@@ -492,6 +496,23 @@ class PapersScreenTest {
         // switch included) may exist without events access.
         assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("Es tipo QR").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `an initial document id opens its detail directly`() {
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        var consumed = false
+        render(
+            api,
+            eventsAvailable = false,
+            initialDocumentId = docId,
+            onInitialDocumentConsumed = { consumed = true },
+        )
+
+        awaitText("Número o referencia")
+        awaitText("Coche de Ana")
+        assertTrue(consumed)
+        assertTrue(api.requests.contains(HttpMethod.Get to "/api/v1/papers/$docId"))
     }
 
     @Test

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.20",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: the home widget now lists the next 3 documents to renew with their name and expiry, opens any of them directly, and keeps its compact empty state when there is nothing to renew."),
+                "es" to listOf("Papeles: el widget de inicio muestra ahora los próximos 3 documentos a renovar con su nombre y caducidad, abre cualquiera de ellos directamente y mantiene su estado vacío compacto cuando no hay nada que renovar."),
+                "ca" to listOf("Papers: el widget d'inici mostra ara els pròxims 3 documents a renovar amb el seu nom i caducitat, n'obre qualsevol directament i manté el seu estat buit compacte quan no hi ha res a renovar."),
+                "gl" to listOf("Papeis: o widget de inicio mostra agora os próximos 3 documentos a renovar co seu nome e caducidade, abre calquera deles directamente e mantén o seu estado baleiro compacto cando non hai nada que renovar."),
+                "eu" to listOf("Paperak: hasierako widgetak orain berritzeko hurrengo 3 dokumentuak erakusten ditu, izenarekin eta iraungitze-datekin, edozein zuzenean irekitzen du eta bere egoera huts trinkoa mantentzen du berritzeko ezer ez dagoenean."),
+                "pt" to listOf("Papéis: o widget de início mostra agora os próximos 3 documentos a renovar com o seu nome e validade, abre qualquer um deles diretamente e mantém o seu estado vazio compacto quando não há nada para renovar."),
+                "fr" to listOf("Papiers : le widget d'accueil affiche désormais les 3 prochains documents à renouveler avec leur nom et leur expiration, ouvre chacun d'eux directement et conserve son état vide compact lorsqu'il n'y a rien à renouveler."),
+                "it" to listOf("Carte: il widget della schermata iniziale mostra ora i prossimi 3 documenti da rinnovare con nome e scadenza, apre direttamente ciascuno di essi e mantiene il proprio stato vuoto compatto quando non c'è nulla da rinnovare."),
+                "de" to listOf("Papiere: Das Start-Widget listet jetzt die nächsten 3 zu verlängernden Dokumente mit Name und Ablaufdatum auf, öffnet jedes davon direkt und behält seinen kompakten Leerzustand, wenn nichts zu verlängern ist."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.19",
             date = "2026-12-23",
             notes = mapOf(

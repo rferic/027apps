@@ -124,19 +124,6 @@ private enum class PaperPane { LIST, DETAIL, FORM }
 /** Where the shared document scanner / camera saves its pages. */
 private enum class PaperScanTarget { FORM, DETAIL, RENEWAL }
 
-private suspend fun loadAllPaperDocuments(api: ApiClient, locale: String): List<DocumentDto> {
-    val documents = mutableListOf<DocumentDto>()
-    var cursor: String? = null
-    var pages = 0
-    do {
-        val page = api.paperList(locale = locale, limit = 100, cursor = cursor)
-        documents += page.documents
-        cursor = page.nextCursor
-        pages++
-    } while (cursor != null && pages < 50)
-    return documents
-}
-
 /**
  * Papers in the Android app: list with category/group filters, category or
  * expiry order, expiry bands and the due-soon block; detail with category,
@@ -157,6 +144,8 @@ fun PapersScreen(
     onBack: () -> Unit,
     startAction: String? = null,
     onStartConsumed: () -> Unit = {},
+    initialDocumentId: String? = null,
+    onInitialDocumentConsumed: () -> Unit = {},
     attachmentStore: PaperAttachmentStore? = null,
     initialViewPreference: PaperViewPreference = PaperViewPreference(),
     onViewPreferenceChange: (PaperViewPreference) -> Unit = {},
@@ -535,6 +524,15 @@ fun PapersScreen(
         if (startAction == "new_document") {
             openCreate()
             onStartConsumed()
+        }
+    }
+
+    LaunchedEffect(initialDocumentId) {
+        val id = initialDocumentId ?: return@LaunchedEffect
+        try {
+            openDetail(id)
+        } finally {
+            onInitialDocumentConsumed()
         }
     }
 
