@@ -27,6 +27,7 @@ import { requirePanel } from "@/lib/panel-guard";
 import { panelLocale } from "@/lib/panel-locale";
 import { firstParam, parsePage } from "@/lib/panel-pagination";
 import { loadPanelTimeZone } from "@/lib/panel-settings";
+import { ActionRow } from "@/components/ui/action-dock";
 
 /**
  * The page reads the session and the usage ledger while rendering; the layout's
@@ -116,20 +117,20 @@ function FilterForm({
         </label>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="submit"
-          className="min-h-11 rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {t("Apply filters", messages)}
-        </button>
+      <ActionRow>
         <Link
           href="/panel/ai-usage"
           className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
         >
           {t("Clear", messages)}
         </Link>
-      </div>
+        <button
+          type="submit"
+          className="min-h-11 rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          {t("Apply filters", messages)}
+        </button>
+      </ActionRow>
     </form>
   );
 }

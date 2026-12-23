@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { DeleteMovementState } from "@/app/app/owe-no/actions";
+import { DialogActions } from "@/components/ui/action-dock";
 
 export interface DeleteMovementLabels {
   delete: string;
@@ -47,7 +48,8 @@ export function DeleteMovement({
     return (
       <button
         type="button"
-        className="app-btn app-btn--danger app-delete-movement"
+        className="app-btn app-btn--danger-soft app-delete-movement"
+        aria-haspopup="dialog"
         onClick={() => setConfirming(true)}
       >
         {labels.delete}
@@ -65,14 +67,14 @@ export function DeleteMovement({
           {labels.failed}
         </p>
       ) : null}
-      <div className="app-form-actions">
-        <button type="button" className="app-btn app-btn--ghost" onClick={() => setConfirming(false)}>
+      <DialogActions>
+        <button type="button" className="app-btn app-btn--text" onClick={() => setConfirming(false)}>
           {labels.cancel}
         </button>
         <button type="submit" className="app-btn app-btn--danger" disabled={pending}>
           {labels.delete}
         </button>
-      </div>
+      </DialogActions>
     </form>
   );
 }

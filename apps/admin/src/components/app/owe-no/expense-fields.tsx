@@ -10,6 +10,7 @@ import {
   type OweCategoryOption,
 } from "@/lib/app/owe-no-form";
 import { EmojiPalette, type EmojiLabels } from "./emoji-palette";
+import { DialogActions } from "@/components/ui/action-dock";
 
 /** One member as the expense form offers them. */
 export interface ExpenseMember {
@@ -531,14 +532,14 @@ export function ExpenseFields({
         </p>
       ) : null}
 
-      <div className="app-form-actions">
-        <button type="button" className="app-btn app-btn--ghost" onClick={onCancel}>
+      <DialogActions>
+        <button type="button" className="app-btn app-btn--text" onClick={onCancel}>
           {labels.cancel}
         </button>
         <button type="submit" className="app-btn app-btn--primary" disabled={!canSubmit}>
           {labels.save}
         </button>
-      </div>
+      </DialogActions>
     </form>
   );
 }

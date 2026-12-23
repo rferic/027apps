@@ -7,7 +7,8 @@ import type { TranslationMap } from "@027apps/i18n/types.js";
 import { ApiKeyExpiryField } from "@/components/api-key-expiry-field";
 import { ApiKeyScopeFieldset } from "@/components/api-key-scope-fieldset";
 import { Button } from "@/components/ui/button";
-import { FormActions, FormAlert, FormField, cancelClass, inputClass } from "@/components/ui/form";
+import { ActionDock, ActionDockActions, ActionDockStart } from "@/components/ui/action-dock";
+import { FormAlert, FormField, cancelClass, inputClass } from "@/components/ui/form";
 import {
   INITIAL_API_KEY_EDIT_STATE,
   selectAllKeyScopes,
@@ -206,14 +207,18 @@ function FormFooter({
   messages: TranslationMap;
 }) {
   return (
-    <FormActions>
-      <Link href={`/panel/keys/${encodeURIComponent(id)}`} className={cancelClass}>
-        {t("Cancel", messages)}
-      </Link>
-      <Button type="submit" variant="primary" className="min-h-11" disabled={pending || blocked}>
-        {pending ? t("Saving…", messages) : t("Save changes", messages)}
-      </Button>
-    </FormActions>
+    <ActionDock className="action-dock--card">
+      <ActionDockStart>
+        <Link href={`/panel/keys/${encodeURIComponent(id)}`} className={cancelClass}>
+          {t("Cancel", messages)}
+        </Link>
+      </ActionDockStart>
+      <ActionDockActions>
+        <Button type="submit" variant="primary" className="min-h-11" disabled={pending || blocked}>
+          {pending ? t("Saving…", messages) : t("Save changes", messages)}
+        </Button>
+      </ActionDockActions>
+    </ActionDock>
   );
 }
 

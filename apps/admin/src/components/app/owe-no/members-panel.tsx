@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { foldSearchText } from "@/lib/app/owe-no-form";
+import { ActionRow, DialogActions } from "@/components/ui/action-dock";
 
 /**
  * One row of the members tab. The flags decide which actions the creator's
@@ -185,14 +186,14 @@ function RemoveSheet({
         {keepsBalance ? labels.keepBalance : labels.keepExpenses}
       </p>
       <ActionForm action={action} groupId={groupId} memberId={row.id} labels={labels} onSuccess={onClose}>
-        <div className="app-form-actions">
-          <button type="button" className="app-btn app-btn--ghost" onClick={onBack}>
+        <DialogActions>
+          <button type="button" className="app-btn app-btn--text" onClick={onBack}>
             {labels.cancel}
           </button>
           <button type="submit" className="app-btn app-btn--danger">
             {row.invited ? labels.cancelInvitation : labels.revoke}
           </button>
-        </div>
+        </DialogActions>
       </ActionForm>
     </Sheet>
   );
@@ -218,14 +219,14 @@ function BlockSheet({
     <Sheet title={labels.blockTitle} subtitle={row.name} labels={labels} onClose={onClose}>
       <p className="app-member-note">{labels.blockNote}</p>
       <ActionForm action={action} groupId={groupId} memberId={row.id} labels={labels} onSuccess={onClose}>
-        <div className="app-form-actions">
-          <button type="button" className="app-btn app-btn--ghost" onClick={onBack}>
+        <DialogActions>
+          <button type="button" className="app-btn app-btn--text" onClick={onBack}>
             {labels.cancel}
           </button>
           <button type="submit" className="app-btn app-btn--danger">
             {labels.block}
           </button>
-        </div>
+        </DialogActions>
       </ActionForm>
     </Sheet>
   );
@@ -387,9 +388,11 @@ function MemberSheet({
         onRemove={() => setConfirm("remove")}
         onBlock={() => setConfirm("block")}
       />
-      <button type="button" className="app-btn app-btn--ghost" onClick={onClose}>
-        {labels.close}
-      </button>
+      <DialogActions>
+        <button type="button" className="app-btn app-btn--text" onClick={onClose}>
+          {labels.close}
+        </button>
+      </DialogActions>
     </Sheet>
   );
 }
@@ -460,9 +463,11 @@ function LinkSheet({
           </ul>
         )}
       </ActionForm>
-      <button type="button" className="app-btn app-btn--ghost" onClick={onClose}>
-        {labels.cancel}
-      </button>
+      <DialogActions>
+        <button type="button" className="app-btn app-btn--text" onClick={onClose}>
+          {labels.cancel}
+        </button>
+      </DialogActions>
     </Sheet>
   );
 }
@@ -586,14 +591,14 @@ function AddMemberSheet({
               autoComplete="off"
             />
           </label>
-          <div className="app-form-actions">
-            <button type="button" className="app-btn app-btn--ghost" onClick={onClose}>
+          <DialogActions>
+            <button type="button" className="app-btn app-btn--text" onClick={onClose}>
               {labels.cancel}
             </button>
             <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
               {labels.save}
             </button>
-          </div>
+          </DialogActions>
         </form>
 
         {state.status === "error" ? (
@@ -620,14 +625,14 @@ function LeaveSheet({
   return (
     <Sheet title={labels.leaveTitle} subtitle={labels.leaveNote} labels={labels} onClose={onClose}>
       <ActionForm action={action} groupId={groupId} labels={labels} onSuccess={onClose}>
-        <div className="app-form-actions">
-          <button type="button" className="app-btn app-btn--ghost" onClick={onClose}>
+        <DialogActions>
+          <button type="button" className="app-btn app-btn--text" onClick={onClose}>
             {labels.cancel}
           </button>
           <button type="submit" className="app-btn app-btn--danger">
             {labels.leave}
           </button>
-        </div>
+        </DialogActions>
       </ActionForm>
     </Sheet>
   );
@@ -676,15 +681,15 @@ export function MembersPanel({
   return (
     <section className="app-owe-pane">
       {isCreator ? (
-        <div className="app-members-actions">
+        <ActionRow className="app-members-actions">
           <button
             type="button"
-            className="app-btn app-btn--ghost"
+            className="app-btn app-btn--primary"
             onClick={() => setAddOpen(true)}
           >
             {labels.addPerson}
           </button>
-        </div>
+        </ActionRow>
       ) : null}
 
       <ul role="list" className="app-member-list">

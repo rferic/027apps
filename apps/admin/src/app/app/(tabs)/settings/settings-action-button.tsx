@@ -13,6 +13,12 @@ import {
  * `<form>` cannot carry one without a hidden field, and this keeps the row a
  * real button.
  */
+const VARIANT_CLASSES = {
+  primary: "app-btn--primary",
+  ghost: "app-btn--ghost",
+  danger: "app-btn--danger-soft",
+} as const;
+
 export function SettingsActionButton({
   action,
   deviceId,
@@ -27,7 +33,7 @@ export function SettingsActionButton({
   connectionId?: string;
   label: string;
   failedLabel: string;
-  variant?: "primary" | "ghost";
+  variant?: "primary" | "ghost" | "danger";
   pendingLabel?: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -53,7 +59,7 @@ export function SettingsActionButton({
     <div className="app-settings-action">
       <button
         type="button"
-        className={`app-btn ${variant === "primary" ? "app-btn--primary" : "app-btn--ghost"}`}
+        className={`app-btn ${VARIANT_CLASSES[variant]}`}
         onClick={run}
         disabled={
           pending ||

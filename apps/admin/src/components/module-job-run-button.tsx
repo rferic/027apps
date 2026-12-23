@@ -38,7 +38,7 @@ export function ModuleJobRunButton({
         type="button"
         onClick={run}
         disabled={pending}
-        className="min-h-9 rounded-control border border-border px-3 text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+        className="min-h-11 rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
       >
         {label}
       </button>

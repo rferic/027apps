@@ -14,6 +14,11 @@ import {
   datesFailureText,
   type DatesFormLabels,
 } from "@/lib/app/dates-labels";
+import {
+  ActionDock,
+  ActionDockActions,
+  ActionDockStart,
+} from "@/components/ui/action-dock";
 import type { SourceInfo } from "@/lib/app/dates-display";
 import {
   isAnnualKind,
@@ -580,14 +585,18 @@ export function DatesEventForm({
         </p>
       ) : null}
 
-      <div className="app-form-actions">
-        <Link className="app-btn app-btn--ghost" href={cancelHref}>
-          {labels.cancel}
-        </Link>
-        <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
-          {submitLabel}
-        </button>
-      </div>
+      <ActionDock>
+        <ActionDockStart>
+          <Link className="app-btn app-btn--text" href={cancelHref}>
+            {labels.cancel}
+          </Link>
+        </ActionDockStart>
+        <ActionDockActions>
+          <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
+            {submitLabel}
+          </button>
+        </ActionDockActions>
+      </ActionDock>
     </form>
   );
 }

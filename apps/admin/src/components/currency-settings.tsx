@@ -16,6 +16,7 @@ import type { MutationFailure } from "@/lib/mutation-result";
 import { panelErrorCodeLabel } from "@/lib/panel-errors";
 import type { CurrencyRow } from "@/lib/setting-types";
 import { useResetOnRouteChange } from "@/lib/use-reset-on-route";
+import { DialogActions } from "@/components/ui/action-dock";
 
 function CurrencyBatchError({
   error,
@@ -130,27 +131,29 @@ export function CurrencySettings({
       />
 
       {confirmingBulk && (
-        <div role="group" className="flex flex-wrap items-center gap-2">
+        <div role="group" className="flex flex-col gap-2">
           <p className="text-xs font-semibold">
             {t("Disable {count} currencies?", messages, { count: bulkCount })}
           </p>
-          <Button
-            variant="destructive"
-            className="min-h-11"
-            onClick={() => {
-              setConfirmingBulk(false);
-              void runChanges(bulkChanges);
-            }}
-          >
-            {t("Confirm", messages)}
-          </Button>
-          <Button
-            variant="secondary"
-            className="min-h-11"
-            onClick={() => setConfirmingBulk(false)}
-          >
-            {t("Cancel", messages)}
-          </Button>
+          <DialogActions>
+            <Button
+              variant="ghost"
+              className="min-h-11"
+              onClick={() => setConfirmingBulk(false)}
+            >
+              {t("Cancel", messages)}
+            </Button>
+            <Button
+              variant="danger"
+              className="min-h-11"
+              onClick={() => {
+                setConfirmingBulk(false);
+                void runChanges(bulkChanges);
+              }}
+            >
+              {t("Confirm", messages)}
+            </Button>
+          </DialogActions>
         </div>
       )}
 

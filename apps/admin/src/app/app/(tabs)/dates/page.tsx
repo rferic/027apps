@@ -16,6 +16,7 @@ import type { PanelUser } from "@/lib/panel-guard";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
 import type { Translator } from "@/lib/app/types";
+import { ActionRow } from "@/components/ui/action-dock";
 
 /** Reads the session, the locale, the module icon and the caller's events per request. */
 export const instant = false;
@@ -145,14 +146,14 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
         fallbackName={title}
       />
       <DatesTabs tab={tab} title={title} tr={tr} />
-      <div className="app-dates-actions">
-        <Link className="app-btn app-btn--primary" href="/app/dates/new">
-          {tr("New event")}
-        </Link>
+      <ActionRow className="app-dates-actions">
         <Link className="app-btn app-btn--ghost" href="/app/dates/google">
           {tr("Google Calendar")}
         </Link>
-      </div>
+        <Link className="app-btn app-btn--primary" href="/app/dates/new">
+          {tr("New event")}
+        </Link>
+      </ActionRow>
       <DatesBody
         tab={tab}
         events={events}

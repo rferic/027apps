@@ -30,6 +30,7 @@ import {
   categoryLabel,
   type ClassificationPatch,
 } from "@/components/finances/classification-fields";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -195,14 +196,14 @@ function EditDialogBody({
           </span>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" variant="secondary" className="min-h-11" onClick={onCancel} disabled={saving}>
+      <DialogActions>
+        <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel} disabled={saving}>
           {tr("Cancel")}
         </Button>
         <Button type="button" className="min-h-11" onClick={onSave} disabled={saving} aria-busy={saving}>
           {saving ? tr("Saving…") : tr("Save changes")}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   );
 }

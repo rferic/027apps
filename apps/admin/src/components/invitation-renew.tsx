@@ -11,6 +11,7 @@ import {
   renewInvitation,
   type InvitationDelivery,
 } from "@/lib/invitation-mutations";
+import { ActionRow, DialogActions } from "@/components/ui/action-dock";
 
 function failureMessage(code: string | undefined, messages: TranslationMap): string {
   switch (code) {
@@ -97,14 +98,14 @@ export function InvitationRenew({
           <p role="alert" className="text-xs font-semibold text-destructive">
             {t("The previous link will stop working. Continue?", messages)}
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" className="min-h-11" onClick={() => setConfirming(false)}>
+          <DialogActions>
+            <Button variant="ghost" className="min-h-11" onClick={() => setConfirming(false)}>
               {t("Cancel", messages)}
             </Button>
             <Button variant="primary" className="min-h-11" disabled={busy} onClick={run}>
               {busy ? t("Renewing…", messages) : t("Renew invitation", messages)}
             </Button>
-          </div>
+          </DialogActions>
         </div>
       ) : (
         <Button variant="primary" className="min-h-11" onClick={() => setConfirming(true)}>
@@ -141,13 +142,11 @@ export function InvitationRenew({
           </div>
           {/* Refreshing is what removes this section (the invitation is pending
               again), so it waits until the admin says the link is safe. */}
-          <Button
-            variant="ghost"
-            className="min-h-11 self-start"
-            onClick={() => router.refresh()}
-          >
-            {t("Done", messages)}
-          </Button>
+          <ActionRow>
+            <Button variant="primary" className="min-h-11" onClick={() => router.refresh()}>
+              {t("Done", messages)}
+            </Button>
+          </ActionRow>
         </div>
       )}
     </section>

@@ -5,6 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import type { ImportChoice } from "@/lib/app/owe-no-import";
 import { importIdentitiesAction } from "@/lib/owe-no-import-actions";
 import { requestImportCommit, requestImportPreview } from "@/lib/owe-no-import-client";
+import { ActionRow } from "@/components/ui/action-dock";
 
 type Preview = {
   movements: number;
@@ -343,7 +344,7 @@ export function OweImportWizard({ groupId, locale }: { groupId: string; locale: 
               setOpen(false);
               reset();
             }}
-            className="min-h-9 rounded-control border border-border px-3 text-[11px] font-semibold"
+            className="min-h-11 rounded-control border border-border px-3 text-[11px] font-semibold"
           >
             {copy.close}
           </button>
@@ -404,13 +405,15 @@ function ImportLauncher({ copy, onOpen }: { copy: Copy; onOpen: () => void }) {
   return (
     <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
       <p className="text-xs text-muted-foreground">{copy.intro}</p>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="min-h-10 w-fit rounded-control bg-accent px-4 text-xs font-semibold text-background"
-      >
-        {copy.open}
-      </button>
+      <ActionRow>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="min-h-11 rounded-control bg-accent px-4 text-xs font-semibold text-background"
+        >
+          {copy.open}
+        </button>
+      </ActionRow>
     </div>
   );
 }
@@ -495,7 +498,7 @@ function FileStep({
         />
         <span className="text-sm font-semibold">{copy.drop}</span>
         <span className="text-xs text-muted-foreground">{copy.or}</span>
-        <span className="mt-1 min-h-9 rounded-control bg-accent px-4 py-2 text-xs font-semibold text-background">
+        <span className="mt-1 min-h-11 rounded-control bg-accent px-4 py-2 text-xs font-semibold text-background">
           {copy.pick}
         </span>
         <span className="text-[11px] text-muted-foreground">{copy.limit}</span>
@@ -518,17 +521,17 @@ function FileStep({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <ActionRow>
+        {!ready ? <span className="text-[11px] text-muted-foreground">{copy.noFile}</span> : null}
         <button
           type="button"
           disabled={!ready || busy}
           onClick={onAnalyze}
-          className="min-h-10 rounded-control bg-accent px-4 text-xs font-semibold text-background disabled:opacity-40"
+          className="min-h-11 rounded-control bg-accent px-4 text-xs font-semibold text-background disabled:opacity-40"
         >
           {busy ? copy.analyzing : copy.analyze}
         </button>
-        {!ready ? <span className="text-[11px] text-muted-foreground">{copy.noFile}</span> : null}
-      </div>
+      </ActionRow>
       <p className="text-[11px] text-muted-foreground">{copy.where}</p>
     </div>
   );
@@ -647,7 +650,7 @@ export function MappingStep({
                 <span className="min-w-32 font-semibold">{name}</span>
                 <select
                   aria-label={`${copy.step3}: ${name}`}
-                  className="min-h-10 min-w-48 flex-1 rounded-control border border-border bg-background px-2 text-xs sm:max-w-md"
+                  className="min-h-11 min-w-48 flex-1 rounded-control border border-border bg-background px-2 text-xs sm:max-w-md"
                   value={choiceValue(choices[name])}
                   onChange={(event) => choose(name, event.target.value)}
                 >
@@ -692,14 +695,16 @@ export function MappingStep({
           <span className="text-[11px] text-muted-foreground">{copy.resetHint}</span>
         </span>
       </label>
-      <button
-        type="button"
-        disabled={!ready || busy}
-        onClick={onRun}
-        className="min-h-10 w-fit rounded-control bg-accent px-4 text-xs font-semibold text-background disabled:opacity-40"
-      >
-        {busy ? copy.running : copy.run}
-      </button>
+      <ActionRow>
+        <button
+          type="button"
+          disabled={!ready || busy}
+          onClick={onRun}
+          className="min-h-11 rounded-control bg-accent px-4 text-xs font-semibold text-background disabled:opacity-40"
+        >
+          {busy ? copy.running : copy.run}
+        </button>
+      </ActionRow>
     </div>
   );
 }
@@ -724,13 +729,15 @@ function ResultStep({
         <Stat label={copy.created} value={created} />
         <Stat label={copy.resultSkipped} value={skipped} />
       </dl>
-      <button
-        type="button"
-        className="min-h-10 w-fit rounded-control border border-border bg-background px-3 text-xs font-semibold"
-        onClick={onAgain}
-      >
-        {copy.again}
-      </button>
+      <ActionRow>
+        <button
+          type="button"
+          className="min-h-11 rounded-control border border-border bg-background px-3 text-xs font-semibold"
+          onClick={onAgain}
+        >
+          {copy.again}
+        </button>
+      </ActionRow>
     </div>
   );
 }

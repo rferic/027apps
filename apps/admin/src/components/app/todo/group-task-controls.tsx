@@ -9,6 +9,8 @@ import {
   type TaskState,
 } from "@/app/app/todo/actions";
 
+import { DialogActions } from "@/components/ui/action-dock";
+
 const INITIAL_STATE: TaskState = { status: "idle" };
 
 export interface GroupTaskControlLabels {
@@ -169,20 +171,22 @@ export function GroupTaskDelete({
           >
             <span className="app-sheet-handle" aria-hidden="true" />
             <p className="app-form-title">{labels.deleteConfirm}</p>
-            <form action={action}>
-              <input type="hidden" name="task" value={taskId} />
-              <input type="hidden" name="group" value={groupId} />
-              <button type="submit" className="app-btn app-btn--danger app-btn--block">
-                {labels.delete}
+            <DialogActions>
+              <button
+                type="button"
+                className="app-btn app-btn--text"
+                onClick={() => setConfirming(false)}
+              >
+                {labels.cancel}
               </button>
-            </form>
-            <button
-              type="button"
-              className="app-btn app-btn--ghost app-btn--block"
-              onClick={() => setConfirming(false)}
-            >
-              {labels.cancel}
-            </button>
+              <form action={action}>
+                <input type="hidden" name="task" value={taskId} />
+                <input type="hidden" name="group" value={groupId} />
+                <button type="submit" className="app-btn app-btn--danger">
+                  {labels.delete}
+                </button>
+              </form>
+            </DialogActions>
             {state.status === "error" ? (
               <p role="alert" className="app-form-error">
                 {labels.failed}

@@ -85,6 +85,7 @@ import {
   NewBankAccountSheet,
   type FinancesSheetAction,
 } from "./home-forms";
+import { DialogActions } from "@/components/ui/action-dock";
 
 export const MAX_STATEMENT_BYTES = 4 * 1024 * 1024;
 
@@ -368,10 +369,10 @@ function FinancesEditModal({
           </header>
           {children}
         </div>
-        <div className="app-fin-edit-actions">
+        <DialogActions className="app-fin-edit-actions">
           <button
             type="button"
-            className="app-btn app-btn--ghost"
+            className="app-btn app-btn--text"
             data-testid="finances-edit-cancel"
             onClick={onCancel}
           >
@@ -385,7 +386,7 @@ function FinancesEditModal({
           >
             {saveLabel}
           </button>
-        </div>
+        </DialogActions>
       </div>
     </div>
   );
@@ -644,6 +645,9 @@ export function UploadStep({
           {labels.noAccountsYet}
         </p>
         <div className="app-fin-actions">
+          <Link className="app-btn app-btn--ghost" href="/app/finances">
+            {labels.goToAccounts}
+          </Link>
           <NewAccountSheet
             action={createAccountAction}
             currencies={currencies}
@@ -652,9 +656,6 @@ export function UploadStep({
             triggerClassName="app-btn app-btn--primary"
             onCreated={onAccountCreated}
           />
-          <Link className="app-btn app-btn--ghost" href="/app/finances">
-            {labels.goToAccounts}
-          </Link>
         </div>
       </section>
     );
@@ -1100,7 +1101,7 @@ function ConceptMovementsModal({
             onAction={onAction}
           />
         </div>
-        <div className="app-fin-edit-actions">
+        <DialogActions className="app-fin-edit-actions">
           <button
             type="button"
             className="app-btn app-btn--primary"
@@ -1109,7 +1110,7 @@ function ConceptMovementsModal({
           >
             {labels.close}
           </button>
-        </div>
+        </DialogActions>
       </div>
     </div>
   );
@@ -2700,15 +2701,15 @@ export function ResultStep({
         locale={locale}
       />
       <div className="app-fin-actions">
+        <button type="button" className="app-btn app-btn--ghost" onClick={onReset}>
+          {labels.importAnother}
+        </button>
         <Link
           className="app-btn app-btn--primary"
           href={`/app/finances/movements?account=${encodeURIComponent(accountId)}`}
         >
           {labels.viewMovements}
         </Link>
-        <button type="button" className="app-btn app-btn--ghost" onClick={onReset}>
-          {labels.importAnother}
-        </button>
       </div>
     </section>
   );

@@ -98,6 +98,7 @@ export default async function FinancesGroupsPage({
             action={createAccountAction}
             currencies={home.currencies.enabled}
             labels={labels}
+            triggerClassName="app-btn app-btn--primary"
           />
         </div>
       </section>

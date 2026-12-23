@@ -6,7 +6,8 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormField } from "@/components/ui/form";
+import { ActionRow, DialogActions } from "@/components/ui/action-dock";
+import { FormField } from "@/components/ui/form";
 import { approveInvitationRequest, rejectInvitationRequest } from "@/lib/invitation-request-mutations";
 
 /** Maps a mutation failure to a readable message; the resolved case is explicit. */
@@ -91,20 +92,10 @@ export function InvitationRequestActions({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="primary"
-          className="min-h-9"
-          onClick={() => {
-            setError(null);
-            approveRef.current?.showModal();
-          }}
-        >
-          {t("Approve", messages)}
-        </Button>
+      <ActionRow>
         <Button
           variant="secondary"
-          className="min-h-9"
+          className="min-h-11"
           onClick={() => {
             setError(null);
             rejectRef.current?.showModal();
@@ -112,7 +103,17 @@ export function InvitationRequestActions({
         >
           {t("Reject", messages)}
         </Button>
-      </div>
+        <Button
+          variant="primary"
+          className="min-h-11"
+          onClick={() => {
+            setError(null);
+            approveRef.current?.showModal();
+          }}
+        >
+          {t("Approve", messages)}
+        </Button>
+      </ActionRow>
 
       <Dialog
         labelledBy={`approve-title-${layout}-${id}`}
@@ -159,9 +160,9 @@ export function InvitationRequestActions({
           </p>
         )}
 
-        <FormActions className="mt-3">
+        <DialogActions className="mt-3">
           <Button
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             disabled={busy}
             onClick={() => approveRef.current?.close()}
@@ -178,7 +179,7 @@ export function InvitationRequestActions({
               ? t("Approve {amount} seat(s)", messages, { amount: seats })
               : t("Approve", messages)}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
 
       <Dialog
@@ -215,9 +216,9 @@ export function InvitationRequestActions({
           </p>
         )}
 
-        <FormActions className="mt-3">
+        <DialogActions className="mt-3">
           <Button
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             disabled={busy}
             onClick={() => rejectRef.current?.close()}
@@ -225,14 +226,14 @@ export function InvitationRequestActions({
             {t("Cancel", messages)}
           </Button>
           <Button
-            variant="destructive"
+            variant="danger"
             className="min-h-11"
             disabled={busy}
             onClick={() => void reject()}
           >
             {t("Reject", messages)}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
     </>
   );

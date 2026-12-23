@@ -6,7 +6,8 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormAlert } from "@/components/ui/form";
+import { DialogActions } from "@/components/ui/action-dock";
+import { FormAlert } from "@/components/ui/form";
 import { panelErrorCodeLabel } from "@/lib/panel-errors";
 import { restoreCopy } from "@/lib/member-form";
 import { restoreMember, type MutationResult } from "@/lib/member-mutations";
@@ -89,10 +90,10 @@ export function MemberRestoreAction({ id, name, messages }: MemberRestoreActionP
           />
         )}
 
-        <FormActions className="mt-3">
+        <DialogActions className="mt-3">
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => dialogRef.current?.close()}
             disabled={restoring}
@@ -108,7 +109,7 @@ export function MemberRestoreAction({ id, name, messages }: MemberRestoreActionP
           >
             {restoring ? t("Reactivating…", messages) : copy.confirm}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
     </section>
   );

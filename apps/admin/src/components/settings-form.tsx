@@ -7,7 +7,8 @@ import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormAlert, FormField, FormSection } from "@/components/ui/form";
+import { ActionDock, ActionDockActions, DialogActions } from "@/components/ui/action-dock";
+import { FormAlert, FormField, FormSection } from "@/components/ui/form";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Select } from "@/components/ui/select";
 import { TimeZoneInput } from "@/components/ui/time-zone-input";
@@ -692,11 +693,13 @@ export function SettingsForm({
         </p>
       )}
 
-      <FormActions>
-        <Button type="submit" variant="primary" className="min-h-11" disabled={saving || updates.length === 0}>
-          {saving ? t("Saving…", messages) : t("Save changes", messages)}
-        </Button>
-      </FormActions>
+      <ActionDock>
+        <ActionDockActions>
+          <Button type="submit" variant="primary" className="min-h-11" disabled={saving || updates.length === 0}>
+            {saving ? t("Saving…", messages) : t("Save changes", messages)}
+          </Button>
+        </ActionDockActions>
+      </ActionDock>
 
       <Dialog
         labelledBy="cors-confirm-title"
@@ -724,10 +727,10 @@ export function SettingsForm({
             messages,
           )}
         </p>
-        <FormActions className="mt-3">
+        <DialogActions>
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => settleCorsDialog(false)}
           >
@@ -735,13 +738,13 @@ export function SettingsForm({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            variant="danger"
             className="min-h-11"
             onClick={() => settleCorsDialog(true)}
           >
             {t("Save anyway", messages)}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
     </form>
   );

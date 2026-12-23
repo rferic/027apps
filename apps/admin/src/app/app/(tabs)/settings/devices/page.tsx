@@ -70,7 +70,7 @@ export default async function AppDevicesPage() {
                 <SettingsActionButton
                   action="remove-device"
                   deviceId={device.id}
-                  variant="ghost"
+                  variant="danger"
                   label={tr("Remove")}
                   failedLabel={tr("Could not remove the device. Try again.")}
                 />

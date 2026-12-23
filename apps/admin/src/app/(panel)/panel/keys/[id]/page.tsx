@@ -14,6 +14,7 @@ import { loadPanelMessages } from "@/lib/panel-i18n";
 import { loadPanelTimeZone } from "@/lib/panel-settings";
 import { requirePanel } from "@/lib/panel-guard";
 import { loadKey, type ApiKeyRow } from "@/lib/panel-keys";
+import { ActionDock, ActionDockActions, ActionDockStart } from "@/components/ui/action-dock";
 
 /**
  * The page reads the session and the key while rendering; the layout's opt-out
@@ -200,22 +201,26 @@ export default async function KeyPage({ params }: { params: Promise<{ id: string
           <h2 id="api-key-revoke-title" className="text-sm font-semibold">
             {t("Danger zone", messages)}
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/panel/keys/${encodeURIComponent(apiKey.id)}/edit`}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-transparent bg-primary px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              {t("Edit", messages)}
-            </Link>
-            <ApiKeyRevokeButton
-              id={apiKey.id}
-              name={apiKey.name}
-              owner={apiKey.kind === "service" ? null : apiKey.owner}
-              isOwnKey={apiKey.kind === "delegated" && apiKey.user_id === gate.user.id}
-              redirectTo="/panel/keys"
-              messages={messages}
-            />
-          </div>
+          <ActionDock className="action-dock--card">
+            <ActionDockStart>
+              <ApiKeyRevokeButton
+                id={apiKey.id}
+                name={apiKey.name}
+                owner={apiKey.kind === "service" ? null : apiKey.owner}
+                isOwnKey={apiKey.kind === "delegated" && apiKey.user_id === gate.user.id}
+                redirectTo="/panel/keys"
+                messages={messages}
+              />
+            </ActionDockStart>
+            <ActionDockActions>
+              <Link
+                href={`/panel/keys/${encodeURIComponent(apiKey.id)}/edit`}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-transparent bg-primary px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {t("Edit", messages)}
+              </Link>
+            </ActionDockActions>
+          </ActionDock>
         </section>
       )}
     </section>

@@ -13,6 +13,7 @@ import {
   resendInvitationEmail,
   type InvitationDelivery,
 } from "@/lib/invitation-mutations";
+import { ActionRow, DialogActions } from "@/components/ui/action-dock";
 
 type Action = "resend" | "link";
 
@@ -117,25 +118,17 @@ function AdminInvitationActions({
           <p role="alert" className="text-xs font-semibold text-destructive">
             {t("The previous link will stop working. Continue?", messages)}
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" className="min-h-11" onClick={() => setConfirmLink(false)}>
+          <DialogActions>
+            <Button variant="ghost" className="min-h-11" onClick={() => setConfirmLink(false)}>
               {t("Cancel", messages)}
             </Button>
             <Button variant="primary" className="min-h-11" onClick={() => run("link")}>
               {t("Generate new link", messages)}
             </Button>
-          </div>
+          </DialogActions>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="primary"
-            className="min-h-11"
-            disabled={busy !== null}
-            onClick={() => run("resend")}
-          >
-            {busy === "resend" ? t("Sending…", messages) : t("Resend email", messages)}
-          </Button>
+        <ActionRow>
           <Button
             variant="secondary"
             className="min-h-11"
@@ -144,7 +137,15 @@ function AdminInvitationActions({
           >
             {t("Generate new link", messages)}
           </Button>
-        </div>
+          <Button
+            variant="primary"
+            className="min-h-11"
+            disabled={busy !== null}
+            onClick={() => run("resend")}
+          >
+            {busy === "resend" ? t("Sending…", messages) : t("Resend email", messages)}
+          </Button>
+        </ActionRow>
       )}
 
       {error && (

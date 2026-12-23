@@ -8,6 +8,7 @@ import { AiConnectGuideButton } from "@/components/ai-connect-guide";
 import { AiProviderLogo } from "@/components/ai-provider-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ActionDock, ActionDockActions, ActionDockStart } from "@/components/ui/action-dock";
 import { FormAlert, FormField, inputClass } from "@/components/ui/form";
 import {
   buildCreateConnectorPayload,
@@ -266,14 +267,18 @@ function FormFooter({
       ? t("Create connector", messages)
       : t("Save changes", messages);
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <Button type="button" variant="secondary" className="min-h-11" onClick={onCancel}>
-        {t("Cancel", messages)}
-      </Button>
-      <Button type="submit" className="min-h-11" disabled={saving}>
-        {label}
-      </Button>
-    </div>
+    <ActionDock className="action-dock--card">
+      <ActionDockStart>
+        <Button type="button" variant="ghost" className="min-h-11" onClick={onCancel}>
+          {t("Cancel", messages)}
+        </Button>
+      </ActionDockStart>
+      <ActionDockActions>
+        <Button type="submit" className="min-h-11" disabled={saving}>
+          {label}
+        </Button>
+      </ActionDockActions>
+    </ActionDock>
   );
 }
 

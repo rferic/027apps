@@ -7,6 +7,8 @@ import {
   type EmojiLabels,
 } from "@/components/app/owe-no/emoji-palette";
 
+import { DialogActions } from "@/components/ui/action-dock";
+
 const INITIAL_STATE: ListState = { status: "idle" };
 
 export interface ListCreateLabels {
@@ -118,14 +120,14 @@ export function CreateListForm({
           {labels.failed}
         </p>
       ) : null}
-      <div className="app-form-actions">
-        <button type="button" className="app-btn app-btn--ghost" onClick={onClose}>
+      <DialogActions>
+        <button type="button" className="app-btn app-btn--text" onClick={onClose}>
           {labels.cancel}
         </button>
         <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
           {labels.save}
         </button>
-      </div>
+      </DialogActions>
     </form>
   );
 }

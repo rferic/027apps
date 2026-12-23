@@ -10,6 +10,12 @@ import {
   reopenTaskAction,
   type TaskState,
 } from "@/app/app/todo/actions";
+import {
+  ActionDock,
+  ActionDockActions,
+  ActionDockStart,
+  DialogActions,
+} from "@/components/ui/action-dock";
 
 const INITIAL_STATE: TaskState = { status: "idle" };
 
@@ -49,11 +55,76 @@ function ActionForm({
       <input type="hidden" name="task" value={taskId} />
       <button
         type="submit"
-        className={`app-btn app-btn--block ${primary ? "app-btn--primary" : "app-btn--ghost"}`}
+        className={primary ? "app-btn app-btn--primary" : "app-btn app-btn--ghost"}
       >
         {label}
       </button>
     </form>
+  );
+}
+
+function TaskPrimaryAction({
+  taskId,
+  canClaim,
+  canComplete,
+  canReopen,
+  claimAction,
+  completeAction,
+  reopenAction,
+  labels,
+}: {
+  taskId: string;
+  canClaim: boolean;
+  canComplete: boolean;
+  canReopen: boolean;
+  claimAction: (formData: FormData) => void;
+  completeAction: (formData: FormData) => void;
+  reopenAction: (formData: FormData) => void;
+  labels: TaskDetailLabels;
+}) {
+  if (canClaim) {
+    return <ActionForm taskId={taskId} action={claimAction} label={labels.claim} primary />;
+  }
+  if (canComplete) {
+    return (
+      <ActionForm taskId={taskId} action={completeAction} label={labels.complete} primary />
+    );
+  }
+  if (canReopen) {
+    return <ActionForm taskId={taskId} action={reopenAction} label={labels.undo} primary />;
+  }
+  return null;
+}
+
+function TaskDeleteConfirm({
+  taskId,
+  groupId,
+  action,
+  labels,
+  onCancel,
+}: {
+  taskId: string;
+  groupId: string;
+  action: (formData: FormData) => void;
+  labels: TaskDetailLabels;
+  onCancel: () => void;
+}) {
+  return (
+    <div role="alertdialog" aria-label={labels.deleteConfirm} className="app-todo-confirm">
+      <p className="app-todo-confirm-text">{labels.deleteConfirm}</p>
+      <form action={action}>
+        <input type="hidden" name="task" value={taskId} />
+        <input type="hidden" name="group" value={groupId} />
+        <DialogActions>
+          <button type="button" className="app-btn app-btn--text" onClick={onCancel}>
+            {labels.cancel}
+          </button>
+          <button type="submit" className="app-btn app-btn--danger">
+            {labels.delete}
+          </button>
+        </DialogActions>
+      </form>
+    </div>
   );
 }
 
@@ -63,6 +134,8 @@ function ActionForm({
  * server action and the page refreshes with its result; a delete returns to the
  * task's list, so «back» never lands on a row that no longer exists. Leaving
  * always goes to the task's list, not to «My tasks»: the list is its origin.
+ * The dock separates delete at the start and keeps the primary action at the
+ * far end, with the secondary actions grouped before it.
  */
 export function TaskDetailActions({
   taskId,
@@ -96,55 +169,56 @@ export function TaskDetailActions({
     [claimState, completeState, reopenState, releaseState, deleteState].find(
       (state) => state.status === "error",
     ) ?? null;
+  const hasPrimary = canClaim || canComplete || canReopen;
 
   return (
     <div className="app-todo-detail-actions">
-      {canClaim ? (
-        <ActionForm taskId={taskId} action={claimAction} label={labels.claim} primary />
-      ) : null}
-      {canComplete ? (
-        <ActionForm taskId={taskId} action={completeAction} label={labels.complete} primary />
-      ) : null}
-      {canRelease ? (
-        <ActionForm taskId={taskId} action={releaseAction} label={labels.release} />
-      ) : null}
-      {canReopen ? (
-        <ActionForm taskId={taskId} action={reopenAction} label={labels.undo} />
+      {confirming ? (
+        <TaskDeleteConfirm
+          taskId={taskId}
+          groupId={groupId}
+          action={deleteAction}
+          labels={labels}
+          onCancel={() => setConfirming(false)}
+        />
       ) : null}
 
-      {canDelete ? (
-        confirming ? (
-          <div role="alertdialog" aria-label={labels.deleteConfirm} className="app-todo-confirm">
-            <p className="app-todo-confirm-text">{labels.deleteConfirm}</p>
-            <form action={deleteAction}>
-              <input type="hidden" name="task" value={taskId} />
-              <input type="hidden" name="group" value={groupId} />
-              <button type="submit" className="app-btn app-btn--danger app-btn--block">
-                {labels.delete}
-              </button>
-            </form>
+      <ActionDock>
+        <ActionDockStart>
+          {canDelete ? (
             <button
               type="button"
-              className="app-btn app-btn--ghost app-btn--block"
-              onClick={() => setConfirming(false)}
+              className="app-btn app-btn--danger-soft"
+              aria-haspopup="dialog"
+              onClick={() => setConfirming(true)}
             >
-              {labels.cancel}
+              {labels.delete}
             </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="app-btn app-btn--ghost app-btn--block app-btn--danger"
-            onClick={() => setConfirming(true)}
+          ) : null}
+        </ActionDockStart>
+        <ActionDockActions>
+          {canRelease ? (
+            <ActionForm taskId={taskId} action={releaseAction} label={labels.release} />
+          ) : null}
+          <Link
+            className={hasPrimary ? "app-btn app-btn--ghost" : "app-btn app-btn--primary"}
+            href={backHref}
           >
-            {labels.delete}
-          </button>
-        )
-      ) : null}
+            {labels.close}
+          </Link>
+          <TaskPrimaryAction
+            taskId={taskId}
+            canClaim={canClaim}
+            canComplete={canComplete}
+            canReopen={canReopen}
+            claimAction={claimAction}
+            completeAction={completeAction}
+            reopenAction={reopenAction}
+            labels={labels}
+          />
+        </ActionDockActions>
+      </ActionDock>
 
-      <Link className="app-btn app-btn--ghost app-btn--block" href={backHref}>
-        {labels.close}
-      </Link>
       {failed ? (
         <p role="alert" className="app-form-error">
           {failureText(failed, labels)}

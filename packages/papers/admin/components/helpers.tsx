@@ -180,7 +180,7 @@ export function OkBanner({ ok, tr }: { ok: string | null; tr: Translate }) {
 }
 
 export const CONTROL =
-  "inline-flex min-h-9 items-center justify-center rounded-control border border-border bg-surface px-2.5 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-11 items-center justify-center rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export const LINK =
   "font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";

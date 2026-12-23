@@ -174,7 +174,7 @@ export function DateRangePicker({
             <button
               type="button"
               data-testid={`${testId}-clear`}
-              className="min-h-9 text-xs font-semibold text-accent hover:underline disabled:opacity-50"
+              className="min-h-11 text-xs font-semibold text-accent hover:underline disabled:opacity-50"
               disabled={!hasRange}
               onClick={() => onChange({ from: "", to: "" })}
             >
@@ -182,7 +182,7 @@ export function DateRangePicker({
             </button>
             <button
               type="button"
-              className="min-h-9 text-xs font-semibold text-muted-foreground hover:text-foreground"
+              className="min-h-11 text-xs font-semibold text-muted-foreground hover:text-foreground"
               onClick={() => setOpen(false)}
             >
               {labels.close}

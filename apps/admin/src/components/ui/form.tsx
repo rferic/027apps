@@ -142,7 +142,12 @@ export function FormActions({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-h-11 flex-wrap items-center justify-end gap-2", className)}>
+    <div
+      className={cn(
+        "action-row flex min-h-11 flex-wrap items-center justify-end gap-2",
+        className,
+      )}
+    >
       {children}
     </div>
   );

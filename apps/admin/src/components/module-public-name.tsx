@@ -138,7 +138,7 @@ export function ModulePublicName({
                     onChange={(event) =>
                       setValues((current) => ({ ...current, [code]: event.target.value }))
                     }
-                    className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
+                    className="min-h-11 w-full rounded-control border border-border bg-background px-2 text-sm"
                   />
                 </label>
                 <div className="flex gap-2 sm:shrink-0">
@@ -146,7 +146,7 @@ export function ModulePublicName({
                     type="button"
                     disabled={pending || !changed || trimmed === ""}
                     onClick={() => void save(code)}
-                    className="min-h-10 flex-1 rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50 sm:flex-none"
+                    className="min-h-11 flex-1 rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50 sm:flex-none"
                   >
                     {saving === code ? t("Saving…", messages) : t("Save", messages)}
                   </button>
@@ -154,7 +154,7 @@ export function ModulePublicName({
                     type="button"
                     disabled={pending}
                     onClick={() => void remove(code)}
-                    className="min-h-10 flex-1 rounded-control border border-border px-3 text-sm font-semibold text-destructive disabled:opacity-50 sm:flex-none"
+                    className="min-h-11 flex-1 rounded-control border border-border px-3 text-sm font-semibold text-destructive disabled:opacity-50 sm:flex-none"
                   >
                     {t("Delete", messages)}
                   </button>
@@ -176,7 +176,7 @@ export function ModulePublicName({
               value={adding}
               disabled={pending}
               onChange={(event) => setAdding(event.target.value as Locale | "")}
-              className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
+              className="min-h-11 w-full rounded-control border border-border bg-background px-2 text-sm"
             >
               <option value="">—</option>
               {available.map((code) => (
@@ -198,14 +198,14 @@ export function ModulePublicName({
               placeholder={defaultName}
               disabled={pending}
               onChange={(event) => setNewName(event.target.value)}
-              className="min-h-10 w-full rounded-control border border-border bg-background px-2 text-sm"
+              className="min-h-11 w-full rounded-control border border-border bg-background px-2 text-sm"
             />
           </label>
           <button
             type="button"
             disabled={pending || adding === "" || newName.trim() === ""}
             onClick={() => void add()}
-            className="min-h-10 w-full rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50 sm:w-auto"
+            className="min-h-11 w-full rounded-control bg-accent px-3 text-sm font-semibold text-accent-foreground disabled:opacity-50 sm:w-auto"
           >
             {saving === adding ? t("Saving…", messages) : t("Add", messages)}
           </button>

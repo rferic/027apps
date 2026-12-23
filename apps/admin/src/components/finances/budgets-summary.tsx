@@ -145,7 +145,7 @@ export function FinancesBudgetsSummary({
         <a
           href={href}
           data-testid="finances-budgets-summary-link"
-          className="inline-flex min-h-9 items-center text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {tr("View budgets")}
         </a>

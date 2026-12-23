@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
-import { FormActions, FormAlert, FormField } from "@/components/ui/form";
+import { ActionDock, ActionDockActions, ActionDockStart, ActionRow, DialogActions } from "@/components/ui/action-dock";
+import { FormAlert, FormField } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { copyText } from "@/lib/clipboard";
 import { LOCALE_LABELS } from "@/lib/locale";
@@ -25,8 +26,6 @@ import { useCreateForm } from "@/lib/use-create-form";
 const inputClass =
   "min-h-11 rounded-control border border-border bg-background px-2.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const secondaryLinkClass =
-  "inline-flex min-h-11 items-center justify-center rounded-control border border-border bg-muted px-2.5 text-xs font-semibold text-foreground hover:bg-muted/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const cancelClass =
   "inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -237,24 +236,27 @@ export function InvitationCreatedPanel({
           <p role="alert" className="text-xs font-semibold text-destructive">
             {t("The token won't be shown again.", messages)}
           </p>
-          <FormActions>
-            <Button variant="secondary" className="min-h-11" onClick={onCancelAnother}>
+          <DialogActions>
+            <Button variant="ghost" className="min-h-11" onClick={onCancelAnother}>
               {t("Cancel", messages)}
             </Button>
             <Button variant="primary" className="min-h-11" onClick={onConfirmAnother}>
               {t("Create another", messages)}
             </Button>
-          </FormActions>
+          </DialogActions>
         </div>
       ) : (
-        <FormActions>
+        <ActionRow>
           <Button variant="secondary" className="min-h-11" onClick={onCreateAnother}>
             {t("Create another", messages)}
           </Button>
-          <Link href="/panel/invitations" className={secondaryLinkClass}>
+          <Link
+            href="/panel/invitations"
+            className="inline-flex min-h-11 items-center justify-center rounded-control border border-transparent bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             {t("Done", messages)}
           </Link>
-        </FormActions>
+        </ActionRow>
       )}
     </section>
   );
@@ -516,19 +518,23 @@ export function InvitationCreateForm({
 
       {createForm.error && <InvitationCreateError error={createForm.error} messages={messages} />}
 
-      <FormActions>
-        <Link href="/panel/invitations" className={cancelClass}>
-          {t("Cancel", messages)}
-        </Link>
-        <Button
-          type="submit"
-          variant="primary"
-          className="min-h-11"
-          disabled={createForm.submitting}
-        >
-          {createForm.submitting ? t("Creating…", messages) : t("Create invitation", messages)}
-        </Button>
-      </FormActions>
+      <ActionDock className="action-dock--card">
+        <ActionDockStart>
+          <Link href="/panel/invitations" className={cancelClass}>
+            {t("Cancel", messages)}
+          </Link>
+        </ActionDockStart>
+        <ActionDockActions>
+          <Button
+            type="submit"
+            variant="primary"
+            className="min-h-11"
+            disabled={createForm.submitting}
+          >
+            {createForm.submitting ? t("Creating…", messages) : t("Create invitation", messages)}
+          </Button>
+        </ActionDockActions>
+      </ActionDock>
     </form>
   );
 }

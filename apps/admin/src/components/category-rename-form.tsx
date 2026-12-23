@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
+import { ActionDock, ActionDockActions, ActionDockStart } from "@/components/ui/action-dock";
 import { renameCategory } from "@/lib/category-mutations";
 import type { MutationFailure } from "@/lib/mutation-result";
 import { panelErrorCodeLabel } from "@/lib/panel-errors";
@@ -86,16 +87,20 @@ export function CategoryRenameForm({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="primary" className="min-h-11" disabled={saving}>
-          {saving ? t("Saving…", messages) : t("Save changes", messages)}
-        </Button>
-        {saved && (
-          <p role="status" className="text-xs font-semibold text-success">
-            {t("Changes saved.", messages)}
-          </p>
-        )}
-      </div>
+      <ActionDock className="action-dock--card">
+        <ActionDockStart>
+          {saved && (
+            <p role="status" className="text-xs font-semibold text-success">
+              {t("Changes saved.", messages)}
+            </p>
+          )}
+        </ActionDockStart>
+        <ActionDockActions>
+          <Button type="submit" variant="primary" className="min-h-11" disabled={saving}>
+            {saving ? t("Saving…", messages) : t("Save changes", messages)}
+          </Button>
+        </ActionDockActions>
+      </ActionDock>
 
       {error && (
         <div role="alert" className="rounded-card border border-destructive p-3 text-xs">

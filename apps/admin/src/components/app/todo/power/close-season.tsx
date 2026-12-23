@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { closeSeasonAction, type SeasonState } from "@/app/app/todo/power/actions";
 
+import { ActionRow } from "@/components/ui/action-dock";
+
 const INITIAL_STATE: SeasonState = { status: "idle" };
 
 export interface CloseSeasonLabels {
@@ -32,9 +34,11 @@ export function CloseSeason({ groupId, labels }: { groupId: string; labels: Clos
   return (
     <form action={action} className="app-todo-form">
       <input type="hidden" name="group" value={groupId} />
-      <button type="submit" className="app-btn app-btn--primary app-btn--block" disabled={pending}>
-        {labels.close}
-      </button>
+      <ActionRow>
+        <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
+          {labels.close}
+        </button>
+      </ActionRow>
       <p className="app-todo-section-title">{labels.hint}</p>
       {state.status === "error" ? (
         <p role="alert" className="app-form-error">

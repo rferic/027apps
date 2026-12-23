@@ -115,6 +115,13 @@ function catalogueOptions(context: ModulePageContext): CatalogueOptions {
 
 const DEFAULT_ALERT_DAYS = [60, 30, 7];
 
+const PRIMARY_CONTROL =
+  "inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
+const DANGER_CONTROL =
+  "inline-flex min-h-11 items-center justify-center rounded-control border border-destructive/40 bg-surface px-3 text-xs font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const TEXT_ACTION =
+  "inline-flex min-h-11 items-center rounded-control px-2 text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
 function alertDaysLabels(tr: Translate) {
   return {
     legend: tr("Days before expiry"),
@@ -339,13 +346,17 @@ function DocumentForm({
             />
           </div>
         ) : null}
-        <div className="flex flex-wrap gap-2">
-          <button type="submit" className={CONTROL}>
-            {mode === "create" ? tr("Create document") : tr("Save changes")}
-          </button>
-          <a href={cancelHref} className={CONTROL}>
-            {tr("Cancel")}
-          </a>
+        <div className="action-dock action-dock--card">
+          <div className="action-dock__start">
+            <a href={cancelHref} className={TEXT_ACTION}>
+              {tr("Cancel")}
+            </a>
+          </div>
+          <div className="action-dock__actions">
+            <button type="submit" className={PRIMARY_CONTROL}>
+              {mode === "create" ? tr("Create document") : tr("Save changes")}
+            </button>
+          </div>
         </div>
       </form>
       <p className="text-xs text-muted-foreground">
@@ -520,14 +531,9 @@ function DocumentDetail({
           </p>
           <FilesNotice tr={tr} />
         </div>
-        <div className="flex flex-wrap gap-2">
-          <a href={`${PAPERS_PATH}?edit=${encodeURIComponent(document.id)}`} className={CONTROL}>
-            {tr("Edit")}
-          </a>
-          <a href={PAPERS_PATH} className={CONTROL}>
-            {tr("Back to documents")}
-          </a>
-        </div>
+        <a href={PAPERS_PATH} className={LINK}>
+          {tr("Back to documents")}
+        </a>
       </header>
 
       <ErrorBanner code={error} tr={tr} />
@@ -608,80 +614,122 @@ function DocumentDetail({
         ) : null}
       </section>
 
-      <section className="flex flex-wrap gap-2 rounded-card border border-border bg-surface p-4">
-        {!archived && (document.state === "pending" || document.state === "renewed") && document.expires_on ? (
+      {!archived && document.state === "in_progress" ? (
+        <>
+          <form
+            id={`document-renew-${document.id}`}
+            action={actions.renew}
+            className="flex flex-wrap items-end gap-2 rounded-card border border-border bg-surface p-4"
+          >
+            <input type="hidden" name="document" value={document.id} />
+            <input type="hidden" name="action" value="finish" />
+            <label className={FIELD}>
+              {tr("New expiry date")}
+              <input type="date" name="expires_on" required className={INPUT} />
+            </label>
+            <fieldset className="flex min-w-56 flex-col gap-1 text-xs">
+              <legend className="text-xs font-semibold">{tr("Does the number change?")}</legend>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="number_mode" value="keep" defaultChecked />
+                <span>
+                  {tr("Keep the same number")}
+                  {document.number_last4 ? ` (${maskedDocumentNumber(document.number_last4)})` : ""}
+                </span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="number_mode" value="change" />
+                <span>{tr("Change the number")}</span>
+              </label>
+              <label className={FIELD}>
+                {tr("New number")}
+                <input
+                  type="text"
+                  name="number"
+                  maxLength={DOCUMENT_NUMBER_MAX_LENGTH}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={INPUT}
+                />
+                <span className="text-[11px] font-normal text-muted-foreground">
+                  {tr("The current number will be saved in the history.")}
+                </span>
+              </label>
+            </fieldset>
+          </form>
           <form action={actions.renew}>
             <input type="hidden" name="document" value={document.id} />
-            <input type="hidden" name="action" value="start" />
-            <button type="submit" className={CONTROL}>
-              {tr("Start renewal")}
+            <input type="hidden" name="action" value="cancel" />
+            <button type="submit" className={TEXT_ACTION}>
+              {tr("Cancel renewal")}
             </button>
           </form>
-        ) : null}
-        {!archived && document.state === "in_progress" ? (
-          <>
-            <form action={actions.renew} className="flex flex-wrap items-end gap-2">
+        </>
+      ) : null}
+
+      <div className="action-dock">
+        <div className="action-dock__start">
+          <form action={actions.remove}>
+            <input type="hidden" name="document" value={document.id} />
+            <button type="submit" className={DANGER_CONTROL}>
+              {tr("Delete")}
+            </button>
+          </form>
+        </div>
+        <div className="action-dock__actions">
+          {archived ? null : (
+            <form action={actions.archive}>
               <input type="hidden" name="document" value={document.id} />
-              <input type="hidden" name="action" value="finish" />
-              <label className={FIELD}>
-                {tr("New expiry date")}
-                <input type="date" name="expires_on" required className={INPUT} />
-              </label>
-              <fieldset className="flex min-w-56 flex-col gap-1 text-xs">
-                <legend className="text-xs font-semibold">{tr("Does the number change?")}</legend>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="number_mode" value="keep" defaultChecked />
-                  <span>
-                    {tr("Keep the same number")}
-                    {document.number_last4 ? ` (${maskedDocumentNumber(document.number_last4)})` : ""}
-                  </span>
-                </label>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="number_mode" value="change" />
-                  <span>{tr("Change the number")}</span>
-                </label>
-                <label className={FIELD}>
-                  {tr("New number")}
-                  <input
-                    type="text"
-                    name="number"
-                    maxLength={DOCUMENT_NUMBER_MAX_LENGTH}
-                    autoComplete="off"
-                    spellCheck={false}
-                    className={INPUT}
-                  />
-                  <span className="text-[11px] font-normal text-muted-foreground">
-                    {tr("The current number will be saved in the history.")}
-                  </span>
-                </label>
-              </fieldset>
+              <input type="hidden" name="archived" value="true" />
               <button type="submit" className={CONTROL}>
-                {tr("Finish renewal")}
+                {tr("Archive")}
               </button>
             </form>
+          )}
+          {!archived && document.state !== "in_progress" && document.expires_on ? (
+            <a href={`${PAPERS_PATH}?edit=${encodeURIComponent(document.id)}`} className={CONTROL}>
+              {tr("Edit")}
+            </a>
+          ) : null}
+          {!archived && document.state === "in_progress" ? (
+            <a href={`${PAPERS_PATH}?edit=${encodeURIComponent(document.id)}`} className={CONTROL}>
+              {tr("Edit")}
+            </a>
+          ) : null}
+          {archived ? (
+            <a href={`${PAPERS_PATH}?edit=${encodeURIComponent(document.id)}`} className={CONTROL}>
+              {tr("Edit")}
+            </a>
+          ) : null}
+          {!archived && (document.state === "pending" || document.state === "renewed") && document.expires_on ? (
             <form action={actions.renew}>
               <input type="hidden" name="document" value={document.id} />
-              <input type="hidden" name="action" value="cancel" />
-              <button type="submit" className={CONTROL}>
-                {tr("Cancel renewal")}
+              <input type="hidden" name="action" value="start" />
+              <button type="submit" className={PRIMARY_CONTROL}>
+                {tr("Start renewal")}
               </button>
             </form>
-          </>
-        ) : null}
-        <form action={actions.archive}>
-          <input type="hidden" name="document" value={document.id} />
-          <input type="hidden" name="archived" value={archived ? "false" : "true"} />
-          <button type="submit" className={CONTROL}>
-            {archived ? tr("Unarchive") : tr("Archive")}
-          </button>
-        </form>
-        <form action={actions.remove}>
-          <input type="hidden" name="document" value={document.id} />
-          <button type="submit" className={CONTROL}>
-            {tr("Delete")}
-          </button>
-        </form>
-      </section>
+          ) : null}
+          {!archived && document.state === "in_progress" ? (
+            <button type="submit" form={`document-renew-${document.id}`} className={PRIMARY_CONTROL}>
+              {tr("Finish renewal")}
+            </button>
+          ) : null}
+          {archived ? (
+            <form action={actions.archive}>
+              <input type="hidden" name="document" value={document.id} />
+              <input type="hidden" name="archived" value="false" />
+              <button type="submit" className={PRIMARY_CONTROL}>
+                {tr("Unarchive")}
+              </button>
+            </form>
+          ) : null}
+          {!archived && document.state !== "in_progress" && !document.expires_on ? (
+            <a href={`${PAPERS_PATH}?edit=${encodeURIComponent(document.id)}`} className={PRIMARY_CONTROL}>
+              {tr("Edit")}
+            </a>
+          ) : null}
+        </div>
+      </div>
 
       <RenewalHistory cycles={cycles} locale={context.locale} tr={tr} />
     </section>

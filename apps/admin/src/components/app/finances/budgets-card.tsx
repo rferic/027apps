@@ -21,6 +21,7 @@ import {
   budgetStatusText,
 } from "@/lib/app/budgets";
 import { CategoryIcon } from "@/components/finances/category-icon";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -295,18 +296,10 @@ export function FinancesPwaBudgetsCard({
               {formError}
             </p>
           ) : null}
-          <div className="app-fin-actions">
-            <button
-              type="submit"
-              className="app-btn app-btn--primary"
-              disabled={busy}
-              data-testid="finances-pwa-budget-save"
-            >
-              {tr("Save budget")}
-            </button>
+          <DialogActions>
             <button
               type="button"
-              className="app-btn app-btn--ghost"
+              className="app-btn app-btn--text"
               disabled={busy}
               data-testid="finances-pwa-budget-cancel"
               onClick={() => {
@@ -316,7 +309,15 @@ export function FinancesPwaBudgetsCard({
             >
               {tr("Cancel")}
             </button>
-          </div>
+            <button
+              type="submit"
+              className="app-btn app-btn--primary"
+              disabled={busy}
+              data-testid="finances-pwa-budget-save"
+            >
+              {tr("Save budget")}
+            </button>
+          </DialogActions>
         </form>
       ) : null}
 
@@ -385,7 +386,7 @@ export function FinancesPwaBudgetsCard({
                     </button>
                     <button
                       type="button"
-                      className="app-btn app-btn--ghost"
+                      className="app-btn app-btn--danger-soft"
                       disabled={busy}
                       data-testid={`finances-pwa-budget-remove-${budget.group_key}`}
                       onClick={() => void remove(budget.group_key)}

@@ -11,6 +11,7 @@ import type {
 import { AiConnectGuideButton } from "@/components/ai-connect-guide";
 import { AiProviderLogo } from "@/components/ai-provider-logo";
 import { ConnectorForm } from "@/components/ai-connector-form";
+import { DialogActions } from "@/components/ui/action-dock";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -169,14 +170,14 @@ function ArchiveConfirm({
     >
       <p className="font-semibold">{t("Archive this connector?", messages)}</p>
       <p className="mt-1 text-muted-foreground">{copy}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button variant="secondary" className="min-h-11" onClick={onCancel}>
+      <DialogActions>
+        <Button variant="ghost" className="min-h-11" onClick={onCancel}>
           {t("Cancel", messages)}
         </Button>
-        <Button variant="destructive" className="min-h-11" disabled={archiving} onClick={onConfirm}>
+        <Button variant="danger" className="min-h-11" disabled={archiving} onClick={onConfirm}>
           {archiving ? t("Archiving…", messages) : t("Archive", messages)}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   );
 }

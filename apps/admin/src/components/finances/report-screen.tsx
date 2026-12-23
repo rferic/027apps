@@ -33,6 +33,7 @@ import { DateRangePicker } from "@/components/finances/date-range-picker";
 import { FinancesBudgetsSummary } from "@/components/finances/budgets-summary";
 import { FinancesDrillLink } from "@/components/finances/report-drill-link";
 import { financesCategoryLookup, financesGroupLookup } from "@/lib/finances-category";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -899,7 +900,7 @@ export function FinancesReportScreen({
     budgetLinkParams.size > 0 ? `?${budgetLinkParams.toString()}` : ""
   }`;
   const returnLinkClass =
-    "inline-flex min-h-9 items-center text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+    "inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   const leafDetailSection =
     detailLeaf && detailLeafGroup ? (
       <section
@@ -1724,7 +1725,7 @@ export function FinancesReportScreen({
           <Button
             type="button"
             variant="secondary"
-            className="min-h-9 self-start"
+            className="min-h-11 self-start"
             data-testid="finances-report-last-12-months"
             onClick={() =>
               setDraft((current) => ({ ...current, ...lastTwelveMonthsRange() }))
@@ -1741,7 +1742,7 @@ export function FinancesReportScreen({
                   total: catalogue.leaves.length,
                 })}
               </span>
-              <Button type="button" variant="secondary" className="min-h-9" onClick={selectAll}>
+              <Button type="button" variant="secondary" className="min-h-11" onClick={selectAll}>
                 {tr("Select all")}
               </Button>
             </div>
@@ -1753,7 +1754,7 @@ export function FinancesReportScreen({
                 const allSelected = keys.every((key) => draft.categories.includes(key));
                 return (
                   <div key={group.key} className="flex flex-col gap-1 border-b border-border py-2 last:border-b-0">
-                    <label className="flex min-h-9 items-center gap-2 text-xs font-semibold">
+                    <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
                       <input
                         type="checkbox"
                         className="h-4 w-4"
@@ -1775,7 +1776,7 @@ export function FinancesReportScreen({
                     </label>
                     <div className="grid grid-cols-1 gap-1 pl-6 sm:grid-cols-2">
                       {leaves.map((leaf) => (
-                        <label key={leaf.key} className="flex min-h-9 items-center gap-2 text-xs">
+                        <label key={leaf.key} className="flex min-h-11 items-center gap-2 text-xs">
                           <input
                             type="checkbox"
                             className="h-4 w-4"
@@ -1857,7 +1858,7 @@ export function FinancesReportScreen({
               </Select>
             </FormField>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
               variant="secondary"
@@ -1869,7 +1870,7 @@ export function FinancesReportScreen({
             <Button type="submit" className="min-h-11" data-testid="finances-report-apply-filters">
               {tr("Apply filters")}
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     </section>

@@ -15,6 +15,11 @@ import { AlertDaysField } from "@027apps/papers/admin/components/alert-days-fiel
 import { CategoryChoices } from "@027apps/papers/admin/components/category-style";
 import { paperFailureText, type PaperLabels } from "@/lib/app/papers-labels";
 import { DocumentNumberField } from "./document-number-field";
+import {
+  ActionDock,
+  ActionDockActions,
+  ActionDockStart,
+} from "@/components/ui/action-dock";
 
 const INITIAL_STATE: PaperActionState = { status: "idle" };
 
@@ -311,14 +316,18 @@ export function PaperForm({
         </p>
       ) : null}
 
-      <div className="app-form-actions">
-        <Link className="app-btn app-btn--ghost" href={cancelHref}>
-          {labels.cancel}
-        </Link>
-        <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
-          {mode === "create" ? labels.createDocument : labels.saveChanges}
-        </button>
-      </div>
+      <ActionDock>
+        <ActionDockStart>
+          <Link className="app-btn app-btn--text" href={cancelHref}>
+            {labels.cancel}
+          </Link>
+        </ActionDockStart>
+        <ActionDockActions>
+          <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
+            {mode === "create" ? labels.createDocument : labels.saveChanges}
+          </button>
+        </ActionDockActions>
+      </ActionDock>
     </form>
   );
 }

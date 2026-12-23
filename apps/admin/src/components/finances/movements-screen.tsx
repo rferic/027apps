@@ -35,6 +35,7 @@ import { CategoryIcon } from "@/components/finances/category-icon";
 import { DateRangePicker } from "@/components/finances/date-range-picker";
 import { normalizeClassificationCoherence } from "@027apps/finances/domain/coherence.js";
 import { financesCategoryLookup } from "@/lib/finances-category";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -340,8 +341,8 @@ function MovementDetailDialog({
         onChange={onChange}
       />
       {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" variant="secondary" className="min-h-11" onClick={onClose} disabled={saving}>
+      <DialogActions>
+        <Button type="button" variant="ghost" className="min-h-11" onClick={onClose} disabled={saving}>
           {tr("Cancel")}
         </Button>
         <Button
@@ -354,7 +355,7 @@ function MovementDetailDialog({
         >
           {saving ? tr("Saving…") : tr("Save changes")}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   );
 }
@@ -842,7 +843,7 @@ export function FinancesMovementsScreen({
                   total: catalogue.leaves.length,
                 })}
               </span>
-              <Button type="button" variant="secondary" className="min-h-9" onClick={selectAll}>
+              <Button type="button" variant="secondary" className="min-h-11" onClick={selectAll}>
                 {tr("Select all")}
               </Button>
             </div>
@@ -854,7 +855,7 @@ export function FinancesMovementsScreen({
                 const allSelected = keys.every((key) => draft.categories.includes(key));
                 return (
                   <div key={group.key} className="flex flex-col gap-1 border-b border-border py-2 last:border-b-0">
-                    <label className="flex min-h-9 items-center gap-2 text-xs font-semibold">
+                    <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
                       <input
                         type="checkbox"
                         className="h-4 w-4"
@@ -876,7 +877,7 @@ export function FinancesMovementsScreen({
                     </label>
                     <div className="grid grid-cols-1 gap-1 pl-6 sm:grid-cols-2">
                       {leaves.map((leaf) => (
-                        <label key={leaf.key} className="flex min-h-9 items-center gap-2 text-xs">
+                        <label key={leaf.key} className="flex min-h-11 items-center gap-2 text-xs">
                           <input
                             type="checkbox"
                             className="h-4 w-4"
@@ -958,7 +959,7 @@ export function FinancesMovementsScreen({
               </Select>
             </FormField>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
               variant="secondary"
@@ -970,7 +971,7 @@ export function FinancesMovementsScreen({
             <Button type="submit" className="min-h-11" data-testid="finances-apply-filters">
               {tr("Apply filters")}
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
 

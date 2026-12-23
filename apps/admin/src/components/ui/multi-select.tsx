@@ -208,7 +208,7 @@ function OptionList({
             onMouseEnter={() => onHover(index)}
             onClick={() => onPick(option)}
             className={cn(
-              "flex min-h-9 cursor-pointer items-center gap-2 px-2.5 py-1.5 text-sm",
+              "flex min-h-11 cursor-pointer items-center gap-2 px-2.5 py-1.5 text-sm",
               index === activeIndex && "bg-muted",
               option.fixed && "cursor-default",
               isPending && "opacity-60",
@@ -255,7 +255,7 @@ function Footer({
       </p>
       <Button
         variant="ghost"
-        className="min-h-9"
+        className="min-h-11"
         disabled={removableCount === 0}
         onClick={onClear}
       >
@@ -440,7 +440,7 @@ export function MultiSelect({
               onKeyDown={handleSearchKeyDown}
               aria-controls={listId}
               aria-activedescendant={activeOption ? optionId(activeIndex) : undefined}
-              className="min-h-9 w-full rounded-control border border-border bg-background px-2.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="min-h-11 w-full rounded-control border border-border bg-background px-2.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
           </div>
 

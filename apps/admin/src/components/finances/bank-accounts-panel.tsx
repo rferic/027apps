@@ -20,6 +20,7 @@ import {
   requestSetBankAccountReminder,
   type FinancesFailure,
 } from "@/lib/finances-client";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -259,7 +260,7 @@ export function FinancesBankAccountsPanel({
                   {bank.iban_last4 ? <span>···{bank.iban_last4}</span> : null}
                 </span>
               </span>
-              <label className="flex min-h-9 items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
                 <input
                   type="checkbox"
                   data-testid={`finances-bank-reminder-${bank.id}`}
@@ -276,20 +277,20 @@ export function FinancesBankAccountsPanel({
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <a
-          href={`/panel/finances/movements?${groupQuery}`}
-          data-testid="finances-bank-accounts-goto-movements"
-          className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {tr("Movements")}
-        </a>
+      <div className="action-row">
         <a
           href={`/panel/finances/report?${groupQuery}`}
           data-testid="finances-bank-accounts-goto-report"
-          className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 items-center rounded-control border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {tr("Report")}
+        </a>
+        <a
+          href={`/panel/finances/movements?${groupQuery}`}
+          data-testid="finances-bank-accounts-goto-movements"
+          className="inline-flex min-h-11 items-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          {tr("Movements")}
         </a>
       </div>
 
@@ -298,7 +299,7 @@ export function FinancesBankAccountsPanel({
           <h2 id="finances-group-actions-title" className="text-sm font-semibold text-muted-foreground">
             {tr("Group")}
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="action-row">
             <Button
               type="button"
               variant="destructive"
@@ -373,10 +374,10 @@ export function FinancesBankAccountsPanel({
             />
           </FormField>
           {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               className="min-h-11"
               onClick={() => bankRef.current?.close()}
               disabled={busy}
@@ -386,7 +387,7 @@ export function FinancesBankAccountsPanel({
             <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
               {busy ? tr("Saving…") : tr("Add bank account")}
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
 
@@ -423,10 +424,10 @@ export function FinancesBankAccountsPanel({
             />
           </FormField>
           {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               className="min-h-11"
               onClick={() => resetRef.current?.close()}
               disabled={busy}
@@ -435,7 +436,7 @@ export function FinancesBankAccountsPanel({
             </Button>
             <Button
               type="submit"
-              variant="destructive"
+              variant="danger"
               className="min-h-11"
               data-testid="finances-confirm-reset-account"
               disabled={busy || !resetConfirmationMatches(account.name, resetConfirm)}
@@ -443,7 +444,7 @@ export function FinancesBankAccountsPanel({
             >
               {busy ? tr("Clearing…") : tr("Clear imported data")}
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
 
@@ -463,10 +464,10 @@ export function FinancesBankAccountsPanel({
             )}
           </p>
           {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               className="min-h-11"
               onClick={() => archiveRef.current?.close()}
               disabled={busy}
@@ -475,7 +476,7 @@ export function FinancesBankAccountsPanel({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="danger"
               className="min-h-11"
               data-testid="finances-confirm-archive-account"
               onClick={() => void confirmArchive()}
@@ -484,7 +485,7 @@ export function FinancesBankAccountsPanel({
             >
               {busy ? tr("Saving…") : tr("Archive group")}
             </Button>
-          </div>
+          </DialogActions>
         </div>
       </Dialog>
     </section>

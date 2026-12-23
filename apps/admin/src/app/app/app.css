@@ -115,8 +115,27 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-height: 100%;
   padding: 20px;
   padding-bottom: 24px;
+}
+
+/* Screen-level action dock: edge-to-edge and fixed above the tab bar while
+   the page scrolls. The tab bar owns the home-indicator safe area, so the dock
+   sits exactly on top of its 80 px height; the page reserves room for it. */
+.app-tabs-layout .action-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(100vw, 430px);
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 0;
+}
+
+.app-page:has(.action-dock) {
+  padding-bottom: 92px;
 }
 
 .app-page-head {
@@ -1367,6 +1386,7 @@
 
 .app-expense-form {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
@@ -1521,8 +1541,20 @@
 
 .app-form-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-form-actions form,
+.action-row form,
+.action-dialog-actions form {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
 }
 
 .app-btn {
@@ -1547,6 +1579,30 @@
   border: 0;
   background: var(--accent);
   color: var(--accent-foreground);
+}
+
+/* Quiet actions: Cancel in a dock/dialog is text only, secondary actions keep
+   the outline, and the isolated dock destructive action uses the red wash. */
+.app-btn--text {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding-inline: 10px;
+}
+
+.app-btn--text:hover {
+  color: var(--foreground);
+}
+
+.app-btn--danger-soft {
+  border: 1px solid color-mix(in srgb, var(--destructive) 40%, var(--border));
+  background: color-mix(in srgb, var(--destructive) 10%, var(--surface));
+  color: var(--destructive);
+}
+
+.app-btn--icon {
+  width: 44px;
+  padding: 0;
 }
 
 .app-btn:focus-visible {
@@ -2121,6 +2177,7 @@
 
 .app-todo-form {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
@@ -3072,6 +3129,10 @@ button.app-action-row {
   flex: 1 1 160px;
 }
 
+.app-category-form > .action-row {
+  flex: 1 1 100%;
+}
+
 /* Import: one picker, the dry run and the names the group does not know. */
 .app-settings-link {
   display: block;
@@ -3313,7 +3374,7 @@ button.app-action-row {
 .app-settings-action {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 6px;
   min-width: 0;
 }
@@ -3819,6 +3880,7 @@ button.app-action-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   min-width: 0;
 }
@@ -3830,6 +3892,7 @@ button.app-action-row {
 
 .app-fin-form {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
@@ -5524,6 +5587,8 @@ button.app-action-row {
 .app-fin-budget-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -5891,9 +5956,11 @@ button.app-action-row {
 
 .app-fin-edit-actions {
   flex: none;
+  margin-top: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   justify-content: flex-end;
   padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
@@ -5901,7 +5968,7 @@ button.app-action-row {
 }
 
 .app-fin-edit-actions .app-btn {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-height: 44px;
   justify-content: center;
 }
@@ -5936,7 +6003,6 @@ button.app-action-row {
 
   .app-fin-edit-actions .app-btn {
     flex: 0 1 auto;
-    min-width: 132px;
   }
 }
 
@@ -6138,11 +6204,13 @@ button.app-action-row {
 .app-dates-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .app-dates-actions > .app-btn {
-  flex: 1 1 140px;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -6624,6 +6692,7 @@ button.app-action-row {
 
 .app-dates-form {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
@@ -7054,6 +7123,7 @@ button.app-action-row {
 
 .app-doc-form {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
 }
