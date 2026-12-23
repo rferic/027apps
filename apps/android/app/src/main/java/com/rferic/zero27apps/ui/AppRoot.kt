@@ -197,6 +197,7 @@ fun AppRoot(
             if (event == Lifecycle.Event.ON_START) {
                 viewModel.checkForUpdate()
                 viewModel.revalidateSession()
+                viewModel.refreshPaperRenewals()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -686,6 +687,15 @@ private fun Shell(
     var startAction by remember { mutableStateOf<String?>(null) }
     var targetGroup by remember { mutableStateOf<String?>(null) }
     var targetEvent by remember { mutableStateOf<String?>(null) }
+    var targetPaper by remember { mutableStateOf<String?>(null) }
+
+    // Home is the moment the Papers widget can be stale (a document was just
+    // created, renewed or deleted, or the app came back): refresh its list.
+    LaunchedEffect(nav.openModule, nav.tab) {
+        if (nav.openModule == null && nav.tab == ShellNavigation.HOME) {
+            viewModel.refreshPaperRenewals()
+        }
+    }
     // A one-shot action: consuming it lets an identical next action re-fire the
     // effect (the widget's "+" and group notifications repeat without a new UUID).
     LaunchedEffect(initialAction, initialGroup, initialEvent) {
@@ -872,6 +882,8 @@ private fun Shell(
                         onBack = { nav = nav.closeModule() },
                         startAction = startAction,
                         onStartConsumed = { startAction = null },
+                        initialDocumentId = targetPaper,
+                        onInitialDocumentConsumed = { targetPaper = null },
                         initialViewPreference = viewModel.paperViewPreference(),
                         onViewPreferenceChange = viewModel::rememberPaperViewPreference,
                     )
@@ -926,6 +938,12 @@ private fun Shell(
                     widgets = state.widgets,
                     update = update,
                     onInstallUpdate = viewModel::installUpdate,
+                    paperRenewals = state.paperRenewals,
+                    onOpenPaper = { id ->
+                        startAction = null
+                        targetPaper = id
+                        nav = nav.open("papers")
+                    },
                     onOpenModule = { key ->
                         if (key == "owe-no") {
                             startAction = null
@@ -941,6 +959,7 @@ private fun Shell(
                             nav = nav.open("dates")
                         } else if (key == "papers") {
                             startAction = null
+                            targetPaper = null
                             nav = nav.open("papers")
                         } else {
                             scope.launch { snackbar.showSnackbar(strings.actionSoon) }

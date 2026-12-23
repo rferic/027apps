@@ -1,6 +1,7 @@
 package com.rferic.zero27apps.ui.screens
 
 import com.rferic.zero27apps.StringStore
+import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.DocumentCategoryDto
 import com.rferic.zero27apps.data.DocumentCreateBody
@@ -256,6 +257,20 @@ internal fun paperFolders(
     }
 }
 
+/** Every page of the Papers list, newest cursor chain included. */
+internal suspend fun loadAllPaperDocuments(api: ApiClient, locale: String): List<DocumentDto> {
+    val documents = mutableListOf<DocumentDto>()
+    var cursor: String? = null
+    var pages = 0
+    do {
+        val page = api.paperList(locale = locale, limit = 100, cursor = cursor)
+        documents += page.documents
+        cursor = page.nextCursor
+        pages++
+    } while (cursor != null && pages < 50)
+    return documents
+}
+
 /** Due-soon block (0..60 days) using the server `days_left`, soonest first. */
 internal fun dueSoonPapers(
     documents: List<DocumentDto>,
@@ -290,6 +305,54 @@ internal fun dueSoonPapers(
         .sortedWith(compareBy({ it.value.projection.daysLeft ?: 0 }, { it.index }))
         .map { it.value }
 }
+
+internal const val PAPER_WIDGET_RENEWAL_LIMIT = 3
+
+internal data class PaperRenewalRow(
+    val id: String,
+    val name: String,
+    val daysLeft: Int,
+    val expiresOn: String?,
+)
+
+/**
+ * Documents the home widget lists as next to renew: non-archived and with an
+ * expiry that has not passed (`days_left >= 0`), nearest expiry first and at
+ * most [limit]. Expired and no-expiry documents do not enter the list.
+ */
+internal fun paperRenewalRows(
+    documents: List<DocumentDto>,
+    limit: Int = PAPER_WIDGET_RENEWAL_LIMIT,
+): List<PaperRenewalRow> {
+    if (limit <= 0) return emptyList()
+    return documents.withIndex().mapNotNull { (index, document) ->
+        if (document.archived) return@mapNotNull null
+        val days = paperExpiryProjection(document).daysLeft ?: return@mapNotNull null
+        if (days < 0) return@mapNotNull null
+        IndexedValue(
+            index,
+            PaperRenewalRow(
+                id = document.id,
+                name = paperDocumentName(document).ifBlank {
+                    document.categoryLabel.ifBlank { document.categoryKey }
+                },
+                daysLeft = days,
+                expiresOn = document.expiresOn,
+            ),
+        )
+    }
+        .sortedWith(compareBy({ it.value.daysLeft }, { it.index }))
+        .take(limit)
+        .map { it.value }
+}
+
+/** Compact due copy matching the app's expiry wording, for every future day. */
+internal fun paperRenewalDueLabel(daysLeft: Int, strings: Strings): String =
+    if (daysLeft == 0) {
+        strings.documentExpiryToday
+    } else {
+        strings.documentExpiryInDays.replace("{days}", daysLeft.toString())
+    }
 
 internal fun paperStateLabel(state: String, strings: Strings): String = when (state) {
     "in_progress" -> strings.paperInProgress

@@ -32,10 +32,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.ModuleDto
 import com.rferic.zero27apps.data.WidgetDto
 import com.rferic.zero27apps.data.UserDto
@@ -67,6 +70,8 @@ fun HomeScreen(
     onInstallUpdate: () -> Unit,
     onOpenModule: (String) -> Unit = {},
     onAddExpense: () -> Unit = {},
+    paperRenewals: List<DocumentDto> = emptyList(),
+    onOpenPaper: (String) -> Unit = {},
     iconUrl: (String) -> String? = { null },
     headers: Map<String, String> = emptyMap(),
     clubCard: @Composable () -> Unit = {},
@@ -133,6 +138,16 @@ fun HomeScreen(
                         headers = headers,
                         onOpen = open,
                         locale = user.locale,
+                    )
+                } else if (widget.moduleKey == "papers" || widget.key.startsWith("papers")) {
+                    PapersHomeCard(
+                        widget = widget,
+                        documents = paperRenewals,
+                        module = module,
+                        iconUrl = iconUrl,
+                        headers = headers,
+                        onOpen = open,
+                        onOpenDocument = onOpenPaper,
                     )
                 } else {
                     WidgetCard(widget, module, iconUrl, headers, onOpen = open)
@@ -520,6 +535,131 @@ private fun OweNoHomeCard(
                     color = palette.mutedForeground,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The Papers home widget (`papers.summary`): when there are documents to
+ * renew it lists the next 3 (name and compact due copy); with none it keeps
+ * the server summary's compact empty state and never paints an empty list.
+ */
+@Composable
+private fun PapersHomeCard(
+    widget: WidgetDto,
+    documents: List<DocumentDto>,
+    module: ModuleDto? = null,
+    iconUrl: (String) -> String? = { null },
+    headers: Map<String, String> = emptyMap(),
+    onOpen: () -> Unit,
+    onOpenDocument: (String) -> Unit = {},
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val resolved = widgetValue(widget)
+    val copy = widgetCopy(widget, resolved, strings)
+    val rows = remember(documents) { paperRenewalRows(documents) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(16.dp)
+            .testTag("papers-home-card"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ModuleCardTile(
+                module = module,
+                iconUrl = iconUrl,
+                headers = headers,
+                size = 32.dp,
+                fallback = module?.let(::moduleFallbackGlyph)
+                    ?: copy.title.take(1).uppercase().ifEmpty { "•" },
+            )
+            Text(
+                if (rows.isNotEmpty()) strings.paperWidgetUpcomingRenewals else copy.title,
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                strings.widgetBadge,
+                fontSize = 10.sp,
+                letterSpacing = 0.6.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier
+                    .background(palette.muted, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+            Text("›", fontSize = 18.sp, color = palette.mutedForeground)
+        }
+        if (rows.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("papers-home-renewals"),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (row in rows) {
+                    val tone = when {
+                        row.daysLeft <= 7 -> palette.destructive
+                        row.daysLeft <= 30 -> palette.warning
+                        else -> palette.mutedForeground
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onOpenDocument(row.id) }
+                            .testTag("papers-home-renewal-${row.id}")
+                            .padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            row.name,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            paperRenewalDueLabel(row.daysLeft, strings),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = tone,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        } else if (resolved != null) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    resolved.value,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.foreground,
+                )
+                if (copy.label != null) {
+                    Text(
+                        copy.label,
+                        fontSize = 12.sp,
+                        color = palette.mutedForeground,
+                        modifier = Modifier.padding(bottom = 5.dp),
+                    )
+                }
+            }
+            if (copy.detail != null) {
+                Text(copy.detail, fontSize = 12.sp, color = palette.mutedForeground)
+            }
+        } else {
+            Text("—", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = palette.mutedForeground)
         }
     }
 }

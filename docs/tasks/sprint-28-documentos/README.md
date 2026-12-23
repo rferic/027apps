@@ -337,3 +337,15 @@ diseño.
   archivos; el cierre del QR a pantalla completa lleva icono y objetivo de 44 dp. Cadenas nuevas
   en los nueve idiomas, versión 0.27.19 (`versionCode` 2719) con entrada en `Changelog.kt` y
   1059 pruebas unitarias/Robolectric en verde; sin cambios de API, backend, BD ni PWA.
+- **Widget de inicio Android de Papers con los próximos 3 documentos a renovar (2026-12-23,
+  0.27.20).** La tarjeta de Papers en el inicio de la app lista hasta 3 documentos no archivados
+  con caducidad futura (`days_left >= 0`), ordenados por la caducidad más próxima, con el nombre
+  (o la etiqueta de categoría si falta el título) y la caducidad compacta de la app («Caduca en X
+  días» / «Caduca hoy»), en una fila de una línea sin recortes y con tokens de claro/oscuro. Los
+  documentos caducados, sin caducidad o archivados no entran en la lista; sin filas se conserva el
+  estado vacío compacto existente del resumen del servidor y no se pinta lista vacía. Tocar una
+  fila abre la ficha de ese documento en Papers; tocar la tarjeta sigue abriendo el módulo. La
+  lista se refresca con la carga de la sesión, al volver al inicio y al reanudar la app, usando el
+  endpoint existente `GET /api/v1/papers` (sin cambios de API, backend ni BD; PWA y panel sin
+  cambios). Cadena nueva `paperWidgetUpcomingRenewals` en los nueve idiomas, versión 0.27.20
+  (`versionCode` 2720) con entrada en `Changelog.kt` y pruebas unitarias/Robolectric en verde.

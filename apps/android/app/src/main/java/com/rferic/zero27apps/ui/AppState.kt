@@ -1,6 +1,7 @@
 package com.rferic.zero27apps.ui
 
 import com.rferic.zero27apps.auth.InvitationLink
+import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.InvitationPreviewDto
 import com.rferic.zero27apps.data.ModuleDto
 import com.rferic.zero27apps.data.WidgetDto
@@ -26,6 +27,8 @@ sealed interface AppState {
         val modules: List<ModuleDto>,
         /** Widgets the modules contribute to the app's home, already ordered. */
         val widgets: List<WidgetDto> = emptyList(),
+        /** Papers documents the home widget may list as next to renew. */
+        val paperRenewals: List<DocumentDto> = emptyList(),
     ) : AppState
 
     data class Failure(val reason: FailureReason) : AppState

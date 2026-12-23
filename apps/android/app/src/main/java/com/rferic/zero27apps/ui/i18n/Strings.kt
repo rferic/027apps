@@ -1394,6 +1394,7 @@ class Strings(private val values: Map<String, String>) {
     val paperWidgetNoExpiry: String get() = values.getValue("paperWidgetNoExpiry")
     val paperWidgetRenewalsWindow: String get() = values.getValue("paperWidgetRenewalsWindow")
     val paperWidgetRenewalDetail: String get() = values.getValue("paperWidgetRenewalDetail")
+    val paperWidgetUpcomingRenewals: String get() = values.getValue("paperWidgetUpcomingRenewals")
     /** A paper category label as the module locales name it; unknown values stay as sent. */
     fun paperCategoryLabel(label: String): String = values["paperCategory:$label"] ?: label
     val paperCreateDocument: String get() = values.getValue("paperCreateDocument")
@@ -2599,6 +2600,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "No expiry date",
         "paperWidgetRenewalsWindow" to "Renewals in window",
         "paperWidgetRenewalDetail" to "In progress {in_progress} · Expired {expired}",
+        "paperWidgetUpcomingRenewals" to "Upcoming renewals",
         "paperCategory:Identity card" to "Identity card",
         "paperCategory:Passport" to "Passport",
         "paperCategory:Driving licence" to "Driving licence",
@@ -3653,6 +3655,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "Sin caducidad",
         "paperWidgetRenewalsWindow" to "Renovaciones en ventana",
         "paperWidgetRenewalDetail" to "En trámite {in_progress} · Caducados {expired}",
+        "paperWidgetUpcomingRenewals" to "Próximas renovaciones",
         "paperCategory:Identity card" to "DNI",
         "paperCategory:Passport" to "Pasaporte",
         "paperCategory:Driving licence" to "Carnet de conducir",
@@ -4707,6 +4710,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "Sense caducitat",
         "paperWidgetRenewalsWindow" to "Renovacions a la finestra",
         "paperWidgetRenewalDetail" to "En tràmit {in_progress} · Caducats {expired}",
+        "paperWidgetUpcomingRenewals" to "Pròximes renovacions",
         "paperCategory:Identity card" to "DNI",
         "paperCategory:Passport" to "Passaport",
         "paperCategory:Driving licence" to "Carnet de conduir",
@@ -5761,6 +5765,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "Sen caducidade",
         "paperWidgetRenewalsWindow" to "Renovacións na xanela",
         "paperWidgetRenewalDetail" to "En trámite {in_progress} · Caducados {expired}",
+        "paperWidgetUpcomingRenewals" to "Próximas renovacións",
         "paperCategory:Identity card" to "DNI",
         "paperCategory:Passport" to "Pasaporte",
         "paperCategory:Driving licence" to "Carnet de conducir",
@@ -6815,6 +6820,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "Caducidadarik gabe",
         "paperWidgetRenewalsWindow" to "Berritzeak leihoan",
         "paperWidgetRenewalDetail" to "Izapidetzen {in_progress} · Iraungita {expired}",
+        "paperWidgetUpcomingRenewals" to "Hurrengo berritzeak",
         "paperCategory:Identity card" to "NAN",
         "paperCategory:Passport" to "Pasaporte",
         "paperCategory:Driving licence" to "Gidabaimena",
@@ -7869,6 +7875,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "Sans expiration",
         "paperWidgetRenewalsWindow" to "Renouvellements dans la fenêtre",
         "paperWidgetRenewalDetail" to "En cours {in_progress} · Expirés {expired}",
+        "paperWidgetUpcomingRenewals" to "Prochains renouvellements",
         "paperCategory:Identity card" to "Carte d'identité",
         "paperCategory:Passport" to "Passeport",
         "paperCategory:Driving licence" to "Permis de conduire",
@@ -8923,6 +8930,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "Ohne Ablaufdatum",
         "paperWidgetRenewalsWindow" to "Verlängerungen im Fenster",
         "paperWidgetRenewalDetail" to "In Bearbeitung {in_progress} · Abgelaufen {expired}",
+        "paperWidgetUpcomingRenewals" to "Nächste Verlängerungen",
         "paperCategory:Identity card" to "Personalausweis",
         "paperCategory:Passport" to "Reisepass",
         "paperCategory:Driving licence" to "Führerschein",
@@ -9977,6 +9985,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "Senza scadenza",
         "paperWidgetRenewalsWindow" to "Rinnovi nella finestra",
         "paperWidgetRenewalDetail" to "In corso {in_progress} · Scaduti {expired}",
+        "paperWidgetUpcomingRenewals" to "Prossimi rinnovi",
         "paperCategory:Identity card" to "Carta d'identità",
         "paperCategory:Passport" to "Passaporto",
         "paperCategory:Driving licence" to "Patente di guida",
@@ -11031,6 +11040,7 @@ object AppStrings {
         "paperWidgetNoExpiry" to "Sem validade",
         "paperWidgetRenewalsWindow" to "Renovações na janela",
         "paperWidgetRenewalDetail" to "Em processo {in_progress} · Expirados {expired}",
+        "paperWidgetUpcomingRenewals" to "Próximas renovações",
         "paperCategory:Identity card" to "Documento de identificação",
         "paperCategory:Passport" to "Passaporte",
         "paperCategory:Driving licence" to "Carta de condução",
