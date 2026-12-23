@@ -3322,6 +3322,16 @@
       "Document": {
         "additionalProperties": false,
         "properties": {
+          "alert_days": {
+            "items": {
+              "maximum": 365,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
           "alerts_enabled": {
             "type": "boolean"
           },
@@ -3588,6 +3598,7 @@
           "archived_at",
           "renewed_at",
           "alerts_enabled",
+          "alert_days",
           "days_left",
           "expiry_status",
           "band_days",
@@ -3855,6 +3866,16 @@
       "DocumentCreate": {
         "additionalProperties": false,
         "properties": {
+          "alert_days": {
+            "items": {
+              "maximum": 365,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
           "alerts_enabled": {
             "type": "boolean"
           },
@@ -4017,6 +4038,16 @@
             "items": {
               "additionalProperties": false,
               "properties": {
+                "alert_days": {
+                  "items": {
+                    "maximum": 365,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "maxItems": 10,
+                  "minItems": 1,
+                  "type": "array"
+                },
                 "alerts_enabled": {
                   "type": "boolean"
                 },
@@ -4283,6 +4314,7 @@
                 "archived_at",
                 "renewed_at",
                 "alerts_enabled",
+                "alert_days",
                 "days_left",
                 "expiry_status",
                 "band_days",
@@ -4696,6 +4728,16 @@
           "document": {
             "additionalProperties": false,
             "properties": {
+              "alert_days": {
+                "items": {
+                  "maximum": 365,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
               "alerts_enabled": {
                 "type": "boolean"
               },
@@ -4962,6 +5004,7 @@
               "archived_at",
               "renewed_at",
               "alerts_enabled",
+              "alert_days",
               "days_left",
               "expiry_status",
               "band_days",
@@ -5055,6 +5098,16 @@
         "additionalProperties": false,
         "minProperties": 1,
         "properties": {
+          "alert_days": {
+            "items": {
+              "maximum": 365,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
           "alerts_enabled": {
             "type": "boolean"
           },
@@ -42207,7 +42260,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Create a document with a mandatory category and an optional expiry and alerts switch; honours an optional Idempotency-Key. JSON only: no multipart or file bytes.",
+        "summary": "Create a document with a mandatory category and optional expiry, alerts switch and alert days (days before expiry, default [60, 30, 7]); honours an optional Idempotency-Key. JSON only: no multipart or file bytes.",
         "x-027-scopes": [
           "papers:read_write"
         ]
@@ -42350,7 +42403,7 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Edit a document, including category, expiry and alerts switch (on requires an expiry and available events; off calls remove first); honours an optional Idempotency-Key. JSON only.",
+        "summary": "Edit a document, including category, expiry, alerts switch (on requires an expiry and available events; off calls remove first) and alert days (synced to the event reminders); honours an optional Idempotency-Key. JSON only.",
         "x-027-scopes": [
           "papers:read_write"
         ]

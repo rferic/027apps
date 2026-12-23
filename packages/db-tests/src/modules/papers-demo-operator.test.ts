@@ -168,7 +168,7 @@ describe("Papers 1.7.0 operator-owned demo data", () => {
     await inRollback(async (c) => {
       await enableDemo(c);
       const { manifest, admin } = await installLatest(c);
-      expect(manifest.version).toBe("1.8.0");
+      expect(manifest.version).toBe("1.9.0");
       const other = await session(c, "user", "other");
       const deps = demoDeps(c);
       const docsDeps = documentsDeps(c);
@@ -418,7 +418,7 @@ describe("Papers 1.7.0 operator-owned demo data", () => {
       // Applying 1.7.0 drops holders and keeps the existing documents and owners.
       const manifest = current as Record<string, unknown>;
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.8.0");
+      expect(upgraded.version).toBe("1.9.0");
       expect(await hasHoldersSchema(c)).toBe(false);
       expect(await papersCounts(c)).toEqual({ documents: 3, renewals: 1 });
       expect(await listDocumentSummaries(docsDeps, admin.userId)).toEqual([]);

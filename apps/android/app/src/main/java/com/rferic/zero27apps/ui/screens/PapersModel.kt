@@ -407,7 +407,37 @@ internal data class PaperFormState(
     val issuedOn: String = "",
     val expiresOn: String = "",
     val alertsEnabled: Boolean = false,
+    val alertDays: List<Int> = PAPER_DEFAULT_ALERT_DAYS,
 )
+
+/** Configurable per-document reminder offsets (days before expiry). */
+internal val PAPER_DEFAULT_ALERT_DAYS: List<Int> = listOf(60, 30, 7)
+internal val PAPER_ALERT_DAY_PRESETS: List<Int> = listOf(90, 60, 30, 14, 7, 3, 1)
+internal const val PAPER_MIN_ALERT_DAY = 1
+internal const val PAPER_MAX_ALERT_DAY = 365
+internal const val PAPER_MAX_ALERT_DAYS = 10
+
+/** Sorted descending, unique whole days 1..365, at most 10; falls back to 60/30/7 when empty. */
+internal fun paperNormalizeAlertDays(days: List<Int>): List<Int> {
+    val normalized = days
+        .filter { it in PAPER_MIN_ALERT_DAY..PAPER_MAX_ALERT_DAY }
+        .distinct()
+        .sortedDescending()
+        .take(PAPER_MAX_ALERT_DAYS)
+    return normalized.ifEmpty { PAPER_DEFAULT_ALERT_DAYS }
+}
+
+/** Adds one offset, or null when it is out of range, repeated or the list is full. */
+internal fun paperAddAlertDay(current: List<Int>, day: Int): List<Int>? {
+    if (day !in PAPER_MIN_ALERT_DAY..PAPER_MAX_ALERT_DAY) return null
+    if (current.contains(day)) return null
+    if (current.size >= PAPER_MAX_ALERT_DAYS) return null
+    return paperNormalizeAlertDays(current + day)
+}
+
+/** Removes one offset; an empty result restores the default cadence. */
+internal fun paperRemoveAlertDay(current: List<Int>, day: Int): List<Int> =
+    paperNormalizeAlertDays(current.filter { it != day })
 
 internal enum class PaperFormIssue { CATEGORY_REQUIRED, INVALID_DATE }
 
@@ -462,6 +492,7 @@ internal fun paperFormFromDocument(document: DocumentDto): PaperFormState = Pape
     issuedOn = document.issuedOn.orEmpty(),
     expiresOn = document.expiresOn.orEmpty(),
     alertsEnabled = document.alertsEnabled,
+    alertDays = paperNormalizeAlertDays(document.alertDays),
 )
 
 internal fun paperCreateBody(
@@ -477,6 +508,11 @@ internal fun paperCreateBody(
     expiresOn = form.expiresOn.trim().ifEmpty { null },
     alertsEnabled = if (form.alertsEnabled && canOfferAlertsOnForm(form.expiresOn, eventsAvailable)) {
         true
+    } else {
+        null
+    },
+    alertDays = if (canOfferAlertsOnForm(form.expiresOn, eventsAvailable)) {
+        paperNormalizeAlertDays(form.alertDays)
     } else {
         null
     },
@@ -503,6 +539,14 @@ internal fun paperUpdateBody(
         canOfferAlertsOnForm(form.expiresOn, eventsAvailable) && !original.archived
     ) {
         form.alertsEnabled
+    } else {
+        null
+    },
+    alertDays = if (
+        canOfferAlertsOnForm(form.expiresOn, eventsAvailable) &&
+        paperNormalizeAlertDays(form.alertDays) != paperNormalizeAlertDays(original.alertDays)
+    ) {
+        paperNormalizeAlertDays(form.alertDays)
     } else {
         null
     },

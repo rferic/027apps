@@ -20,6 +20,7 @@ function initial(overrides: Partial<PaperFormInitial> = {}): PaperFormInitial {
     issuedOn: "",
     expiresOn: "",
     alertsEnabled: false,
+    alertDays: [60, 30, 7],
     hasNumber: false,
     archived: false,
     ...overrides,
@@ -83,16 +84,28 @@ describe("PWA PaperForm", () => {
       }),
     ).not.toContain("data-alerts-switch");
 
+    const disabled = renderForm({
+      eventLinkAvailable: true,
+      initial: { expiresOn: "2030-01-01", alertsEnabled: false },
+    });
+    expect(disabled).not.toContain('data-alert-days="true"');
+
     const shown = renderForm({
       eventLinkAvailable: true,
-      initial: { expiresOn: "2030-01-01", alertsEnabled: true },
+      initial: { expiresOn: "2030-01-01", alertsEnabled: true, alertDays: [90, 14] },
     });
     expect(shown).toContain('data-alerts-switch="true"');
     expect(shown).toContain('name="alerts_field"');
     expect(shown).toContain('name="alerts_enabled"');
     expect(shown).toContain("Alerts");
-    expect(shown).toContain("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry");
+    expect(shown).toContain("Alerts create an event in Dates with reminders on the days you choose before expiry");
     expect(shown).toMatch(/name="alerts_enabled"[^>]*checked/);
+    expect(shown).toContain('data-alert-days="true"');
+    expect(shown).toContain('name="alert_days"');
+    expect(shown).toContain('value="90,14"');
+    expect(shown).toContain('data-alert-day-preset="60"');
+    expect(shown).toContain('data-alert-day-input="true"');
+    expect(shown).toContain("Days before: 90");
   });
 
   it("edits metadata: never fills the number, keeps it empty or removes it", () => {

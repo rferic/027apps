@@ -405,6 +405,49 @@ class PapersModelTest {
     }
 
     @Test
+    fun `alert days normalize, add, remove and fall back to the default cadence`() {
+        assertEquals(listOf(90, 30, 14, 1), paperNormalizeAlertDays(listOf(1, 90, 30, 14, 30)))
+        assertEquals(listOf(60, 30, 7), paperNormalizeAlertDays(emptyList()))
+        assertEquals(listOf(365, 1), paperNormalizeAlertDays(listOf(0, 366, 1, 365)))
+        assertEquals(listOf(60, 30, 14, 7), paperAddAlertDay(listOf(60, 30, 7), 14))
+        assertNull(paperAddAlertDay(listOf(60, 30, 7), 30))
+        assertNull(paperAddAlertDay(listOf(60, 30, 7), 0))
+        assertNull(paperAddAlertDay(listOf(60, 30, 7), 366))
+        assertNull(
+            paperAddAlertDay(listOf(10, 9, 8, 7, 6, 5, 4, 3, 2, 1), 11),
+        )
+        assertEquals(listOf(60, 30), paperRemoveAlertDay(listOf(60, 30, 7), 7))
+        assertEquals(listOf(60, 30, 7), paperRemoveAlertDay(listOf(7), 7))
+        assertEquals(listOf(90, 14), paperNormalizeAlertDays(PAPER_DEFAULT_ALERT_DAYS + listOf(90, 14)).filter { it == 90 || it == 14 })
+    }
+
+    @Test
+    fun `create body sends alert_days when alerts are offered and edit sends changes only`() {
+        val original = doc("d1", expiresOn = "2027-01-15", alerts = true)
+            .copy(alertDays = listOf(60, 30, 7))
+        val form = PaperFormState(
+            categoryKey = original.categoryKey,
+            expiresOn = "2027-01-15",
+            alertsEnabled = true,
+            alertDays = listOf(14, 90),
+        )
+        val created = paperCreateBody(form, eventsAvailable = true)
+        assertEquals(listOf(90, 14), created.alertDays)
+        assertNull(paperCreateBody(form, eventsAvailable = false).alertDays)
+
+        val updated = paperUpdateBody(original, form, eventsAvailable = true)
+        assertEquals(listOf(90, 14), updated.alertDays)
+
+        val unchanged = paperUpdateBody(
+            original,
+            form.copy(alertDays = listOf(60, 30, 7)),
+            eventsAvailable = true,
+        )
+        assertNull(unchanged.alertDays)
+        assertEquals(listOf(90, 14), paperFormFromDocument(original.copy(alertDays = listOf(90, 14))).alertDays)
+    }
+
+    @Test
     fun `create body normalizes the number and only sends alerts when offered`() {
         val form = PaperFormState(
             categoryKey = "personal.dni",

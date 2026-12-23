@@ -46,9 +46,9 @@ appear; a document lookup outside the caller's ownership is a uniform
   `category_label`, `category_color`, `category_icon`, `group_key`,
   `group_label`, `group_color`, `group_icon`, `title`, `subject`, `issuer`,
   `number_last4`, `issued_on`, `expires_on`, `state`, `archived_at`,
-  `renewed_at`, `alerts_enabled`, `days_left`, `expiry_status`, `band_days`,
-  `expiry_label`, `band_label`, `created_at` and `updated_at`. Never the full
-  number and never file data.
+  `renewed_at`, `alerts_enabled`, `alert_days`, `days_left`, `expiry_status`,
+  `band_days`, `expiry_label`, `band_label`, `created_at` and `updated_at`.
+  Never the full number and never file data.
 - Errors: `validation_failed`, `category_not_found` (an unknown
   `category_key`), `insufficient_scope`, `conflict` (a cursor that does not
   match the sort).
@@ -79,9 +79,10 @@ expiry and alerts switch.
   catalogue), optional `title` (max 120), `subject`, `issuer`, `number`, `issued_on`
   (`YYYY-MM-DD`), `expires_on` (`YYYY-MM-DD`), `state`
   (`pending`|`in_progress`|`renewed`), `alerts_enabled` (boolean, default
-  `false`) and `idempotency_key?`. Turning `alerts_enabled` on requires
-  `expires_on` and an available dates module. A legacy `visibility` argument
-  is accepted and ignored.
+  `false`), `alert_days` (1..10 unique whole days 1..365, default
+  `[60, 30, 7]`, normalized descending) and `idempotency_key?`. Turning
+  `alerts_enabled` on requires `expires_on` and an available dates module. A
+  legacy `visibility` argument is accepted and ignored.
 - Returns: `{ document: Document, event_link }` (`POST /papers`).
 - Errors: `validation_failed`, `category_not_found`,
   `alerts_require_expiry`, `event_link_unavailable`, `event_link_sync_failed`,
@@ -96,12 +97,14 @@ alerts switch with the same rules as the API.
 - Kind: `write` · Scope: `papers:read_write` · Exposure: `default`
 - Arguments: `document_id` (uuid), at least one of `category_key`, `title`,
   `subject`, `issuer`, `number`, `issued_on`, `expires_on`, `state`,
-  `alerts_enabled`, and optional `idempotency_key?`. A legacy `visibility`
-  argument is accepted and ignored. `category_key` is
-  validated against the closed catalogue. Turning alerts on requires an expiry
-  and an available dates module; turning them off or removing the expiry calls
-  `remove` on the linked event and rejects with `event_link_sync_failed` if the
-  dates module cannot be reached.
+  `alerts_enabled`, `alert_days`, and optional `idempotency_key?`. A legacy
+  `visibility` argument is accepted and ignored. `category_key` is validated
+  against the closed catalogue, and `alert_days` follows the same 1..365 unique
+  whole-day rules (1..10 offsets, normalized descending). Turning alerts on
+  requires an expiry and an available dates module; turning them off or
+  removing the expiry calls `remove` on the linked event and rejects with
+  `event_link_sync_failed` if the dates module cannot be reached. Changing
+  `alert_days` with alerts on updates the linked event reminders.
 - Returns: `{ document: Document, event_link }` (`PATCH /papers/{id}`).
 - Errors: `validation_failed`, `category_not_found`, `not_found`,
   `document_archived`, `alerts_require_expiry`, `event_link_unavailable`,

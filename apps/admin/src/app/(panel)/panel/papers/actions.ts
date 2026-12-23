@@ -92,8 +92,29 @@ function requireId(data: FormData, key: string, back: string): string {
   return value;
 }
 
+/** Parses the comma-separated `alert_days` field; absent means "keep stored". */
+function alertDaysOf(data: FormData, back: string): number[] | undefined {
+  if (!data.has("alert_days")) return undefined;
+  const raw = text(data, "alert_days");
+  if (raw === null) return [];
+  const parts = raw.split(",").map((part) => part.trim());
+  if (parts.some((part) => !/^\d{1,3}$/.test(part))) fail(back, "validation_failed");
+  return parts.map(Number);
+}
+
 function documentBack(id: string | null): string {
   return id ? `${PAPERS_PATH}?document=${encodeURIComponent(id)}` : PAPERS_PATH;
+}
+
+function numberFieldOf(data: FormData): { number?: string | null } {
+  if (data.has("number")) {
+    const number = text(data, "number");
+    if (number !== null) return { number };
+    if (data.has("remove_number")) return { number: null };
+    return {};
+  }
+  if (data.has("remove_number")) return { number: null };
+  return {};
 }
 
 /** Creates a document from the panel form: category is mandatory. */
@@ -104,6 +125,7 @@ export async function createDocumentAction(formData: FormData): Promise<void> {
     fail(`${PAPERS_PATH}?new=1`, "validation_failed");
   }
   const deps = await panelDeps(user);
+  const alertDays = alertDaysOf(formData, `${PAPERS_PATH}?new=1`);
   const input: CreateDocumentInput = {
     category_key: categoryKey,
     title: text(formData, "title"),
@@ -113,6 +135,7 @@ export async function createDocumentAction(formData: FormData): Promise<void> {
     issued_on: text(formData, "issued_on"),
     expires_on: text(formData, "expires_on"),
     alerts_enabled: formData.has("alerts_enabled"),
+    ...(alertDays !== undefined ? { alert_days: alertDays } : {}),
     locale: deps.locale,
   };
 
@@ -150,16 +173,12 @@ export async function updateDocumentAction(formData: FormData): Promise<void> {
       (input as Record<string, unknown>)[field] = text(formData, key);
     }
   }
-  if (formData.has("number")) {
-    const number = text(formData, "number");
-    if (number !== null) input.number = number;
-    else if (formData.has("remove_number")) input.number = null;
-  } else if (formData.has("remove_number")) {
-    input.number = null;
-  }
+  Object.assign(input, numberFieldOf(formData));
   if (formData.has("alerts_field")) {
     input.alerts_enabled = formData.has("alerts_enabled");
   }
+  const alertDays = alertDaysOf(formData, editBack);
+  if (alertDays !== undefined) input.alert_days = alertDays;
 
   try {
     await updateDocument(deps, user.id, id, input);
@@ -257,10 +276,14 @@ export async function setDocumentAlertsAction(formData: FormData): Promise<void>
   const user = await requirePapersPanel(back);
   const id = requireId(formData, "document", back);
   const enabled = formData.has("alerts_enabled");
+  const alertDays = alertDaysOf(formData, back);
   const deps = await panelDeps(user);
   try {
     if (enabled) {
-      await enableDocumentAlerts(deps, user.id, id, { locale: deps.locale });
+      await enableDocumentAlerts(deps, user.id, id, {
+        locale: deps.locale,
+        ...(alertDays !== undefined ? { alert_days: alertDays } : {}),
+      });
     } else {
       await disableDocumentAlerts(deps, user.id, id);
     }

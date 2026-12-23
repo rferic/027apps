@@ -5,13 +5,25 @@ import {
   setPaperAlertsAction,
   type PaperActionState,
 } from "@/app/app/papers/actions";
+import { AlertDaysField } from "@027apps/papers/admin/components/alert-days-field";
 import { paperFailureText, type PaperLabels } from "@/lib/app/papers-labels";
 
 const INITIAL_STATE: PaperActionState = { status: "idle" };
 
 export type PaperAlertsSwitchLabels = Pick<
   PaperLabels,
-  "alerts" | "createEventForExpiry" | "save" | "errors"
+  | "alerts"
+  | "createEventForExpiry"
+  | "alertDaysLegend"
+  | "alertDaysHelp"
+  | "alertDaysPresets"
+  | "alertDaysInput"
+  | "alertDaysAdd"
+  | "alertDaysRemoveTemplate"
+  | "alertDaysDayTemplate"
+  | "alertDaysErrors"
+  | "save"
+  | "errors"
 >;
 
 /**
@@ -23,12 +35,14 @@ export type PaperAlertsSwitchLabels = Pick<
 export function PaperAlertsSwitch({
   documentId,
   enabled,
+  alertDays,
   status,
   statusLabel,
   labels,
 }: {
   documentId: string;
   enabled: boolean;
+  alertDays: number[];
   status: string;
   statusLabel: string;
   labels: PaperAlertsSwitchLabels;
@@ -54,6 +68,21 @@ export function PaperAlertsSwitch({
         <span>{labels.alerts}</span>
       </label>
       <p className="app-member-note">{labels.createEventForExpiry}</p>
+      {checked ? (
+        <AlertDaysField
+          initial={alertDays}
+          labels={{
+            legend: labels.alertDaysLegend,
+            help: labels.alertDaysHelp,
+            presets: labels.alertDaysPresets,
+            inputLabel: labels.alertDaysInput,
+            add: labels.alertDaysAdd,
+            removeTemplate: labels.alertDaysRemoveTemplate,
+            dayTemplate: labels.alertDaysDayTemplate,
+            errors: labels.alertDaysErrors,
+          }}
+        />
+      ) : null}
       <p data-link-status={status} className="app-member-note">
         {statusLabel}
       </p>

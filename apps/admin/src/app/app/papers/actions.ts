@@ -81,6 +81,8 @@ const optionalDate = z
   .union([z.literal(""), z.iso.date()])
   .transform((value) => (value === "" ? null : value));
 
+const alertDaysField = z.string().max(200).optional();
+
 const createFormSchema = z.object({
   category_key: z.string().trim().min(1).max(64),
   title: nullableText(120),
@@ -94,6 +96,7 @@ const createFormSchema = z.object({
   expires_on: optionalDate,
   alerts_present: z.boolean(),
   alerts_enabled: z.boolean(),
+  alert_days: alertDaysField,
 });
 
 const updateFormSchema = z.object({
@@ -108,7 +111,22 @@ const updateFormSchema = z.object({
   expires_on: optionalDate,
   alerts_present: z.boolean(),
   alerts_enabled: z.boolean(),
+  alert_days: alertDaysField,
 });
+
+/**
+ * Parses the comma-separated `alert_days` hidden field: absent keeps the
+ * document's value; an empty list or non-integer entries reject the form so
+ * the service's validation error surfaces as `validation_failed`.
+ */
+function parseAlertDaysField(raw: string | undefined): number[] | null | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return [];
+  const parts = trimmed.split(",").map((part) => part.trim());
+  if (parts.some((part) => !/^\d{1,3}$/.test(part))) return null;
+  return parts.map(Number);
+}
 
 const renewalFormSchema = z
   .object({
@@ -139,6 +157,7 @@ const alertsFormSchema = z.object({
 
 function createInput(
   parsed: z.output<typeof createFormSchema>,
+  alertDays: number[] | undefined,
 ): CreateDocumentInput {
   const { alerts_present, alerts_enabled, ...fields } = parsed;
   return {
@@ -150,10 +169,14 @@ function createInput(
     issued_on: fields.issued_on,
     expires_on: fields.expires_on,
     ...(alerts_present && alerts_enabled ? { alerts_enabled: true } : {}),
+    ...(alertDays !== undefined ? { alert_days: alertDays } : {}),
   };
 }
 
-function updateInput(parsed: z.output<typeof updateFormSchema>): UpdateDocumentInput {
+function updateInput(
+  parsed: z.output<typeof updateFormSchema>,
+  alertDays: number[] | undefined,
+): UpdateDocumentInput {
   const trimmedNumber = parsed.number.trim();
   const numberField = parsed.remove_number
     ? { number: null }
@@ -169,6 +192,7 @@ function updateInput(parsed: z.output<typeof updateFormSchema>): UpdateDocumentI
     expires_on: parsed.expires_on,
     ...numberField,
     ...(parsed.alerts_present ? { alerts_enabled: parsed.alerts_enabled } : {}),
+    ...(alertDays !== undefined ? { alert_days: alertDays } : {}),
   };
 }
 
@@ -190,12 +214,15 @@ export async function createDocumentAction(
     expires_on: formText(formData, "expires_on"),
     alerts_present: formData.has("alerts_field"),
     alerts_enabled: checked(formData, "alerts_enabled"),
+    alert_days: formData.has("alert_days") ? formText(formData, "alert_days") : undefined,
   });
   if (!parsed.success) return { status: "error", failure: "validation_failed" };
+  const alertDays = parseAlertDaysField(parsed.data.alert_days);
+  if (alertDays === null) return { status: "error", failure: "validation_failed" };
   let created: { id: string };
   try {
     const locale = await requestLocale();
-    created = await createPaper(user, locale, createInput(parsed.data));
+    created = await createPaper(user, locale, createInput(parsed.data, alertDays));
   } catch (error) {
     return { status: "error", failure: failureOf(error) };
   }
@@ -222,11 +249,14 @@ export async function updateDocumentAction(
     expires_on: formText(formData, "expires_on"),
     alerts_present: formData.has("alerts_field"),
     alerts_enabled: checked(formData, "alerts_enabled"),
+    alert_days: formData.has("alert_days") ? formText(formData, "alert_days") : undefined,
   });
   if (!parsed.success) return { status: "error", failure: "validation_failed" };
+  const alertDays = parseAlertDaysField(parsed.data.alert_days);
+  if (alertDays === null) return { status: "error", failure: "validation_failed" };
   try {
     const locale = await requestLocale();
-    await updatePaper(user, locale, parsed.data.document, updateInput(parsed.data));
+    await updatePaper(user, locale, parsed.data.document, updateInput(parsed.data, alertDays));
   } catch (error) {
     return { status: "error", failure: failureOf(error) };
   }
@@ -326,9 +356,19 @@ export async function setPaperAlertsAction(
     document: formText(formData, "document"),
   });
   if (!parsed.success) return { status: "error", failure: "validation_failed" };
+  const alertDays = parseAlertDaysField(
+    formData.has("alert_days") ? formText(formData, "alert_days") : undefined,
+  );
+  if (alertDays === null) return { status: "error", failure: "validation_failed" };
   try {
     const locale = await requestLocale();
-    await setPaperAlerts(user, locale, parsed.data.document, checked(formData, "alerts_enabled"));
+    const enabled = checked(formData, "alerts_enabled");
+    await setPaperAlerts(
+      user,
+      locale,
+      parsed.data.document,
+      alertDays === undefined ? { enabled } : { enabled, alertDays },
+    );
   } catch (error) {
     return { status: "error", failure: failureOf(error) };
   }

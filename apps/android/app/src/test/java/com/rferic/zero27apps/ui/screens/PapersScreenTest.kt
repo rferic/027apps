@@ -137,6 +137,7 @@ class PapersScreenTest {
         state: String = "in_progress",
         alerts: Boolean = false,
         numberLast4: String? = "678Z",
+        alertDays: List<Int> = listOf(60, 30, 7),
     ) = DocumentDto(
         id = id,
         categoryKey = category.key,
@@ -153,6 +154,7 @@ class PapersScreenTest {
         expiresOn = expiresOn,
         state = state,
         alertsEnabled = alerts,
+        alertDays = alertDays,
         daysLeft = daysLeft,
         expiryStatus = expiryStatus,
         bandDays = bandDays,
@@ -222,7 +224,16 @@ class PapersScreenTest {
                 title = if (hasNullField(body, "title")) null else title ?: base.title,
                 subject = if (hasNullField(body, "subject")) null else subject ?: base.subject,
                 issuer = if (hasNullField(body, "issuer")) null else issuer ?: base.issuer,
+                alertsEnabled = if (body.contains("\"alerts_enabled\":true")) true else base.alertsEnabled,
+                alertDays = intListField(body, "alert_days") ?: base.alertDays,
             )
+        }
+
+        private fun intListField(body: String, name: String): List<Int>? {
+            val match = Regex("\"$name\"\\s*:\\s*\\[([0-9,]*)\\]").find(body) ?: return null
+            return match.groupValues[1]
+                .split(',')
+                .mapNotNull { it.trim().toIntOrNull() }
         }
 
         private fun updatedDocument(found: DocumentDto, body: String): DocumentDto {
@@ -254,6 +265,12 @@ class PapersScreenTest {
                     issuer != null -> issuer
                     else -> found.issuer
                 },
+                alertsEnabled = when {
+                    body.contains("\"alerts_enabled\":true") -> true
+                    body.contains("\"alerts_enabled\":false") -> false
+                    else -> found.alertsEnabled
+                },
+                alertDays = intListField(body, "alert_days") ?: found.alertDays,
             )
         }
 
@@ -630,7 +647,7 @@ class PapersScreenTest {
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
         awaitText("Alertas")
-        awaitText("Las alertas crean un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad")
+        awaitText("Las alertas crean un evento en Fechas con recordatorios en los días que elijas antes de la caducidad")
 
         compose.onAllNodes(isToggleable()).onFirst().assertIsOff()
         compose.onAllNodes(isToggleable()).onFirst().performClick()
@@ -693,7 +710,40 @@ class PapersScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Aceptar").performClick()
         awaitText("Alertas")
-        awaitText("Las alertas crean un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad")
+        awaitText("Las alertas crean un evento en Fechas con recordatorios en los días que elijas antes de la caducidad")
+    }
+
+    @Test
+    fun `detail alerts section shows configured days and saves a custom reminder list`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(alerts = true, alertDays = listOf(60, 30, 7))),
+            initialLinks = mapOf(docId to DocumentEventLinkDto(status = "linked")),
+        )
+        render(api, eventsAvailable = true)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("paper-detail-alert-days-remove-7").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-detail-alert-days-input").performScrollTo()
+            .performTextInput("14")
+        compose.onNodeWithTag("paper-detail-alert-days-add").performScrollTo().performClick()
+        awaitText("Días antes: 14")
+
+        compose.onNodeWithTag("paper-detail-alert-days-save").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            api.bodies.any { it.first == "PATCH" && it.second.contains("\"alert_days\":[60,30,14]") }
+        }
+        compose.waitForIdle()
+        assertTrue(
+            compose.onAllNodesWithText("Días antes: 14").fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodesWithText("Días antes: 7").fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test

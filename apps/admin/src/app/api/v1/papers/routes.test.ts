@@ -154,6 +154,7 @@ function summary(overrides: Partial<DocumentSummary> & { id: string }): Document
     archived_at: null,
     renewed_at: null,
     alerts_enabled: true,
+    alert_days: [60, 30, 7],
     created_at: "2026-01-01T00:00:00.000Z",
     updated_at: "2026-01-01T00:00:00.000Z",
     ...overrides,
@@ -525,6 +526,39 @@ describe("POST /api/v1/papers", () => {
     expect(service.createDocument).not.toHaveBeenCalled();
   });
 
+  it("accepts alert_days on create and rejects empty, duplicate, out-of-range or oversized lists", async () => {
+    const response = await createDocumentRoute(
+      jsonRequest("/papers", "POST", { ...body, alert_days: [90, 14, 7] }),
+    );
+    expect(response.status).toBe(201);
+    expect(service.createDocument).toHaveBeenLastCalledWith(
+      expect.anything(),
+      USER,
+      expect.objectContaining({ alert_days: [90, 14, 7] }),
+    );
+
+    service.createDocument.mockClear();
+    for (const alert_days of [
+      [],
+      [0],
+      [366],
+      [1.5],
+      ["30"],
+      [30, 30],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      "60,30",
+    ]) {
+      const invalid = await createDocumentRoute(
+        jsonRequest("/papers", "POST", { ...body, alert_days }),
+      );
+      expect(invalid.status, JSON.stringify(alert_days)).toBe(400);
+      await expect(invalid.json()).resolves.toMatchObject({
+        error: { code: "validation_failed" },
+      });
+    }
+    expect(service.createDocument).not.toHaveBeenCalled();
+  });
+
   it("replays an idempotent create once per key and refuses a different payload", async () => {
     const key = "idem-create-1";
     const first = await createDocumentRoute(
@@ -598,6 +632,30 @@ describe("PATCH and DELETE /api/v1/papers/{id}", () => {
     const body = (await response.json()) as { document: Record<string, unknown>; event_link: unknown };
     expect(body.event_link).toBeNull();
     expect(body.document.alerts_enabled).toBe(true);
+  });
+
+  it("edits alert_days through the service and rejects an invalid list at the edge", async () => {
+    const response = await updateDocumentRoute(
+      jsonRequest(`/papers/${DOCUMENT}`, "PATCH", { alert_days: [90, 14, 1] }),
+      params(DOCUMENT),
+    );
+    expect(response.status).toBe(200);
+    expect(service.updateDocument).toHaveBeenLastCalledWith(
+      expect.anything(),
+      USER,
+      DOCUMENT,
+      expect.objectContaining({ alert_days: [90, 14, 1] }),
+    );
+
+    service.updateDocument.mockClear();
+    for (const alert_days of [[], [30, 30], [0], [366], [1.5]]) {
+      const invalid = await updateDocumentRoute(
+        jsonRequest(`/papers/${DOCUMENT}`, "PATCH", { alert_days }),
+        params(DOCUMENT),
+      );
+      expect(invalid.status, JSON.stringify(alert_days)).toBe(400);
+    }
+    expect(service.updateDocument).not.toHaveBeenCalled();
   });
 
   it("rejects an empty patch, unknown fields and invalid values; maps alerts errors", async () => {

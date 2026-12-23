@@ -79,6 +79,7 @@ import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.DocumentGroupDto
 import com.rferic.zero27apps.data.DocumentRenewalCycleDto
 import com.rferic.zero27apps.data.DocumentResponse
+import com.rferic.zero27apps.data.DocumentUpdateBody
 import com.rferic.zero27apps.papers.local.PAPER_MAX_ATTACHMENTS_PER_DOCUMENT
 import com.rferic.zero27apps.papers.local.PaperBackupFileKind
 import com.rferic.zero27apps.papers.local.PaperAttachment
@@ -103,6 +104,7 @@ import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.papers.PaperAlertDaysField
 import com.rferic.zero27apps.ui.papers.PaperAttachmentBadge
 import com.rferic.zero27apps.ui.papers.PaperAttachmentSection
 import com.rferic.zero27apps.ui.papers.PaperCameraCaptureScreen
@@ -215,6 +217,7 @@ fun PapersScreen(
     var renewalTotalAttachments by remember { mutableStateOf(0) }
     var editing by remember { mutableStateOf<DocumentDto?>(null) }
     var form by remember { mutableStateOf(PaperFormState()) }
+    var detailAlertDaysDraft by remember { mutableStateOf<List<Int>?>(null) }
     var formError by remember { mutableStateOf<String?>(null) }
     var formAttempted by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -496,6 +499,7 @@ fun PapersScreen(
         pane = PaperPane.DETAIL
         refreshAttachmentCounts()
         detail = null
+        detailAlertDaysDraft = null
         cycles = emptyList()
         detailError = null
         renewalDraft = null
@@ -840,6 +844,35 @@ fun PapersScreen(
                 }
                 detail = response
                 upsertDocument(response.document)
+                if (!enabled) detailAlertDaysDraft = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (cause: Throwable) {
+                detailError = paperErrorLabel(cause, strings)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun saveAlertDays(days: List<Int>) {
+        val current = detail?.document ?: return
+        val normalized = paperNormalizeAlertDays(days)
+        if (normalized == paperNormalizeAlertDays(current.alertDays)) {
+            detailAlertDaysDraft = null
+            return
+        }
+        scope.launch {
+            busy = true
+            detailError = null
+            try {
+                val response = api.paperUpdate(
+                    current.id,
+                    DocumentUpdateBody(alertDays = normalized),
+                )
+                detail = response
+                upsertDocument(response.document)
+                detailAlertDaysDraft = null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (cause: Throwable) {
@@ -1535,6 +1568,30 @@ fun PapersScreen(
                                     color = palette.mutedForeground,
                                     modifier = Modifier.testTag("paper-alerts-help"),
                                 )
+                                if (current.alertsEnabled) {
+                                    val effectiveDays = detailAlertDaysDraft
+                                        ?: paperNormalizeAlertDays(current.alertDays)
+                                    PaperAlertDaysField(
+                                        days = effectiveDays,
+                                        onChange = { next ->
+                                            detailAlertDaysDraft = next
+                                        },
+                                        testTag = "paper-detail-alert-days",
+                                    )
+                                    if (
+                                        detailAlertDaysDraft != null &&
+                                        effectiveDays != paperNormalizeAlertDays(current.alertDays)
+                                    ) {
+                                        Button(
+                                            onClick = { saveAlertDays(effectiveDays) },
+                                            enabled = !busy,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.testTag("paper-detail-alert-days-save"),
+                                        ) {
+                                            Text(strings.save)
+                                        }
+                                    }
+                                }
                                 if (current.alertsEnabled && !notificationsGranted) {
                                     Text(
                                         strings.notificationsPermissionBlocked,
@@ -1824,6 +1881,13 @@ fun PapersScreen(
                                 form = form.copy(alertsEnabled = checked)
                                 if (checked) requestNotificationPermissionIfNeeded()
                             },
+                        )
+                    }
+                    if (form.alertsEnabled) {
+                        PaperAlertDaysField(
+                            days = paperNormalizeAlertDays(form.alertDays),
+                            onChange = { next -> form = form.copy(alertDays = next) },
+                            testTag = "paper-form-alert-days",
                         )
                     }
                 }

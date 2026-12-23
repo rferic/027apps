@@ -282,7 +282,7 @@ describe("documents event links migration 1.2.0", () => {
       ).toHaveLength(0);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.8.0");
+      expect(upgraded.version).toBe("1.9.0");
       const { rows: kept } = await query(
         c,
         `select id, alerts_enabled from module_papers.papers where id = $1`,
@@ -555,7 +555,7 @@ describe("documents event bridge use cases", () => {
     });
   });
 
-  it("updates only the date when expiry changes and never rewrites title or reminders", async () => {
+  it("updates the date and reminders when expiry changes and never rewrites the title", async () => {
     await inRollback(async (c) => {
       const { ana } = await setup(c);
       const spy = createPortSpy();
@@ -587,6 +587,11 @@ describe("documents event bridge use cases", () => {
       expect(updates).toHaveLength(1);
       expect(updates[0]!.source).toEqual(source);
       expect(updates[0]!.input?.startsAt).toBe("2028-04-15");
+      expect(updates[0]!.input?.reminders).toEqual([
+        { value: 60, unit: "days" },
+        { value: 30, unit: "days" },
+        { value: 7, unit: "days" },
+      ]);
       const view = await spy.port.get(source);
       expect(view).toMatchObject({
         startsAt: "2028-04-15",
@@ -607,6 +612,76 @@ describe("documents event bridge use cases", () => {
       await updateDocument(deps, ana.userId, id, { subject: "Otro" });
       expect(spy.calls.filter((call) => call.method === "update")).toHaveLength(0);
       expect(spy.calls.filter((call) => call.method === "create")).toHaveLength(0);
+    });
+  });
+
+  it("stores configurable alert_days, normalizes them and syncs the linked event reminders", async () => {
+    await inRollback(async (c) => {
+      const { ana } = await setup(c);
+      const spy = createPortSpy();
+      const deps = documentsDeps(c, { port: spy.port, locale: "es", timezone: "UTC" });
+      const created = await createDocument(deps, ana.userId, {
+        category_key: "vehicle.inspection",
+        expires_on: EXPIRY_LONG,
+        alerts_enabled: true,
+        alert_days: [1, 90, 14],
+      });
+      const id = created.document.id;
+      const source = { moduleKey: "papers", recordId: id, field: "expires_on" };
+      expect(created.document.alert_days).toEqual([90, 14, 1]);
+      expect(spy.calls.find((call) => call.method === "create")!.input?.reminders).toEqual([
+        { value: 90, unit: "days" },
+        { value: 14, unit: "days" },
+        { value: 1, unit: "days" },
+      ]);
+
+      spy.clearCalls();
+      const edited = await updateDocument(deps, ana.userId, id, { alert_days: [7, 30] });
+      expect(edited.document.alert_days).toEqual([30, 7]);
+      expect(edited.event_link).toMatchObject({ status: "linked" });
+      const updates = spy.calls.filter((call) => call.method === "update");
+      expect(updates).toHaveLength(1);
+      expect(updates[0]!.input?.reminders).toEqual([
+        { value: 30, unit: "days" },
+        { value: 7, unit: "days" },
+      ]);
+      expect((await spy.port.get(source))?.reminders).toEqual([
+        { value: 30, unit: "days" },
+        { value: 7, unit: "days" },
+      ]);
+
+      // Same days in another order do not push again.
+      spy.clearCalls();
+      await updateDocument(deps, ana.userId, id, { alert_days: [7, 30] });
+      expect(spy.calls.filter((call) => call.method === "update")).toHaveLength(0);
+
+      // Invalid lists are rejected before touching the document or the event.
+      for (const alert_days of [[], [30, 30], [0], [366], [1.5]]) {
+        expect(
+          await codeOf(() => updateDocument(deps, ana.userId, id, { alert_days: alert_days as number[] })),
+        ).toBe("validation_failed");
+      }
+      expect((await getDocumentDetail(deps, ana.userId, id)).document.alert_days).toEqual([30, 7]);
+
+      // Turning alerts off keeps the configured days; enabling again reuses them.
+      spy.clearCalls();
+      const off = await updateDocument(deps, ana.userId, id, { alerts_enabled: false });
+      expect(off.document).toMatchObject({ alerts_enabled: false, alert_days: [30, 7] });
+      expect(spy.calls.filter((call) => call.method === "remove")).toHaveLength(1);
+      spy.clearCalls();
+      const on = await updateDocument(deps, ana.userId, id, { alerts_enabled: true });
+      expect(on.document).toMatchObject({ alerts_enabled: true, alert_days: [30, 7] });
+      expect(spy.calls.find((call) => call.method === "create")!.input?.reminders).toEqual([
+        { value: 30, unit: "days" },
+        { value: 7, unit: "days" },
+      ]);
+
+      // A document created without alert_days keeps the historical 60/30/7 cadence.
+      const defaults = await createDocument(deps, ana.userId, {
+        category_key: "personal.dni",
+        expires_on: EXPIRY_LONG,
+      });
+      expect(defaults.document.alert_days).toEqual([60, 30, 7]);
     });
   });
 

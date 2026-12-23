@@ -83,6 +83,7 @@ function summary(overrides: Partial<DocumentSummary> & { id: string }): Document
     archived_at: null,
     renewed_at: null,
     alerts_enabled: false,
+    alert_days: [60, 30, 7],
     created_at: "2026-12-20T00:00:00.000Z",
     updated_at: "2026-12-20T00:00:00.000Z",
     ...overrides,
@@ -514,7 +515,7 @@ describe("paper writes in the PWA", () => {
   });
 
   it("enables and disables alerts through the bridge with the request locale", async () => {
-    await setPaperAlerts(USER, "es", DOCUMENT, true);
+    await setPaperAlerts(USER, "es", DOCUMENT, { enabled: true });
     expect(mocks.enableDocumentAlerts).toHaveBeenCalledWith(
       expect.objectContaining({ caller: CALLER, locale: "es" }),
       USER.id,
@@ -522,7 +523,15 @@ describe("paper writes in the PWA", () => {
       { locale: "es" },
     );
 
-    await setPaperAlerts(USER, "es", DOCUMENT, false);
+    await setPaperAlerts(USER, "es", DOCUMENT, { enabled: true, alertDays: [90, 14] });
+    expect(mocks.enableDocumentAlerts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ caller: CALLER, locale: "es" }),
+      USER.id,
+      DOCUMENT,
+      { locale: "es", alert_days: [90, 14] },
+    );
+
+    await setPaperAlerts(USER, "es", DOCUMENT, { enabled: false });
     expect(mocks.disableDocumentAlerts).toHaveBeenCalledWith(
       expect.objectContaining({ caller: CALLER, locale: "es" }),
       USER.id,

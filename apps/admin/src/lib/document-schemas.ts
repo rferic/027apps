@@ -20,6 +20,14 @@ export const documentExpiryStatusSchema = z.enum([
   "due_60",
   "ok",
 ]);
+/** Days before expiry on which the linked Dates event reminds: 1..10 unique whole days 1..365. */
+export const documentAlertDaysSchema = z
+  .array(z.number().int().min(1).max(365))
+  .min(1)
+  .max(10)
+  .refine((days) => new Set(days).size === days.length, {
+    message: "alert_days must not contain duplicates",
+  });
 
 export const listDocumentsQuerySchema = z
   .object({
@@ -48,6 +56,7 @@ export const createDocumentSchema = z
     visibility: legacyVisibilitySchema,
     state: documentStateSchema.optional(),
     alerts_enabled: z.boolean().optional(),
+    alert_days: documentAlertDaysSchema.optional(),
   })
   .strict();
 
@@ -63,6 +72,7 @@ export const updateDocumentSchema = z
     visibility: legacyVisibilitySchema,
     state: documentStateSchema.optional(),
     alerts_enabled: z.boolean().optional(),
+    alert_days: documentAlertDaysSchema.optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {

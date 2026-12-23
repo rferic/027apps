@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.25",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: alerts can now be configured per document. Choose the days before expiry when Dates reminds you, with quick presets or a custom number of days from 1 to 365, in the document form and detail; the default 60, 30 and 7 days are kept unless you change them."),
+                "es" to listOf("Papeles: las alertas ahora se configuran por documento. Elige los días antes de la caducidad en que Fechas te recuerda, con ajustes rápidos o un número de días personalizado del 1 al 365, en el formulario y la ficha del documento; se mantienen los 60, 30 y 7 días por defecto salvo que los cambies."),
+                "ca" to listOf("Papers: les alertes ara es configuren per document. Tria els dies abans de la caducitat en què Dates et recorda, amb predefinits ràpids o un nombre de dies personalitzat de l'1 al 365, al formulari i a la fitxa del document; es mantenen els 60, 30 i 7 dies per defecte si no els canvies."),
+                "gl" to listOf("Papeis: as alertas agora configúranse por documento. Escolle os días antes da caducidade en que Datas te recorda, con axustes rápidos ou un número de días personalizado do 1 ao 365, no formulario e na ficha do documento; mantéñense os 60, 30 e 7 días por defecto salvo que os cambies."),
+                "eu" to listOf("Paperak: alertak orain dokumentu bakoitzeko konfiguratzen dira. Aukeratu iraungitze-data baino zenbat egun lehenago gogorarazten dizun Datak atalak, aurrezarpen azkarrekin edo 1etik 365era bitarteko egun kopuru pertsonalizatu batekin, dokumentuaren inprimakian eta fitxan; lehenespenez 60, 30 eta 7 egunak mantentzen dira aldatu ezean."),
+                "pt" to listOf("Papéis: os alertas agora são configurados por documento. Escolhe os dias antes da validade em que o Datas te avisa, com predefinições rápidas ou um número de dias personalizado de 1 a 365, no formulário e na ficha do documento; os 60, 30 e 7 dias por omissão mantêm-se se não os alterares."),
+                "fr" to listOf("Papiers : les alertes se configurent désormais par document. Choisissez les jours avant l'expiration où Dates vous rappelle, avec des préréglages rapides ou un nombre de jours personnalisé de 1 à 365, dans le formulaire et la fiche du document ; les 60, 30 et 7 jours par défaut restent tant que vous ne les changez pas."),
+                "it" to listOf("Carte: gli avvisi ora si configurano per documento. Scegli i giorni prima della scadenza in cui Date ti ricorda, con preimpostazioni rapide o un numero di giorni personalizzato da 1 a 365, nel modulo e nella scheda del documento; i 60, 30 e 7 giorni predefiniti restano finché non li cambi."),
+                "de" to listOf("Papiere: Warnungen lassen sich jetzt pro Dokument einstellen. Wählen Sie im Formular und in den Details die Tage vor Ablauf, an denen Termine Sie erinnert, mit Schnellvorlagen oder einer eigenen Anzahl Tage von 1 bis 365; die Standardwerte 60, 30 und 7 Tage bleiben erhalten, solange Sie sie nicht ändern."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.24",
             date = "2026-12-23",
             notes = mapOf(

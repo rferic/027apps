@@ -48,6 +48,7 @@ export function PaperDetailAlerts({
     <PaperAlertsSwitch
       documentId={view.id}
       enabled={view.alerts_enabled}
+      alertDays={view.alert_days ?? [60, 30, 7]}
       status={link.status}
       statusLabel={paperLinkStatusLabel(link.status, tr)}
       labels={labels}

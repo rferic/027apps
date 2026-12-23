@@ -93,6 +93,36 @@ describe("document event bridge domain", () => {
     );
   });
 
+  it("uses the document's configured alert_days and validates them", () => {
+    const now = new Date("2026-12-20T10:00:00.000Z");
+    expect(futureDocumentReminders("2027-03-30", "UTC", now, [90, 14, 1])).toEqual([
+      { value: 90, unit: "days" },
+      { value: 14, unit: "days" },
+      { value: 1, unit: "days" },
+    ]);
+    expect(futureDocumentReminders("2027-01-29", "UTC", now, [90, 14])).toEqual([
+      { value: 14, unit: "days" },
+    ]);
+    expect(codeOf(() => futureDocumentReminders("2027-03-30", "UTC", now, []))).toBe(
+      "validation_failed",
+    );
+
+    const input = documentEventInput(
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        category_key: "vehicle.inspection",
+        expires_on: "2027-03-30",
+        alert_days: [90, 14, 1],
+      },
+      { locale: "en", timezone: "UTC", now },
+    );
+    expect(input.reminders).toEqual([
+      { value: 90, unit: "days" },
+      { value: 14, unit: "days" },
+      { value: 1, unit: "days" },
+    ]);
+  });
+
   it("builds the event title from the translated category label only", () => {
     expect(documentEventTitle("personal.dni", "en")).toBe("Renew: Identity card");
     expect(documentEventTitle("personal.dni", "es")).toBe("Renovar: DNI");

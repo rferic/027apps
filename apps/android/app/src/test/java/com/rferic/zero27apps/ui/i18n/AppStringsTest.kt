@@ -64,12 +64,18 @@ class AppStringsTest {
     }
 
     @Test
-    fun `the papers alerts helper names the 60, 30 and 7 day reminders in every locale`() {
+    fun `the papers alerts helpers explain configurable days sent by Dates in every locale`() {
         for ((locale, strings) in all) {
             val help = strings.paperCreateEventHelp
-            for (offset in listOf("60", "30", "7")) {
-                assertTrue("$locale helper is missing $offset: $help", help.contains(offset))
-            }
+            assertTrue(
+                "$locale helper still promises fixed 60/30/7 reminders: $help",
+                !help.contains("60, 30 and 7") && !help.contains("60, 30 y 7"),
+            )
+            assertTrue("$locale alert days helper is blank", strings.paperAlertDaysHelp.isNotBlank())
+            assertTrue(
+                "$locale alert days value keeps the placeholder",
+                strings.paperAlertDaysValue.contains("{days}"),
+            )
         }
     }
 }

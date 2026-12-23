@@ -58,6 +58,7 @@ function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
     archived_at: null,
     renewed_at: null,
     alerts_enabled: false,
+    alert_days: [60, 30, 7],
     created_at: "2026-12-20T00:00:00.000Z",
     updated_at: "2026-12-20T00:00:00.000Z",
     ...overrides,
@@ -172,7 +173,7 @@ describe("/app/papers/[id]", () => {
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain('data-link-status="linked"');
     expect(html).toContain("Linked to an event");
-    expect(html).toContain("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry");
+    expect(html).toContain("Alerts create an event in Dates with reminders on the days you choose before expiry");
   });
 
   it("shows the dismissed state when the user deleted the linked event", async () => {
