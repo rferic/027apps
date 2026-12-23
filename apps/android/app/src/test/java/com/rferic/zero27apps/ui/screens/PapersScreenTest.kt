@@ -1655,7 +1655,11 @@ class PapersScreenTest {
         )
         compose.onNodeWithTag("paper-qr-button-$docId", useUnmergedTree = true).performClick()
         awaitText("Abrir enlace")
+        compose.onNodeWithText("Abrir archivo").assertExists()
         compose.onNodeWithText("QR detectado").assertExists()
+        compose.onNodeWithTag("paper-qr-open-file-icon", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("paper-qr-view-full-icon", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("paper-qr-copy-icon", useUnmergedTree = true).assertExists()
         assertTrue(
             compose.onAllNodesWithText("Tarjeta de embarque").fetchSemanticsNodes().isNotEmpty(),
         )
@@ -1691,6 +1695,8 @@ class PapersScreenTest {
         compose.onNodeWithText("Archivo 1 de 2").assertExists()
         compose.onNodeWithTag("paper-qr-file-${ids[1]}").performClick()
         awaitText("Este archivo no tiene QR")
+        compose.onNodeWithText("Abrir archivo").assertExists()
+        compose.onNodeWithTag("paper-qr-no-qr-open-file-icon", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Ir a la ficha").performClick()
         awaitText("Número o referencia")
         assertTrue(api.requests.contains(HttpMethod.Get to "/api/v1/papers/$docId"))
@@ -1717,6 +1723,10 @@ class PapersScreenTest {
         }
         compose.onNodeWithTag("paper-attachment-qr-att-1", useUnmergedTree = true).performClick()
         awaitText("Abrir enlace")
+        compose.onNodeWithText("Abrir archivo").assertExists()
+        compose.onNodeWithTag("paper-qr-open-file-icon", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("paper-qr-view-full-icon", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("paper-qr-copy-icon", useUnmergedTree = true).assertExists()
         assertTrue(
             compose.onAllNodesWithText("Seguro del coche").fetchSemanticsNodes().isNotEmpty(),
         )

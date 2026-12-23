@@ -24,6 +24,7 @@ fun PaperAttachmentError.userMessage(strings: Strings): String = when (this) {
     PaperAttachmentError.INVALID_ATTACHMENT_ID,
     -> strings.paperAttachmentSaveFailed
     PaperAttachmentError.NO_PDF_VIEWER -> strings.paperAttachmentNoPdfViewer
+    PaperAttachmentError.NO_VIEWER -> strings.paperAttachmentNoViewer
     PaperAttachmentError.NO_ATTACHMENTS -> strings.paperAttachmentNoAttachments
     PaperAttachmentError.NO_SHARE_TARGET -> strings.paperAttachmentNoShareTarget
 }

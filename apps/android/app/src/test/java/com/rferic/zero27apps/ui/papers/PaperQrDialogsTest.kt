@@ -7,14 +7,20 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.aztec.AztecWriter
@@ -24,6 +30,7 @@ import com.rferic.zero27apps.papers.local.FakeUnlockableCrypto
 import com.rferic.zero27apps.papers.local.PaperAttachmentInput
 import com.rferic.zero27apps.papers.local.PaperAttachmentMimes
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
+import com.rferic.zero27apps.papers.local.PaperPdfSessions
 import com.rferic.zero27apps.papers.local.PaperQrGenerator
 import com.rferic.zero27apps.papers.local.paperTestsUseSunJce
 import com.rferic.zero27apps.ui.i18n.AppStrings
@@ -60,17 +67,32 @@ class PaperQrDialogsTest {
     @Before
     fun setUp() {
         paperTestsUseSunJce()
+        PaperPdfSessions.clear()
     }
 
-    private fun render(content: String) {
+    private fun render(
+        content: String,
+        onOpenFile: (() -> Unit)? = null,
+        theme: ThemePreference = ThemePreference.LIGHT,
+        openFileEnabled: Boolean = true,
+    ) {
         compose.setContent {
-            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+            Zero27AppsTheme(preference = theme) {
                 CompositionLocalProvider(LocalStrings provides AppStrings.es) {
-                    PaperQrActionsContent(content = content, originalBitmap = null)
+                    PaperQrActionsContent(
+                        content = content,
+                        originalBitmap = null,
+                        onOpenFile = onOpenFile,
+                        openFileEnabled = openFileEnabled,
+                    )
                 }
             }
         }
         compose.waitForIdle()
+    }
+
+    private fun assertHasIcon(tag: String) {
+        compose.onNodeWithTag("$tag-icon", useUnmergedTree = true).assertExists()
     }
 
     private fun awaitText(text: String) {
@@ -108,6 +130,86 @@ class PaperQrDialogsTest {
         assertNotNull(started)
         assertEquals(Intent.ACTION_VIEW, started.action)
         assertEquals("https://example.com/path?q=1", started.data.toString())
+    }
+
+    @Test
+    fun `QR actions show icons and open the current file`() {
+        var opened = 0
+        render("https://example.com/ticket", onOpenFile = { opened++ })
+        compose.onNodeWithText("Abrir enlace").assertExists()
+        compose.onNodeWithText("Abrir archivo").assertExists()
+        compose.onNodeWithText("Ver QR ampliado").assertExists()
+        compose.onNodeWithText("Copiar contenido").assertExists()
+        assertHasIcon("paper-qr-open-link")
+        assertHasIcon("paper-qr-open-file")
+        assertHasIcon("paper-qr-view-full")
+        assertHasIcon("paper-qr-copy")
+
+        compose.onNodeWithText("Abrir archivo").performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `plain text QR actions keep icons and 44dp targets`() {
+        render("M1ANA/DEMO E1MADBCNMAD1234567890")
+        compose.onNodeWithText("Ver QR ampliado").assertIsEnabled().assertHeightIsAtLeast(44.dp)
+        compose.onNodeWithText("Copiar contenido").assertIsEnabled().assertHeightIsAtLeast(44.dp)
+        assertHasIcon("paper-qr-view-full")
+        assertHasIcon("paper-qr-copy")
+        compose.onNodeWithText("Abrir archivo").assertDoesNotExist()
+    }
+
+    @Test
+    fun `QR actions stay readable and enabled in dark theme`() {
+        render("https://example.com/ticket", onOpenFile = {}, theme = ThemePreference.DARK)
+        compose.onNodeWithText("Abrir enlace").assertIsEnabled().assertHeightIsAtLeast(44.dp)
+        compose.onNodeWithText("Abrir archivo").assertIsEnabled().assertHeightIsAtLeast(44.dp)
+        compose.onNodeWithText("Ver QR ampliado").assertIsEnabled().assertHeightIsAtLeast(44.dp)
+        compose.onNodeWithText("Copiar contenido").assertIsEnabled().assertHeightIsAtLeast(44.dp)
+        assertHasIcon("paper-qr-open-link")
+        assertHasIcon("paper-qr-open-file")
+        assertHasIcon("paper-qr-view-full")
+        assertHasIcon("paper-qr-copy")
+    }
+
+    @Test
+    fun `open file is disabled while an open request is running`() {
+        var opened = 0
+        render("https://example.com/ticket", onOpenFile = { opened++ }, openFileEnabled = false)
+        compose.onNodeWithText("Abrir archivo").assertIsNotEnabled()
+        compose.onNodeWithText("Abrir archivo").performClick()
+        compose.waitForIdle()
+        assertEquals(0, opened)
+    }
+
+    @Test
+    @Config(qualifiers = "es-rES-w360dp-h844dp-xxhdpi", sdk = [35], application = Application::class)
+    fun `QR actions wrap inside 360dp and stay compact and aligned`() {
+        render("https://pay.google.com/gp/v/save/token123", onOpenFile = {})
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val tags = listOf(
+            "paper-qr-add-wallet",
+            "paper-qr-open-file",
+            "paper-qr-view-full",
+            "paper-qr-copy",
+        )
+        for (tag in tags) {
+            val node = compose.onNodeWithTag(tag)
+            node.assertExists()
+            node.assertHeightIsAtLeast(44.dp)
+            val bounds = node.getUnclippedBoundsInRoot()
+            assertTrue("$tag left ${bounds.left} outside ${root.left}", bounds.left >= root.left)
+            assertTrue("$tag right ${bounds.right} outside ${root.right}", bounds.right <= root.right)
+            assertTrue(
+                "$tag should stay compact, not full width",
+                (bounds.right - bounds.left) < (root.right - root.left),
+            )
+        }
+        assertHasIcon("paper-qr-add-wallet")
+        assertHasIcon("paper-qr-open-file")
+        assertHasIcon("paper-qr-view-full")
+        assertHasIcon("paper-qr-copy")
     }
 
     @Test
@@ -260,11 +362,46 @@ class PaperQrDialogsTest {
         compose.onNodeWithText("Enlace web").assertExists()
         compose.onNodeWithText("QR detectado").assertExists()
         compose.onNodeWithText("Abrir enlace").assertExists()
+        compose.onNodeWithText("Abrir archivo").assertExists()
         compose.onNodeWithText("Copiar contenido").assertExists()
         compose.onNodeWithText("Ver QR ampliado").assertExists()
+        assertHasIcon("paper-qr-open-file")
+        assertHasIcon("paper-qr-view-full")
+        assertHasIcon("paper-qr-copy")
         compose.onNodeWithText("Editar").performClick()
         compose.waitForIdle()
         assertEquals(1, edited)
+    }
+
+    @Test
+    fun `QR viewer opens the selected attachment in the external viewer`() {
+        val (store, attachment) = qrStoreAndAttachment("https://example.com/ticket/42")
+
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperQrViewerDialog(
+                        document = viewerDoc(),
+                        store = store,
+                        attachments = listOf(attachment),
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Abrir archivo")
+        compose.onNodeWithText("Abrir archivo").performClick()
+        compose.waitForIdle()
+
+        val started = shadowOf(compose.activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals(Intent.ACTION_VIEW, started!!.action)
+        assertEquals("image/jpeg", started.type)
+        val data = started.data!!
+        assertEquals("${compose.activity.packageName}.papers.attachments", data.authority)
+        assertEquals("view", data.pathSegments[0])
+        assertEquals(attachment.attachmentId, PaperPdfSessions.peek(data.lastPathSegment!!))
     }
 
     @Test
@@ -311,6 +448,20 @@ class PaperQrDialogsTest {
         assertTrue(
             compose.onAllNodesWithText("Abrir enlace").fetchSemanticsNodes().isEmpty(),
         )
+        compose.onNodeWithText("Abrir archivo").assertExists()
+        compose.onNodeWithText("Ir a la ficha").assertExists()
+        compose.onNodeWithTag("paper-qr-no-qr-open-file-icon", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("paper-qr-no-qr-document-icon", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Abrir archivo").performClick()
+        compose.waitForIdle()
+        val started = shadowOf(compose.activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals(Intent.ACTION_VIEW, started!!.action)
+        assertEquals("application/pdf", started.type)
+        val data = started.data!!
+        assertEquals("${compose.activity.packageName}.papers.attachments", data.authority)
+        assertEquals("view", data.pathSegments[0])
+        assertEquals(pdf.attachmentId, PaperPdfSessions.peek(data.lastPathSegment!!))
         compose.onNodeWithText("Ir a la ficha").performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
@@ -339,6 +490,8 @@ class PaperQrDialogsTest {
         }
         compose.waitForIdle()
         awaitText("Este documento no tiene archivos")
+        compose.onNodeWithText("Abrir archivo").assertDoesNotExist()
+        compose.onNodeWithTag("paper-qr-no-files-document-icon", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Ir a la ficha").performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
@@ -403,6 +556,34 @@ class PaperQrDialogsTest {
     }
 
     @Test
+    fun `attachment viewer shows the improved QR actions and opens the file`() {
+        val (store, attachment) = qrStoreAndAttachment("https://example.com/ticket/42")
+        compose.setContent {
+            Zero27AppsTheme(preference = ThemePreference.LIGHT) {
+                CompositionLocalProvider(LocalStrings provides AppStrings.es) {
+                    PaperAttachmentViewerDialog(
+                        store = store,
+                        attachment = attachment,
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        awaitText("Abrir enlace")
+        compose.onNodeWithText("Abrir archivo").assertExists()
+        assertHasIcon("paper-qr-open-file")
+        assertHasIcon("paper-qr-view-full")
+        assertHasIcon("paper-qr-copy")
+        compose.onNodeWithText("Abrir archivo").performClick()
+        compose.waitForIdle()
+        val started = shadowOf(compose.activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals(Intent.ACTION_VIEW, started!!.action)
+        assertEquals("image/jpeg", started.type)
+    }
+
+    @Test
     fun `attachment section shows the QR chip and opens the shared viewer`() {
         val (store, _) = qrStoreAndAttachment("https://example.com/ticket/42")
 
@@ -429,8 +610,12 @@ class PaperQrDialogsTest {
         compose.waitForIdle()
         awaitText("Abrir enlace")
         compose.onNodeWithText("Tarjeta de embarque").assertExists()
+        compose.onNodeWithText("Abrir archivo").assertExists()
         compose.onNodeWithText("Copiar contenido").assertExists()
         compose.onNodeWithText("Ver QR ampliado").assertExists()
+        assertHasIcon("paper-qr-open-file")
+        assertHasIcon("paper-qr-view-full")
+        assertHasIcon("paper-qr-copy")
     }
 
     @Test

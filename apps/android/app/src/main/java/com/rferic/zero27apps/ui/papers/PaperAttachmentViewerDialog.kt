@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import com.rferic.zero27apps.papers.local.PaperQrDecoder
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * Opens one saved attachment: photos are decrypted in memory and shown here;
@@ -57,9 +59,12 @@ fun PaperAttachmentViewerDialog(
     val strings = LocalStrings.current
     val palette = LocalPalette.current
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var bitmap by remember(attachment.attachmentId) { mutableStateOf<Bitmap?>(null) }
     var qrContent by remember(attachment.attachmentId) { mutableStateOf<String?>(null) }
     var error by remember(attachment.attachmentId) { mutableStateOf<PaperAttachmentError?>(null) }
+    var openingFile by remember(attachment.attachmentId) { mutableStateOf(false) }
+    var openError by remember(attachment.attachmentId) { mutableStateOf<PaperAttachmentError?>(null) }
     var loading by remember(attachment.attachmentId) { mutableStateOf(true) }
 
     DisposableEffect(attachment.attachmentId) {
@@ -142,7 +147,40 @@ fun PaperAttachmentViewerDialog(
                                 content = qr,
                                 originalBitmap = shown,
                                 modifier = Modifier.fillMaxWidth(),
+                                onOpenFile = {
+                                    if (!openingFile) {
+                                        scope.launch {
+                                            openingFile = true
+                                            openError = null
+                                            try {
+                                                PaperAttachmentOpener.openAttachment(
+                                                    context,
+                                                    store,
+                                                    attachment.attachmentId,
+                                                )
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
+                                            } catch (failure: PaperAttachmentException) {
+                                                openError = failure.error
+                                                onError(failure.error)
+                                            } catch (_: Exception) {
+                                                openError = PaperAttachmentError.READ_FAILED
+                                                onError(PaperAttachmentError.READ_FAILED)
+                                            } finally {
+                                                openingFile = false
+                                            }
+                                        }
+                                    }
+                                },
+                                openFileEnabled = !openingFile,
                             )
+                            openError?.let { failure ->
+                                Text(
+                                    failure.userMessage(strings),
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 12.sp,
+                                )
+                            }
                         }
                     }
                 }

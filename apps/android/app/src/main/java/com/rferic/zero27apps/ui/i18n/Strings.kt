@@ -1351,6 +1351,7 @@ class Strings(private val values: Map<String, String>) {
     val paperAttachmentReadFailed: String get() = values.getValue("paperAttachmentReadFailed")
     val paperAttachmentSaveFailed: String get() = values.getValue("paperAttachmentSaveFailed")
     val paperAttachmentNoPdfViewer: String get() = values.getValue("paperAttachmentNoPdfViewer")
+    val paperAttachmentNoViewer: String get() = values.getValue("paperAttachmentNoViewer")
     val paperAttachmentShare: String get() = values.getValue("paperAttachmentShare")
     val paperAttachmentNoAttachments: String get() = values.getValue("paperAttachmentNoAttachments")
     val paperAttachmentNoShareTarget: String get() = values.getValue("paperAttachmentNoShareTarget")
@@ -1418,6 +1419,7 @@ class Strings(private val values: Map<String, String>) {
     val paperQrNoFilesTitle: String get() = values.getValue("paperQrNoFilesTitle")
     val paperQrNoFilesBody: String get() = values.getValue("paperQrNoFilesBody")
     val paperQrOpenDocument: String get() = values.getValue("paperQrOpenDocument")
+    val paperQrOpenFile: String get() = values.getValue("paperQrOpenFile")
     val paperSubject: String get() = values.getValue("paperSubject")
     val paperIssuer: String get() = values.getValue("paperIssuer")
     val paperIssuedOn: String get() = values.getValue("paperIssuedOn")
@@ -2024,6 +2026,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "The file could not be read",
         "paperAttachmentSaveFailed" to "The file could not be saved",
         "paperAttachmentNoPdfViewer" to "No PDF viewer is available",
+        "paperAttachmentNoViewer" to "No app is available to open this file",
         "paperAttachmentShare" to "Send document",
         "paperAttachmentNoAttachments" to "This document has no files to send",
         "paperAttachmentNoShareTarget" to "No app is available to send files",
@@ -2079,6 +2082,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "This document has no files",
         "paperQrNoFilesBody" to "Add a photo or a file from the detail to see its QR here.",
         "paperQrOpenDocument" to "Open document",
+        "paperQrOpenFile" to "Open file",
         "paperCategory:Card" to "Card",
         "paperNewDocument" to "New document",
         "paperCreateDocument" to "Create document",
@@ -3076,6 +3080,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "No se pudo leer el archivo",
         "paperAttachmentSaveFailed" to "No se pudo guardar el archivo",
         "paperAttachmentNoPdfViewer" to "No hay un visor de PDF disponible",
+        "paperAttachmentNoViewer" to "No hay ninguna app disponible para abrir este archivo",
         "paperAttachmentShare" to "Enviar documento",
         "paperAttachmentNoAttachments" to "Este documento no tiene archivos para enviar",
         "paperAttachmentNoShareTarget" to "No hay ninguna app disponible para enviar archivos",
@@ -3131,6 +3136,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "Este documento no tiene archivos",
         "paperQrNoFilesBody" to "Añade una foto o un archivo desde la ficha para ver su QR aquí.",
         "paperQrOpenDocument" to "Ir a la ficha",
+        "paperQrOpenFile" to "Abrir archivo",
         "paperCategory:Card" to "Tarjeta",
         "paperNewDocument" to "Nuevo documento",
         "paperCreateDocument" to "Crear documento",
@@ -4128,6 +4134,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "No s'ha pogut llegir el fitxer",
         "paperAttachmentSaveFailed" to "No s'ha pogut desar el fitxer",
         "paperAttachmentNoPdfViewer" to "No hi ha cap visor de PDF disponible",
+        "paperAttachmentNoViewer" to "No hi ha cap aplicació disponible per obrir aquest fitxer",
         "paperAttachmentShare" to "Envia el document",
         "paperAttachmentNoAttachments" to "Aquest document no té fitxers per enviar",
         "paperAttachmentNoShareTarget" to "No hi ha cap app disponible per enviar fitxers",
@@ -4183,6 +4190,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "Aquest document no té fitxers",
         "paperQrNoFilesBody" to "Afegeix una foto o un fitxer des de la fitxa per veure'n el QR aquí.",
         "paperQrOpenDocument" to "Ves a la fitxa",
+        "paperQrOpenFile" to "Obrir fitxer",
         "paperCategory:Card" to "Targeta",
         "paperNewDocument" to "Nou document",
         "paperCreateDocument" to "Crea document",
@@ -5180,6 +5188,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "Non se puido ler o ficheiro",
         "paperAttachmentSaveFailed" to "Non se puido gardar o ficheiro",
         "paperAttachmentNoPdfViewer" to "Non hai un visor de PDF dispoñible",
+        "paperAttachmentNoViewer" to "Non hai ningunha app dispoñible para abrir este ficheiro",
         "paperAttachmentShare" to "Enviar o documento",
         "paperAttachmentNoAttachments" to "Este documento non ten ficheiros para enviar",
         "paperAttachmentNoShareTarget" to "Non hai ningunha app dispoñible para enviar ficheiros",
@@ -5235,6 +5244,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "Este documento non ten ficheiros",
         "paperQrNoFilesBody" to "Engade unha foto ou un ficheiro desde a ficha para ver o seu QR aquí.",
         "paperQrOpenDocument" to "Ir á ficha",
+        "paperQrOpenFile" to "Abrir ficheiro",
         "paperCategory:Card" to "Tarxeta",
         "paperNewDocument" to "Novo documento",
         "paperCreateDocument" to "Crear documento",
@@ -6232,6 +6242,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "Ezin izan da fitxategia irakurri",
         "paperAttachmentSaveFailed" to "Ezin izan da fitxategia gorde",
         "paperAttachmentNoPdfViewer" to "Ez dago PDF ikusle erabilgarririk",
+        "paperAttachmentNoViewer" to "Ez dago aplikaziorik fitxategi hau irekitzeko",
         "paperAttachmentShare" to "Bidali dokumentua",
         "paperAttachmentNoAttachments" to "Dokumentu honek ez du bidaltzeko fitxategirik",
         "paperAttachmentNoShareTarget" to "Ez dago fitxategiak bidaltzeko aplikaziorik erabilgarri",
@@ -6287,6 +6298,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "Dokumentu honek ez du fitxategirik",
         "paperQrNoFilesBody" to "Gehitu argazki edo fitxategi bat fitxatik QR-a hemen ikusteko.",
         "paperQrOpenDocument" to "Joan fitxara",
+        "paperQrOpenFile" to "Ireki fitxategia",
         "paperCategory:Card" to "Txartela",
         "paperNewDocument" to "Dokumentu berria",
         "paperCreateDocument" to "Sortu dokumentua",
@@ -7284,6 +7296,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "Impossible de lire le fichier",
         "paperAttachmentSaveFailed" to "Impossible d'enregistrer le fichier",
         "paperAttachmentNoPdfViewer" to "Aucun lecteur PDF n'est disponible",
+        "paperAttachmentNoViewer" to "Aucune application n'est disponible pour ouvrir ce fichier",
         "paperAttachmentShare" to "Envoyer le document",
         "paperAttachmentNoAttachments" to "Ce document n'a aucun fichier à envoyer",
         "paperAttachmentNoShareTarget" to "Aucune application n'est disponible pour envoyer des fichiers",
@@ -7339,6 +7352,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "Ce document n'a pas de fichier",
         "paperQrNoFilesBody" to "Ajoutez une photo ou un fichier depuis la fiche pour voir son QR ici.",
         "paperQrOpenDocument" to "Ouvrir la fiche",
+        "paperQrOpenFile" to "Ouvrir le fichier",
         "paperCategory:Card" to "Carte",
         "paperNewDocument" to "Nouveau document",
         "paperCreateDocument" to "Créer le document",
@@ -8336,6 +8350,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "Die Datei konnte nicht gelesen werden",
         "paperAttachmentSaveFailed" to "Die Datei konnte nicht gespeichert werden",
         "paperAttachmentNoPdfViewer" to "Kein PDF-Betrachter verfügbar",
+        "paperAttachmentNoViewer" to "Keine App kann diese Datei öffnen",
         "paperAttachmentShare" to "Dokument senden",
         "paperAttachmentNoAttachments" to "Dieses Dokument hat keine Dateien zum Senden",
         "paperAttachmentNoShareTarget" to "Keine App zum Senden von Dateien verfügbar",
@@ -8391,6 +8406,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "Dieses Dokument hat keine Dateien",
         "paperQrNoFilesBody" to "Füge über die Fiche ein Foto oder eine Datei hinzu, um den QR hier zu sehen.",
         "paperQrOpenDocument" to "Zur Fiche",
+        "paperQrOpenFile" to "Datei öffnen",
         "paperCategory:Card" to "Karte",
         "paperNewDocument" to "Neues Dokument",
         "paperCreateDocument" to "Dokument erstellen",
@@ -9388,6 +9404,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "Impossibile leggere il file",
         "paperAttachmentSaveFailed" to "Impossibile salvare il file",
         "paperAttachmentNoPdfViewer" to "Nessun visualizzatore PDF disponibile",
+        "paperAttachmentNoViewer" to "Nessuna app disponibile per aprire questo file",
         "paperAttachmentShare" to "Invia documento",
         "paperAttachmentNoAttachments" to "Questo documento non ha file da inviare",
         "paperAttachmentNoShareTarget" to "Nessuna app disponibile per inviare file",
@@ -9443,6 +9460,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "Questo documento non ha file",
         "paperQrNoFilesBody" to "Aggiungi una foto o un file dalla scheda per vedere qui il suo QR.",
         "paperQrOpenDocument" to "Vai alla scheda",
+        "paperQrOpenFile" to "Apri file",
         "paperCategory:Card" to "Carta",
         "paperNewDocument" to "Nuovo documento",
         "paperCreateDocument" to "Crea documento",
@@ -10440,6 +10458,7 @@ object AppStrings {
         "paperAttachmentReadFailed" to "Não foi possível ler o ficheiro",
         "paperAttachmentSaveFailed" to "Não foi possível guardar o ficheiro",
         "paperAttachmentNoPdfViewer" to "Não há visualizador de PDF disponível",
+        "paperAttachmentNoViewer" to "Não há nenhuma app disponível para abrir este ficheiro",
         "paperAttachmentShare" to "Enviar documento",
         "paperAttachmentNoAttachments" to "Este documento não tem ficheiros para enviar",
         "paperAttachmentNoShareTarget" to "Não há nenhuma app disponível para enviar ficheiros",
@@ -10495,6 +10514,7 @@ object AppStrings {
         "paperQrNoFilesTitle" to "Este documento não tem ficheiros",
         "paperQrNoFilesBody" to "Adiciona uma foto ou um ficheiro na ficha para ver o seu QR aqui.",
         "paperQrOpenDocument" to "Abrir a ficha",
+        "paperQrOpenFile" to "Abrir ficheiro",
         "paperCategory:Card" to "Cartão",
         "paperNewDocument" to "Novo documento",
         "paperCreateDocument" to "Criar documento",

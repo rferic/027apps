@@ -325,3 +325,15 @@ diseño.
   `pruneOrphans` limpian también ciclos y archivos de todos los ciclos. Cadenas nuevas en los
   nueve idiomas, 0.27.17 con entrada en `Changelog.kt` y 1010 pruebas unitarias/Robolectric en
   verde; sin cambios de backend, BD ni PWA.
+- **Botones del visor QR Android con iconos, «Abrir archivo» y acciones compactas (2026-12-23,
+  0.27.19).** Las acciones «Ver QR ampliado» y «Copiar contenido» añaden iconos claros y se
+  reorganizan en un `FlowRow` compacto y alineado que cabe a 360 dp sin scroll horizontal y
+  mantiene objetivos táctiles de 44 dp en claro y oscuro. Se añade «Abrir archivo», que abre el
+  adjunto seleccionado (foto o PDF) en el visor externo reutilizando el `ContentProvider` privado
+  con sesión en memoria de un solo uso, MIME real y permiso de lectura temporal (ruta nueva `view`,
+  sin fichero claro en disco), con aviso localizado si ninguna app puede abrirlo. Los mismos
+  botones aparecen en el visor QR de la lista, el de la ficha/Archivos, el visor de adjuntos, el
+  estado «Este archivo no tiene QR» (que también ofrece abrir el archivo) y el de documento sin
+  archivos; el cierre del QR a pantalla completa lleva icono y objetivo de 44 dp. Cadenas nuevas
+  en los nueve idiomas, versión 0.27.19 (`versionCode` 2719) con entrada en `Changelog.kt` y
+  1059 pruebas unitarias/Robolectric en verde; sin cambios de API, backend, BD ni PWA.

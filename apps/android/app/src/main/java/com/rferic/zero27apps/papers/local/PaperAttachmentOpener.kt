@@ -21,6 +21,9 @@ object PaperAttachmentOpener {
     fun pdfUri(context: Context, token: String): Uri =
         contentUri(context, "pdf", token)
 
+    fun viewUri(context: Context, token: String): Uri =
+        contentUri(context, "view", token)
+
     fun shareUri(context: Context, token: String): Uri =
         contentUri(context, "share", token)
 
@@ -36,6 +39,51 @@ object PaperAttachmentOpener {
         Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, PaperAttachmentMimes.PDF)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    fun viewIntent(uri: Uri, mime: String): Intent =
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, mime)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    /**
+     * Hands any accepted attachment (photo or PDF) to the system viewer with
+     * its real MIME through the private provider and one-shot in-memory
+     * session; no clear file is written and the grant is read-only.
+     */
+    suspend fun openAttachment(
+        context: Context,
+        store: PaperAttachmentStore,
+        attachmentId: String,
+    ) {
+        val stored = store.readAttachment(attachmentId)
+        val mime = PaperAttachmentMimes.normalize(stored.attachment.mime)
+            ?.takeIf(PaperAttachmentMimes::isAccepted)
+        if (mime == null) {
+            stored.bytes.fill(0)
+            throw PaperAttachmentException(PaperAttachmentError.UNSUPPORTED_TYPE)
+        }
+        val token = PaperPdfSessions.registerAttachment(
+            attachmentId = attachmentId,
+            bytes = stored.bytes,
+            mime = mime,
+            displayName = PaperAttachmentShareNames.fromOriginalName(
+                stored.attachment.originalName,
+                mime,
+            ),
+        )
+        stored.bytes.fill(0)
+        val intent = viewIntent(viewUri(context, token), mime)
+        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (error: ActivityNotFoundException) {
+            PaperPdfSessions.discard(token)
+            throw PaperAttachmentException(PaperAttachmentError.NO_VIEWER, error)
+        } catch (error: Exception) {
+            PaperPdfSessions.discard(token)
+            throw PaperAttachmentException(PaperAttachmentError.NO_VIEWER, error)
+        }
+    }
 
     suspend fun openPdf(
         context: Context,
