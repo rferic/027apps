@@ -334,7 +334,12 @@ describe("documents panel create and edit forms", () => {
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain('name="alerts_enabled"');
     expect(html).toContain("Alertas");
-    expect(html).toContain("Las alertas crean un evento en Fechas con recordatorios en los días que elijas antes de la caducidad");
+    expect(html).toContain(
+      "Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.",
+    );
+    expect(html).toContain(
+      "Elige los días antes de la caducidad de los recordatorios. Fechas envía un recordatorio por cada día de la lista.",
+    );
     expect(html).toContain('data-alert-days="true"');
     expect(html).toContain('name="alert_days"');
     expect(html).toContain('value="60,30,7"');
@@ -376,8 +381,48 @@ describe("documents panel create and edit forms", () => {
   });
 });
 
-describe("documents panel alerts switch on detail", () => {
-  it("paints the switch with an expiry and the available port", async () => {
+describe("documents panel read-only alerts summary on detail", () => {
+  it("shows alerts on with reminder chips and no editor when the port is available", async () => {
+    service.isDocumentEventLinkAvailable.mockResolvedValue(true);
+    service.getDocumentDetail.mockResolvedValue(
+      detailOf(
+        { ...DUE_SOON, alerts_enabled: true, alert_days: [60, 30, 7] },
+        {
+          status: "linked",
+          synced_expires_on: "2026-12-25",
+          last_error: null,
+          dismissed_at: null,
+          removal_requested_at: null,
+        },
+      ),
+    );
+    const html = renderToStaticMarkup(
+      await DocumentsPanelPage({
+        context: context(await spanish(), { document: DOCUMENT }),
+        actions: {},
+      }),
+    );
+    expect(html).toContain('data-alerts-summary="true"');
+    expect(html).toContain('data-alerts-state="on"');
+    expect(html).toContain("Alertas activadas");
+    expect(html).toContain(
+      "Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.",
+    );
+    expect(html).toContain("Recordatorios");
+    expect(html).toContain('data-alert-reminder="60"');
+    expect(html).toContain("60 días antes de caducar");
+    expect(html).toContain('data-alert-reminder="30"');
+    expect(html).toContain('data-alert-reminder="7"');
+    expect(html).toContain('data-link-status="linked"');
+    expect(html).toContain("Vinculado a un evento");
+    expect(html).not.toContain('data-alerts-switch="true"');
+    expect(html).not.toContain('name="alerts_enabled"');
+    expect(html).not.toContain('name="alert_days"');
+    expect(html).not.toContain('data-alert-days="true"');
+    expect(html).not.toContain('type="checkbox"');
+  });
+
+  it("shows alerts off without reminder chips or editor controls", async () => {
     service.isDocumentEventLinkAvailable.mockResolvedValue(true);
     service.getDocumentDetail.mockResolvedValue(
       detailOf(DUE_SOON, {
@@ -394,16 +439,16 @@ describe("documents panel alerts switch on detail", () => {
         actions: {},
       }),
     );
-    expect(html).toContain('data-alerts-switch="true"');
-    expect(html).toContain("Alertas");
-    expect(html).toContain("Las alertas crean un evento en Fechas con recordatorios en los días que elijas antes de la caducidad");
-    expect(html).toContain('name="alerts_enabled"');
-    expect(html).toContain('data-alert-days="true"');
-    expect(html).toContain('data-alert-day-preset="60"');
-    expect(html).toContain('data-alert-day-input="true"');
+    expect(html).toContain('data-alerts-summary="true"');
+    expect(html).toContain('data-alerts-state="off"');
+    expect(html).toContain("Alertas desactivadas");
+    expect(html).not.toContain('data-alert-reminders="true"');
+    expect(html).not.toContain('data-alert-reminder="60"');
+    expect(html).not.toContain('name="alerts_enabled"');
+    expect(html).not.toContain('data-alert-days="true"');
   });
 
-  it("never paints the switch without an expiry or without the port", async () => {
+  it("never paints the alerts summary without an expiry or without the port", async () => {
     service.getDocumentDetail.mockResolvedValueOnce(
       detailOf(NO_EXPIRY, {
         status: "offered",
@@ -420,6 +465,7 @@ describe("documents panel alerts switch on detail", () => {
       }),
     );
     expect(noExpiry).not.toContain("data-alerts-switch");
+    expect(noExpiry).not.toContain("data-alerts-summary");
     expect(visible(noExpiry)).not.toMatch(FORBIDDEN);
 
     service.getDocumentDetail.mockResolvedValueOnce(detailOf(DUE_SOON, null));
@@ -430,18 +476,23 @@ describe("documents panel alerts switch on detail", () => {
       }),
     );
     expect(noPort).not.toContain("data-alerts-switch");
+    expect(noPort).not.toContain("data-alerts-summary");
     expect(visible(noPort)).not.toMatch(FORBIDDEN);
   });
 
-  it("shows the dismissed state and its regenerate action with the port available", async () => {
+  it("shows the dismissed state with an informational hint and no regenerate control", async () => {
+    service.isDocumentEventLinkAvailable.mockResolvedValue(true);
     service.getDocumentDetail.mockResolvedValue(
-      detailOf(DUE_SOON, {
-        status: "dismissed",
-        synced_expires_on: null,
-        last_error: null,
-        dismissed_at: "2026-12-19T00:00:00.000Z",
-        removal_requested_at: null,
-      }),
+      detailOf(
+        { ...DUE_SOON, alerts_enabled: true },
+        {
+          status: "dismissed",
+          synced_expires_on: null,
+          last_error: null,
+          dismissed_at: "2026-12-19T00:00:00.000Z",
+          removal_requested_at: null,
+        },
+      ),
     );
     const html = renderToStaticMarkup(
       await DocumentsPanelPage({
@@ -450,7 +501,10 @@ describe("documents panel alerts switch on detail", () => {
       }),
     );
     expect(html).toContain("Evento descartado");
-    expect(html).toContain('name="alerts_enabled"');
+    expect(html).toContain("Edita el documento para volver a generarlo.");
+    expect(html).not.toContain('name="alerts_enabled"');
+    expect(html).not.toContain('data-alert-days="true"');
+    expect(html).not.toContain("Volver a generar");
   });
 });
 

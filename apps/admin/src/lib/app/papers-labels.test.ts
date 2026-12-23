@@ -19,10 +19,18 @@ describe("paperLabels", () => {
     expect(labels.errors.event_link_unavailable).toBe("That did not work.");
   });
 
-  it("includes the alerts switch copy when the event port is available", () => {
+  it("includes the alerts copy and clarified alert versus reminder helpers when the event port is available", () => {
     const labels = paperLabels(TR, true);
     expect(labels.alerts).toBe("Alerts");
-    expect(labels.createEventForExpiry).toBe("Alerts create an event in Dates with reminders on the days you choose before expiry");
+    expect(labels.createEventForExpiry).toBe(
+      "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
+    );
+    expect(labels.alertDaysHelp).toBe(
+      "Choose the days before expiry for reminders. Dates sends one reminder for each day in the list.",
+    );
+    expect(labels.reminders).toBe("Reminders");
+    expect(labels.reminderDayTemplate).toBe("{days} days before expiry");
+    expect(labels.dismissedHint).toBe("Edit the document to generate it again.");
     expect(labels.alertsOn).toBe("Alerts on");
     expect(labels.errors.alerts_require_expiry).toBe("Alerts require an expiry date.");
   });

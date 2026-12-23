@@ -14,8 +14,6 @@ import {
   archiveDocument,
   createDocument,
   deleteDocument,
-  disableDocumentAlerts,
-  enableDocumentAlerts,
   getDocumentDetail,
   instanceToday,
   isDocumentEventLinkAvailable,
@@ -502,23 +500,4 @@ export async function archivePaper(
 ): Promise<void> {
   const { deps } = await requireWrite(user, "en");
   await archiveDocument(deps, user.id, documentId, archived);
-}
-
-export async function setPaperAlerts(
-  user: PanelUser,
-  locale: string,
-  documentId: string,
-  options: { enabled: boolean; alertDays?: number[] | null },
-): Promise<void> {
-  const { deps } = await requireWrite(user, locale);
-  if (options.enabled) {
-    await enableDocumentAlerts(deps, user.id, documentId, {
-      locale,
-      ...(options.alertDays !== undefined && options.alertDays !== null
-        ? { alert_days: options.alertDays }
-        : {}),
-    });
-  } else {
-    await disableDocumentAlerts(deps, user.id, documentId);
-  }
 }

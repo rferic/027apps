@@ -9,8 +9,6 @@ import {
   archiveDocument,
   createDocument,
   deleteDocument,
-  disableDocumentAlerts,
-  enableDocumentAlerts,
   updateDocument,
   type CreateDocumentInput,
   type RenewalActionInput,
@@ -267,30 +265,4 @@ export async function archiveDocumentAction(formData: FormData): Promise<void> {
   revalidatePath(PAPERS_PATH);
   revalidatePath(MODULE_PATH);
   redirect(`${PAPERS_PATH}?document=${id}&ok=archived`);
-}
-
-/** Turns the per-document alerts switch on or off through the event bridge. */
-export async function setDocumentAlertsAction(formData: FormData): Promise<void> {
-  const rawId = text(formData, "document");
-  const back = documentBack(rawId);
-  const user = await requirePapersPanel(back);
-  const id = requireId(formData, "document", back);
-  const enabled = formData.has("alerts_enabled");
-  const alertDays = alertDaysOf(formData, back);
-  const deps = await panelDeps(user);
-  try {
-    if (enabled) {
-      await enableDocumentAlerts(deps, user.id, id, {
-        locale: deps.locale,
-        ...(alertDays !== undefined ? { alert_days: alertDays } : {}),
-      });
-    } else {
-      await disableDocumentAlerts(deps, user.id, id);
-    }
-  } catch (error) {
-    fail(back, errorCode(error));
-  }
-  revalidatePath(PAPERS_PATH);
-  revalidatePath(MODULE_PATH);
-  redirect(`${PAPERS_PATH}?document=${id}&ok=${enabled ? "alerts_on" : "alerts_off"}`);
 }

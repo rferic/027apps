@@ -113,14 +113,16 @@ leave inaccessible null-owner rows.
   removals when the bridge returns. The bridge adds no job and no cross-schema
   FK; the module never imports `packages/dates` and never declares `events`,
   `channels` or `requires`. With the port unavailable `event_link` is null and
-  no operation reaches it. The alerts switch and form carry a helper in all
-  nine locales explaining that alerts create an event in Dates with reminders
-  on the days you choose before expiry; the message is only rendered while the
-  dates port is available. On Android, turning alerts on asks for notification
-  permission when it is not granted yet, and a document with alerts on warns
-  when Android has notifications blocked with a shortcut to the system
-  settings. Delivery is Dates' push (`dates.reminder`), so the device needs an
-  active push registration and the notification master switch on.
+  no operation reaches it. The alerts form carries a helper in all nine
+  locales explaining that turning alerts on lets Dates remind you before expiry
+  and each configured day is one reminder; the detail shows a read-only summary
+  of the switch state, link status and configured days, while the switch and
+  days are only editable in the create/edit form. The message is only rendered
+  while the dates port is available. On Android, turning alerts on asks for
+  notification permission when it is not granted yet, and a document with
+  alerts on warns when Android has notifications blocked with a shortcut to the
+  system settings. Delivery is Dates' push (`dates.reminder`), so the device
+  needs an active push registration and the notification master switch on.
 - Retention, deletion and clean uninstall: the manifest declares a single daily
   job (`retention`, `30 3 * * *`, `job_retention`) that purges the full number
   of every document archived for 30 days or more while `number_last4` stays.
@@ -138,10 +140,12 @@ leave inaccessible null-owner rows.
   category, group, state and expiry band, orders by expiry or category, shows
   `days_left`, the localized expiry band and only the masked number, and opens
   the detail (`?document=<id>`) with category/group/subject, the reveal
-  button, renewal history, renewal/archive/delete actions and the alerts switch
-  only with an expiry and an available event port; the alerts form and switch
-  edit the reminder days (quick presets plus a custom 1..365 day) with a
-  helper explaining Dates sends them; the create/edit forms require a category
+  button, renewal history, renewal/archive/delete actions and a read-only alert
+  summary with the state, link status and configured reminder days only with an
+  expiry and an available event port; the create/edit form holds the alerts
+  switch and reminder days editor (quick presets plus a custom 1..365 day) with
+  a helper explaining Dates sends them and that each day is one reminder;
+  the create/edit forms require a category
   grouped by the ten catalogue groups and ask about the event only when the
   port is available. Every page uses the module service
   (same owner-only rules as the API), mentions events only when the port is
@@ -217,7 +221,11 @@ deleting any document, renewal or event link.
   `spec_changed` and arming the new ones; `create`, delete and disabling alerts
   work as before. Dates' `dates.reminder` push job still delivers the reminders
   (24-hour grace).
-- Panel (`/panel/papers`), PWA (`/app/papers`) and Android show the alert days
-  editor when alerts are on (toggle plus removable chips, quick presets and a
-  custom 1..365 day, maximum 10; mobile-friendly, nine locales). The helper now
-  says reminders are sent by Dates on the days chosen.
+- Panel (`/panel/papers`) and PWA (`/app/papers`) show a read-only summary of
+  the alerts state, link status and configured days on the detail, while the
+  create/edit form offers the alert days editor when alerts are on (toggle plus
+  removable chips, quick presets and a custom 1..365 day, maximum 10; mobile-
+  friendly, nine locales). Android does the same: the detail is read-only and
+  the create/edit form holds the switch and days editor. The helpers explain
+  that alerts turn on the expiry notice and that each configured day is one
+  reminder sent by Dates before expiry.

@@ -15,8 +15,8 @@ import { DocumentExpiryBadge } from "./document-expiry-badge";
 
 /**
  * Panel document detail facts: category with its group and style, optional
- * subject, expiry label and the due-soon line. The alerts slot is
- * only painted when the document has an expiry, is not archived and the event
+ * subject, expiry label and the due-soon line. The read-only alerts summary slot
+ * is only painted when the document has an expiry, is not archived and the event
  * port is available; otherwise nothing about it appears and no copy names it.
  */
 function factsTitle(title: string | null | undefined, categoryLabel: string): string {
@@ -38,7 +38,7 @@ export function DocumentDetailFacts({
   locale,
   eventLinkAvailable = false,
   archived = false,
-  alertsSwitch,
+  alertsSummary,
 }: {
   categoryLabel: string;
   categoryColor?: DocumentCategoryColor;
@@ -53,7 +53,7 @@ export function DocumentDetailFacts({
   locale: string;
   eventLinkAvailable?: boolean;
   archived?: boolean;
-  alertsSwitch?: ReactNode;
+  alertsSummary?: ReactNode;
 }) {
   const showAlerts = canOfferAlertsSwitch(
     { expires_on: expiry.expires_on, archived_at: archived ? "archived" : null },
@@ -89,7 +89,7 @@ export function DocumentDetailFacts({
           {expiryText("Expiring soon", locale)} · {expiryLabel(expiry, locale)}
         </p>
       ) : null}
-      {showAlerts && alertsSwitch ? <div data-alerts-switch="true">{alertsSwitch}</div> : null}
+      {showAlerts && alertsSummary ? <div data-alerts-summary="true">{alertsSummary}</div> : null}
     </section>
   );
 }

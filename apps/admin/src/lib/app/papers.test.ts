@@ -16,8 +16,6 @@ const mocks = vi.hoisted(() => ({
   deleteDocument: vi.fn(),
   applyRenewalAction: vi.fn(),
   archiveDocument: vi.fn(),
-  enableDocumentAlerts: vi.fn(),
-  disableDocumentAlerts: vi.fn(),
   db: { query: vi.fn() },
   withTransaction: vi.fn(),
 }));
@@ -39,8 +37,6 @@ vi.mock("@027apps/papers/service.js", async (importOriginal) => ({
   deleteDocument: mocks.deleteDocument,
   applyRenewalAction: mocks.applyRenewalAction,
   archiveDocument: mocks.archiveDocument,
-  enableDocumentAlerts: mocks.enableDocumentAlerts,
-  disableDocumentAlerts: mocks.disableDocumentAlerts,
 }));
 
 import {
@@ -52,7 +48,6 @@ import {
   loadPaperEditForm,
   loadPaperList,
   renewPaper,
-  setPaperAlerts,
   updatePaper,
 } from "./papers";
 
@@ -126,8 +121,6 @@ beforeEach(() => {
   mocks.listRenewalHistory.mockResolvedValue([]);
   mocks.createDocument.mockResolvedValue({ document: DUE_SOON, event_link: null });
   mocks.updateDocument.mockResolvedValue({ document: DUE_SOON, event_link: null });
-  mocks.enableDocumentAlerts.mockResolvedValue({ document: DUE_SOON, event_link: null });
-  mocks.disableDocumentAlerts.mockResolvedValue({ document: DUE_SOON, event_link: null });
 });
 
 describe("papers module gate in the PWA", () => {
@@ -511,31 +504,6 @@ describe("paper writes in the PWA", () => {
       USER.id,
       DOCUMENT,
       true,
-    );
-  });
-
-  it("enables and disables alerts through the bridge with the request locale", async () => {
-    await setPaperAlerts(USER, "es", DOCUMENT, { enabled: true });
-    expect(mocks.enableDocumentAlerts).toHaveBeenCalledWith(
-      expect.objectContaining({ caller: CALLER, locale: "es" }),
-      USER.id,
-      DOCUMENT,
-      { locale: "es" },
-    );
-
-    await setPaperAlerts(USER, "es", DOCUMENT, { enabled: true, alertDays: [90, 14] });
-    expect(mocks.enableDocumentAlerts).toHaveBeenLastCalledWith(
-      expect.objectContaining({ caller: CALLER, locale: "es" }),
-      USER.id,
-      DOCUMENT,
-      { locale: "es", alert_days: [90, 14] },
-    );
-
-    await setPaperAlerts(USER, "es", DOCUMENT, { enabled: false });
-    expect(mocks.disableDocumentAlerts).toHaveBeenCalledWith(
-      expect.objectContaining({ caller: CALLER, locale: "es" }),
-      USER.id,
-      DOCUMENT,
     );
   });
 });

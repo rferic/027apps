@@ -98,7 +98,12 @@ describe("PWA PaperForm", () => {
     expect(shown).toContain('name="alerts_field"');
     expect(shown).toContain('name="alerts_enabled"');
     expect(shown).toContain("Alerts");
-    expect(shown).toContain("Alerts create an event in Dates with reminders on the days you choose before expiry");
+    expect(shown).toContain(
+      "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
+    );
+    expect(shown).toContain(
+      "Choose the days before expiry for reminders. Dates sends one reminder for each day in the list.",
+    );
     expect(shown).toMatch(/name="alerts_enabled"[^>]*checked/);
     expect(shown).toContain('data-alert-days="true"');
     expect(shown).toContain('name="alert_days"');

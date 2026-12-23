@@ -6,7 +6,6 @@ import {
   deleteDocumentAction,
   renewDocumentAction,
   revealPanelDocumentNumberAction,
-  setDocumentAlertsAction,
   updateDocumentAction,
 } from "@/app/(panel)/panel/papers/actions";
 
@@ -25,7 +24,6 @@ export default function DocumentsPage({ context }: { context: ModulePageContext 
         remove: deleteDocumentAction,
         renew: renewDocumentAction,
         archive: archiveDocumentAction,
-        setAlerts: setDocumentAlertsAction,
         revealNumber: revealPanelDocumentNumberAction,
       }}
     />

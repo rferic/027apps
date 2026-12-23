@@ -18,7 +18,6 @@ import {
   createPaper,
   deletePaper,
   renewPaper,
-  setPaperAlerts,
   updatePaper,
 } from "@/lib/app/papers";
 import type { RevealDocumentNumberResult } from "@/lib/document-numbers";
@@ -149,10 +148,6 @@ const renewalFormSchema = z
 const archiveFormSchema = z.object({
   document: z.uuid(),
   archived: z.enum(["true", "false"]),
-});
-
-const alertsFormSchema = z.object({
-  document: z.uuid(),
 });
 
 function createInput(
@@ -336,39 +331,6 @@ export async function archiveDocumentAction(
   if (!parsed.success) return { status: "error", failure: "validation_failed" };
   try {
     await archivePaper(user, parsed.data.document, parsed.data.archived === "true");
-  } catch (error) {
-    return { status: "error", failure: failureOf(error) };
-  }
-  refresh();
-  return { status: "success" };
-}
-
-/** Turns the per-document alerts switch on or off through the event bridge. */
-export async function setPaperAlertsAction(
-  _previous: PaperActionState,
-  formData: FormData,
-): Promise<PaperActionState> {
-  const user = await requireAppSession();
-  const block = await appWriteBlock(user.id);
-  if (block) return blocked(block);
-  if (!formData.has("alerts_field")) return { status: "error", failure: "validation_failed" };
-  const parsed = alertsFormSchema.safeParse({
-    document: formText(formData, "document"),
-  });
-  if (!parsed.success) return { status: "error", failure: "validation_failed" };
-  const alertDays = parseAlertDaysField(
-    formData.has("alert_days") ? formText(formData, "alert_days") : undefined,
-  );
-  if (alertDays === null) return { status: "error", failure: "validation_failed" };
-  try {
-    const locale = await requestLocale();
-    const enabled = checked(formData, "alerts_enabled");
-    await setPaperAlerts(
-      user,
-      locale,
-      parsed.data.document,
-      alertDays === undefined ? { enabled } : { enabled, alertDays },
-    );
   } catch (error) {
     return { status: "error", failure: failureOf(error) };
   }

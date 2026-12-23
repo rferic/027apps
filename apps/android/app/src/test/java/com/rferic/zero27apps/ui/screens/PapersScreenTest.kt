@@ -326,10 +326,18 @@ class PapersScreenTest {
                     } else {
                         val updated = updatedDocument(found, body)
                         documents.replaceAll { if (it.id == found.id) updated else it }
+                        val link = when {
+                            body.contains("\"alerts_enabled\":true") ->
+                                DocumentEventLinkDto(status = "linked", syncedExpiresOn = updated.expiresOn)
+                            body.contains("\"alerts_enabled\":false") ->
+                                DocumentEventLinkDto(status = "offered")
+                            else -> links[node]
+                        }
+                        links[node] = link
                         respondJson(
                             json.encodeToString(
                                 DocumentResponse.serializer(),
-                                DocumentResponse(updated, links[node]),
+                                DocumentResponse(updated, link),
                             ),
                         )
                     }
@@ -636,7 +644,42 @@ class PapersScreenTest {
     }
 
     @Test
-    fun `alerts switch appears with expiry and event link and toggles through the event routes`() {
+    fun `detail shows a read-only alerts summary with configured reminders and no editor`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(alerts = true, alertDays = listOf(60, 30, 7))),
+            initialLinks = mapOf(docId to DocumentEventLinkDto(status = "linked")),
+        )
+        render(api, eventsAvailable = true)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        awaitText("Alertas")
+        awaitText("Alertas activadas")
+        awaitText("Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.")
+        awaitText("Recordatorios")
+        awaitText("60 días antes de caducar")
+        awaitText("30 días antes de caducar")
+        awaitText("7 días antes de caducar")
+        awaitText("Vinculado a un evento")
+        awaitText("Android tiene las notificaciones bloqueadas para esta app.")
+        awaitText("Abrir ajustes de Android")
+
+        assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            compose.onAllNodesWithTag("paper-detail-alert-days").fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodesWithTag("paper-detail-alerts-state").fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodesWithText("Añadir recordatorio").fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(compose.onAllNodesWithText("Volver a generar").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `detail alerts off shows the disabled state without reminders or editor`() {
         val api = FakePapersApi(
             initialDocuments = listOf(doc(alerts = false)),
             initialLinks = mapOf(docId to DocumentEventLinkDto(status = "offered")),
@@ -647,24 +690,37 @@ class PapersScreenTest {
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
         awaitText("Alertas")
-        awaitText("Las alertas crean un evento en Fechas con recordatorios en los días que elijas antes de la caducidad")
-
-        compose.onAllNodes(isToggleable()).onFirst().assertIsOff()
-        compose.onAllNodes(isToggleable()).onFirst().performClick()
-        compose.waitUntil(10_000) {
-            api.requests.any { it.first == HttpMethod.Post && it.second.endsWith("/event") }
-        }
-        awaitText("Vinculado a un evento")
-        compose.onAllNodes(isToggleable()).onFirst().assertIsOn()
-        awaitText("Android tiene las notificaciones bloqueadas para esta app.")
-        awaitText("Abrir ajustes de Android")
-
-        compose.onAllNodes(isToggleable()).onFirst().performClick()
-        compose.waitUntil(10_000) {
-            api.requests.any { it.first == HttpMethod.Delete && it.second.endsWith("/event") }
-        }
         awaitText("Alertas desactivadas")
-        compose.onAllNodes(isToggleable()).onFirst().assertIsOff()
+
+        assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Recordatorios").fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            compose.onAllNodesWithTag("paper-detail-reminders-title").fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodesWithTag("paper-detail-reminder-60").fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            compose.onAllNodesWithText("Añadir recordatorio").fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    fun `detail dismissed link keeps informational status and hint without a regenerate button`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(alerts = true)),
+            initialLinks = mapOf(docId to DocumentEventLinkDto(status = "dismissed")),
+        )
+        render(api, eventsAvailable = true)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        awaitText("Evento descartado")
+        awaitText("Edita el documento para volver a generarlo.")
+
+        assertTrue(compose.onAllNodesWithText("Volver a generar").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -710,11 +766,11 @@ class PapersScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Aceptar").performClick()
         awaitText("Alertas")
-        awaitText("Las alertas crean un evento en Fechas con recordatorios en los días que elijas antes de la caducidad")
+        awaitText("Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.")
     }
 
     @Test
-    fun `detail alerts section shows configured days and saves a custom reminder list`() {
+    fun `edit form edits alerts and reminder days and saves the update body`() {
         val api = FakePapersApi(
             initialDocuments = listOf(doc(alerts = true, alertDays = listOf(60, 30, 7))),
             initialLinks = mapOf(docId to DocumentEventLinkDto(status = "linked")),
@@ -724,26 +780,111 @@ class PapersScreenTest {
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
-        compose.waitForIdle()
+        compose.onNodeWithText("Editar").performClick()
+        awaitText("Editar documento")
 
-        compose.onNodeWithTag("paper-detail-alert-days-remove-7").performScrollTo().performClick()
+        compose.onNodeWithTag("paper-form-alerts-switch").assertIsOn()
+        compose.onNodeWithTag("paper-form-alert-days-remove-7").performScrollTo().performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("paper-detail-alert-days-input").performScrollTo()
+        compose.onNodeWithTag("paper-form-alert-days-input").performScrollTo()
             .performTextInput("14")
-        compose.onNodeWithTag("paper-detail-alert-days-add").performScrollTo().performClick()
+        compose.onNodeWithTag("paper-form-alert-days-add").performScrollTo().performClick()
         awaitText("Días antes: 14")
 
-        compose.onNodeWithTag("paper-detail-alert-days-save").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
         compose.waitUntil(10_000) {
-            api.bodies.any { it.first == "PATCH" && it.second.contains("\"alert_days\":[60,30,14]") }
+            api.bodies.any {
+                it.first == "PATCH" &&
+                    it.second.contains("\"alerts_enabled\":true") &&
+                    it.second.contains("\"alert_days\":[60,30,14]")
+            }
         }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
+        }
+        awaitText("Alertas activadas")
+        awaitText("60 días antes de caducar")
+        awaitText("30 días antes de caducar")
+        awaitText("14 días antes de caducar")
+        assertTrue(
+            compose.onAllNodesWithText("7 días antes de caducar").fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `edit form turns alerts on and links the event with the update payload`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(alerts = false)),
+            initialLinks = mapOf(docId to DocumentEventLinkDto(status = "offered")),
+        )
+        render(api, eventsAvailable = true)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        compose.onNodeWithText("Editar").performClick()
+        awaitText("Editar documento")
+
+        compose.onNodeWithTag("paper-form-alerts-switch").assertIsOff()
+        compose.onNodeWithTag("paper-form-alerts-switch").performClick()
         compose.waitForIdle()
+        compose.onNodeWithTag("paper-form-alerts-switch").assertIsOn()
+        awaitText("Días antes: 60")
+        awaitText("Días antes: 30")
+        awaitText("Días antes: 7")
+
+        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            api.bodies.any {
+                it.first == "PATCH" && it.second.contains("\"alerts_enabled\":true")
+            }
+        }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
+        }
+        awaitText("Alertas activadas")
+        awaitText("Vinculado a un evento")
+        awaitText("60 días antes de caducar")
         assertTrue(
-            compose.onAllNodesWithText("Días antes: 14").fetchSemanticsNodes().isNotEmpty(),
+            api.bodies.any {
+                it.first == "PATCH" && it.second.contains("\"alerts_enabled\":true")
+            },
         )
         assertTrue(
-            compose.onAllNodesWithText("Días antes: 7").fetchSemanticsNodes().isEmpty(),
+            api.requests.any {
+                it.first == HttpMethod.Patch && it.second == "/api/v1/papers/$docId"
+            },
         )
+    }
+
+    @Test
+    fun `edit form saving a dismissed alert link regenerates it with alerts enabled`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(doc(alerts = true, alertDays = listOf(60, 30, 7))),
+            initialLinks = mapOf(docId to DocumentEventLinkDto(status = "dismissed")),
+        )
+        render(api, eventsAvailable = true)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        awaitText("Evento descartado")
+        compose.onNodeWithText("Editar").performClick()
+        awaitText("Editar documento")
+        compose.onNodeWithTag("paper-form-alerts-switch").assertIsOn()
+        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+
+        compose.waitUntil(10_000) {
+            api.bodies.any {
+                it.first == "PATCH" && it.second.contains("\"alerts_enabled\":true")
+            }
+        }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
+        }
+        awaitText("Vinculado a un evento")
+        assertTrue(compose.onAllNodesWithText("Evento descartado").fetchSemanticsNodes().isEmpty())
     }
 
     @Test

@@ -46,6 +46,9 @@ export interface PaperLabels extends DocumentListLabels {
   leaveEmptyNumber: string;
   alerts: string;
   createEventForExpiry: string;
+  reminders: string;
+  reminderDayTemplate: string;
+  dismissedHint: string;
   alertDaysLegend: string;
   alertDaysHelp: string;
   alertDaysPresets: string;
@@ -178,6 +181,9 @@ function eventLinkPaperLabels(tr: Translator, includeEventLinks: boolean) {
       alertsOn: "",
       alerts: "",
       createEventForExpiry: "",
+      reminders: "",
+      reminderDayTemplate: "",
+      dismissedHint: "",
       alertDaysLegend: "",
       alertDaysHelp: "",
       alertDaysPresets: "",
@@ -197,11 +203,14 @@ function eventLinkPaperLabels(tr: Translator, includeEventLinks: boolean) {
     alertsOn: tr("Alerts on"),
     alerts: tr("Alerts"),
     createEventForExpiry: tr(
-      "Alerts create an event in Dates with reminders on the days you choose before expiry",
+      "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
     ),
+    reminders: tr("Reminders"),
+    reminderDayTemplate: tr("{days} days before expiry"),
+    dismissedHint: tr("Edit the document to generate it again."),
     alertDaysLegend: tr("Days before expiry"),
     alertDaysHelp: tr(
-      "Choose how many days before expiry to be reminded. Reminders are sent by Dates.",
+      "Choose the days before expiry for reminders. Dates sends one reminder for each day in the list.",
     ),
     alertDaysPresets: tr("Quick presets"),
     alertDaysInput: tr("Days before"),

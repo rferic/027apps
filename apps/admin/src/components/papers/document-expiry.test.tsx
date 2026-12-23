@@ -149,7 +149,7 @@ describe("panel document detail facts", () => {
     expect(html).toContain("Por vencer");
     expect(html).toContain("Caduca en 5 días");
     expect(visibleText(html)).not.toMatch(FORBIDDEN);
-    expect(html).not.toContain("data-alerts-switch");
+    expect(html).not.toContain("data-alerts-summary");
   });
 
   it("never paints the alerts slot without an expiry date or without the port", () => {
@@ -159,11 +159,11 @@ describe("panel document detail facts", () => {
         {...base}
         expiry={expiryOf(null)}
         eventLinkAvailable
-        alertsSwitch={slot}
+        alertsSummary={slot}
       />,
     );
     expect(withoutExpiry).toContain("Sin caducidad");
-    expect(withoutExpiry).not.toContain("data-alerts-switch");
+    expect(withoutExpiry).not.toContain("data-alerts-summary");
     expect(withoutExpiry).not.toContain("Enable switch");
     expect(visibleText(withoutExpiry)).not.toMatch(FORBIDDEN);
 
@@ -172,10 +172,10 @@ describe("panel document detail facts", () => {
         {...base}
         expiry={expiryOf("2026-12-25")}
         eventLinkAvailable={false}
-        alertsSwitch={slot}
+        alertsSummary={slot}
       />,
     );
-    expect(withoutPort).not.toContain("data-alerts-switch");
+    expect(withoutPort).not.toContain("data-alerts-summary");
     expect(withoutPort).not.toContain("Enable switch");
     expect(visibleText(withoutPort)).not.toMatch(FORBIDDEN);
 
@@ -185,20 +185,20 @@ describe("panel document detail facts", () => {
         expiry={expiryOf("2026-12-25")}
         eventLinkAvailable
         archived
-        alertsSwitch={slot}
+        alertsSummary={slot}
       />,
     );
-    expect(archived).not.toContain("data-alerts-switch");
+    expect(archived).not.toContain("data-alerts-summary");
 
     const available = renderToStaticMarkup(
       <DocumentDetailFacts
         {...base}
         expiry={expiryOf("2026-12-25")}
         eventLinkAvailable
-        alertsSwitch={slot}
+        alertsSummary={slot}
       />,
     );
-    expect(available).toContain('data-alerts-switch="true"');
+    expect(available).toContain('data-alerts-summary="true"');
     expect(available).toContain("Enable switch");
   });
 });

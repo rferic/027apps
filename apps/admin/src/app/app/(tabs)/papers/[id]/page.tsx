@@ -94,7 +94,7 @@ export default async function PaperDetailPage({ params }: PaperDetailPageProps) 
         locale={locale}
         eventLinkAvailable={alertsAvailable}
         archived={archived}
-        alertsSwitch={
+        alertsSummary={
           showAlerts ? (
             <PaperDetailAlerts
               view={view}

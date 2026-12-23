@@ -13,7 +13,7 @@ import {
 import type { Translator } from "@/lib/app/types";
 import { appDocumentNumberLabels } from "@/lib/document-numbers";
 import { DocumentNumberReveal } from "./document-number-reveal";
-import { PaperAlertsSwitch } from "./paper-alerts-switch";
+import { PaperAlertsSummary } from "./paper-alerts-summary";
 
 function Fact({ term, value }: { term: string; value: string }) {
   return (
@@ -24,7 +24,7 @@ function Fact({ term, value }: { term: string; value: string }) {
   );
 }
 
-/** The alerts switch slot, present only with an expiry date and a live link. */
+/** The read-only alerts summary, present only with an expiry date and a live link. */
 export function PaperDetailAlerts({
   view,
   link,
@@ -45,8 +45,7 @@ export function PaperDetailAlerts({
   );
   if (!show || !link) return null;
   return (
-    <PaperAlertsSwitch
-      documentId={view.id}
+    <PaperAlertsSummary
       enabled={view.alerts_enabled}
       alertDays={view.alert_days ?? [60, 30, 7]}
       status={link.status}

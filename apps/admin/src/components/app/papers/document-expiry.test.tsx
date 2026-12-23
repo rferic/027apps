@@ -137,11 +137,11 @@ describe("PWA document detail facts", () => {
         {...base}
         expiry={expiryOf(null)}
         eventLinkAvailable
-        alertsSwitch={slot}
+        alertsSummary={slot}
       />,
     );
     expect(hidden).toContain("Sin caducidad");
-    expect(hidden).not.toContain("data-alerts-switch");
+    expect(hidden).not.toContain("data-alerts-summary");
     expect(hidden).not.toContain("Cambiar");
     expect(hidden).not.toMatch(FORBIDDEN);
 
@@ -149,10 +149,10 @@ describe("PWA document detail facts", () => {
       <DocumentDetailFacts
         {...base}
         expiry={expiryOf("2026-12-25")}
-        alertsSwitch={slot}
+        alertsSummary={slot}
       />,
     );
-    expect(noPort).not.toContain("data-alerts-switch");
+    expect(noPort).not.toContain("data-alerts-summary");
     expect(noPort).not.toMatch(FORBIDDEN);
 
     const shown = renderToStaticMarkup(
@@ -160,10 +160,10 @@ describe("PWA document detail facts", () => {
         {...base}
         expiry={expiryOf("2026-12-25")}
         eventLinkAvailable
-        alertsSwitch={slot}
+        alertsSummary={slot}
       />,
     );
-    expect(shown).toContain('data-alerts-switch="true"');
+    expect(shown).toContain('data-alerts-summary="true"');
     expect(shown).toContain("Cambiar");
     expect(shown).toContain('data-due-soon="true"');
     expect(shown).toContain('data-category-color="indigo"');
