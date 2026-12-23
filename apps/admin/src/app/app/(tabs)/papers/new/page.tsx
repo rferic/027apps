@@ -54,6 +54,7 @@ export default async function NewPaperPage() {
           issuedOn: "",
           expiresOn: "",
           alertsEnabled: false,
+          alertDays: [60, 30, 7],
           hasNumber: false,
           archived: false,
         }}

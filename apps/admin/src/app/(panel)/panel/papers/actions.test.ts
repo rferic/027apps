@@ -273,6 +273,49 @@ describe("panel document actions", () => {
     expect(service.updateDocument.mock.calls[0]![3]).not.toHaveProperty("alerts_enabled");
   });
 
+  it("passes alert_days on create, update and the alerts switch; malformed lists fail validation", async () => {
+    await expect(
+      createDocumentAction(
+        form({ category_key: "personal.dni", alert_days: "90,14" }),
+      ),
+    ).rejects.toThrow("REDIRECT:");
+    expect(service.createDocument).toHaveBeenLastCalledWith(
+      expect.anything(),
+      USER.id,
+      expect.objectContaining({ alert_days: [90, 14] }),
+    );
+
+    service.updateDocument.mockClear();
+    await expect(
+      updateDocumentAction(form({ document: DOCUMENT, alert_days: "60,30,7" })),
+    ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=updated`);
+    expect(service.updateDocument).toHaveBeenLastCalledWith(
+      expect.anything(),
+      USER.id,
+      DOCUMENT,
+      expect.objectContaining({ alert_days: [60, 30, 7] }),
+    );
+
+    service.enableDocumentAlerts.mockClear();
+    await expect(
+      setDocumentAlertsAction(
+        form({ document: DOCUMENT, alerts_field: "1", alerts_enabled: "true", alert_days: "14,7" }),
+      ),
+    ).rejects.toThrow(`REDIRECT:/panel/papers/papers?document=${DOCUMENT}&ok=alerts_on`);
+    expect(service.enableDocumentAlerts).toHaveBeenLastCalledWith(
+      expect.anything(),
+      USER.id,
+      DOCUMENT,
+      expect.objectContaining({ alert_days: [14, 7] }),
+    );
+
+    service.createDocument.mockClear();
+    await expect(
+      createDocumentAction(form({ category_key: "personal.dni", alert_days: "abc" })),
+    ).rejects.toThrow("REDIRECT:/panel/papers/papers?new=1&error=validation_failed");
+    expect(service.createDocument).not.toHaveBeenCalled();
+  });
+
   it("maps update errors back to the edit form", async () => {
     service.updateDocument.mockRejectedValueOnce(
       new DocumentsDomainError("event_link_unavailable", "no events"),

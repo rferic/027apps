@@ -82,6 +82,7 @@ export const documentSchema = component(
       archived_at: isoStamp.nullable(),
       renewed_at: isoStamp.nullable(),
       alerts_enabled: z.boolean(),
+      alert_days: z.array(z.number().int().min(1).max(365)).min(1).max(10),
       days_left: z.number().int().nullable(),
       expiry_status: expiryStatus,
       band_days: bandDays,
@@ -231,6 +232,7 @@ const documentCreateRequest = component(
       expires_on: isoDate.nullable().optional(),
       state: documentState.optional(),
       alerts_enabled: z.boolean().optional(),
+      alert_days: z.array(z.number().int().min(1).max(365)).min(1).max(10).optional(),
     })
     .strict(),
 );
@@ -248,6 +250,7 @@ const documentUpdateRequest = component(
       expires_on: isoDate.nullable().optional(),
       state: documentState.optional(),
       alerts_enabled: z.boolean().optional(),
+      alert_days: z.array(z.number().int().min(1).max(365)).min(1).max(10).optional(),
     })
     .strict()
     .refine((value) => Object.keys(value).length > 0, {
@@ -313,7 +316,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "post",
     path: "/papers",
     summary:
-      "Create a document with a mandatory category and an optional expiry and alerts switch; honours an optional Idempotency-Key. JSON only: no multipart or file bytes.",
+      "Create a document with a mandatory category and optional expiry, alerts switch and alert days (days before expiry, default [60, 30, 7]); honours an optional Idempotency-Key. JSON only: no multipart or file bytes.",
     scopes: ["papers:read_write"],
     request: documentCreateRequest,
     response: documentResponseSchema,
@@ -333,7 +336,7 @@ export const PAPERS_OPERATIONS: readonly OpenApiOperation[] = [
     method: "patch",
     path: "/papers/{id}",
     summary:
-      "Edit a document, including category, expiry and alerts switch (on requires an expiry and available events; off calls remove first); honours an optional Idempotency-Key. JSON only.",
+      "Edit a document, including category, expiry, alerts switch (on requires an expiry and available events; off calls remove first) and alert days (synced to the event reminders); honours an optional Idempotency-Key. JSON only.",
     scopes: ["papers:read_write"],
     request: documentUpdateRequest,
     response: documentResponseSchema,

@@ -7,6 +7,12 @@ import {
   type EventLinkPort,
   type EventLinkSource,
 } from "@027apps/core/api/event-links.js";
+import {
+  DEFAULT_ALERT_DAYS,
+  normalizeAlertDays,
+  readAlertDays,
+  sameAlertDays,
+} from "./alert-days";
 import { requireCategory } from "./catalogue";
 import { DocumentsDomainError } from "./errors";
 import {
@@ -192,6 +198,7 @@ interface LockedDocument {
   state: DocumentState;
   expires_on: string | null;
   alerts_enabled: boolean;
+  alert_days: number[];
   archived: boolean;
   number_last4: string | null;
 }
@@ -202,7 +209,7 @@ async function lockDocument(
   actorId: string,
 ): Promise<LockedDocument> {
   const { rows } = await db.query(
-    `select d.id, d.category_key, d.state, d.alerts_enabled,
+    `select d.id, d.category_key, d.state, d.alerts_enabled, d.alert_days,
             to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
             d.archived_at, d.owner_id, d.number_last4
        from module_papers.papers d
@@ -220,6 +227,7 @@ async function lockDocument(
     state: String(row.state) as DocumentState,
     expires_on: nullableText(row.expires_on),
     alerts_enabled: row.alerts_enabled === true,
+    alert_days: readAlertDays(row.alert_days),
     archived: row.archived_at !== null && row.archived_at !== undefined,
     number_last4: nullableText(row.number_last4),
   };
@@ -416,6 +424,7 @@ async function finishRenewalTx(
         category_key: document.category_key,
         expires_on: expiresOn,
         alerts_enabled: document.alerts_enabled,
+        alert_days: document.alert_days,
       },
       expiresOn,
       now,
@@ -564,6 +573,8 @@ export interface DocumentSummary {
   archived_at: string | null;
   renewed_at: string | null;
   alerts_enabled: boolean;
+  /** Days before expiry on which the linked Dates event reminds, descending. */
+  alert_days: number[];
   created_at: string;
   updated_at: string;
 }
@@ -622,14 +633,14 @@ const DOCUMENT_SUMMARY_SELECT = `d.id,
   d.number_last4,
   to_char(d.issued_on, 'YYYY-MM-DD') as issued_on,
   to_char(d.expires_on, 'YYYY-MM-DD') as expires_on,
-  d.state, d.archived_at, d.renewed_at, d.alerts_enabled,
+  d.state, d.archived_at, d.renewed_at, d.alerts_enabled, d.alert_days,
   d.created_at, d.updated_at`;
 
 const DOCUMENT_SUMMARY_RETURNING = `id, category_key, title, subject, issuer,
   number_last4,
   to_char(issued_on, 'YYYY-MM-DD') as issued_on,
   to_char(expires_on, 'YYYY-MM-DD') as expires_on,
-  state, archived_at, renewed_at, alerts_enabled,
+  state, archived_at, renewed_at, alerts_enabled, alert_days,
   created_at, updated_at`;
 
 const LINK_COLUMNS = `id, record_id, document_id, source_field,
@@ -655,6 +666,7 @@ function toSummary(row: Record<string, unknown>): DocumentSummary {
     archived_at: toIso(row.archived_at),
     renewed_at: toIso(row.renewed_at),
     alerts_enabled: row.alerts_enabled === true,
+    alert_days: readAlertDays(row.alert_days),
     created_at: toIso(row.created_at) ?? "",
     updated_at: toIso(row.updated_at) ?? "",
   };
@@ -854,6 +866,20 @@ function bridgeInput(
   return documentEventInput(document, { locale, timezone, now });
 }
 
+function reminderKey(reminder: { value: number; unit: string }): string {
+  return `${reminder.unit}:${reminder.value}`;
+}
+
+function sameReminders(
+  left: readonly { value: number; unit: string }[],
+  right: readonly { value: number; unit: string }[],
+): boolean {
+  if (left.length !== right.length) return false;
+  const keys = new Set(left.map(reminderKey));
+  if (keys.size !== left.length) return false;
+  return right.every((reminder) => keys.has(reminderKey(reminder)));
+}
+
 /**
  * Lazy reconciliation of one live link (spec §7.7): `get`, compare the
  * returned date-only `startsAt` with `expires_on`, `update` only when it
@@ -866,7 +892,7 @@ async function reconcileDocumentEventLink(
   db: QueryClient,
   port: EventLinkPort,
   link: DocumentEventLinkRow,
-  document: Pick<DocumentSummary, "id" | "category_key" | "expires_on">,
+  document: Pick<DocumentSummary, "id" | "category_key" | "expires_on" | "alert_days">,
   options: { timezone: string; now: Date; locale: string | null | undefined },
 ): Promise<void> {
   if (link.removal_requested_at !== null) return;
@@ -876,7 +902,12 @@ async function reconcileDocumentEventLink(
   const source = documentEventSource(document.id);
   const input = () =>
     bridgeInput(
-      { id: document.id, category_key: document.category_key, expires_on: document.expires_on },
+      {
+        id: document.id,
+        category_key: document.category_key,
+        expires_on: document.expires_on,
+        alert_days: document.alert_days,
+      },
       options.timezone,
       options.now,
       options.locale,
@@ -921,9 +952,11 @@ async function reconcileDocumentEventLink(
     return;
   }
 
-  if (view.startsAt !== document.expires_on) {
+  const expected = input();
+  const remindersMatch = sameReminders(view.reminders, expected.reminders);
+  if (view.startsAt !== document.expires_on || !remindersMatch) {
     try {
-      await port.update(source, input());
+      await port.update(source, expected);
     } catch (error) {
       await recordLinkError(db, link.id, error, nowIso);
       return;
@@ -932,7 +965,8 @@ async function reconcileDocumentEventLink(
   if (
     link.synced_expires_on !== document.expires_on ||
     link.last_error !== null ||
-    view.startsAt !== document.expires_on
+    view.startsAt !== document.expires_on ||
+    !remindersMatch
   ) {
     await sealLink(db, link.id, document.expires_on, nowIso);
   }
@@ -1288,6 +1322,7 @@ async function pushExpiryUpdateBestEffort(
     category_key: string;
     expires_on: string | null;
     alerts_enabled: boolean;
+    alert_days: number[];
   },
   newExpiresOn: string,
   now: Date,
@@ -1306,7 +1341,12 @@ async function pushExpiryUpdateBestEffort(
     }
     const timezone = await instanceTimezone(deps, db);
     const input = bridgeInput(
-      { id: document.id, category_key: document.category_key, expires_on: newExpiresOn },
+      {
+        id: document.id,
+        category_key: document.category_key,
+        expires_on: newExpiresOn,
+        alert_days: document.alert_days,
+      },
       timezone,
       now,
       deps.locale ?? "en",
@@ -1328,6 +1368,7 @@ export interface CreateDocumentInput {
   expires_on?: string | null;
   state?: DocumentState | null;
   alerts_enabled?: boolean | null;
+  alert_days?: number[] | null;
   locale?: string | null;
 }
 
@@ -1365,6 +1406,10 @@ export async function createDocument(
       "alerts require an expiry date on the document",
     );
   }
+  const alertDays =
+    hasOwn(input, "alert_days") && input.alert_days !== null && input.alert_days !== undefined
+      ? normalizeAlertDays(input.alert_days)
+      : [...DEFAULT_ALERT_DAYS];
   const normalizedNumber = hasOwn(input, "number") ? normalizeDocumentNumber(input.number) : null;
   const now = nowOf(deps);
   const nowIso = now.toISOString();
@@ -1375,10 +1420,10 @@ export async function createDocument(
       `insert into module_papers.papers
          (category_key, title, subject, issuer, number_last4, issued_on,
           expires_on, state, owner_id, renewed_at, created_by, updated_by,
-          created_at, updated_at)
+          created_at, updated_at, alert_days)
        values ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9,
                case when $8 = 'renewed' then $10::timestamptz else null end,
-               $9, $9, $10::timestamptz, $10::timestamptz)
+               $9, $9, $10::timestamptz, $10::timestamptz, $11::int[])
        returning ${DOCUMENT_SUMMARY_RETURNING}`,
       [
         categoryKey,
@@ -1391,6 +1436,7 @@ export async function createDocument(
         state,
         actor,
         nowIso,
+        alertDays,
       ],
     );
     let document = toSummary(rows[0]!);
@@ -1413,7 +1459,12 @@ export async function createDocument(
       }
       const timezone = await instanceTimezone(deps, db);
       const eventInput = bridgeInput(
-        { id: document.id, category_key: categoryKey, expires_on: expiresOn },
+        {
+          id: document.id,
+          category_key: categoryKey,
+          expires_on: expiresOn,
+          alert_days: alertDays,
+        },
         timezone,
         now,
         input.locale ?? deps.locale ?? "en",
@@ -1448,6 +1499,7 @@ export interface UpdateDocumentInput {
   expires_on?: string | null;
   state?: DocumentState;
   alerts_enabled?: boolean;
+  alert_days?: number[];
   locale?: string | null;
 }
 
@@ -1517,6 +1569,12 @@ export async function updateDocument(
       throw new DocumentsDomainError("validation_failed", "alerts_enabled must be a boolean");
     }
     const explicitAlerts = alertsSpecified ? Boolean(input.alerts_enabled) : null;
+    const alertDaysSpecified = hasOwn(input, "alert_days");
+    const alertDays = alertDaysSpecified
+      ? normalizeAlertDays(input.alert_days)
+      : document.alert_days;
+    const alertDaysChanged =
+      alertDaysSpecified && !sameAlertDays(alertDays, document.alert_days);
     const expiryRemoved = document.expires_on !== null && expiresOn === null;
     if (explicitAlerts === true && expiresOn === null) {
       throw new DocumentsDomainError(
@@ -1594,7 +1652,7 @@ export async function updateDocument(
           );
         }
         const eventInput = bridgeInput(
-          { id, category_key: categoryKey, expires_on: expiresOn },
+          { id, category_key: categoryKey, expires_on: expiresOn, alert_days: alertDays },
           timezone,
           now,
           locale,
@@ -1646,6 +1704,7 @@ export async function updateDocument(
         finalAlerts = true;
         const shouldSync =
           explicitAlerts === true ||
+          alertDaysChanged ||
           (expiresOn !== null && expiresOn !== document.expires_on);
         if (shouldSync && expiresOn !== null) {
           if (existingLink !== null) {
@@ -1663,7 +1722,7 @@ export async function updateDocument(
               );
             }
             const eventInput = bridgeInput(
-              { id, category_key: categoryKey, expires_on: expiresOn },
+              { id, category_key: categoryKey, expires_on: expiresOn, alert_days: alertDays },
               timezone,
               now,
               locale,
@@ -1696,7 +1755,8 @@ export async function updateDocument(
               alerts_enabled = $10,
               updated_by = $11,
               updated_at = $12::timestamptz,
-              title = $13
+              title = $13,
+              alert_days = $14::int[]
         where id = $1 and owner_id = $11
         returning ${DOCUMENT_SUMMARY_RETURNING}`,
       [
@@ -1713,6 +1773,7 @@ export async function updateDocument(
         actor,
         nowIso,
         title,
+        alertDays,
       ],
     );
     if (!updated.rows[0]) throw new DocumentsDomainError("not_found", "Document not found");
@@ -1741,6 +1802,7 @@ export async function updateDocument(
           category_key: categoryKey,
           expires_on: expiresOn,
           alerts_enabled: true,
+          alert_days: alertDays,
         },
         expiresOn,
         now,
@@ -1756,10 +1818,11 @@ export async function enableDocumentAlerts(
   deps: DocumentsDeps,
   actorId: string | null,
   documentId: string,
-  options: { locale?: string | null } = {},
+  options: { locale?: string | null; alert_days?: number[] } = {},
 ): Promise<DocumentWriteResult> {
   return updateDocument(deps, actorId, documentId, {
     alerts_enabled: true,
+    ...(options.alert_days ? { alert_days: options.alert_days } : {}),
     locale: options.locale,
   });
 }

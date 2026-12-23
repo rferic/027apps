@@ -9,10 +9,10 @@
  * on failure before rethrowing the typed `EventLinkError`.
  *
  * Two owners, one field each: `create` seeds title and reminders only when the
- * terna does not exist; `update` rewrites only the date (re-arming the same
- * offsets); `get` reads; `remove` deletes the whole projection (dismissal
- * included) and frees the terna. A dismissed projection is never revived by
- * `create` or `update`.
+ * terna does not exist; `update` rewrites the date and the reminder spec
+ * (re-arming the new offsets and cancelling stale scheduled rows); `get`
+ * reads; `remove` deletes the whole projection (dismissal included) and frees
+ * the terna. A dismissed projection is never revived by `create` or `update`.
  */
 
 import {
@@ -429,7 +429,8 @@ export function createEventLinkAdapter(deps: {
         const tz = existing.tz;
         const time = resolveTime(parsed, tz);
         const now = await readNow(db);
-        const spec = storedReminderSpec(existing.reminderSpec);
+        const maxReminders = await readMaxReminders(db);
+        const spec = normalizeReminders(input.reminders, maxReminders);
         const rows = await readReminderRows(db, existing.id);
         const plan = armReminders({
           existing: rows,
@@ -437,16 +438,26 @@ export function createEventLinkAdapter(deps: {
           occurrenceAt: time.startsAt,
           tz,
           now: now.toISOString(),
-          maxReminders: MAX_REMINDERS_LIMIT,
+          maxReminders,
         });
 
         await db.query(
           `update module_dates.dates_events
               set all_day = $2, starts_on = $3, ends_on = $4,
                   starts_at = $5, ends_at = $6,
-                  last_edited_by = $7, last_edited_at = now(), updated_at = now()
+                  last_edited_by = $7, last_edited_at = now(), updated_at = now(),
+                  reminder_spec = $8::jsonb
             where id = $1`,
-          [existing.id, time.allDay, time.startsOn, time.endsOn, time.startsAt, time.endsAt, actorId],
+          [
+            existing.id,
+            time.allDay,
+            time.startsOn,
+            time.endsOn,
+            time.startsAt,
+            time.endsAt,
+            actorId,
+            JSON.stringify(spec),
+          ],
         );
         await applyReminderPlan(db, existing.id, plan);
       });

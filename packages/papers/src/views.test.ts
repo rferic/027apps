@@ -20,6 +20,7 @@ function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
     archived_at: null,
     renewed_at: null,
     alerts_enabled: true,
+    alert_days: [60, 30, 7],
     created_at: "2026-01-01T00:00:00.000Z",
     updated_at: "2026-01-01T00:00:00.000Z",
     ...overrides,

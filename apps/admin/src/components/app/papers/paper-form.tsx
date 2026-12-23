@@ -11,6 +11,7 @@ import type {
   DocumentCategoryFilterOption,
   DocumentFilterOption,
 } from "@/lib/document-expiry";
+import { AlertDaysField } from "@027apps/papers/admin/components/alert-days-field";
 import { CategoryChoices } from "@027apps/papers/admin/components/category-style";
 import { paperFailureText, type PaperLabels } from "@/lib/app/papers-labels";
 import { DocumentNumberField } from "./document-number-field";
@@ -25,6 +26,7 @@ export interface PaperFormInitial {
   issuedOn: string;
   expiresOn: string;
   alertsEnabled: boolean;
+  alertDays: number[];
   hasNumber: boolean;
   archived: boolean;
 }
@@ -47,6 +49,14 @@ export type PaperFormLabels = Pick<
   | "leaveEmptyNumber"
   | "alerts"
   | "createEventForExpiry"
+  | "alertDaysLegend"
+  | "alertDaysHelp"
+  | "alertDaysPresets"
+  | "alertDaysInput"
+  | "alertDaysAdd"
+  | "alertDaysRemoveTemplate"
+  | "alertDaysDayTemplate"
+  | "alertDaysErrors"
   | "createDocument"
   | "saveChanges"
   | "filesNotice"
@@ -144,10 +154,12 @@ function DatesFields({
 function AlertsSection({
   checked,
   onToggle,
+  alertDays,
   labels,
 }: {
   checked: boolean;
   onToggle: (checked: boolean) => void;
+  alertDays: number[];
   labels: PaperFormLabels;
 }) {
   return (
@@ -164,6 +176,21 @@ function AlertsSection({
         <span>{labels.alerts}</span>
       </label>
       <p className="app-member-note">{labels.createEventForExpiry}</p>
+      {checked ? (
+        <AlertDaysField
+          initial={alertDays}
+          labels={{
+            legend: labels.alertDaysLegend,
+            help: labels.alertDaysHelp,
+            presets: labels.alertDaysPresets,
+            inputLabel: labels.alertDaysInput,
+            add: labels.alertDaysAdd,
+            removeTemplate: labels.alertDaysRemoveTemplate,
+            dayTemplate: labels.alertDaysDayTemplate,
+            errors: labels.alertDaysErrors,
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -270,7 +297,12 @@ export function PaperForm({
       />
 
       {showAlerts ? (
-        <AlertsSection checked={alertsEnabled} onToggle={setAlertsEnabled} labels={labels} />
+        <AlertsSection
+          checked={alertsEnabled}
+          onToggle={setAlertsEnabled}
+          alertDays={initial.alertDays}
+          labels={labels}
+        />
       ) : null}
 
       {state.status === "error" ? (

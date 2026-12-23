@@ -419,7 +419,7 @@ describe("createInMemoryEventLinkPort", () => {
     await expect(port.get(SOURCE)).resolves.toEqual(first);
   });
 
-  it("update rewrites only startsAt and ignores title and reminders without validating them", async () => {
+  it("update rewrites startsAt and the validated reminders while ignoring the title", async () => {
     const port = createInMemoryEventLinkPort();
     await port.create(SOURCE, INPUT);
 
@@ -427,14 +427,24 @@ describe("createInMemoryEventLinkPort", () => {
       ...INPUT,
       title: "",
       startsAt: "2027-02-20",
-      reminders: [{ value: 0, unit: "days" }],
+      reminders: [{ value: 30, unit: "days" }, { value: 7, unit: "hours" }],
     });
 
     await expect(port.get(SOURCE)).resolves.toMatchObject({
       startsAt: "2027-02-20",
       title: "Insurance",
-      reminders: [{ value: 7, unit: "days" }],
+      reminders: [{ value: 30, unit: "days" }, { value: 7, unit: "hours" }],
     });
+
+    await expect(
+      rejectionCode(
+        port.update(SOURCE, {
+          ...INPUT,
+          startsAt: "2027-02-20",
+          reminders: [{ value: 0, unit: "days" }],
+        }),
+      ),
+    ).resolves.toBe("invalid_input");
   });
 
   it("rejects update for a source that does not exist", async () => {
@@ -481,14 +491,10 @@ describe("createInMemoryEventLinkPort", () => {
       { ...INPUT, reminders: [{ value: 1, unit: "hours" }, { value: 1, unit: "hours" }] },
       {
         ...INPUT,
-        reminders: [
-          { value: 1, unit: "days" },
-          { value: 2, unit: "days" },
-          { value: 3, unit: "days" },
-          { value: 4, unit: "days" },
-          { value: 5, unit: "days" },
-          { value: 6, unit: "days" },
-        ],
+        reminders: Array.from({ length: 11 }, (_, index) => ({
+          value: index + 1,
+          unit: "days" as const,
+        })),
       },
     ];
 

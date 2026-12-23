@@ -3,6 +3,7 @@ import type {
   EventLinkSource,
   EventReminderSpec,
 } from "@027apps/core/api/event-links.js";
+import { DEFAULT_ALERT_DAYS, normalizeAlertDays } from "./alert-days";
 import { localizedCatalogue } from "./catalogue";
 import { DocumentsDomainError } from "./errors";
 import { expiryText } from "./expiry";
@@ -16,13 +17,15 @@ import { isCalendarDate } from "./renewals";
  * A document expiry is a calendar date with no time. It travels as
  * `startsAt: "YYYY-MM-DD"`; the dates adapter stores an all-day event
  * (`all_day = true` + `starts_on`) and derives its anchor at 09:00 of
- * `localization.timezone`. Reminder offsets are the 60/30/7 bands measured
- * before expiry at that same derived anchor; any offset whose reminder is
- * already past is omitted so the dates module does not reject the create.
+ * `localization.timezone`. Reminder offsets are the document's `alert_days`
+ * (60/30/7 unless configured otherwise) measured before expiry at that same
+ * derived anchor; any offset whose reminder is already past is omitted so the
+ * dates module does not reject the create.
  */
 export const DOCUMENT_EVENT_MODULE_KEY = "papers";
 export const DOCUMENT_EVENT_SOURCE_FIELD = "expires_on";
-export const RENEWAL_REMINDER_DAYS = [60, 30, 7] as const;
+/** Historical default offsets; kept as the default for documents without `alert_days`. */
+export const RENEWAL_REMINDER_DAYS = DEFAULT_ALERT_DAYS;
 export const ALL_DAY_ANCHOR_HOUR = 9;
 /** Bounded lazy reconciliation page (spec §7.7). */
 export const RECONCILE_PER_PAGE = 10;
@@ -167,22 +170,25 @@ export function documentReminderAt(
 }
 
 /**
- * Only the 60/30/7 reminders whose `remind_at` is still in the future, in
- * descending order. A document expiring in two days sends none (the event is
- * created with `reminders: []` and the owner can add their own in events).
+ * Only the configured `alert_days` reminders whose `remind_at` is still in
+ * the future, in descending order. A document expiring in two days with the
+ * default cadence sends none (the event is created with `reminders: []` and
+ * the owner can add their own in events).
  */
 export function futureDocumentReminders(
   expiresOn: string,
   timezone: string,
   now: Date,
+  alertDays: readonly number[] = DEFAULT_ALERT_DAYS,
 ): EventReminderSpec[] {
   const day = requireDay(expiresOn, "expires_on");
   const zone = requireTimezone(timezone);
   if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
     throw validation("now must be a valid date", "now");
   }
+  const days = normalizeAlertDays(alertDays);
   const reminders: EventReminderSpec[] = [];
-  for (const value of RENEWAL_REMINDER_DAYS) {
+  for (const value of days) {
     const remindAt = Date.parse(documentReminderAt(day, value, zone));
     if (remindAt > now.getTime()) {
       reminders.push({ value, unit: "days" });
@@ -228,6 +234,8 @@ export interface DocumentEventDocument {
   id: string;
   category_key: string;
   expires_on: string | null;
+  /** Days before expiry to remind; defaults to the historical 60/30/7. */
+  alert_days?: readonly number[] | null;
 }
 
 export interface DocumentEventInputOptions {
@@ -254,12 +262,13 @@ export function documentEventInput(
   const expiresOn = requireDay(document.expires_on, "expires_on");
   const timezone = requireTimezone(options.timezone ?? "UTC");
   const source = documentEventSource(document.id);
+  const alertDays = document.alert_days ?? DEFAULT_ALERT_DAYS;
   return {
     moduleKey: source.moduleKey,
     recordId: source.recordId,
     title: documentEventTitle(document.category_key, options.locale),
     startsAt: expiresOn,
-    reminders: futureDocumentReminders(expiresOn, timezone, options.now),
+    reminders: futureDocumentReminders(expiresOn, timezone, options.now, alertDays),
   };
 }
 

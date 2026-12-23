@@ -306,7 +306,7 @@ describe("owner-only Papers 1.7.0", () => {
 
       // 1.7.0 removes the holder table/column and keeps every document owner.
       const removed = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(removed.version).toBe("1.8.0");
+      expect(removed.version).toBe("1.9.0");
       expect(await hasHoldersSchema(c)).toBe(false);
       const { rows: columns } = await query(
         c,
@@ -464,7 +464,7 @@ describe("owner-only Papers 1.7.0", () => {
       );
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", full);
-      expect(upgraded.version).toBe("1.8.0");
+      expect(upgraded.version).toBe("1.9.0");
       expect(await hasHoldersSchema(c)).toBe(false);
       expect((await query(c, "select count(*)::int as total from module_papers.papers")).rows[0]).toEqual({
         total: 1,

@@ -46,6 +46,18 @@ export interface PaperLabels extends DocumentListLabels {
   leaveEmptyNumber: string;
   alerts: string;
   createEventForExpiry: string;
+  alertDaysLegend: string;
+  alertDaysHelp: string;
+  alertDaysPresets: string;
+  alertDaysInput: string;
+  alertDaysAdd: string;
+  alertDaysRemoveTemplate: string;
+  alertDaysDayTemplate: string;
+  alertDaysErrors: {
+    range: string;
+    duplicate: string;
+    max: string;
+  };
   alertsOff: string;
   linkedToEvent: string;
   notSynced: string;
@@ -115,6 +127,20 @@ export function paperFailureText(
   return (errors as Record<string, string>)[failure] ?? errors.failed;
 }
 
+/** Labels the shared AlertDaysField consumes, taken from the PWA Papers copy. */
+export function paperAlertDaysLabels(labels: PaperLabels) {
+  return {
+    legend: labels.alertDaysLegend,
+    help: labels.alertDaysHelp,
+    presets: labels.alertDaysPresets,
+    inputLabel: labels.alertDaysInput,
+    add: labels.alertDaysAdd,
+    removeTemplate: labels.alertDaysRemoveTemplate,
+    dayTemplate: labels.alertDaysDayTemplate,
+    errors: labels.alertDaysErrors,
+  };
+}
+
 export function paperStateLabel(state: DocumentState | string, tr: Translator): string {
   switch (state) {
     case "in_progress":
@@ -144,6 +170,57 @@ export function paperLinkStatusLabel(
   }
 }
 
+const EMPTY_ALERT_DAYS_ERRORS = { range: "", duplicate: "", max: "" };
+
+function eventLinkPaperLabels(tr: Translator, includeEventLinks: boolean) {
+  if (!includeEventLinks) {
+    return {
+      alertsOn: "",
+      alerts: "",
+      createEventForExpiry: "",
+      alertDaysLegend: "",
+      alertDaysHelp: "",
+      alertDaysPresets: "",
+      alertDaysInput: "",
+      alertDaysAdd: "",
+      alertDaysRemoveTemplate: "",
+      alertDaysDayTemplate: "",
+      alertDaysErrors: EMPTY_ALERT_DAYS_ERRORS,
+      alertsOff: "",
+      linkedToEvent: "",
+      notSynced: "",
+      eventDismissed: "",
+      removalPending: "",
+    };
+  }
+  return {
+    alertsOn: tr("Alerts on"),
+    alerts: tr("Alerts"),
+    createEventForExpiry: tr(
+      "Alerts create an event in Dates with reminders on the days you choose before expiry",
+    ),
+    alertDaysLegend: tr("Days before expiry"),
+    alertDaysHelp: tr(
+      "Choose how many days before expiry to be reminded. Reminders are sent by Dates.",
+    ),
+    alertDaysPresets: tr("Quick presets"),
+    alertDaysInput: tr("Days before"),
+    alertDaysAdd: tr("Add reminder"),
+    alertDaysRemoveTemplate: tr("Remove {days}"),
+    alertDaysDayTemplate: tr("Days before: {days}"),
+    alertDaysErrors: {
+      range: tr("Enter a whole number from 1 to 365."),
+      duplicate: tr("That reminder is already added."),
+      max: tr("You can add up to 10 reminders."),
+    },
+    alertsOff: tr("Alerts are off"),
+    linkedToEvent: tr("Linked to an event"),
+    notSynced: tr("Not synced"),
+    eventDismissed: tr("Event dismissed"),
+    removalPending: tr("Removal pending"),
+  };
+}
+
 /**
  * All Papers PWA copy, built once per request so every screen agrees. Without
  * the event port the event and alerts strings stay empty, so no copy about the
@@ -152,6 +229,7 @@ export function paperLinkStatusLabel(
 export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabels {
   return {
     ...appDocumentListLabels(tr),
+    ...eventLinkPaperLabels(tr, includeEventLinks),
     papers: tr("Papers"),
     newDocument: tr("New document"),
     editDocument: tr("Edit document"),
@@ -172,7 +250,6 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     breadcrumb: tr("Breadcrumb"),
     documentsCount: tr("Documents: {count}"),
     archived: tr("Archived"),
-    alertsOn: includeEventLinks ? tr("Alerts on") : "",
     selectCategory: tr("Select a category"),
     title: tr("Document name"),
     titleHelp: tr("Shown in the list. If left empty, the category name is used."),
@@ -186,13 +263,6 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     numberHint: tr("ID, policy, card… Can be left empty."),
     removeNumber: tr("Remove number"),
     leaveEmptyNumber: tr("Leave empty to keep the current number."),
-    alerts: includeEventLinks ? tr("Alerts") : "",
-    createEventForExpiry: includeEventLinks ? tr("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry") : "",
-    alertsOff: includeEventLinks ? tr("Alerts are off") : "",
-    linkedToEvent: includeEventLinks ? tr("Linked to an event") : "",
-    notSynced: includeEventLinks ? tr("Not synced") : "",
-    eventDismissed: includeEventLinks ? tr("Event dismissed") : "",
-    removalPending: includeEventLinks ? tr("Removal pending") : "",
     renewalHistory: tr("Renewal history"),
     noRenewalsYet: tr("No renewals yet."),
     started: tr("Started"),

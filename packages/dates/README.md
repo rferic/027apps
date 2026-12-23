@@ -81,8 +81,10 @@ the migrations and drops the schema.
   `remove` over source projections in the caller's transaction with a
   `SAVEPOINT`; `create`/`remove` are idempotent, a date-only `startsAt`
   (`YYYY-MM-DD`) is stored as an all-day event anchored at 09:00 of the
-  instance `tz`, `update` rewrites only the date and re-arms the same offsets,
-  and a dismissed projection is not revived until `remove` frees the terna.
+  instance `tz`, `update` rewrites the date and the validated reminder spec
+  (re-arming the new offsets and cancelling stale scheduled ones with
+  `spec_changed`), and a dismissed projection is not revived until `remove`
+  frees the terna.
   The host registers the factory in `apps/admin/src/lib/module-ports.ts`.
 - Settings: `default_reminder_value`, `default_reminder_unit` and
   `max_reminders`; see `docs/settings.md`.

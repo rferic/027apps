@@ -32,12 +32,15 @@ DDL (`owner_id` on documents backfilled from `created_by` and the legacy
 holder's linked `user_id`, owner-only views/policies, owner-only widgets and
 demo hooks, and the removal of `papers.visibility`), the 1.6.1 DDL
 (`seed_demo` assigns the demo documents to the installing admin carried in
-`ids.operator_id`, falling back to the demo users when absent), and the 1.7.0
+`ids.operator_id`, falling back to the demo users when absent), the 1.7.0
 DDL (drops the legacy `paper_holders` table and `papers.holder_id` column,
 recreates the owner-only views/policies, widgets and holder-less demo hooks,
-preserving every document, owner, number and renewal).
+preserving every document, owner, number and renewal), the 1.8.0 DDL (`title`,
+per-cycle renewal numbers and `personal.card`) and the 1.9.0 DDL
+(`papers.alert_days` with its 1..10 unique whole-day 1..365 constraint,
+defaulting existing documents to 60/30/7).
 Activation makes it visible to the users it is granted to. Uninstalling
-reverses the migrations in reverse order (1.8.0 → 1.7.0 → 1.6.1 → 1.6.0 → 1.5.0 →
+reverses the migrations in reverse order (1.9.0 → 1.8.0 → 1.7.0 → 1.6.1 → 1.6.0 → 1.5.0 →
 1.4.0 → 1.3.0 → 1.2.0 → 1.1.0 → 1.0.0), drops the tables, views and widget
 functions without leaving anything behind, and calls no other module.
 
@@ -64,8 +67,9 @@ leave inaccessible null-owner rows.
   `/api/v1/papers/categories` and on document projections.
 - Documents carry a mandatory category, optional title (document name, max
   120, fallback to the category label), subject (person or asset, max 60),
-  issuer, dates, renewal state, number metadata and a per-document alerts
-  switch.
+  issuer, dates, renewal state, number metadata, a per-document alerts
+  switch and `alert_days` (configured reminders in days before expiry, default
+  `[60, 30, 7]`, 1..10 unique whole days 1..365 normalized descending).
 - Renewal state machine (`pending` / `in_progress` / `renewed`): explicit
   `start`, `cancel` and `finish` transitions only, no automatic transition;
   archiving never changes the state. `paper_renewals` keeps every cycle and a
@@ -90,20 +94,24 @@ leave inaccessible null-owner rows.
   service): the optional EventLinkPort creates, updates, reads and removes the
   event linked to a document's expiry. The expiry travels as a date-only
   `startsAt` (`YYYY-MM-DD`) so the event is all-day with its derived 09:00
-  anchor in `localization.timezone`; only future 60/30/7 reminders are sent and
-  the title is `Renew: {category label}` without subject or number.
+  anchor in `localization.timezone`; only future reminders from the document's
+  `alert_days` (default 60/30/7) are sent and the title is
+  `Renew: {category label}` without subject or number.
   `alerts_enabled` starts off; enabling requires an expiry and `available()`
   and creates/updates the event before responding; disabling or removing the
   expiry calls `remove(source)` (a failure keeps the link and switch, or leaves
-  a pending removal when the expiry is removed). Reads reconcile lazily
-  (detail always, list only changed rows up to `RECONCILE_PER_PAGE`), mark a
-  link dismissed when `get` stays null after one `create`, and drain pending
+  a pending removal when the expiry is removed). Changing `alert_days` while
+  alerts are on pushes `update` with the new reminder spec so Dates cancels
+  stale scheduled offsets and arms the new ones; `expires_on` changes keep the
+  configured days. Reads reconcile lazily (detail always, list only changed
+  rows up to `RECONCILE_PER_PAGE`) when the date or reminder spec differs, mark
+  a link dismissed when `get` stays null after one `create`, and drain pending
   removals when the bridge returns. The bridge adds no job and no cross-schema
   FK; the module never imports `packages/dates` and never declares `events`,
   `channels` or `requires`. With the port unavailable `event_link` is null and
   no operation reaches it. The alerts switch and form carry a helper in all
   nine locales explaining that alerts create an event in Dates with reminders
-  60, 30 and 7 days before expiry; the message is only rendered while the
+  on the days you choose before expiry; the message is only rendered while the
   dates port is available. On Android, turning alerts on asks for notification
   permission when it is not granted yet, and a document with alerts on warns
   when Android has notifications blocked with a shortcut to the system
@@ -127,9 +135,11 @@ leave inaccessible null-owner rows.
   `days_left`, the localized expiry band and only the masked number, and opens
   the detail (`?document=<id>`) with category/group/subject, the reveal
   button, renewal history, renewal/archive/delete actions and the alerts switch
-  only with an expiry and an available event port; the create/edit forms
-  require a category grouped by the ten catalogue groups and ask about the
-  event only when the port is available. Every page uses the module service
+  only with an expiry and an available event port; the alerts form and switch
+  edit the reminder days (quick presets plus a custom 1..365 day) with a
+  helper explaining Dates sends them; the create/edit forms require a category
+  grouped by the ten catalogue groups and ask about the event only when the
+  port is available. Every page uses the module service
   (same owner-only rules as the API), mentions events only when the port is
   available, and states that files are stored only on the Android app: the
   panel manages metadata, never files.
@@ -180,3 +190,30 @@ The API routes live under `/api/v1/papers` with `papers:read` and
 the paper list, a strict JSON-only contract with no file routes and an OpenAPI
 registry kept in step by `pnpm check:openapi`. See
 [`docs/api.md`](docs/api.md).
+
+## Configurable alert days (1.9.0)
+
+Migration `1.9.0` (`sql/011-alert-days.sql`) adds
+`papers.alert_days int[] not null default array[60, 30, 7]` and the immutable
+`paper_alert_days_valid(int[])` function with the `papers_alert_days_valid`
+check constraint: 1..10 unique whole days between 1 and 365 (empty, duplicated,
+0 or >365 are rejected; the API additionally normalizes the list in descending
+order). Existing documents keep the 60/30/7 cadence through the default.
+`sql/011-alert-days.down.sql` drops the constraint, column and function without
+deleting any document, renewal or event link.
+
+- `@027apps/papers/alert-days.js` exposes `DEFAULT_ALERT_DAYS = [60, 30, 7]`,
+  `normalizeAlertDays` and `sameAlertDays`; `create`/`update` accept
+  `alert_days`, default to 60/30/7 on create and reject invalid lists with
+  `validation_failed` (`field: "alert_days"`). The document projection includes
+  `alert_days` on list, detail, create and edit responses and over MCP.
+- The bridge builds `reminders` from `alert_days` (future offsets only) and
+  pushes `update` when `alert_days` changes with alerts on. Dates applies the
+  new `reminder_spec` on `update`, cancelling stale scheduled offsets with
+  `spec_changed` and arming the new ones; `create`, delete and disabling alerts
+  work as before. Dates' `dates.reminder` push job still delivers the reminders
+  (24-hour grace).
+- Panel (`/panel/papers`), PWA (`/app/papers`) and Android show the alert days
+  editor when alerts are on (toggle plus removable chips, quick presets and a
+  custom 1..365 day, maximum 10; mobile-friendly, nine locales). The helper now
+  says reminders are sent by Dates on the days chosen.

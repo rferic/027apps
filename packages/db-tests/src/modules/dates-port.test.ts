@@ -295,13 +295,13 @@ describe("dates EventLinkPort adapter (P1)", () => {
       ).toEqual([tokyoAnchor(oldDate), tokyoAnchor(oldDate)]);
 
       // The consumer changes its date and calls update in the same transaction.
-      // Title and reminders in the input are deliberately different and ignored.
+      // The title stays owned by create; the reminder spec is validated and kept.
       record.expiresOn = newDate;
       await port.update(
         source,
         inputOf(record, "expires_on", {
           title: "Attempted rename",
-          reminders: [{ value: 1, unit: "hours" }],
+          reminders,
         }),
       );
 
@@ -363,6 +363,84 @@ describe("dates EventLinkPort adapter (P1)", () => {
         title: "Passport expiry",
         reminders,
       });
+    });
+  });
+
+  it("applies a new reminder spec on update, cancelling stale scheduled offsets with spec_changed", async () => {
+    await inRollback(async (c) => {
+      const { admin } = await setup(c);
+      const ana = await grantedUser(c, admin);
+      const port = await portFor(c, ana);
+      const now = await txNow(c);
+      const date = utcDate(addDays(now, 100));
+      const record = fakeRecord("doc-p1-spec", date, "2020-01-01");
+      const source = sourceOf(record, "expires_on");
+      await port.create(
+        source,
+        inputOf(record, "expires_on", {
+          reminders: [
+            { value: 30, unit: "days" },
+            { value: 7, unit: "days" },
+          ],
+        }),
+      );
+      const { rows: created } = await query(
+        c,
+        "select id from module_dates.dates_events where source_record_id = 'doc-p1-spec' and source_field = 'expires_on'",
+      );
+      const eventId = String(created[0]!.id);
+
+      await port.update(
+        source,
+        inputOf(record, "expires_on", {
+          reminders: [
+            { value: 60, unit: "days" },
+            { value: 14, unit: "days" },
+          ],
+        }),
+      );
+
+      const { rows: eventRows } = await query(
+        c,
+        "select reminder_spec from module_dates.dates_events where id = $1",
+        [eventId],
+      );
+      expect(eventRows[0]!.reminder_spec).toEqual([
+        { value: 60, unit: "days" },
+        { value: 14, unit: "days" },
+      ]);
+      const { rows: reminderRows } = await query(
+        c,
+        `select value, state, reason_code
+           from module_dates.dates_event_reminders
+          where event_id = $1
+          order by value desc, state`,
+        [eventId],
+      );
+      const scheduled = reminderRows.filter((row) => row.state === "scheduled");
+      expect(scheduled.map((row) => Number(row.value)).sort((a, b) => b - a)).toEqual([60, 14]);
+      const cancelled = reminderRows.filter((row) => row.state === "cancelled");
+      expect(cancelled).toHaveLength(2);
+      expect(cancelled.every((row) => row.reason_code === "spec_changed")).toBe(true);
+
+      // An invalid reminder spec is rejected with invalid_input and leaves the event unchanged.
+      await expect(
+        rejectionCode(
+          port.update(
+            source,
+            inputOf(record, "expires_on", { reminders: [{ value: 0, unit: "days" }] }),
+          ),
+        ),
+      ).resolves.toBe("invalid_input");
+      const after = await query(
+        c,
+        "select reminder_spec from module_dates.dates_events where id = $1",
+        [eventId],
+      );
+      expect(after.rows[0]!.reminder_spec).toEqual([
+        { value: 60, unit: "days" },
+        { value: 14, unit: "days" },
+      ]);
     });
   });
 });

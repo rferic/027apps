@@ -30,6 +30,7 @@ import {
   type DocumentSummary,
 } from "../../src/service";
 import { documentDisplayTitle, presentDocument, type DocumentView } from "../../src/views";
+import { AlertDaysField } from "../components/alert-days-field";
 import { DocumentNumberReveal } from "../components/document-number-reveal";
 import {
   CatalogueFilterChips,
@@ -110,6 +111,25 @@ function catalogueOptions(context: ModulePageContext): CatalogueOptions {
       color: category.color,
       icon: category.icon,
     })),
+  };
+}
+
+const DEFAULT_ALERT_DAYS = [60, 30, 7];
+
+function alertDaysLabels(tr: Translate) {
+  return {
+    legend: tr("Days before expiry"),
+    help: tr("Choose how many days before expiry to be reminded. Reminders are sent by Dates."),
+    presets: tr("Quick presets"),
+    inputLabel: tr("Days before"),
+    add: tr("Add reminder"),
+    removeTemplate: tr("Remove {days}"),
+    dayTemplate: tr("Days before: {days}"),
+    errors: {
+      range: tr("Enter a whole number from 1 to 365."),
+      duplicate: tr("That reminder is already added."),
+      max: tr("You can add up to 10 reminders."),
+    },
   };
 }
 
@@ -310,8 +330,14 @@ function DocumentForm({
               {tr("Alerts")}
             </label>
             <span className="text-[11px] text-muted-foreground">
-              {tr("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry")}
+              {tr(
+                "Alerts create an event in Dates with reminders on the days you choose before expiry",
+              )}
             </span>
+            <AlertDaysField
+              initial={document?.alert_days ?? DEFAULT_ALERT_DAYS}
+              labels={alertDaysLabels(tr)}
+            />
           </div>
         ) : null}
         <div className="flex flex-wrap gap-2">
@@ -408,8 +434,12 @@ function AlertsSwitch({
         {tr("Alerts")}
       </label>
       <span className="text-[11px] text-muted-foreground">
-        {tr("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry")}
+        {tr("Alerts create an event in Dates with reminders on the days you choose before expiry")}
       </span>
+      <AlertDaysField
+        initial={document.alert_days ?? DEFAULT_ALERT_DAYS}
+        labels={alertDaysLabels(tr)}
+      />
       <span data-link-status={link.status} className="text-[11px] text-muted-foreground">
         {linkStatusLabel(link.status, tr)}
       </span>

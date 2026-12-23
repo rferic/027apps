@@ -508,9 +508,17 @@ export async function setPaperAlerts(
   user: PanelUser,
   locale: string,
   documentId: string,
-  enabled: boolean,
+  options: { enabled: boolean; alertDays?: number[] | null },
 ): Promise<void> {
   const { deps } = await requireWrite(user, locale);
-  if (enabled) await enableDocumentAlerts(deps, user.id, documentId, { locale });
-  else await disableDocumentAlerts(deps, user.id, documentId);
+  if (options.enabled) {
+    await enableDocumentAlerts(deps, user.id, documentId, {
+      locale,
+      ...(options.alertDays !== undefined && options.alertDays !== null
+        ? { alert_days: options.alertDays }
+        : {}),
+    });
+  } else {
+    await disableDocumentAlerts(deps, user.id, documentId);
+  }
 }

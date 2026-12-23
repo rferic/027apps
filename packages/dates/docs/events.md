@@ -27,9 +27,12 @@ The adapter (`src/port.ts`) implements Core's `EventLinkPort` inside the
 caller's transaction using a `SAVEPOINT`. `create` is idempotent by terna; a
 date-only `startsAt` (`YYYY-MM-DD`) creates an all-day event (`all_day = true`,
 `starts_on`, instance `tz`, derived 09:00 anchor) while an ISO instant creates a
-timed event (`all_day = false`, `starts_at`). `update` rewrites only the date
-(and recomputes the all-day anchor) and ignores title and reminders; `get`
-returns the calendar date for an all-day event or the instant otherwise.
+timed event (`all_day = false`, `starts_at`). `update` rewrites the date (and
+recomputes the all-day anchor) and the validated `reminders` spec: the event's
+`reminder_spec` is replaced and `armReminders` cancels stale scheduled offsets
+with `spec_changed` while arming the new ones (the title stays owned by
+`create`); `get` returns the calendar date for an all-day event or the instant
+otherwise.
 Dismissed projections are hidden from `get`, are not revived by `create` or
 `update`, and only `remove` deletes the row (dismissal included) to free the
 terna. Local edits that try to change the date of a `source` event are rejected

@@ -182,6 +182,26 @@ describe("createDocumentAction", () => {
     });
   });
 
+  it("sends alert_days parsed from the hidden field and rejects malformed lists", async () => {
+    await expect(
+      createDocumentAction(
+        INITIAL,
+        form({ ...createFormBody(), alert_days: "14, 60, 30" }, ["alerts_field", "alerts_enabled"]),
+      ),
+    ).rejects.toThrow(`NEXT_REDIRECT:/app/papers/${DOCUMENT}`);
+    expect(mocks.createPaper).toHaveBeenLastCalledWith(
+      USER,
+      "es",
+      expect.objectContaining({ alert_days: [14, 60, 30], alerts_enabled: true }),
+    );
+
+    mocks.createPaper.mockClear();
+    await expect(
+      createDocumentAction(INITIAL, form({ ...createFormBody(), alert_days: "60,x" })),
+    ).resolves.toEqual({ status: "error", failure: "validation_failed" });
+    expect(mocks.createPaper).not.toHaveBeenCalled();
+  });
+
   it("omits alerts_enabled when the switch was not offered and maps domain errors", async () => {
     await expect(createDocumentAction(INITIAL, createForm())).rejects.toThrow("NEXT_REDIRECT");
     const input = mocks.createPaper.mock.calls[0]?.[2] as Record<string, unknown>;
@@ -257,6 +277,26 @@ describe("updateDocumentAction", () => {
       DOCUMENT,
       expect.objectContaining({ number: "999", alerts_enabled: true }),
     );
+  });
+
+  it("sends alert_days on edit only when the form carries it", async () => {
+    await expect(
+      updateDocumentAction(
+        INITIAL,
+        updateForm({ alert_days: "90,7" }, ["alerts_field", "alerts_enabled"]),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.updatePaper).toHaveBeenLastCalledWith(
+      USER,
+      "es",
+      DOCUMENT,
+      expect.objectContaining({ alert_days: [90, 7] }),
+    );
+
+    mocks.updatePaper.mockClear();
+    await expect(updateDocumentAction(INITIAL, updateForm())).rejects.toThrow("NEXT_REDIRECT");
+    const input = mocks.updatePaper.mock.calls[0]?.[3] as Record<string, unknown>;
+    expect(input).not.toHaveProperty("alert_days");
   });
 
   it("refuses a malformed id and ignores any legacy visibility field", async () => {
@@ -431,13 +471,40 @@ describe("setPaperAlertsAction", () => {
         form({ document: DOCUMENT }, ["alerts_field", "alerts_enabled"]),
       ),
     ).resolves.toEqual({ status: "success" });
-    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, true);
+    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, { enabled: true });
 
     await expect(
       setPaperAlertsAction(INITIAL, form({ document: DOCUMENT }, ["alerts_field"])),
     ).resolves.toEqual({ status: "success" });
-    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, false);
+    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, { enabled: false });
     expect(mocks.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("forwards alert_days from the detail alerts form and rejects malformed lists", async () => {
+    await expect(
+      setPaperAlertsAction(
+        INITIAL,
+        form({ document: DOCUMENT, alert_days: "60,30" }, ["alerts_field", "alerts_enabled"]),
+      ),
+    ).resolves.toEqual({ status: "success" });
+    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, { enabled: true, alertDays: [60, 30] });
+
+    await expect(
+      setPaperAlertsAction(
+        INITIAL,
+        form({ document: DOCUMENT, alert_days: "" }, ["alerts_field", "alerts_enabled"]),
+      ),
+    ).resolves.toEqual({ status: "success" });
+    expect(mocks.setPaperAlerts).toHaveBeenLastCalledWith(USER, "es", DOCUMENT, { enabled: true, alertDays: [] });
+
+    mocks.setPaperAlerts.mockClear();
+    await expect(
+      setPaperAlertsAction(
+        INITIAL,
+        form({ document: DOCUMENT, alert_days: "abc" }, ["alerts_field", "alerts_enabled"]),
+      ),
+    ).resolves.toEqual({ status: "error", failure: "validation_failed" });
+    expect(mocks.setPaperAlerts).not.toHaveBeenCalled();
   });
 
   it("requires the alerts field and reports bridge errors", async () => {

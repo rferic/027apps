@@ -202,7 +202,7 @@ describe("documents package", () => {
         c,
         "select public_names, version from public.module_registry where key = 'papers'",
       );
-      expect(registry[0]!.version).toBe("1.8.0");
+      expect(registry[0]!.version).toBe("1.9.0");
       expect(registry[0]!.public_names).toEqual({
         en: "Papers",
         es: "Papeles",
@@ -231,6 +231,7 @@ describe("documents package", () => {
         "1.6.1",
         "1.7.0",
         "1.8.0",
+        "1.9.0",
       ]);
 
       // Holders are gone: no table, no view and no holder_id column.
@@ -490,7 +491,7 @@ describe("documents package", () => {
       const oldId = (key: string) => String(oldDocs.find((row) => row.category_key === key)!.id);
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", manifest);
-      expect(upgraded.version).toBe("1.8.0");
+      expect(upgraded.version).toBe("1.9.0");
 
       const { rows: counts } = await query(
         c,
@@ -609,7 +610,7 @@ describe("documents package", () => {
       );
 
       const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", full);
-      expect(upgraded.version).toBe("1.8.0");
+      expect(upgraded.version).toBe("1.9.0");
       const { rows: migrated } = await query(
         c,
         "select title, subject, number_last4 from module_papers.papers where id = $1",
@@ -683,6 +684,90 @@ describe("documents package", () => {
            from module_papers.paper_categories`,
       );
       expect(afterDown[0]).toEqual({ total: 38, cards: 0, fallback_order: 38 });
+    });
+  });
+
+  it("upgrades 1.8.0 to 1.9.0 defaulting alert_days to 60/30/7, enforces the constraint and reverses cleanly", async () => {
+    await inRollback(async (c) => {
+      const full = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8")) as Record<
+        string,
+        unknown
+      > & { migrations: { version: string }[] };
+      const admin = await session(c, "admin", "alert-days-upgrade");
+      const superAdmin = await session(c, "super_admin", "alert-days-super");
+      const previous = {
+        ...full,
+        version: "1.8.0",
+        migrations: full.migrations.filter((migration) => migration.version !== "1.9.0"),
+      };
+      const { rows: installed } = await query(
+        c,
+        "select 1 from public.module_registry where key = 'papers'",
+      );
+      if (installed[0]) {
+        await uninstallModule(moduleDeps(c), { ...superAdmin }, "papers", full, true);
+      }
+      await installModule(moduleDeps(c), admin, previous);
+      await activateModule(moduleDeps(c), admin, "papers");
+
+      const ana = await session(c, "user", "alert-days-ana");
+      const { rows: docs } = await query(
+        c,
+        `insert into module_papers.papers
+           (category_key, title, expires_on, owner_id, created_by)
+         values ('personal.passport', 'Pasaporte de Ana', '2034-01-02', $1, $1)
+         returning id`,
+        [ana.userId],
+      );
+      const docId = String(docs[0]!.id);
+
+      const upgraded = await upgradeModule(moduleDeps(c), admin, "papers", full);
+      expect(upgraded.version).toBe("1.9.0");
+      const { rows: migrated } = await query(
+        c,
+        "select alert_days from module_papers.papers where id = $1",
+        [docId],
+      );
+      expect(migrated[0]!.alert_days).toEqual([60, 30, 7]);
+
+      for (const invalid of ["{}", "{0}", "{366}", "{30,30}", "{1,2,3,4,5,6,7,8,9,10,11}"]) {
+        await c.query("savepoint invalid_alert_days");
+        await expect(
+          query(c, "update module_papers.papers set alert_days = $2::int[] where id = $1", [
+            docId,
+            invalid,
+          ]),
+        ).rejects.toThrow();
+        await c.query("rollback to savepoint invalid_alert_days");
+        await c.query("release savepoint invalid_alert_days");
+      }
+      await query(c, "update module_papers.papers set alert_days = $2::int[] where id = $1", [
+        docId,
+        "{90,14,1}",
+      ]);
+      const { rows: stored } = await query(
+        c,
+        "select alert_days from module_papers.papers where id = $1",
+        [docId],
+      );
+      expect(stored[0]!.alert_days).toEqual([90, 14, 1]);
+
+      await c.query("set local search_path = module_papers, public");
+      await c.query(await readFile(resolve(ROOT, "sql/011-alert-days.down.sql"), "utf8"));
+      await c.query("reset search_path");
+      const { rows: columns } = await query(
+        c,
+        `select column_name from information_schema.columns
+          where table_schema = 'module_papers' and table_name = 'papers'
+            and column_name = 'alert_days'`,
+      );
+      expect(columns).toEqual([]);
+      const { rows: kept } = await query(
+        c,
+        "select title from module_papers.papers where id = $1",
+        [docId],
+      );
+      expect(kept).toEqual([{ title: "Pasaporte de Ana" }]);
     });
   });
 });

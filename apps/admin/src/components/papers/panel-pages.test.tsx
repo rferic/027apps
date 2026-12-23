@@ -63,6 +63,7 @@ function summary(overrides: Partial<DocumentSummary> & { id: string }): Document
     archived_at: null,
     renewed_at: null,
     alerts_enabled: false,
+    alert_days: [60, 30, 7],
     created_at: "2026-12-20T00:00:00.000Z",
     updated_at: "2026-12-20T00:00:00.000Z",
     ...overrides,
@@ -333,7 +334,10 @@ describe("documents panel create and edit forms", () => {
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain('name="alerts_enabled"');
     expect(html).toContain("Alertas");
-    expect(html).toContain("Las alertas crean un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad");
+    expect(html).toContain("Las alertas crean un evento en Fechas con recordatorios en los días que elijas antes de la caducidad");
+    expect(html).toContain('data-alert-days="true"');
+    expect(html).toContain('name="alert_days"');
+    expect(html).toContain('value="60,30,7"');
   });
 
   it("shows the alerts switch on edit only with an expiry and an available port", async () => {
@@ -392,8 +396,11 @@ describe("documents panel alerts switch on detail", () => {
     );
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain("Alertas");
-    expect(html).toContain("Las alertas crean un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad");
+    expect(html).toContain("Las alertas crean un evento en Fechas con recordatorios en los días que elijas antes de la caducidad");
     expect(html).toContain('name="alerts_enabled"');
+    expect(html).toContain('data-alert-days="true"');
+    expect(html).toContain('data-alert-day-preset="60"');
+    expect(html).toContain('data-alert-day-input="true"');
   });
 
   it("never paints the switch without an expiry or without the port", async () => {

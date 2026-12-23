@@ -57,6 +57,7 @@ function editData(
     archived_at: null,
     renewed_at: null,
     alerts_enabled: true,
+    alert_days: [60, 30, 7],
     created_at: "2026-12-20T00:00:00.000Z",
     updated_at: "2026-12-20T00:00:00.000Z",
     ...overrides.document,
@@ -119,7 +120,7 @@ describe("/app/papers/[id]/edit", () => {
     expect(html).toContain('data-alerts-switch="true"');
     expect(html).toContain('name="alerts_field"');
     expect(html).toContain('name="alerts_enabled"');
-    expect(html).toContain("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry");
+    expect(html).toContain("Alerts create an event in Dates with reminders on the days you choose before expiry");
   });
 
   it("hides the alerts switch without an expiry date even when the port is available", async () => {

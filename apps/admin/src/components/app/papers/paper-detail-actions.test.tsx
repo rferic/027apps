@@ -20,6 +20,7 @@ describe("PWA PaperAlertsSwitch", () => {
       <PaperAlertsSwitch
         documentId={DOCUMENT}
         enabled
+        alertDays={[60, 30, 7]}
         status="linked"
         statusLabel="Linked to an event"
         labels={LABELS}
@@ -32,7 +33,11 @@ describe("PWA PaperAlertsSwitch", () => {
     expect(html).toMatch(/name="alerts_enabled"[^>]*checked/);
     expect(html).toContain('data-link-status="linked"');
     expect(html).toContain("Linked to an event");
-    expect(html).toContain("Alerts create an event in Dates with reminders 60, 30 and 7 days before expiry");
+    expect(html).toContain("Alerts create an event in Dates with reminders on the days you choose before expiry");
+    expect(html).toContain('data-alert-days="true"');
+    expect(html).toContain('name="alert_days"');
+    expect(html).toContain('value="60,30,7"');
+    expect(html).toContain('data-alert-day-remove="7"');
     expect(html).toContain(">Save</button>");
     expect(html).not.toContain('type="file"');
   });
@@ -42,6 +47,7 @@ describe("PWA PaperAlertsSwitch", () => {
       <PaperAlertsSwitch
         documentId={DOCUMENT}
         enabled={false}
+        alertDays={[60, 30, 7]}
         status="dismissed"
         statusLabel="Event dismissed"
         labels={LABELS}
@@ -49,6 +55,7 @@ describe("PWA PaperAlertsSwitch", () => {
     );
     expect(html).not.toMatch(/name="alerts_enabled"[^>]*checked/);
     expect(html).toContain("Event dismissed");
+    expect(html).not.toContain('data-alert-days="true"');
   });
 });
 

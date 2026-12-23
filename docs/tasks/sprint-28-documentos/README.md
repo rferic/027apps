@@ -9,6 +9,21 @@ plan: docs/tasks/sprint-28-documentos/spec.md
 
 # Sprint 28 — Documentos y renovaciones
 
+> **Actualización 2026-12-23 (Papers 1.9.0, días de alerta configurables, item 250).** Las
+> alertas dejan de ser fijas 60/30/7: cada documento guarda `alert_days` (`int[]`, por defecto
+> `[60, 30, 7]`, 1..10 enteros únicos 1..365 normalizados de mayor a menor) mediante la
+> migración 1.9.0 (`sql/011-alert-days.sql`, función `paper_alert_days_valid` y check
+> `papers_alert_days_valid`). `POST`/`PATCH /api/v1/papers` y las tools MCP aceptan
+> `alert_days` y toda proyección lo devuelve. Con las alertas activas, cambiar `alert_days`
+> empuja `update` al evento enlazado y Dates aplica el nuevo `reminder_spec` (cancela con
+> `spec_changed` los offsets que sobran y arma los nuevos; el job `remind` con gracia de 24 h
+> sigue enviando `dates.reminder`). Panel, PWA y Android editan la lista en el formulario y en
+> el detalle (presets rápidos + días personalizados, máximo 10, 9 idiomas); las cadenas
+> existentes sobre «60, 30 y 7 días fijos» se sustituyen por «los días que elijas, enviados por
+> Fechas/Dates». La web pública no cambia. Sin migración de Dates. Ver
+> [`packages/papers/README.md`](../../../packages/papers/README.md) y
+> [`packages/papers/docs/api.md`](../../../packages/papers/docs/api.md).
+>
 > **Actualización 2026-12-22 (migración 1.6.0, Papers solo propietario).** El propietario
 > considera el «Hogar» compartido un defecto: los adjuntos viven solo en el móvil del dueño y
 > compartir documentos entre usuarios no tiene sentido. Se eliminan `papers.visibility`, el ajuste

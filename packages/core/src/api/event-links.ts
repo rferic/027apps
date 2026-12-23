@@ -228,7 +228,7 @@ export interface InMemoryEventLinkPort extends EventLinkPort {
   setAvailable(available: boolean): void;
 }
 
-const MAX_REMINDERS = 5;
+const MAX_REMINDERS = 10;
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?Z$/;
 
@@ -317,7 +317,7 @@ function copyReminders(reminders: EventReminderSpec[]): EventReminderSpec[] {
 /**
  * In-memory double of the port for tests and consumers that must not touch the
  * dates schema. It keeps the contract: idempotent `create`/`remove`, `update`
- * only rewriting `startsAt` (ignoring and not validating title/reminders),
+ * rewriting `startsAt` and the validated `reminders` spec (ignoring the title),
  * `source_mismatch`, `invalid_input`, the dismissed-projection rules and the
  * `unavailable` rejection of every operation. Clock-dependent expiry of a
  * reminder is enforced by the dates adapter, not here.
@@ -364,10 +364,12 @@ export function createInMemoryEventLinkPort(
       assertValidSource(source);
       assertSourceMatchesInput(source, input);
       if (!isValidStartsAt(input.startsAt)) throw invalidInput();
+      const reminders = validateReminders(input.reminders);
       const entry = entries.get(keyOf(source));
       if (!entry) throw invalidInput();
       if (entry.dismissed) return;
       entry.startsAt = input.startsAt;
+      entry.reminders = reminders;
     },
 
     async get(source) {

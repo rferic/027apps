@@ -74,7 +74,7 @@ describe("papers manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("papers");
     expect(parsed.name).toBe("Papers");
-    expect(parsed.version).toBe("1.8.0");
+    expect(parsed.version).toBe("1.9.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding.color).toBe("cyan");
@@ -103,7 +103,7 @@ describe("papers manifest", () => {
     expect(manifest.branding.description.trim().length).toBeGreaterThan(0);
   });
 
-  it("declares the 1.0.0 foundation through 1.8.0 title-renewal-numbers migrations with matching digests and safe SQL", async () => {
+  it("declares the 1.0.0 foundation through 1.9.0 alert-days migrations with matching digests and safe SQL", async () => {
     expect(manifest.migrations.map((migration) => migration.version)).toEqual([
       "1.0.0",
       "1.1.0",
@@ -115,6 +115,7 @@ describe("papers manifest", () => {
       "1.6.1",
       "1.7.0",
       "1.8.0",
+      "1.9.0",
     ]);
     const foundation = manifest.migrations[0]!;
     expect(foundation.up).toBe("./sql/001-init.sql");
@@ -146,6 +147,9 @@ describe("papers manifest", () => {
     const modelRenewals = manifest.migrations[9]!;
     expect(modelRenewals.up).toBe("./sql/010-model-renewals.sql");
     expect(modelRenewals.down).toBe("./sql/010-model-renewals.down.sql");
+    const alertDays = manifest.migrations[10]!;
+    expect(alertDays.up).toBe("./sql/011-alert-days.sql");
+    expect(alertDays.down).toBe("./sql/011-alert-days.down.sql");
     for (const migration of manifest.migrations) {
       expect(sha(migration.up), `${migration.version} up`).toBe(migration.digest);
       expect(sha(migration.down), `${migration.version} down`).toBe(migration.down_digest);
@@ -374,6 +378,20 @@ describe("papers manifest", () => {
     expect(down).toContain("drop column title");
     expect(down).toContain("where category_key = 'personal.card'");
     expect(down).toContain("where subject in (");
+    expect(down).not.toMatch(/drop table/i);
+  });
+
+  it("ships the 1.9.0 configurable alert-days migration and its reversible down", async () => {
+    const up = await readFile(resolve(ROOT, "sql/011-alert-days.sql"), "utf8");
+    const down = await readFile(resolve(ROOT, "sql/011-alert-days.down.sql"), "utf8");
+    expect(up).toContain("add column alert_days int[] not null default array[60, 30, 7]");
+    expect(up).toContain("create or replace function paper_alert_days_valid(days int[]) returns boolean");
+    expect(up).toContain("cardinality(days) between 1 and 10");
+    expect(up).toContain("value < 1 or value > 365");
+    expect(up).toContain("add constraint papers_alert_days_valid check (paper_alert_days_valid(alert_days))");
+    expect(down).toContain("drop constraint if exists papers_alert_days_valid");
+    expect(down).toContain("drop column if exists alert_days");
+    expect(down).toContain("drop function if exists paper_alert_days_valid(int[])");
     expect(down).not.toMatch(/drop table/i);
   });
 

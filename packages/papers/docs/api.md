@@ -24,10 +24,10 @@ own 60-per-hour bucket.
 
 | Method | Path | Scope | What it does |
 |---|---|---|---|
-| GET | `/papers` | `papers:read` | The caller's own documents filtered (`category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `category_color`, `category_icon`, `group_key`, `group_label`, `group_color`, `group_icon`, `title`, `subject`, `issuer`, `days_left`, `expiry_status`, `alerts_enabled`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). `q` searches `title`, `subject` and the translated category label. Never returns the full number, files or a shared-visibility field. |
-| POST | `/papers` | `papers:read_write` | Creates a document owned by the caller with a mandatory `category_key` (from the closed catalogue), optional `title` (trimmed 1..120), `subject`, `issuer`, dates, `number` and `alerts_enabled`; returns the document projection and `event_link` (`null` when the dates module is unavailable). A legacy `visibility` field from old Android builds is accepted and ignored. Optional `Idempotency-Key`. |
-| GET | `/papers/{id}` | `papers:read` | The caller's own document without the full number (`not_found` for another user's), with the category/group labels, colours and icons, the expiry projection, `alerts_enabled` and the link state (or `null` without events). |
-| PATCH | `/papers/{id}` | `papers:read_write` | Edits `title`, `subject`, `issuer`, category, dates, number and the alerts switch of the caller's own document (on requires an expiry and an available port; off calls `remove` first; removing the expiry turns alerts off). A legacy `visibility` field is accepted and ignored. Optional `Idempotency-Key`. |
+| GET | `/papers` | `papers:read` | The caller's own documents filtered (`category_key`, `group_key`, `state`, `expiry_status`, `q`, `include_archived`), ordered by expiry (default) or category, with `category_key`, `category_label`, `category_color`, `category_icon`, `group_key`, `group_label`, `group_color`, `group_icon`, `title`, `subject`, `issuer`, `days_left`, `expiry_status`, `alerts_enabled`, `alert_days`, `number_last4` and cursor pagination (`limit`, `cursor`, `next_cursor`). `q` searches `title`, `subject` and the translated category label. Never returns the full number, files or a shared-visibility field. |
+| POST | `/papers` | `papers:read_write` | Creates a document owned by the caller with a mandatory `category_key` (from the closed catalogue), optional `title` (trimmed 1..120), `subject`, `issuer`, dates, `number`, `alerts_enabled` and `alert_days` (1..10 unique whole days 1..365; default `[60, 30, 7]`; normalized descending); returns the document projection and `event_link` (`null` when the dates module is unavailable). A legacy `visibility` field from old Android builds is accepted and ignored. Optional `Idempotency-Key`. |
+| GET | `/papers/{id}` | `papers:read` | The caller's own document without the full number (`not_found` for another user's), with the category/group labels, colours and icons, the expiry projection, `alerts_enabled`, `alert_days` and the link state (or `null` without events). |
+| PATCH | `/papers/{id}` | `papers:read_write` | Edits `title`, `subject`, `issuer`, category, dates, number, the alerts switch and `alert_days` of the caller's own document (on requires an expiry and an available port; off calls `remove` first; removing the expiry turns alerts off; changing `alert_days` with alerts on pushes the new reminder offsets to the linked event). A legacy `visibility` field is accepted and ignored. Optional `Idempotency-Key`. |
 | DELETE | `/papers/{id}` | `papers:read_write` | Deletes the document after unlinking the event (or keeps a pending removal when the bridge is unavailable). Optional `Idempotency-Key`; answers 204. |
 | GET | `/papers/{id}/number` | `papers:read` | The only path to the full number of the caller's own document: `Cache-Control: no-store`, never logged, 60 reveals per user per hour; another user's document is `not_found`. |
 | POST | `/papers/{id}/renewal` | `papers:read_write` | `{ action: "start" \| "finish" \| "cancel", expires_on?, number? }`; `finish` requires a later date and accepts an optional replacement `number` (omitted/null/empty keeps the current number). Returns `{ document: { id, state, expires_on, renewed_at, archived_at, number_last4 }, cycle }` where `cycle.number_last4` is the masked snapshot of the number in effect for the closed cycle. Optional `Idempotency-Key`. |
@@ -159,13 +159,19 @@ use case's transaction (`@027apps/core/api/event-links.js`):
   `disableDocumentAlerts` and the renewal transitions share the bridge.
 - `documentEventInput` fills `startsAt` as `expires_on` (`YYYY-MM-DD`), the
   title as `Renew: {category label}` in the caller's locale (never subject or
-  number) and only the future 60/30/7 day reminders measured from
-  the derived 09:00 anchor of `localization.timezone`.
-- `update` only rewrites the date; changing other metadata never pushes. A failed date push still saves the document and records `last_error`
-  on the link, leaving `synced_expires_on` stale for the next read.
+  number) and only the future reminders from the document's `alert_days`
+  (default 60/30/7) measured from the derived 09:00 anchor of
+  `localization.timezone`.
+- `update` rewrites the date and the reminder spec; changing other metadata
+  never pushes. Changing `alert_days` with alerts on pushes `update` with the
+  new offsets, so Dates cancels stale scheduled reminders (`spec_changed`) and
+  arms the new ones. A failed push still saves the document and records
+  `last_error` on the link, leaving `synced_expires_on` stale for the next
+  read.
 - Reads probe `available()` first: detail reconciles its live link (`get`,
-  compare `startsAt` with `expires_on`, `update` only if different, seal
-  `synced_expires_on`); list reconciles only changed rows up to
+  compare `startsAt` with `expires_on` and the reminder offsets with
+  `alert_days`, `update` only if different, seal `synced_expires_on`); list
+  reconciles only changed rows up to
   `RECONCILE_PER_PAGE`. A `get` `null` tries `create` once and, still `null`,
   marks `dismissed_at` and stops retrying until the explicit switch-on
   regenerates it (`remove` clears the dismissal, then `create`). With
@@ -186,8 +192,9 @@ use case's transaction (`@027apps/core/api/event-links.js`):
   never imports another module.
 
 Alerts do not notify by themselves: turning the switch on creates an all-day
-event in Dates (`Renew: {category label}`) whose future 60/30/7-day reminders
-are delivered as `dates.reminder` push notifications by the Dates `remind` job
+event in Dates (`Renew: {category label}`) whose future reminders from
+`alert_days` (default 60/30/7) are delivered as `dates.reminder` push
+notifications by the Dates `remind` job
 (module-jobs tick). The job accepts a reminder up to 24 hours late because the
 GitHub-driven module-jobs tick is sparse (Dates 1.7.0); the device must have an
 active push registration and notifications enabled. The panel, PWA and Android
@@ -365,3 +372,19 @@ from its subject and adds per-cycle renewal numbers:
 reassigns documents on `personal.card` to `other.other`, renumbers the 38-row
 catalogue, copies `title`/`subject` back into `subject` (truncated to 60) and
 drops the new columns without deleting rows.
+
+## Configurable alert days (1.9.0)
+
+Migration `1.9.0` (`sql/011-alert-days.sql`) adds
+`papers.alert_days int[] not null default array[60, 30, 7]` with the
+`papers_alert_days_valid` check (1..10 unique whole days 1..365). Existing
+documents keep `[60, 30, 7]`, normalized and sorted descending on write.
+`alert_days` is accepted on `POST /papers` and `PATCH /papers/{id}` (and the
+MCP create/update tools), returned on every document projection, and on change
+with alerts on is pushed to the linked Dates event through `EventLinkPort`
+`update`, which applies the new `reminder_spec` (cancelling stale scheduled
+offsets and arming the new ones). Invalid arrays (empty, duplicated, non-integer,
+out of 1..365 or more than 10) answer `400 validation_failed`. The panel, PWA
+and Android alert forms/detail edit the list with quick presets and a custom
+1..365 day; `sql/011-alert-days.down.sql` drops the column, constraint and
+helper function without deleting rows.

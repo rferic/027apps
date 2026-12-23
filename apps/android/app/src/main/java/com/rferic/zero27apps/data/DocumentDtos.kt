@@ -34,6 +34,7 @@ data class DocumentDto(
     @SerialName("archived_at") val archivedAt: String? = null,
     @SerialName("renewed_at") val renewedAt: String? = null,
     @SerialName("alerts_enabled") val alertsEnabled: Boolean = false,
+    @SerialName("alert_days") val alertDays: List<Int> = listOf(60, 30, 7),
     @SerialName("days_left") val daysLeft: Int? = null,
     @SerialName("expiry_status") val expiryStatus: String? = null,
     @SerialName("band_days") val bandDays: Int? = null,
@@ -150,6 +151,7 @@ data class DocumentCreateBody(
     @SerialName("expires_on") val expiresOn: String? = null,
     val state: String? = null,
     @SerialName("alerts_enabled") val alertsEnabled: Boolean? = null,
+    @SerialName("alert_days") val alertDays: List<Int>? = null,
 )
 
 /**
@@ -167,6 +169,7 @@ data class DocumentUpdateBody(
     @SerialName("issued_on") val issuedOn: JsonElement? = null,
     @SerialName("expires_on") val expiresOn: JsonElement? = null,
     @SerialName("alerts_enabled") val alertsEnabled: Boolean? = null,
+    @SerialName("alert_days") val alertDays: List<Int>? = null,
 )
 
 @Serializable
