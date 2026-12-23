@@ -100,7 +100,6 @@
   "Starts on": "Comença el",
   "The date of an event linked to another module is managed by that module.": "La data d'un esdeveniment enllaçat a un altre mòdul la gestiona aquell mòdul.",
   "The event owner cannot leave.": "Qui crea l'esdeveniment no pot sortir.",
-  "The next 30 days of your events and shared events.": "Els propers 30 dies dels teus esdeveniments i dels compartits amb tu.",
   "This event is linked to another module. Its date is read-only here; the title and reminders are edited here.": "Aquest esdeveniment està enllaçat a un altre mòdul. La seva data és de només lectura aquí; el títol i els recordatoris es editen aquí.",
   "Time": "Hora",
   "Time range": "Rang amb hora",
@@ -116,5 +115,6 @@
   "Work": "Feina",
   "You do not have permission to edit this event.": "No tens permís per editar aquest esdeveniment.",
   "You left the event.": "Has sortit de l'esdeveniment.",
-  "Your events and the ones shared with you.": "Els teus esdeveniments i els compartits amb tu."
+  "Your events and the ones shared with you.": "Els teus esdeveniments i els compartits amb tu.",
+  "Your upcoming events and the ones shared with you.": "Els teus propers esdeveniments i els compartits amb tu."
 }

@@ -154,7 +154,7 @@ describe("/app/dates", () => {
     expect(html).toContain('data-category-chip="true"');
     expect(html).toContain('data-category-color="graphite"');
     expect(html).toContain('data-category-icon="bell"');
-    expect(mocks.loadDatesUpcoming).toHaveBeenCalledWith(USER, 30);
+    expect(mocks.loadDatesUpcoming).toHaveBeenCalledWith(USER);
     expect(mocks.loadDatesCalendar).not.toHaveBeenCalled();
   });
 

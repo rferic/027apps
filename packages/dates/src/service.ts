@@ -52,6 +52,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TITLE_MAX = 120;
 const NOTES_MAX = 2000;
 const CANDIDATE_LIMIT = 100;
+/** Cap for an unbounded upcoming list so a long calendar never returns everything. */
+const UPCOMING_LIMIT = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TIME_FIELDS = ["allDay", "startsOn", "endsOn", "startsAt", "endsAt"] as const;
 
@@ -958,12 +960,14 @@ export async function upcomingEvents(
   query: UpcomingEventsQuery = {},
 ): Promise<EventView[]> {
   if (!isUuid(userId)) throw new EventsDomainError("forbidden", "caller is not a user");
-  const days = query.days ?? 30;
-  if (!Number.isInteger(days) || days < 1 || days > 365) {
+  if (query.days !== undefined && (!Number.isInteger(query.days) || query.days < 1 || query.days > 365)) {
     throw validationError("days must be an integer between 1 and 365", { field: "days" });
   }
   const now = nowOf(deps);
-  const until = new Date(now.getTime() + days * DAY_MS).toISOString();
+  // Upcoming means the next events regardless of how far away they are; an
+  // explicit `days` keeps the bounded window for callers that want it.
+  const until =
+    query.days === undefined ? null : new Date(now.getTime() + query.days * DAY_MS).toISOString();
   const { rows } = await deps.db.query(
     `select ${EVENT_COLUMNS}
        from module_dates.dates_events e
@@ -976,8 +980,9 @@ export async function upcomingEvents(
           )
         )
         and e.starts_at >= $2
-        and e.starts_at <= $3
-      order by e.starts_at asc, e.id asc`,
+        and ($3::timestamptz is null or e.starts_at <= $3)
+      order by e.starts_at asc, e.id asc
+      limit ${UPCOMING_LIMIT}`,
     [userId, now.toISOString(), until],
   );
   const events = rows.map(toEventRow);

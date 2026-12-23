@@ -459,7 +459,7 @@ export const DATES_OPERATIONS: readonly OpenApiOperation[] = [
   {
     method: "get",
     path: "/dates/upcoming",
-    summary: "The caller's events starting in the next N days (1..365, default 30).",
+    summary: "The caller's upcoming events, ordered by start. Optional days (1..365) bounds the window; without it, all future events up to 50 are returned.",
     scopes: ["dates:read"],
     query: upcomingQuery,
     response: eventListSchema,

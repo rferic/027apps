@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.28",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Dates: the Upcoming list now shows your next events even when they are more than 30 days away, ordered by start date, so a February event appears in December."),
+                "es" to listOf("Fechas: la lista de Próximos muestra ahora tus próximos eventos aunque estén a más de 30 días, ordenados por fecha de inicio, así que un evento de febrero aparece en diciembre."),
+                "ca" to listOf("Dates: la llista de Propers mostra ara els teus propers esdeveniments encara que siguin a més de 30 dies, ordenats per data d'inici, així que un esdeveniment de febrer apareix al desembre."),
+                "gl" to listOf("Datas: a lista de Próximos mostra agora os teus próximos eventos aínda que estean a máis de 30 días, ordenados pola data de inicio, así que un evento de febreiro aparece en decembro."),
+                "eu" to listOf("Datak: Datozen zerrendak orain zure hurrengo gertaerak erakusten ditu, 30 egun baino gehiago badaude ere, hasiera-dataz ordenatuta; beraz, otsaileko gertaera bat abenduan agertzen da."),
+                "pt" to listOf("Datas: a lista de Próximos mostra agora os teus próximos eventos mesmo que estejam a mais de 30 dias, ordenados pela data de início, por isso um evento de fevereiro aparece em dezembro."),
+                "fr" to listOf("Dates : la liste À venir affiche désormais vos prochains événements même s'ils sont à plus de 30 jours, triés par date de début ; un événement de février apparaît donc en décembre."),
+                "it" to listOf("Date: l'elenco In arrivo mostra ora i tuoi prossimi eventi anche se sono a più di 30 giorni, ordinati per data di inizio, così un evento di febbraio compare a dicembre."),
+                "de" to listOf("Termine: Die Liste „Anstehend“ zeigt jetzt Ihre nächsten Ereignisse auch dann, wenn sie mehr als 30 Tage entfernt sind, sortiert nach Startdatum; ein Ereignis im Februar erscheint also im Dezember."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.27",
             date = "2026-12-23",
             notes = mapOf(

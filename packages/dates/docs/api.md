@@ -21,7 +21,7 @@ of the package service.
 | Method | Path | Scope | What it does |
 |---|---|---|---|
 | GET | `/api/v1/dates?from&to&kind` | `dates:read` | The caller's events occupying the inclusive calendar-day range. All-day events occupy `starts_on..ends_on`; timed ranges overlap by their `[starts_at, ends_at]` interval in the event `tz`; yearly events project their `(month, day)` to the requested year (29 February clamps to 28). Optional `kind` filter over the catalogue (or `source`). |
-| GET | `/api/v1/dates/upcoming?days` | `dates:read` | The caller's events starting in the next `days` (1..365, default 30), ordered by `starts_at`. |
+| GET | `/api/v1/dates/upcoming?days` | `dates:read` | The caller's upcoming events ordered by `starts_at` (at most 50). Without `days`, every future event regardless of distance; with `days` (1..365), only those starting within that window. |
 | GET | `/api/v1/dates/categories?locale` | `dates:read` | Closed event catalogue (6 groups, 18 selectable categories, with `source` apart) with labels translated to the request locale (`locale` query or `Accept-Language`) and each group/category `color` (`--module-*` token name) and `icon`. |
 | GET | `/api/v1/dates/participant-candidates?q` | `dates:read` | People with access to the `dates` module for the participant selector, read from the grants in TS (never the administration endpoints). |
 | GET | `/api/v1/dates/{id}` | `dates:read` | Detail with participants, reminders and source reference, only if the caller is audience. |

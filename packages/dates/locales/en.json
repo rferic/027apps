@@ -100,7 +100,6 @@
   "Starts on": "Starts on",
   "The date of an event linked to another module is managed by that module.": "The date of an event linked to another module is managed by that module.",
   "The event owner cannot leave.": "The event owner cannot leave.",
-  "The next 30 days of your events and shared events.": "The next 30 days of your events and shared events.",
   "This event is linked to another module. Its date is read-only here; the title and reminders are edited here.": "This event is linked to another module. Its date is read-only here; the title and reminders are edited here.",
   "Time": "Time",
   "Time range": "Time range",
@@ -116,5 +115,6 @@
   "Work": "Work",
   "You do not have permission to edit this event.": "You do not have permission to edit this event.",
   "You left the event.": "You left the event.",
-  "Your events and the ones shared with you.": "Your events and the ones shared with you."
+  "Your events and the ones shared with you.": "Your events and the ones shared with you.",
+  "Your upcoming events and the ones shared with you.": "Your upcoming events and the ones shared with you."
 }

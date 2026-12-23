@@ -102,7 +102,7 @@ describe("dates manifest", () => {
         kind: "read",
         audience: "user",
         exposure: "default",
-        description: "List the caller's upcoming family events in the next N days.",
+        description: "List the caller's upcoming family events, optionally within the next N days.",
         scopes: ["dates:read"],
         examples: [
           "What is coming up this month?",

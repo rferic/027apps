@@ -150,11 +150,15 @@ class DateApiTest {
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val api = client(engine)
-        val upcoming = api.datesUpcoming(30)
-        assertEquals("/api/v1/dates/upcoming?days=30", path)
+        val upcoming = api.datesUpcoming()
+        assertEquals("/api/v1/dates/upcoming?", path)
         assertTrue(upcoming.single().allDay)
         assertEquals("1985-04-12", upcoming.single().startsOn)
         assertNull(upcoming.single().endsAt)
+
+        val bounded = api.datesUpcoming(30)
+        assertEquals("/api/v1/dates/upcoming?days=30", path)
+        assertEquals(1, bounded.size)
 
         val range = api.datesRange("2026-12-01", "2026-12-31")
         assertEquals("/api/v1/dates?from=2026-12-01&to=2026-12-31", path)

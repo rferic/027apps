@@ -137,7 +137,7 @@ fun DatesScreen(
     fun loadUpcoming() {
         scope.launch {
             try {
-                upcoming = api.datesUpcoming(30)
+                upcoming = api.datesUpcoming()
             } catch (cause: Throwable) {
                 fail(cause)
             } finally {
