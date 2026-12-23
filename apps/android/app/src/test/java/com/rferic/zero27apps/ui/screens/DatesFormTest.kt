@@ -326,7 +326,7 @@ class DatesFormTest {
         compose.onNodeWithTag("dates-participant-chip-guest-Abuela").assertExists()
         awaitText("Invitado")
 
-        compose.onNodeWithText("Guardar evento").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar evento").performClick()
         compose.waitForIdle()
         assertEquals(
             listOf(

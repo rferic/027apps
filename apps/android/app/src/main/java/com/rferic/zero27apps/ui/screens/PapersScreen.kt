@@ -34,6 +34,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -98,7 +100,15 @@ import com.rferic.zero27apps.papers.local.PaperRenewalFilesSource
 import com.rferic.zero27apps.papers.local.PaperRenewalPlan
 import com.rferic.zero27apps.papers.local.findFragmentActivity
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
+import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
@@ -990,13 +1000,15 @@ fun PapersScreen(
                     )
                 }
             }
+            Column(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .testTag("papers-list")
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1047,21 +1059,6 @@ fun PapersScreen(
                             )
                         }
                     }
-                }
-                Button(
-                    onClick = { openCreate() },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(strings.paperNewDocument, fontWeight = FontWeight.SemiBold)
                 }
                 listError?.let { message ->
                     Text(
@@ -1386,6 +1383,17 @@ fun PapersScreen(
                     }
                 }
             }
+            BottomActionDock(
+                navigationBarsPadding = false,
+                actions = listOf(
+                    primaryDockAction(
+                        label = strings.paperNewDocument,
+                        onClick = { openCreate() },
+                        icon = Icons.Filled.Add,
+                    ),
+                ),
+            )
+            }
         }
 
         PaperPane.DETAIL -> {
@@ -1398,10 +1406,15 @@ fun PapersScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag("papers-detail")
+                    .testTag("papers-detail"),
+            ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(detailScroll)
                     .padding(20.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1435,12 +1448,6 @@ fun PapersScreen(
                                 color = palette.mutedForeground,
                             )
                         }
-                    }
-                    current?.let { document ->
-                        TextButton(
-                            onClick = { openEdit(document) },
-                            enabled = !busy,
-                        ) { Text(strings.edit) }
                     }
                 }
                 detailError?.let { message ->
@@ -1546,27 +1553,6 @@ fun PapersScreen(
                         emptyLabel = strings.documentNumberEmpty,
                         reveal = { id -> api.documentNumber(id) },
                     )
-                    if (!current.archived && current.expiresOn != null) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Button(
-                                onClick = { openRenewal() },
-                                enabled = !busy,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.testTag("paper-renew-button"),
-                            ) {
-                                Text(strings.paperRenew, fontWeight = FontWeight.SemiBold)
-                            }
-                            if (current.state == "in_progress") {
-                                TextButton(
-                                    onClick = { cancelRenewal() },
-                                    enabled = !busy,
-                                ) { Text(strings.paperCancelRenewal) }
-                            }
-                        }
-                    }
                     PaperRenewalHistorySection(
                         document = current,
                         cycles = cycles,
@@ -1578,27 +1564,57 @@ fun PapersScreen(
                             historyRefresh++
                         },
                     )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedButton(
-                            onClick = { archiveDocument() },
-                            enabled = !busy,
-                            shape = RoundedCornerShape(14.dp),
-                        ) {
-                            Text(
-                                if (current.archived) strings.paperUnarchive else strings.paperArchive,
-                            )
-                        }
-                        TextButton(
-                            onClick = { showDeleteConfirm = true },
-                            enabled = !busy,
-                        ) {
-                            Text(strings.paperDelete, color = MaterialTheme.colorScheme.error)
-                        }
-                    }
                 }
+            }
+            current?.let { document ->
+                val secondary = buildList {
+                    if (!document.archived && document.expiresOn != null) {
+                        add(
+                            secondaryDockAction(
+                                strings.paperRenew,
+                                { openRenewal() },
+                                enabled = !busy,
+                                testTag = "paper-renew-button",
+                            ),
+                        )
+                    }
+                    if (document.state == "in_progress") {
+                        add(
+                            ghostDockAction(
+                                strings.paperCancelRenewal,
+                                { cancelRenewal() },
+                                enabled = !busy,
+                            ),
+                        )
+                    }
+                    add(
+                        ghostDockAction(
+                            if (document.archived) strings.paperUnarchive else strings.paperArchive,
+                            { archiveDocument() },
+                            enabled = !busy,
+                        ),
+                    )
+                }
+                BottomActionDock(
+                    navigationBarsPadding = false,
+                    leading = listOf(
+                        destructiveDockAction(
+                            strings.paperDelete,
+                            { showDeleteConfirm = true },
+                            enabled = !busy,
+                            icon = Icons.Filled.Delete,
+                            iconOnly = true,
+                            testTag = "paper-detail-delete",
+                        ),
+                    ),
+                    actions = secondary + primaryDockAction(
+                        strings.edit,
+                        { openEdit(document) },
+                        enabled = !busy,
+                        icon = Icons.Filled.Edit,
+                    ),
+                )
+            }
             }
         }
 
@@ -1608,10 +1624,15 @@ fun PapersScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag("papers-form")
+                    .testTag("papers-form"),
+            ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1799,20 +1820,12 @@ fun PapersScreen(
                         )
                     }
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Button(
-                        onClick = { submitForm() },
-                        enabled = issue == null && !busy,
-                        shape = RoundedCornerShape(14.dp),
-                    ) {
-                        Text(
-                            if (original == null) strings.paperCreateDocument else strings.paperSaveChanges,
-                        )
-                    }
-                    TextButton(
+            }
+            BottomActionDock(
+                navigationBarsPadding = false,
+                leading = listOf(
+                    textDockAction(
+                        strings.cancel,
                         onClick = {
                             pane = if (original != null && detail != null) {
                                 PaperPane.DETAIL
@@ -1820,8 +1833,16 @@ fun PapersScreen(
                                 PaperPane.LIST
                             }
                         },
-                    ) { Text(strings.cancel) }
-                }
+                    ),
+                ),
+                actions = listOf(
+                    primaryDockAction(
+                        if (original == null) strings.paperCreateDocument else strings.paperSaveChanges,
+                        { submitForm() },
+                        enabled = issue == null && !busy,
+                    ),
+                ),
+            )
             }
         }
     }
@@ -1904,7 +1925,8 @@ fun PapersScreen(
             title = { Text(strings.paperImportFiles) },
             text = { Text(strings.paperRestoreBackupBody) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = strings.paperRestoreBackupChoose,
                     onClick = {
                         showRestoreInfo = false
                         val targetStore = store
@@ -1922,10 +1944,10 @@ fun PapersScreen(
                             }
                         }
                     },
-                ) { Text(strings.paperRestoreBackupChoose) }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showRestoreInfo = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { showRestoreInfo = false })
             },
         )
     }
@@ -1936,16 +1958,18 @@ fun PapersScreen(
             title = { Text(strings.paperDeleteTitle) },
             text = { Text(strings.paperDeleteBody) },
             confirmButton = {
-                TextButton(
-                    enabled = !busy,
+                DialogConfirmButton(
+                    label = strings.paperDelete,
                     onClick = {
                         showDeleteConfirm = false
                         deleteDocument()
                     },
-                ) { Text(strings.paperDelete, color = MaterialTheme.colorScheme.error) }
+                    enabled = !busy,
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { showDeleteConfirm = false })
             },
         )
     }

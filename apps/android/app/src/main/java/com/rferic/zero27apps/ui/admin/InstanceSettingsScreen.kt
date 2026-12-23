@@ -41,6 +41,8 @@ import com.rferic.zero27apps.data.AdminSettingCategoryDto
 import com.rferic.zero27apps.data.AdminSettingDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -209,26 +211,30 @@ private fun SectionDetail(
                 }
             },
             confirmButton = {
-                TextButton(enabled = !busy, onClick = {
-                    busy = true
-                    failure = null
-                    scope.launch {
-                        val (pathCategory, pathKey) = InstanceSettings.path(setting)
-                        runCatching {
-                            api.adminWriteSetting(
-                                pathCategory,
-                                pathKey,
-                                InstanceSettings.value(kind, text, flag),
-                            )
-                        }.onSuccess { saved ->
-                            onSaved(saved)
-                        }.onFailure { failure = adminMessage(it, strings) }
-                        busy = false
-                        editing = null
-                    }
-                }) { Text(strings.save) }
+                DialogConfirmButton(
+                    label = strings.save,
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        failure = null
+                        scope.launch {
+                            val (pathCategory, pathKey) = InstanceSettings.path(setting)
+                            runCatching {
+                                api.adminWriteSetting(
+                                    pathCategory,
+                                    pathKey,
+                                    InstanceSettings.value(kind, text, flag),
+                                )
+                            }.onSuccess { saved ->
+                                onSaved(saved)
+                            }.onFailure { failure = adminMessage(it, strings) }
+                            busy = false
+                            editing = null
+                        }
+                    },
+                )
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { editing = null }) },
         )
     }
 }

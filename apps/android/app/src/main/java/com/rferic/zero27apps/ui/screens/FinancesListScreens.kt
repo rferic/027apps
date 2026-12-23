@@ -59,8 +59,11 @@ import com.rferic.zero27apps.data.FinancesMovementDto
 import com.rferic.zero27apps.data.FinancesReportAttributeTotalDto
 import com.rferic.zero27apps.data.FinancesReportDto
 import com.rferic.zero27apps.data.FinancesReportEnvelopeYearlyDto
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.privacy.currencySymbol
@@ -268,39 +271,44 @@ internal fun FinancesMovementsContent(
                 MovementCard(movement, vm, strings, locale) { detail = movement }
             }
             if (items.size < total) {
-                OutlinedButton(
-                    onClick = {
-                        val accountId = account.id
-                        if (loadingMore) return@OutlinedButton
-                        loadingMore = true
-                        scope.launch {
-                            runCatching {
-                                api.financesMovements(
-                                    accountId = accountId,
-                                    bankAccountId = bankAccountId,
-                                    from = filters.from.ifBlank { null },
-                                    to = filters.to.ifBlank { null },
-                                    categories = filters.categories.sorted(),
-                                    nature = filters.nature,
-                                    recurring = filters.recurring,
-                                    costType = filters.costType,
-                                    beneficiary = filters.beneficiary,
-                                    reimbursable = filters.reimbursable,
-                                    envelopeId = filters.envelopeId,
-                                    noEnvelope = filters.noEnvelope,
-                                    limit = 100,
-                                    offset = items.size,
-                                )
-                            }.onSuccess {
-                                items = items + it.movements
-                                total = it.total
-                            }.onFailure { error = financesErrorText(it, strings) }
-                            loadingMore = false
-                        }
-                    },
-                    enabled = !loadingMore,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(strings.financesLoadMore) }
+                ActionDockRow(
+                    actions = listOf(
+                        ghostDockAction(
+                            label = strings.financesLoadMore,
+                            onClick = {
+                                val accountId = account.id
+                                if (!loadingMore) {
+                                    loadingMore = true
+                                    scope.launch {
+                                        runCatching {
+                                            api.financesMovements(
+                                                accountId = accountId,
+                                                bankAccountId = bankAccountId,
+                                                from = filters.from.ifBlank { null },
+                                                to = filters.to.ifBlank { null },
+                                                categories = filters.categories.sorted(),
+                                                nature = filters.nature,
+                                                recurring = filters.recurring,
+                                                costType = filters.costType,
+                                                beneficiary = filters.beneficiary,
+                                                reimbursable = filters.reimbursable,
+                                                envelopeId = filters.envelopeId,
+                                                noEnvelope = filters.noEnvelope,
+                                                limit = 100,
+                                                offset = items.size,
+                                            )
+                                        }.onSuccess {
+                                            items = items + it.movements
+                                            total = it.total
+                                        }.onFailure { error = financesErrorText(it, strings) }
+                                        loadingMore = false
+                                    }
+                                }
+                            },
+                            enabled = !loadingMore,
+                        ),
+                    ),
+                )
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -517,10 +525,61 @@ private fun MovementDetailSheet(
         return
     }
 
+    fun saveChanges() {
+        if (saving) return
+        saving = true
+        error = null
+        val key = retryKey ?: UUID.randomUUID().toString().also { retryKey = it }
+        scope.launch {
+            runCatching {
+                api.financesCorrectMovement(
+                    movementId = movement.id,
+                    categoryKey = draft.categoryKey,
+                    nature = draft.nature,
+                    recurring = draft.recurring,
+                    costType = draft.costType,
+                    beneficiary = draft.beneficiary,
+                    reimbursable = draft.reimbursable,
+                    envelopeId = draft.envelopeId,
+                    idempotencyKey = key,
+                )
+            }.onSuccess { updated ->
+                draft = updated
+                editing = false
+                retryKey = null
+                onUpdated(updated)
+            }.onFailure { failure ->
+                error = financesErrorText(failure, strings)
+            }
+            saving = false
+        }
+    }
+
     AppSheet(
         onDismissRequest = onDismiss,
         title = strings.financesMovementDetail,
         subtitle = movement.concept,
+        primaryLabel = if (editing) strings.save else if (canEdit) strings.edit else null,
+        onPrimary = when {
+            editing -> ({ saveChanges() } as (() -> Unit))
+            canEdit -> ({
+                editing = true
+                error = null
+            } as (() -> Unit))
+            else -> null
+        },
+        primaryEnabled = if (editing) !saving else true,
+        secondaryLabel = if (editing) strings.cancel else null,
+        onSecondary = if (editing) {
+            {
+                editing = false
+                draft = movement
+                error = null
+                retryKey = null
+            }
+        } else {
+            null
+        },
     ) {
         FinancesInfoRow(strings.financesDate, formatDay(movement.occurredOn, locale))
         FinancesInfoRow(
@@ -548,12 +607,6 @@ private fun MovementDetailSheet(
                     strings.financesOccurrence.replace("{number}", movement.occurrence.toString()),
                     "",
                 )
-            }
-            if (canEdit) {
-                Button(
-                    onClick = { editing = true; error = null },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(strings.edit) }
             }
         } else {
             error?.let { FinancesErrorBanner(it) }
@@ -615,51 +668,6 @@ private fun MovementDetailSheet(
                 attributeIcon = FinancesAttributeKind.CostType,
                 enabled = !subscription,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = {
-                        editing = false
-                        draft = movement
-                        error = null
-                        retryKey = null
-                    },
-                    enabled = !saving,
-                    modifier = Modifier.weight(1f),
-                ) { Text(strings.cancel) }
-                Button(
-                    onClick = {
-                        if (saving) return@Button
-                        saving = true
-                        error = null
-                        val key = retryKey ?: UUID.randomUUID().toString().also { retryKey = it }
-                        scope.launch {
-                            runCatching {
-                                api.financesCorrectMovement(
-                                    movementId = movement.id,
-                                    categoryKey = draft.categoryKey,
-                                    nature = draft.nature,
-                                    recurring = draft.recurring,
-                                    costType = draft.costType,
-                                    beneficiary = draft.beneficiary,
-                                    reimbursable = draft.reimbursable,
-                                    envelopeId = draft.envelopeId,
-                                    idempotencyKey = key,
-                                )
-                            }.onSuccess { updated ->
-                                draft = updated
-                                editing = false
-                                retryKey = null
-                                onUpdated(updated)
-                            }.onFailure { failure ->
-                                error = financesErrorText(failure, strings)
-                            }
-                            saving = false
-                        }
-                    },
-                    enabled = !saving,
-                    modifier = Modifier.weight(1f),
-                ) { Text(strings.save) }
-            }
         }
     }
 }

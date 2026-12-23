@@ -53,8 +53,10 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentException
 import com.rferic.zero27apps.papers.local.PaperAttachmentSharer
 import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperFilePicker
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.screens.formatPaperSize
 import com.rferic.zero27apps.ui.screens.paperAttachmentKindIcon
@@ -515,27 +517,17 @@ fun PaperAttachmentSection(
             },
             onChooseFile = { picker.launch(PaperFilePicker.openDocumentIntent()) },
         )
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            TextButton(
-                onClick = { shareFiles(attachments) },
-                enabled = available && attachments.isNotEmpty() && !sharing,
-                modifier = Modifier.heightIn(min = 44.dp).testTag("paper-attachment-share"),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Icon(
-                    imageVector = paperAttachmentIcon("send"),
-                    contentDescription = null,
-                    tint = if (available && attachments.isNotEmpty() && !sharing) {
-                        palette.accent
-                    } else {
-                        palette.mutedForeground.copy(alpha = 0.55f)
-                    },
-                    modifier = Modifier.size(15.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(strings.paperAttachmentShare, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
+        ActionDockRow(
+            actions = listOf(
+                ghostDockAction(
+                    label = strings.paperAttachmentShare,
+                    onClick = { shareFiles(attachments) },
+                    enabled = available && attachments.isNotEmpty() && !sharing,
+                    icon = paperAttachmentIcon("send"),
+                    testTag = "paper-attachment-share",
+                ),
+            ),
+        )
         if (sharing) {
             LoadingIndicator()
         }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +54,10 @@ import com.rferic.zero27apps.ui.LoginState
 import com.rferic.zero27apps.ui.UpdateState
 import com.rferic.zero27apps.ui.components.BrandTile
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.EyeIcon
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
@@ -86,7 +91,7 @@ private fun UpdateNotice(update: UpdateState, onInstall: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            Button(onClick = onInstall) { Text(strings.updateInstall, fontSize = 12.sp) }
+            DockActionButton(primaryDockAction(strings.updateInstall, onInstall))
         }
         UpdateState.Checking -> Text(strings.checking, fontSize = 12.sp, color = palette.mutedForeground)
         UpdateState.UpToDate -> Text(strings.upToDate, fontSize = 12.sp, color = palette.mutedForeground)
@@ -102,6 +107,7 @@ private fun UpdateNotice(update: UpdateState, onInstall: () -> Unit) {
  * and the quiet ways out (change instance, update). No URL field: the instance
  * is the one the app targets.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LoginScreen(
     instance: String,
@@ -258,33 +264,49 @@ fun LoginScreen(
                     Text(loginErrorText(error), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
 
-                Button(
-                    onClick = { onLogin(email, password) },
-                    enabled = !state.pending && valid,
-                    shape = RoundedCornerShape(14.dp),
+                DockActionButton(
+                    primaryDockAction(
+                        label = if (state.pending) strings.signingIn else strings.signIn,
+                        onClick = { onLogin(email, password) },
+                        enabled = !state.pending && valid,
+                    ),
                     modifier = Modifier.fillMaxWidth().height(50.dp),
-                ) {
-                    Text(if (state.pending) strings.signingIn else strings.signIn)
-                }
+                )
             }
 
             Spacer(Modifier.height(14.dp))
             UpdateNotice(update, onInstallUpdate)
-            TextButton(
-                onClick = {
-                    val url = instance.trimEnd('/') + "/forgot-password"
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }
-                },
-                enabled = !state.pending,
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(strings.forgotPassword, fontSize = 12.sp)
+                DockActionButton(
+                    textDockAction(
+                        label = strings.forgotPassword,
+                        onClick = {
+                            val url = instance.trimEnd('/') + "/forgot-password"
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }
+                        },
+                        enabled = !state.pending,
+                    ),
+                )
+                DockActionButton(
+                    textDockAction(
+                        label = strings.migrationFromOther,
+                        onClick = onScanMigration,
+                        enabled = !state.pending,
+                    ),
+                )
+                DockActionButton(
+                    textDockAction(
+                        label = strings.changeInstance,
+                        onClick = { showPicker = true },
+                    ),
+                )
             }
-            TextButton(onClick = onScanMigration, enabled = !state.pending) {
-                Text(strings.migrationFromOther, fontSize = 12.sp)
-            }
-            TextButton(onClick = { showPicker = true }) { Text(strings.changeInstance) }
 
         }
     }

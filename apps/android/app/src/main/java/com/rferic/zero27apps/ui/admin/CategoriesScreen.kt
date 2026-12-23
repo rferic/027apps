@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.AdminCategoryDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -209,11 +211,13 @@ private fun CategoryRow(
             title = { Text(strings.todoDelete) },
             text = { Text(category.name) },
             confirmButton = {
-                TextButton(onClick = { confirmingDelete = false; onDelete() }) {
-                    Text(strings.todoDelete)
-                }
+                DialogConfirmButton(
+                    label = strings.todoDelete,
+                    onClick = { confirmingDelete = false; onDelete() },
+                    destructive = true,
+                )
             },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { confirmingDelete = false }) },
         )
     }
 }
@@ -398,10 +402,12 @@ private fun CategoryDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = Categories.canCreate(name), onClick = { onSave(name.trim()) }) {
-                Text(strings.save)
-            }
+            DialogConfirmButton(
+                label = strings.save,
+                enabled = Categories.canCreate(name),
+                onClick = { onSave(name.trim()) },
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }

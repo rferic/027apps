@@ -283,7 +283,7 @@ class DatesGoogleScreenTest {
         }
         renderSettings(mock, mutableListOf())
         awaitText("ana@example.com")
-        compose.onNodeWithTag("google-settings-calendar").performScrollTo().performClick()
+        compose.onNodeWithTag("google-settings-calendar").performClick()
         compose.waitForIdle()
         awaitTag("google-calendar-option-family-1")
         compose.onNodeWithTag("google-calendar-option-family-1").performClick()
@@ -304,7 +304,7 @@ class DatesGoogleScreenTest {
         }
         renderSettings(mock, mutableListOf())
         awaitText("ana@example.com")
-        compose.onNodeWithTag("google-settings-sync").performScrollTo().performClick()
+        compose.onNodeWithTag("google-settings-sync").performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
             mock.calls.contains("POST /api/v1/dates/google/sync")
         }
@@ -319,7 +319,7 @@ class DatesGoogleScreenTest {
         }
         renderSettings(mock, mutableListOf())
         awaitText("ana@example.com")
-        compose.onNodeWithTag("google-settings-sync").performScrollTo().performClick()
+        compose.onNodeWithTag("google-settings-sync").performClick()
         awaitText(strings.datesGoogleErrorBusy)
     }
 
@@ -331,7 +331,7 @@ class DatesGoogleScreenTest {
         }
         renderSettings(mock, mutableListOf())
         awaitText("ana@example.com")
-        compose.onNodeWithTag("google-settings-disconnect").performScrollTo().performClick()
+        compose.onNodeWithTag("google-settings-disconnect").performClick()
         compose.waitForIdle()
         awaitText(strings.datesGoogleDisconnectConfirm)
         clickLastWithText(strings.datesGoogleDisconnect)

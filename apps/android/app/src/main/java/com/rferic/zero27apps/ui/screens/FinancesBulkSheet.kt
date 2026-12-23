@@ -2,6 +2,7 @@ package com.rferic.zero27apps.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,7 +27,10 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.FinancesBulkChanges
 import com.rferic.zero27apps.data.FinancesMovementBulkResultDto
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.privacy.maskedMoney
@@ -47,10 +51,12 @@ internal fun FinancesBulkPreviewBody(
     onLearnRuleChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onConfirm: () -> Unit,
+    showActions: Boolean = true,
 ) {
     val palette = LocalPalette.current
     val masked = LocalPrivacyMasked.current
     val ruleEnabled = financesBulkCanLearnRule(preview)
+    Column {
     Text(
         strings.financesBulkWillUpdate.replace("{count}", preview.matchedCount.toString()),
         fontSize = 14.sp,
@@ -138,25 +144,29 @@ internal fun FinancesBulkPreviewBody(
         )
     }
     error?.let { FinancesErrorBanner(it, Modifier.testTag("finances-bulk-error")) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(
-            onClick = onBack,
-            enabled = !busy,
-            modifier = Modifier.weight(1f),
-        ) { Text(strings.back) }
-        Button(
-            onClick = onConfirm,
-            enabled = !busy && preview.matchedCount > 0,
-            modifier = Modifier.weight(1f).testTag("finances-bulk-confirm"),
-        ) {
-            Text(
-                if (busy) {
-                    strings.financesBulkApplying
-                } else {
-                    strings.financesBulkApply.replace("{count}", preview.matchedCount.toString())
-                },
-            )
-        }
+    if (showActions) {
+        ActionDockRow(
+            leading = listOf(
+                textDockAction(
+                    label = strings.back,
+                    onClick = onBack,
+                    enabled = !busy,
+                ),
+            ),
+            actions = listOf(
+                primaryDockAction(
+                    label = if (busy) {
+                        strings.financesBulkApplying
+                    } else {
+                        strings.financesBulkApply.replace("{count}", preview.matchedCount.toString())
+                    },
+                    onClick = onConfirm,
+                    enabled = !busy && preview.matchedCount > 0,
+                    testTag = "finances-bulk-confirm",
+                ),
+            ),
+        )
+    }
     }
 }
 
@@ -271,10 +281,125 @@ internal fun FinancesBulkSheet(
         return
     }
 
+    fun previewChanges() {
+        if (busy) return
+        if (changes.isEmpty) {
+            error = strings.financesBulkChooseAtLeastOne
+            return
+        }
+        busy = true
+        error = null
+        scope.launch {
+            runCatching {
+                api.financesBulkMovements(
+                    accountId = accountId,
+                    bankAccountId = bankAccountId,
+                    from = filters.from.ifBlank { null },
+                    to = filters.to.ifBlank { null },
+                    concept = filters.concept.ifBlank { null },
+                    categories = filters.categories.sorted(),
+                    nature = filters.nature,
+                    recurring = filters.recurring,
+                    costType = filters.costType,
+                    beneficiary = filters.beneficiary,
+                    reimbursable = filters.reimbursable,
+                    envelopeId = filters.envelopeId,
+                    noEnvelope = filters.noEnvelope,
+                    changes = changes,
+                    dryRun = true,
+                )
+            }.onSuccess {
+                preview = it
+                learnRule = false
+                step = 2
+            }.onFailure { error = financesErrorText(it, strings) }
+            busy = false
+        }
+    }
+
+    fun confirmChanges() {
+        val result = preview ?: return
+        if (busy) return
+        val rule = learnRule && financesBulkCanLearnRule(result)
+        busy = true
+        error = null
+        scope.launch {
+            runCatching {
+                api.financesBulkMovements(
+                    accountId = accountId,
+                    bankAccountId = bankAccountId,
+                    from = filters.from.ifBlank { null },
+                    to = filters.to.ifBlank { null },
+                    concept = filters.concept.ifBlank { null },
+                    categories = filters.categories.sorted(),
+                    nature = filters.nature,
+                    recurring = filters.recurring,
+                    costType = filters.costType,
+                    beneficiary = filters.beneficiary,
+                    reimbursable = filters.reimbursable,
+                    envelopeId = filters.envelopeId,
+                    noEnvelope = filters.noEnvelope,
+                    changes = changes,
+                    learnRule = rule,
+                    dryRun = false,
+                )
+            }.onSuccess { onApplied(it) }.onFailure { error = financesErrorText(it, strings) }
+            busy = false
+        }
+    }
+
     AppSheet(
         onDismissRequest = if (busy) ({}) else onDismiss,
         title = strings.financesBulkTitle,
         subtitle = if (step == 1) strings.financesBulkStepChanges else strings.financesBulkStepPreview,
+        footer = {
+            if (step == 1) {
+                ActionDockRow(
+                    actions = listOf(
+                        textDockAction(
+                            label = strings.financesBulkCancel,
+                            onClick = onDismiss,
+                            enabled = !busy,
+                        ),
+                        primaryDockAction(
+                            label = if (busy) strings.financesBulkPreviewing else strings.financesBulkPreview,
+                            onClick = ::previewChanges,
+                            enabled = !busy,
+                            testTag = "finances-bulk-preview",
+                        ),
+                    ),
+                )
+            } else {
+                val result = preview
+                ActionDockRow(
+                    leading = listOf(
+                        textDockAction(
+                            label = strings.back,
+                            onClick = {
+                                step = 1
+                                error = null
+                            },
+                            enabled = !busy,
+                        ),
+                    ),
+                    actions = listOf(
+                        primaryDockAction(
+                            label = if (busy) {
+                                strings.financesBulkApplying
+                            } else {
+                                strings.financesBulkApply.replace(
+                                    "{count}",
+                                    (result?.matchedCount ?: 0).toString(),
+                                )
+                            },
+                            onClick = ::confirmChanges,
+                            enabled = !busy && (result?.matchedCount ?: 0) > 0,
+                            testTag = "finances-bulk-confirm",
+                        ),
+                    ),
+                )
+            }
+        },
     ) {
         if (step == 1) {
             Text(strings.financesBulkIntro, fontSize = 12.sp, color = LocalPalette.current.mutedForeground)
@@ -335,52 +460,6 @@ internal fun FinancesBulkSheet(
                 onClick = { picker = "cost_type" },
             )
             error?.let { FinancesErrorBanner(it, Modifier.testTag("finances-bulk-error")) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f),
-                ) { Text(strings.financesBulkCancel) }
-                Button(
-                    onClick = {
-                        if (busy) return@Button
-                        if (changes.isEmpty) {
-                            error = strings.financesBulkChooseAtLeastOne
-                            return@Button
-                        }
-                        busy = true
-                        error = null
-                        scope.launch {
-                            runCatching {
-                                api.financesBulkMovements(
-                                    accountId = accountId,
-                                    bankAccountId = bankAccountId,
-                                    from = filters.from.ifBlank { null },
-                                    to = filters.to.ifBlank { null },
-                                    concept = filters.concept.ifBlank { null },
-                                    categories = filters.categories.sorted(),
-                                    nature = filters.nature,
-                                    recurring = filters.recurring,
-                                    costType = filters.costType,
-                                    beneficiary = filters.beneficiary,
-                                    reimbursable = filters.reimbursable,
-                                    envelopeId = filters.envelopeId,
-                                    noEnvelope = filters.noEnvelope,
-                                    changes = changes,
-                                    dryRun = true,
-                                )
-                            }.onSuccess {
-                                preview = it
-                                learnRule = false
-                                step = 2
-                            }.onFailure { error = financesErrorText(it, strings) }
-                            busy = false
-                        }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f).testTag("finances-bulk-preview"),
-                ) { Text(if (busy) strings.financesBulkPreviewing else strings.financesBulkPreview) }
-            }
         } else {
             preview?.let { result ->
                 FinancesBulkPreviewBody(
@@ -392,36 +471,12 @@ internal fun FinancesBulkSheet(
                     strings = strings,
                     locale = locale,
                     onLearnRuleChange = { learnRule = it },
-                    onBack = { step = 1; error = null },
-                    onConfirm = {
-                        if (busy) return@FinancesBulkPreviewBody
-                        val rule = learnRule && financesBulkCanLearnRule(result)
-                        busy = true
+                    onBack = {
+                        step = 1
                         error = null
-                        scope.launch {
-                            runCatching {
-                                api.financesBulkMovements(
-                                    accountId = accountId,
-                                    bankAccountId = bankAccountId,
-                                    from = filters.from.ifBlank { null },
-                                    to = filters.to.ifBlank { null },
-                                    concept = filters.concept.ifBlank { null },
-                                    categories = filters.categories.sorted(),
-                                    nature = filters.nature,
-                                    recurring = filters.recurring,
-                                    costType = filters.costType,
-                                    beneficiary = filters.beneficiary,
-                                    reimbursable = filters.reimbursable,
-                                    envelopeId = filters.envelopeId,
-                                    noEnvelope = filters.noEnvelope,
-                                    changes = changes,
-                                    learnRule = rule,
-                                    dryRun = false,
-                                )
-                            }.onSuccess { onApplied(it) }.onFailure { error = financesErrorText(it, strings) }
-                            busy = false
-                        }
                     },
+                    onConfirm = ::confirmChanges,
+                    showActions = false,
                 )
             }
         }

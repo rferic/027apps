@@ -22,6 +22,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -66,6 +68,13 @@ import com.rferic.zero27apps.ui.dates.dateCategoryTone
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalIsDark
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -306,6 +315,8 @@ fun DatesScreen(
                     )
                     DatesBanner(errorText, { errorText = null }, palette, strings, destructive = true)
                     DatesBanner(notice, { notice = null }, palette, strings, destructive = false)
+                    val isCreator = userId != null && current.createdBy == userId
+                    val isParticipant = userId != null && current.participants.any { it.userId == userId }
                     DatesDetailPane(
                         event = current,
                         userId = userId,
@@ -315,11 +326,37 @@ fun DatesScreen(
                         people = peopleNames,
                         catalogue = catalogue,
                         api = api,
-                        onEdit = { openForm(current) },
-                        onDelete = { confirmDelete = current },
-                        onLeave = { confirmLeave = current },
                         onOpenOrigin = onOpenOrigin,
                         onOpenGoogleSettings = { googleSettingsOpen = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                    BottomActionDock(
+                        navigationBarsPadding = false,
+                        leading = listOf(
+                            destructiveDockAction(
+                                strings.datesDeleteEvent,
+                                { confirmDelete = current },
+                                icon = Icons.Filled.Delete,
+                                iconOnly = true,
+                            ),
+                        ),
+                        actions = buildList {
+                            if (isParticipant && !isCreator) {
+                                add(
+                                    ghostDockAction(
+                                        strings.datesLeaveEvent,
+                                        { confirmLeave = current },
+                                    ),
+                                )
+                            }
+                            add(
+                                primaryDockAction(
+                                    strings.edit,
+                                    { openForm(current) },
+                                    icon = Icons.Filled.Edit,
+                                ),
+                            )
+                        },
                     )
                 }
             } else {
@@ -404,15 +441,17 @@ fun DatesScreen(
                 title = { Text(strings.datesDeleteEvent) },
                 text = { Text(strings.datesDeleteConfirm) },
                 confirmButton = {
-                    TextButton(onClick = {
-                        confirmDelete = null
-                        performDelete(target)
-                    }) {
-                        Text(strings.datesDeleteEvent)
-                    }
+                    DialogConfirmButton(
+                        label = strings.datesDeleteEvent,
+                        onClick = {
+                            confirmDelete = null
+                            performDelete(target)
+                        },
+                        destructive = true,
+                    )
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmDelete = null }) { Text(strings.cancel) }
+                    DialogDismissButton(strings.cancel, onClick = { confirmDelete = null })
                 },
             )
         }
@@ -422,15 +461,17 @@ fun DatesScreen(
                 title = { Text(strings.datesLeaveEvent) },
                 text = { Text(strings.datesLeaveConfirm) },
                 confirmButton = {
-                    TextButton(onClick = {
-                        confirmLeave = null
-                        performLeave(target)
-                    }) {
-                        Text(strings.datesLeaveEvent)
-                    }
+                    DialogConfirmButton(
+                        label = strings.datesLeaveEvent,
+                        onClick = {
+                            confirmLeave = null
+                            performLeave(target)
+                        },
+                        destructive = true,
+                    )
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmLeave = null }) { Text(strings.cancel) }
+                    DialogDismissButton(strings.cancel, onClick = { confirmLeave = null })
                 },
             )
         }
@@ -800,20 +841,17 @@ private fun DatesDetailPane(
     people: Map<String, String>,
     catalogue: DateCatalogueOptions,
     api: ApiClient,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onLeave: () -> Unit,
     onOpenOrigin: (String) -> Unit,
     onOpenGoogleSettings: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
     val isCreator = userId != null && event.createdBy == userId
-    val isParticipant = userId != null && event.participants.any { it.userId == userId }
     val source = event.source
     val style = dateCategoryStyle(event.kind, event.category, catalogue)
     Column(
-        Modifier
-            .fillMaxSize()
+        modifier
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -824,10 +862,6 @@ private fun DatesDetailPane(
                 color = style.color,
                 icon = style.icon,
             )
-            TextButton(onClick = onEdit) { Text(strings.edit, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-            TextButton(onClick = onDelete) {
-                Text(strings.datesDeleteEvent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
-            }
         }
         DatesSectionTitle(strings.datesTime, palette)
         Text(eventTimeSummary(event, locale, strings), fontSize = 14.sp, color = palette.foreground)
@@ -907,24 +941,13 @@ private fun DatesDetailPane(
             Text(edited, fontSize = 11.sp, color = palette.mutedForeground)
         }
 
-        Spacer(Modifier.size(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (isCreator) {
-                OutlinedButton(onClick = {}, enabled = false) {
-                    Text(strings.datesLeaveEvent, fontSize = 13.sp)
-                }
-                Text(
-                    strings.datesOwnerCannotLeave,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.destructive,
-                    modifier = Modifier.weight(1f),
-                )
-            } else if (isParticipant) {
-                OutlinedButton(onClick = onLeave) {
-                    Text(strings.datesLeaveEvent, fontSize = 13.sp)
-                }
-            }
+        if (isCreator) {
+            Text(
+                strings.datesOwnerCannotLeave,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.destructive,
+            )
         }
         Spacer(Modifier.size(12.dp))
     }
@@ -989,7 +1012,8 @@ internal fun DatesFormPane(
         localError?.let { DatesBanner(it, { localError = null }, palette, strings, destructive = true) }
         Column(
             Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1269,29 +1293,17 @@ internal fun DatesFormPane(
                 )
             }
 
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Button(
-                    onClick = ::save,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.primary,
-                        contentColor = palette.primaryForeground,
-                    ),
-                ) {
-                    Text(
-                        if (editing == null) strings.datesCreateEvent else strings.datesSaveEvent,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                TextButton(onClick = onBack) { Text(strings.cancel) }
-            }
         }
+        BottomActionDock(
+            navigationBarsPadding = false,
+            leading = listOf(textDockAction(strings.cancel, onBack)),
+            actions = listOf(
+                primaryDockAction(
+                    label = if (editing == null) strings.datesCreateEvent else strings.datesSaveEvent,
+                    onClick = ::save,
+                ),
+            ),
+        )
     }
     if (typePickerOpen) {
         DatesCategoryPickerSheet(

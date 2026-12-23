@@ -70,9 +70,19 @@ import com.rferic.zero27apps.data.TodoTaskDetailResponse
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.data.TodoUpdateTaskBody
 import com.rferic.zero27apps.data.todoDateField
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.DockAction
+import com.rferic.zero27apps.ui.components.DockActionButton
+import com.rferic.zero27apps.ui.components.DockActionStyle
 import com.rferic.zero27apps.ui.components.EmojiPicker
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
 import com.rferic.zero27apps.ui.components.insertAtSelection
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -316,42 +326,43 @@ fun TodoTaskFormDialog(
             }
         },
         confirmButton = {
-            Button(
-                enabled = title.text.isNotBlank() && group != null && datesReady,
-                onClick = {
-                    val selected = group ?: return@Button
-                    onCreate(
-                        selected.id,
-                        TodoCreateTaskBody(
-                            title = title.text.trim(),
-                            notes = notes.trim().ifBlank { null },
-                            assigneeId = if (selected.id == target.group?.id) assignee else null,
-                            power = if (selected.powerEnabled) power else null,
-                            plannedOn = if (periodic) null else planDay.trim().ifBlank { null },
-                            plannedTime = if (!periodic && planWithTime) {
-                                planTime.trim().ifBlank { null }
-                            } else {
-                                null
-                            },
-                            dueOn = if (periodic) null else dueDay.trim().ifBlank { null },
-                            dueTime = if (!periodic && dueWithTime) {
-                                dueTime.trim().ifBlank { null }
-                            } else {
-                                null
-                            },
-                            recurrence = recurrence,
-                            repeatUntil = if (periodic) repeatUntilDay.trim().ifBlank { null } else null,
-                            keepAssignee = keepHolder,
-                        ),
-                    )
-                },
-                modifier = Modifier.heightIn(min = 44.dp),
-                shape = RoundedCornerShape(14.dp),
-            ) {
-                Text(strings.save, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            }
+            DockActionButton(
+                primaryDockAction(
+                    label = strings.save,
+                    onClick = {
+                        val selected = group
+                        if (selected != null) {
+                            onCreate(
+                                selected.id,
+                                TodoCreateTaskBody(
+                                    title = title.text.trim(),
+                                    notes = notes.trim().ifBlank { null },
+                                    assigneeId = if (selected.id == target.group?.id) assignee else null,
+                                    power = if (selected.powerEnabled) power else null,
+                                    plannedOn = if (periodic) null else planDay.trim().ifBlank { null },
+                                    plannedTime = if (!periodic && planWithTime) {
+                                        planTime.trim().ifBlank { null }
+                                    } else {
+                                        null
+                                    },
+                                    dueOn = if (periodic) null else dueDay.trim().ifBlank { null },
+                                    dueTime = if (!periodic && dueWithTime) {
+                                        dueTime.trim().ifBlank { null }
+                                    } else {
+                                        null
+                                    },
+                                    recurrence = recurrence,
+                                    repeatUntil = if (periodic) repeatUntilDay.trim().ifBlank { null } else null,
+                                    keepAssignee = keepHolder,
+                                ),
+                            )
+                        }
+                    },
+                    enabled = title.text.isNotBlank() && group != null && datesReady,
+                ),
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -597,29 +608,6 @@ fun TodoTaskDetailSheet(
                         }
                     }
                     Spacer(Modifier.height(2.dp))
-                    // Full-width and stacked: one clear primary, the rest below.
-                    // Never a row that scrolls its own buttons off the edge.
-                    if (task.done) {
-                        if (task.assigneeId == userId) {
-                            TodoSheetButton(strings.todoReopen, icon = Icons.Filled.Refresh, onClick = onReopen)
-                        }
-                    } else if (task.free) {
-                        TodoSheetButton(strings.todoTake, icon = Icons.Filled.Add, onClick = onClaim)
-                    } else if (task.assigneeId == userId) {
-                        TodoSheetButton(strings.todoComplete, icon = Icons.Filled.Check, onClick = onComplete)
-                        TodoSheetButton(strings.todoReleaseIt, outlined = true, onClick = onRelease)
-                    } else {
-                        TodoSheetButton(strings.todoAskForIt, icon = Icons.Filled.Send, onClick = onRequest)
-                    }
-                    if ((canEdit && !task.done) || (task.done && task.assigneeId == userId)) {
-                        TodoSheetButton(
-                            strings.todoDelete,
-                            icon = Icons.Filled.Delete,
-                            outlined = true,
-                            destructive = true,
-                            onClick = { confirmingDelete = true },
-                        )
-                    }
 
                     task.notes?.takeIf { it.isNotBlank() }?.let { text ->
                         TodoSectionLabel(strings.todoNotes)
@@ -651,42 +639,74 @@ fun TodoTaskDetailSheet(
                 }
             }
         },
-        confirmButton = {
-            if (editing) {
-                Button(
-                    onClick = { saveNow() },
-                    enabled = datesReady,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.accent,
-                        contentColor = palette.accentForeground,
-                    ),
-                ) { Text(strings.save, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-            } else {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, palette.border),
-                ) { Text(strings.close, color = palette.foreground, fontSize = 14.sp) }
-            }
-        },
-        dismissButton = if (editing) {
+        confirmButton = {},
+        footer = if (editing) {
             {
-                OutlinedButton(
-                    onClick = {
-                        editing = false
-                        resetFields()
-                    },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, palette.border),
-                ) { Text(strings.cancel, color = palette.foreground, fontSize = 14.sp) }
-                Spacer(Modifier.width(8.dp))
+                ActionDockRow(
+                    actions = listOf(
+                        DockAction(
+                            label = strings.cancel,
+                            onClick = {
+                                editing = false
+                                resetFields()
+                            },
+                            style = DockActionStyle.Text,
+                        ),
+                        DockAction(
+                            label = strings.save,
+                            onClick = { saveNow() },
+                            enabled = datesReady,
+                            style = DockActionStyle.Primary,
+                        ),
+                    ),
+                )
             }
         } else {
-            null
+            {
+                val primary = when {
+                    task.done && task.assigneeId == userId -> primaryDockAction(
+                        label = strings.todoReopen,
+                        onClick = onReopen,
+                        icon = Icons.Filled.Refresh,
+                    )
+                    task.free -> primaryDockAction(
+                        label = strings.todoTake,
+                        onClick = onClaim,
+                        icon = Icons.Filled.Add,
+                    )
+                    task.assigneeId == userId -> primaryDockAction(
+                        label = strings.todoComplete,
+                        onClick = onComplete,
+                        icon = Icons.Filled.Check,
+                    )
+                    else -> primaryDockAction(
+                        label = strings.todoAskForIt,
+                        onClick = onRequest,
+                        icon = Icons.Filled.Send,
+                    )
+                }
+                val secondary = buildList {
+                    add(ghostDockAction(strings.close, onDismiss))
+                    if (!task.done && task.assigneeId == userId) {
+                        add(secondaryDockAction(strings.todoReleaseIt, onRelease))
+                    }
+                }
+                val canDelete = (canEdit && !task.done) || (task.done && task.assigneeId == userId)
+                ActionDockRow(
+                    leading = if (canDelete) {
+                        listOf(
+                            destructiveDockAction(
+                                label = strings.todoDelete,
+                                onClick = { confirmingDelete = true },
+                                icon = Icons.Filled.Delete,
+                            ),
+                        )
+                    } else {
+                        emptyList()
+                    },
+                    actions = secondary + primary,
+                )
+            }
         },
     )
 
@@ -696,15 +716,17 @@ fun TodoTaskDetailSheet(
             title = { Text(strings.todoDeleteTaskConfirm) },
             text = { Text(task.title) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = strings.todoDelete,
                     onClick = {
                         confirmingDelete = false
                         onDelete()
                     },
-                ) { Text(strings.todoDelete) }
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmingDelete = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmingDelete = false })
             },
         )
     }
@@ -821,17 +843,18 @@ private fun TodoDatePickerDialog(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(
-                enabled = state.selectedDateMillis != null,
+            DialogConfirmButton(
+                label = strings.todoAccept,
                 onClick = { state.selectedDateMillis?.let { onPick(it.toIsoDay()) } },
-            ) { Text(strings.todoAccept) }
+                enabled = state.selectedDateMillis != null,
+            )
         },
         dismissButton = {
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onClear != null) {
-                    TextButton(onClick = onClear) { Text(strings.todoRemove) }
+                    DialogDismissButton(strings.todoRemove, onClick = onClear)
                 }
-                TextButton(onClick = onDismiss) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = onDismiss)
             }
         },
     ) {

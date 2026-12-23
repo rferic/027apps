@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -19,9 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,10 +33,11 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 
 /**
  * The app's modal: a bottom sheet with a drag handle, a short title, a body that
- * scrolls on small screens and one full-width primary action. Material's
- * `AlertDialog` sizes its title like a page heading and floats an oversized box
- * in the middle of the screen, which reads as a stock dialog next to the rest of
- * the product; this keeps the same tokens and rhythm as the screens behind it.
+ * scrolls on small screens and the standard action dock pinned at the foot.
+ * Material's `AlertDialog` sizes its title like a page heading and floats an
+ * oversized box in the middle of the screen, which reads as a stock dialog next
+ * to the rest of the product; this keeps the same tokens and rhythm as the
+ * screens behind it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +51,8 @@ fun AppSheet(
     destructive: Boolean = false,
     secondaryLabel: String? = null,
     onSecondary: (() -> Unit)? = null,
+    secondaryStyle: DockActionStyle = DockActionStyle.Text,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val palette = LocalPalette.current
@@ -74,43 +74,56 @@ fun AppSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 600.dp)
+                .heightIn(max = 640.dp)
                 .imePadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .navigationBarsPadding(),
         ) {
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            if (subtitle != null) {
-                Text(subtitle, fontSize = 12.sp, color = palette.mutedForeground)
-            }
-            content()
-            if (primaryLabel != null && onPrimary != null) {
-                Spacer(Modifier.height(4.dp))
-                Button(
-                    onClick = onPrimary,
-                    enabled = primaryEnabled,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = if (destructive) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = palette.destructive,
-                            contentColor = palette.background,
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors(
-                            containerColor = palette.primary,
-                            contentColor = palette.primaryForeground,
-                        )
-                    },
-                ) {
-                    Text(primaryLabel, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                if (subtitle != null) {
+                    Text(subtitle, fontSize = 12.sp, color = palette.mutedForeground)
                 }
+                content()
             }
-            if (secondaryLabel != null && onSecondary != null) {
-                TextButton(onClick = onSecondary, modifier = Modifier.fillMaxWidth()) {
-                    Text(secondaryLabel, fontSize = 13.sp, color = palette.mutedForeground)
+            val hasDefaultActions = primaryLabel != null && onPrimary != null ||
+                secondaryLabel != null && onSecondary != null
+            if (footer != null || hasDefaultActions) {
+                HorizontalDivider(thickness = 1.dp, color = palette.border)
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    if (footer != null) {
+                        footer()
+                    } else {
+                        ActionDockRow(
+                            actions = buildList {
+                                if (secondaryLabel != null && onSecondary != null) {
+                                    add(
+                                        DockAction(
+                                            label = secondaryLabel,
+                                            onClick = onSecondary,
+                                            style = secondaryStyle,
+                                        ),
+                                    )
+                                }
+                                if (primaryLabel != null && onPrimary != null) {
+                                    add(
+                                        DockAction(
+                                            label = primaryLabel,
+                                            onClick = onPrimary,
+                                            enabled = primaryEnabled,
+                                            style = if (destructive) DockActionStyle.Danger else DockActionStyle.Primary,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -129,7 +142,7 @@ fun SheetAction(
     Column(Modifier.fillMaxWidth()) {
         TextButton(
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
@@ -149,7 +162,9 @@ fun SheetAction(
 
 /**
  * Sheet with the classic `title / text / confirm / dismiss` shape, so a form can
- * keep its body and still sit in a bottom sheet instead of a centred dialog.
+ * keep its body and still sit in a bottom sheet instead of a centred dialog. The
+ * action row is sticky at the foot and right-aligned in the same order as every
+ * other dialog: dismiss text left of a filled confirm (red when destructive).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,6 +174,8 @@ fun AppFormSheet(
     text: @Composable () -> Unit,
     confirmButton: @Composable RowScope.() -> Unit,
     dismissButton: (@Composable RowScope.() -> Unit)? = null,
+    leadingButton: (@Composable RowScope.() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     tall: Boolean = false,
 ) {
     val palette = LocalPalette.current
@@ -180,39 +197,56 @@ fun AppFormSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 600.dp)
+                .heightIn(max = 640.dp)
                 .imePadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .navigationBarsPadding(),
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.material3.LocalTextStyle provides
-                    androidx.compose.ui.text.TextStyle(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.foreground,
-                    ),
-            ) { title() }
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.material3.LocalTextStyle provides
-                    androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = palette.mutedForeground),
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // A bounded box: the body may scroll on its own, and a scrollable
-                // measured with infinite height crashes.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (tall) Modifier.weight(1f) else Modifier.heightIn(max = 360.dp)),
-                ) { text() }
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalTextStyle provides
+                        androidx.compose.ui.text.TextStyle(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.foreground,
+                        ),
+                ) { title() }
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalTextStyle provides
+                        androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = palette.mutedForeground),
+                ) {
+                    // A bounded box: the body may scroll on its own, and a scrollable
+                    // measured with infinite height crashes.
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = if (tall) 480.dp else 360.dp),
+                    ) { text() }
+                }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                dismissButton?.invoke(this)
-                confirmButton(this)
+            HorizontalDivider(thickness = 1.dp, color = palette.border)
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                if (footer != null) {
+                    footer()
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (leadingButton != null) {
+                            leadingButton()
+                            Spacer(Modifier.weight(1f))
+                        }
+                        dismissButton?.invoke(this)
+                        confirmButton(this)
+                    }
+                }
             }
         }
     }

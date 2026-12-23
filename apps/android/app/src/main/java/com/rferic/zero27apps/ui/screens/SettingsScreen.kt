@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.BuildConfig
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.DockActionButton
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.ui.InstancePickerDialog
 import com.rferic.zero27apps.ui.UpdateState
@@ -225,9 +227,7 @@ fun SettingsScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = palette.accent,
                     )
-                    Button(onClick = onInstallUpdate, shape = RoundedCornerShape(12.dp)) {
-                        Text(strings.updateInstall, fontSize = 12.sp)
-                    }
+                    DockActionButton(primaryDockAction(strings.updateInstall, onInstallUpdate))
                 }
                 UpdateState.Downloading -> Text(strings.updateDownloading, fontSize = 12.sp, color = palette.mutedForeground)
                 UpdateState.Installing -> Text(strings.updateInstalling, fontSize = 12.sp, color = palette.mutedForeground)

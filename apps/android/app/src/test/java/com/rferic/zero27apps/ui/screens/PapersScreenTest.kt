@@ -791,7 +791,7 @@ class PapersScreenTest {
         compose.onNodeWithTag("paper-form-alert-days-add").performScrollTo().performClick()
         awaitText("Días antes: 14")
 
-        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar cambios").performClick()
         compose.waitUntil(10_000) {
             api.bodies.any {
                 it.first == "PATCH" &&
@@ -834,7 +834,7 @@ class PapersScreenTest {
         awaitText("Días antes: 30")
         awaitText("Días antes: 7")
 
-        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar cambios").performClick()
         compose.waitUntil(10_000) {
             api.bodies.any {
                 it.first == "PATCH" && it.second.contains("\"alerts_enabled\":true")
@@ -873,7 +873,7 @@ class PapersScreenTest {
         compose.onNodeWithText("Editar").performClick()
         awaitText("Editar documento")
         compose.onNodeWithTag("paper-form-alerts-switch").assertIsOn()
-        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar cambios").performClick()
 
         compose.waitUntil(10_000) {
             api.bodies.any {
@@ -1043,7 +1043,10 @@ class PapersScreenTest {
         compose.onNodeWithText("Hacer foto").assertIsEnabled()
         compose.onNodeWithText("Enviar documento").assertIsEnabled()
 
-        compose.onNodeWithContentDescription("Borrar").performClick()
+        val attachmentId = runBlocking { store.listAttachments(docId).single().attachmentId }
+        compose.onNodeWithTag("paper-attachment-delete-$attachmentId")
+            .performScrollTo()
+            .performClick()
         awaitText("¿Quitar este archivo?")
         compose.onNodeWithText("Quitar").performClick()
         awaitText("No hay archivos en este teléfono.")
@@ -1198,7 +1201,7 @@ class PapersScreenTest {
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
         awaitText("dni-2024.jpg")
-        compose.onNodeWithTag("paper-renew-button").performScrollTo().performClick()
+        compose.onNodeWithTag("paper-renew-button").performClick()
         awaitText("Paso 1 de 2")
         awaitText("Nueva fecha de caducidad")
         compose.onNodeWithText("Continuar").performClick()
@@ -1206,7 +1209,7 @@ class PapersScreenTest {
         awaitText("¿Cambia el número?")
         awaitText("Archivos de la renovación")
         awaitText("Archivos del ciclo anterior")
-        compose.onNodeWithText("Confirmar renovación").performScrollTo().performClick()
+        compose.onNodeWithText("Confirmar renovación").performClick()
 
         compose.waitUntil(10_000) {
             runBlocking { store.listCycles(docId) }.isNotEmpty()
@@ -1275,7 +1278,7 @@ class PapersScreenTest {
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
-        compose.onNodeWithTag("paper-renew-button").performScrollTo().performClick()
+        compose.onNodeWithTag("paper-renew-button").performClick()
         awaitText("Paso 1 de 2")
         compose.onNodeWithText("Continuar").performClick()
         awaitText("Paso 2 de 2")
@@ -1312,7 +1315,7 @@ class PapersScreenTest {
         }
         awaitText("Archivos nuevos (2)")
         awaitText("•••• 4821 → •••• 1190 (nuevo)")
-        compose.onNodeWithText("Confirmar renovación").performScrollTo().performClick()
+        compose.onNodeWithText("Confirmar renovación").performClick()
 
         compose.waitUntil(10_000) {
             runBlocking { store.listCycles(docId) }.isNotEmpty()
@@ -1365,12 +1368,11 @@ class PapersScreenTest {
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
-        awaitText("Cancelar renovación")
-        compose.onNodeWithTag("paper-renew-button").performScrollTo().performClick()
+        compose.onNodeWithTag("paper-renew-button").performClick()
         awaitText("Paso 1 de 2")
         compose.onNodeWithText("Continuar").performClick()
         awaitText("Paso 2 de 2")
-        compose.onNodeWithText("Confirmar renovación").performScrollTo().performClick()
+        compose.onNodeWithText("Confirmar renovación").performClick()
 
         compose.waitUntil(10_000) {
             runBlocking { store.listCycles(docId) }.isNotEmpty()
@@ -1395,7 +1397,9 @@ class PapersScreenTest {
         awaitText("Seguro de vehículo")
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
-        compose.onNodeWithText("Cancelar renovación").performScrollTo().performClick()
+        compose.onNodeWithTag("bottom-action-more").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancelar renovación").performClick()
         compose.waitUntil(10_000) {
             api.bodies.any { it.first == "POST" && it.second.contains("\"action\":\"cancel\"") }
         }
@@ -1514,7 +1518,7 @@ class PapersScreenTest {
         compose.onNodeWithText("Seguro de vehículo").performClick()
         awaitText("Número o referencia")
         awaitText("foto.jpg")
-        compose.onNodeWithText("Borrar").performScrollTo().performClick()
+        compose.onNodeWithTag("paper-detail-delete").performClick()
         awaitText("¿Borrar documento?")
         compose.onAllNodesWithText("Borrar").onLast().performClick()
         awaitText("Nuevo documento")
@@ -1772,7 +1776,7 @@ class PapersScreenTest {
         awaitText("PDF")
         assertTrue(compose.onAllNodesWithText("${pdf.size} B").fetchSemanticsNodes().isNotEmpty())
 
-        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.onNodeWithText("Crear documento").performClick()
         compose.waitUntil(10_000) {
             runBlocking { store.listAttachments(docId) }.isNotEmpty()
         }
@@ -1821,7 +1825,7 @@ class PapersScreenTest {
         )
         awaitText("PDF")
 
-        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.onNodeWithText("Crear documento").performClick()
         awaitText("El módulo no está disponible.")
         awaitText("PDF")
         assertTrue(compose.onAllNodesWithText("Crear documento").fetchSemanticsNodes().isNotEmpty())
@@ -1847,7 +1851,7 @@ class PapersScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("paper-title").performScrollTo().performTextInput("DNI de Ana")
 
-        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.onNodeWithText("Crear documento").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
         }
@@ -1879,7 +1883,7 @@ class PapersScreenTest {
         compose.onNodeWithTag("papers-form").assertExists()
         compose.onNodeWithTag("paper-title").performScrollTo().performTextClearance()
         compose.onNodeWithTag("paper-title").performTextInput("Seguro nuevo")
-        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar cambios").performClick()
 
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
@@ -1916,7 +1920,7 @@ class PapersScreenTest {
         awaitText("Editar documento")
         compose.onNodeWithTag("paper-title").performScrollTo().performTextClearance()
         compose.onNodeWithTag("paper-title").performTextInput("Seguro nuevo")
-        compose.onNodeWithText("Guardar cambios").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar cambios").performClick()
 
         awaitText("El módulo no está disponible.")
         compose.onNodeWithTag("papers-form").assertExists()
@@ -1948,7 +1952,7 @@ class PapersScreenTest {
         awaitText("DNI")
         compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.onNodeWithText("Crear documento").performClick()
 
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
@@ -2029,7 +2033,7 @@ class PapersScreenTest {
         awaitText("PDF")
         crypto.failure = com.rferic.zero27apps.papers.local.PaperAttachmentError.WRITE_FAILED
 
-        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.onNodeWithText("Crear documento").performClick()
         awaitText("No se pudo guardar el archivo")
         awaitText("Número o referencia")
         assertTrue(api.requests.any { it.first == HttpMethod.Post && it.second == "/api/v1/papers" })
@@ -2192,7 +2196,7 @@ class PapersScreenTest {
         compose.onNodeWithTag("paper-title").performScrollTo().performTextInput("DNI de Ana")
         compose.onNodeWithTag("paper-subject").performScrollTo().performTextInput("Ana")
         compose.onNodeWithTag("paper-issuer").performScrollTo().performTextInput("Gobierno")
-        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.onNodeWithText("Crear documento").performClick()
         compose.waitUntil(10_000) {
             api.bodies.any { it.first == "POST" && it.second.contains("\"title\":\"DNI de Ana\"") }
         }
@@ -2231,7 +2235,7 @@ class PapersScreenTest {
             Intent().setData(uri),
         )
         awaitText("Foto")
-        compose.onNodeWithText("Crear documento").performScrollTo().performClick()
+        compose.onNodeWithText("Crear documento").performClick()
         compose.waitUntil(10_000) {
             runBlocking { store.listAttachments(docId) }.isNotEmpty()
         }

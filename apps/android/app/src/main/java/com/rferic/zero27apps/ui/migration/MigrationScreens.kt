@@ -61,8 +61,14 @@ import com.rferic.zero27apps.papers.local.PaperLocalAttachments
 import com.rferic.zero27apps.papers.local.findFragmentActivity
 import com.rferic.zero27apps.ui.MigrationError
 import com.rferic.zero27apps.ui.MigrationState
+import com.rferic.zero27apps.ui.components.ActionDockRow
+import com.rferic.zero27apps.ui.components.BottomActionDock
 import com.rferic.zero27apps.ui.components.BrandTile
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
+import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.papers.PaperPassphraseDialog
@@ -216,9 +222,11 @@ fun MigrationQrScreen(
     Box(
         modifier = Modifier.fillMaxSize().background(appGradient(palette)),
     ) {
+        Column(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
@@ -275,28 +283,6 @@ fun MigrationQrScreen(
                         textAlign = TextAlign.Center,
                     )
                 }
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        val currentStore = store
-                        if (currentStore == null) {
-                            exportError = strings.paperAttachmentSaveFailed
-                        } else if (!currentStore.attachmentsAvailable()) {
-                            exportError = strings.paperAttachmentScreenLockRequired
-                        } else {
-                            exportError = null
-                            exportMessage = null
-                            showExportDialog = true
-                        }
-                    },
-                    enabled = !exporting,
-                ) { Text(strings.paperExportFiles) }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { gatePassed = true },
-                    enabled = !exporting,
-                ) { Text(strings.migrationFilesContinue) }
-                TextButton(onClick = onClose) { Text(strings.migrationClose) }
             } else when {
                 // Renewing with a code still on screen: keep it and show a
                 // quiet progress line, so nobody loses the code mid-scan.
@@ -332,8 +318,6 @@ fun MigrationQrScreen(
                         textAlign = TextAlign.Center,
                         fontSize = 13.sp,
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = onStart) { Text(strings.migrationGenerate) }
                 }
 
                 state.error != null -> {
@@ -344,8 +328,6 @@ fun MigrationQrScreen(
                         textAlign = TextAlign.Center,
                         fontSize = 13.sp,
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = onStart) { Text(strings.migrationGenerate) }
                 }
 
                 bitmap != null -> {
@@ -384,14 +366,44 @@ fun MigrationQrScreen(
                         color = palette.mutedForeground,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(Modifier.height(10.dp))
-                    Button(onClick = onStart) { Text(strings.migrationGenerate) }
                 }
             }
-
-            if (gatePassed) {
-                TextButton(onClick = onClose) { Text(strings.migrationClose) }
-            }
+        }
+        val canGenerate = gatePassed &&
+            (state.state == "expired" || state.error != null || bitmap != null)
+        BottomActionDock(
+            navigationBarsPadding = true,
+            leading = listOf(textDockAction(strings.migrationClose, onClose)),
+            actions = when {
+                !gatePassed -> listOf(
+                    secondaryDockAction(
+                        label = strings.paperExportFiles,
+                        onClick = {
+                            val currentStore = store
+                            if (currentStore == null) {
+                                exportError = strings.paperAttachmentSaveFailed
+                            } else if (!currentStore.attachmentsAvailable()) {
+                                exportError = strings.paperAttachmentScreenLockRequired
+                            } else {
+                                exportError = null
+                                exportMessage = null
+                                showExportDialog = true
+                            }
+                        },
+                        enabled = !exporting,
+                    ),
+                    primaryDockAction(
+                        label = strings.migrationFilesContinue,
+                        onClick = { gatePassed = true },
+                        enabled = !exporting,
+                    ),
+                )
+                canGenerate -> listOf(
+                    primaryDockAction(strings.migrationGenerate, onStart),
+                )
+                else -> emptyList()
+            },
+        )
         }
 
         if (showExportDialog) {
@@ -547,17 +559,27 @@ fun MigrationScanScreen(
             if (state.loading) CircularProgressIndicator(color = palette.accent)
             // A denied permission is not a dead end: Android stops showing the
             // dialog after "don't ask again", so offer the app's settings too.
-            if (!granted && state.error == null) {
-                Button(onClick = {
-                    permissionLauncher.launch(android.Manifest.permission.CAMERA)
-                }, shape = RoundedCornerShape(12.dp)) {
-                    Text(strings.tryAgain)
-                }
-                TextButton(onClick = { context.openAppSettings() }) {
-                    Text(strings.migrationOpenSettings)
-                }
-            }
-            TextButton(onClick = onCancel) { Text(strings.migrationClose) }
+            ActionDockRow(
+                actions = buildList {
+                    add(ghostDockAction(strings.migrationClose, onCancel))
+                    if (!granted && state.error == null) {
+                        add(
+                            ghostDockAction(
+                                label = strings.migrationOpenSettings,
+                                onClick = { context.openAppSettings() },
+                            ),
+                        )
+                        add(
+                            primaryDockAction(
+                                label = strings.tryAgain,
+                                onClick = {
+                                    permissionLauncher.launch(android.Manifest.permission.CAMERA)
+                                },
+                            ),
+                        )
+                    }
+                },
+            )
         }
     }
 }

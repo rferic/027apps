@@ -40,6 +40,8 @@ import com.rferic.zero27apps.data.TodoBoardDto
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.data.TodoPowerRow
 import com.rferic.zero27apps.data.TodoSeasonDto
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -65,11 +67,13 @@ fun TodoPowerPane(
     val rows = board?.rows ?: emptyList()
     val closed = seasons.filter { it.closedOn != null }
 
+    Column(Modifier.fillMaxSize()) {
     Column(
         Modifier
-            .fillMaxSize()
+            .weight(1f)
+            .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(bottom = 24.dp)
+            .padding(bottom = 12.dp)
             .verticalScroll(rememberScrollState()),
     ) {
         ResultsHead(
@@ -88,13 +92,6 @@ fun TodoPowerPane(
 
         Spacer(Modifier.height(20.dp))
         if (isOwner && group?.powerPeriod == "infinite") {
-            Button(
-                onClick = onCloseSeason,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                shape = RoundedCornerShape(14.dp),
-            ) {
-                Text(strings.todoCloseSeason)
-            }
             Text(
                 strings.todoCloseSeasonHint,
                 color = palette.mutedForeground,
@@ -130,6 +127,18 @@ fun TodoPowerPane(
                 Spacer(Modifier.height(8.dp))
             }
         }
+    }
+    if (isOwner && group?.powerPeriod == "infinite") {
+        BottomActionDock(
+            navigationBarsPadding = false,
+            actions = listOf(
+                primaryDockAction(
+                    label = strings.todoCloseSeason,
+                    onClick = onCloseSeason,
+                ),
+            ),
+        )
+    }
     }
 }
 

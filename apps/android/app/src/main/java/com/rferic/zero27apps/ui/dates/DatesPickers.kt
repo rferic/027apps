@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.screens.DateCategoryOption
 import com.rferic.zero27apps.ui.screens.DateCatalogueOptions
@@ -260,20 +262,26 @@ internal fun DatesDateField(
         DatePickerDialog(
             onDismissRequest = { picking = false },
             confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { onValueChange(calendarDateFromPickerMillis(it)) }
-                    picking = false
-                }) { Text(strings.accept) }
+                DialogConfirmButton(
+                    label = strings.accept,
+                    onClick = {
+                        state.selectedDateMillis?.let { onValueChange(calendarDateFromPickerMillis(it)) }
+                        picking = false
+                    },
+                )
             },
             dismissButton = {
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (optional && value.isNotBlank()) {
-                        TextButton(onClick = {
-                            onValueChange("")
-                            picking = false
-                        }) { Text(strings.datesClear) }
+                        DialogDismissButton(
+                            label = strings.datesClear,
+                            onClick = {
+                                onValueChange("")
+                                picking = false
+                            },
+                        )
                     }
-                    TextButton(onClick = { picking = false }) { Text(strings.cancel) }
+                    DialogDismissButton(strings.cancel, onClick = { picking = false })
                 }
             },
         ) {
@@ -349,20 +357,26 @@ internal fun DatesTimeField(
             title = { Text(strings.datesPickTime, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
             text = { TimePicker(state = state) },
             confirmButton = {
-                TextButton(onClick = {
-                    onValueChange(clockTimeText(state.hour, state.minute))
-                    picking = false
-                }) { Text(strings.accept) }
+                DialogConfirmButton(
+                    label = strings.accept,
+                    onClick = {
+                        onValueChange(clockTimeText(state.hour, state.minute))
+                        picking = false
+                    },
+                )
             },
             dismissButton = {
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (optional && value.isNotBlank()) {
-                        TextButton(onClick = {
-                            onValueChange("")
-                            picking = false
-                        }) { Text(strings.datesClear) }
+                        DialogDismissButton(
+                            label = strings.datesClear,
+                            onClick = {
+                                onValueChange("")
+                                picking = false
+                            },
+                        )
                     }
-                    TextButton(onClick = { picking = false }) { Text(strings.cancel) }
+                    DialogDismissButton(strings.cancel, onClick = { picking = false })
                 }
             },
         )

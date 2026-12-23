@@ -41,6 +41,8 @@ import com.rferic.zero27apps.data.AdminUserPatch
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -398,8 +400,10 @@ private fun PersonDetail(
                 }
             },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = action,
                     enabled = People.confirmsName(typed, user.displayName) && !busy,
+                    destructive = true,
                     onClick = {
                         confirming = false
                         scope.launch {
@@ -413,9 +417,9 @@ private fun PersonDetail(
                             }
                         }
                     },
-                ) { Text(action) }
+                )
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { confirming = false }) },
         )
     }
 }

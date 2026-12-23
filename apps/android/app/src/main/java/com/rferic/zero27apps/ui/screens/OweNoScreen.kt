@@ -16,9 +16,20 @@ import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import androidx.compose.foundation.layout.width
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.DockAction
+import com.rferic.zero27apps.ui.components.DockActionButton
+import com.rferic.zero27apps.ui.components.DockActionStyle
 import com.rferic.zero27apps.ui.components.SheetAction
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,7 +55,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -563,6 +576,7 @@ fun OweNoScreen(
     var pendingDeleteMovement by remember { mutableStateOf<OweMovementDto?>(null) }
     var pickGroupForExpense by remember { mutableStateOf(startAction == "expense") }
     var inviteMode by remember { mutableStateOf("account") }
+    var confirmLeaveGroup by remember { mutableStateOf(false) }
 
     LaunchedEffect(api) { store.loadGroups() }
     LaunchedEffect(initialGroupId) {
@@ -622,8 +636,9 @@ fun OweNoScreen(
         return
     }
 
+    Column(Modifier.fillMaxSize()) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).padding(bottom = 24.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp).padding(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -708,10 +723,7 @@ fun OweNoScreen(
             } else {
                 Groups(
                     store,
-                    strings.groups,
-                    strings.newGroup,
                     locale,
-                    onNew = { showNewGroup = true },
                     onAccept = { store.accept(it) },
                 )
             }
@@ -726,34 +738,18 @@ fun OweNoScreen(
                     store = store,
                     detail = detail,
                     locale = locale,
-                    onAddExpense = {
-                        editingMovement = null
-                        showExpense = true
-                    },
-                    onAddPerson = {
-                        store.loadIdentities(detail.group.id)
-                        showAddPerson = true
-                    },
                     onEdit = { editingMovement = it },
                 )
                 1 -> BalancesTab(
                     store = store,
                     detail = detail,
                     locale = locale,
-                    onAddExpense = { showExpense = true },
-                    onSettle = { showSettlement = true },
-                    onPay = { showPayment = true },
                     onSettleWith = { settleWithMember = it },
-                    onSettleAll = { showSettleAll = true },
                 )
                 2 -> MembersTab(
                     store = store,
                     detail = detail,
                     locale = locale,
-                    onAddPerson = {
-                        store.loadIdentities(detail.group.id)
-                        showAddPerson = true
-                    },
                     onSettle = { showSettlement = true },
                     onSettleWith = { settleWithMember = it },
                 )
@@ -767,6 +763,119 @@ fun OweNoScreen(
                 )
             }
         }
+    }
+        val opened = store.detail
+        val isCreator = opened?.group?.createdBy != null && opened.group.createdBy == store.userId
+        val hasMine = opened != null && opened.members.any { it.userId != null && it.userId == store.userId }
+        val activeCount = opened?.members?.count { it.state == "active" } ?: 0
+        when {
+            opened == null && !showInvitations -> BottomActionDock(
+                navigationBarsPadding = false,
+                actions = listOf(
+                    primaryDockAction(
+                        label = strings.newGroup,
+                        onClick = { showNewGroup = true },
+                        icon = Icons.Filled.Add,
+                    ),
+                ),
+            )
+            opened != null && tab == 0 -> BottomActionDock(
+                navigationBarsPadding = false,
+                actions = buildList {
+                    if (activeCount <= 1) {
+                        add(
+                            secondaryDockAction(
+                                label = strings.addPerson,
+                                onClick = {
+                                    store.loadIdentities(opened.group.id)
+                                    showAddPerson = true
+                                },
+                            ),
+                        )
+                    }
+                    add(
+                        primaryDockAction(
+                            label = strings.addExpense,
+                            onClick = {
+                                editingMovement = null
+                                showExpense = true
+                            },
+                            icon = Icons.Filled.Add,
+                        ),
+                    )
+                },
+            )
+            opened != null && tab == 1 -> BottomActionDock(
+                navigationBarsPadding = false,
+                actions = buildList {
+                    add(
+                        secondaryDockAction(
+                            label = strings.registerPayment,
+                            onClick = { showPayment = true },
+                        ),
+                    )
+                    if (isCreator && store.settlement?.transfers?.isNotEmpty() == true) {
+                        add(
+                            secondaryDockAction(
+                                label = strings.settleAll,
+                                onClick = { showSettleAll = true },
+                            ),
+                        )
+                    }
+                    add(
+                        primaryDockAction(
+                            label = strings.viewPlan,
+                            onClick = { showSettlement = true },
+                        ),
+                    )
+                },
+            )
+            opened != null && tab == 2 && (isCreator || hasMine) -> BottomActionDock(
+                navigationBarsPadding = false,
+                leading = if (hasMine) {
+                    listOf(
+                        destructiveDockAction(
+                            label = strings.leaveGroup,
+                            onClick = { confirmLeaveGroup = true },
+                            icon = Icons.Filled.ExitToApp,
+                        ),
+                    )
+                } else {
+                    emptyList()
+                },
+                actions = if (isCreator) {
+                    listOf(
+                        primaryDockAction(
+                            label = strings.addPerson,
+                            onClick = {
+                                store.loadIdentities(opened.group.id)
+                                showAddPerson = true
+                            },
+                            icon = Icons.Filled.Add,
+                        ),
+                    )
+                } else {
+                    emptyList()
+                },
+            )
+        }
+    }
+
+    if (confirmLeaveGroup) {
+        val leaveId = store.detail?.group?.id
+        AppSheet(
+            onDismissRequest = { confirmLeaveGroup = false },
+            title = strings.leaveGroup,
+            subtitle = strings.confirmQuestion,
+            primaryLabel = strings.leaveGroup,
+            destructive = true,
+            onPrimary = {
+                confirmLeaveGroup = false
+                leaveId?.let { store.leaveGroup(it) }
+            },
+            secondaryLabel = strings.cancel,
+            onSecondary = { confirmLeaveGroup = false },
+        )
     }
 
     if (pickGroupForExpense) {
@@ -958,13 +1067,16 @@ fun OweNoScreen(
             title = { Text(label) },
             text = { Text(strings.confirmQuestion) },
             confirmButton = {
-                TextButton(onClick = {
-                    pendingAction = null
-                    action()
-                }) { Text(label) }
+                DialogConfirmButton(
+                    label = label,
+                    onClick = {
+                        pendingAction = null
+                        action()
+                    },
+                )
             },
             dismissButton = {
-                TextButton(onClick = { pendingAction = null }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { pendingAction = null })
             },
         )
     }
@@ -1080,10 +1192,7 @@ fun OweNoScreen(
 @Composable
 private fun Groups(
     store: OweStore,
-    title: String,
-    newGroup: String,
     locale: String,
-    onNew: () -> Unit,
     onAccept: (String) -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -1096,10 +1205,6 @@ private fun Groups(
     val heights = remember { mutableStateMapOf<String, Float>() }
     val rowHeightPx = with(LocalDensity.current) { 84.dp.toPx() }
     val haptics = LocalHapticFeedback.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = onNew) { Text(newGroup) }
-    }
     if (store.groups.isEmpty()) {
         if (store.error == null) {
             LoadingState(loading = store.loading, empty = strings.noGroups)
@@ -1347,8 +1452,6 @@ private fun ActivityTab(
     store: OweStore,
     detail: OweGroupDetail,
     locale: String,
-    onAddExpense: () -> Unit,
-    onAddPerson: () -> Unit,
     onEdit: (OweMovementDto) -> Unit = {},
 ) {
     val strings = LocalStrings.current
@@ -1360,7 +1463,6 @@ private fun ActivityTab(
     val monthTotal = store.movements
         .filter { it.kind == "expense" && it.occurredOn.take(7) == month }
         .sumOf { it.amountMinor }
-    Button(onClick = onAddExpense, modifier = Modifier.fillMaxWidth()) { Text(strings.addExpense) }
     if (store.movements.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1402,16 +1504,17 @@ private fun ActivityTab(
     )
     // A big imported group arrives in slices: ask for the next one on demand.
     if (query.isBlank() && store.movementsHasMore) {
-        TextButton(
-            onClick = { store.loadMoreMovements() },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(strings.loadMore, fontSize = 12.sp)
-        }
+        ActionDockRow(
+            actions = listOf(
+                ghostDockAction(
+                    label = strings.loadMore,
+                    onClick = { store.loadMoreMovements() },
+                ),
+            ),
+        )
     }
     if (detail.members.count { it.state == "active" } <= 1) {
         Text(strings.aloneInGroup, fontSize = 12.sp, color = palette.mutedForeground)
-        TextButton(onClick = onAddPerson) { Text(strings.addPerson) }
     }
 }
 
@@ -1420,16 +1523,11 @@ private fun BalancesTab(
     store: OweStore,
     detail: OweGroupDetail,
     locale: String,
-    onAddExpense: () -> Unit,
-    onSettle: () -> Unit,
-    onPay: () -> Unit,
     onSettleWith: (OweMemberDto) -> Unit,
-    onSettleAll: () -> Unit,
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
     val myMemberId = detail.members.firstOrNull { it.userId == store.userId }?.id
-    val creator = detail.group.createdBy != null && detail.group.createdBy == store.userId
     Balances(
         balances = store.balances,
         currency = detail.group.currency,
@@ -1439,17 +1537,6 @@ private fun BalancesTab(
             detail.members.firstOrNull { it.id == balance.memberId }?.let(onSettleWith)
         },
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onSettle, shape = RoundedCornerShape(14.dp)) { Text(strings.viewPlan) }
-        OutlinedButton(onClick = onPay, shape = RoundedCornerShape(14.dp)) { Text(strings.registerPayment) }
-    }
-    if (creator && (store.settlement?.transfers?.isNotEmpty() == true)) {
-        Button(
-            onClick = onSettleAll,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-        ) { Text(strings.settleAll) }
-    }
 }
 
 @Composable
@@ -1457,19 +1544,16 @@ private fun MembersTab(
     store: OweStore,
     detail: OweGroupDetail,
     locale: String,
-    onAddPerson: () -> Unit,
     onSettle: () -> Unit,
     onSettleWith: (OweMemberDto) -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val creator = detail.group.createdBy != null && detail.group.createdBy == store.userId
-    val mine = detail.members.firstOrNull { it.userId != null && it.userId == store.userId }
     var sheet by remember { mutableStateOf<OweMemberDto?>(null) }
     var confirmRemove by remember { mutableStateOf<OweMemberDto?>(null) }
     var balanceRemove by remember { mutableStateOf<OweMemberDto?>(null) }
     var confirmBlock by remember { mutableStateOf<OweMemberDto?>(null) }
-    var confirmLeave by remember { mutableStateOf(false) }
     var linkTarget by remember { mutableStateOf<OweMemberDto?>(null) }
     fun balanceOf(id: String): Long =
         store.balances.firstOrNull { it.memberId == id }?.amountMinor ?: 0L
@@ -1494,12 +1578,6 @@ private fun MembersTab(
             owed < 0 ->
                 strings.theyOweYou.replace("{name}", member.displayName).replace("{amount}", money(-owed))
             else -> null
-        }
-    }
-
-    if (creator) {
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onAddPerson) { Text(strings.addPerson) }
         }
     }
 
@@ -1552,12 +1630,6 @@ private fun MembersTab(
                     Text("  ›", fontSize = 16.sp, color = palette.mutedForeground)
                 }
             }
-        }
-    }
-
-    if (mine != null) {
-        TextButton(onClick = { confirmLeave = true }) {
-            Text(strings.leaveGroup, color = palette.destructive, fontSize = 12.sp)
         }
     }
 
@@ -1687,22 +1759,6 @@ private fun MembersTab(
         )
     }
 
-    if (confirmLeave) {
-        AppSheet(
-            onDismissRequest = { confirmLeave = false },
-            title = strings.leaveGroup,
-            subtitle = strings.confirmQuestion,
-            primaryLabel = strings.leaveGroup,
-            destructive = true,
-            onPrimary = {
-                confirmLeave = false
-                store.leaveGroup(detail.group.id)
-            },
-            secondaryLabel = strings.cancel,
-            onSecondary = { confirmLeave = false },
-        )
-    }
-
     linkTarget?.let { member ->
         LinkDialog(
             identities = store.identities,
@@ -1784,7 +1840,7 @@ private fun AddPersonDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        confirmButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -1855,16 +1911,17 @@ private fun InviteDialog(
         },
         confirmButton = {
             if (account) {
-                TextButton(onClick = onDismiss) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = onDismiss)
             } else {
-                TextButton(
-                    enabled = query.isNotBlank(),
+                DialogConfirmButton(
+                    label = strings.add,
                     onClick = { onInvite(query.trim(), null) },
-                ) { Text(strings.add) }
+                    enabled = query.isNotBlank(),
+                )
             }
         },
         dismissButton = if (account) null else {
-            { TextButton(onClick = onDismiss) { Text(strings.cancel) } }
+            { DialogDismissButton(strings.cancel, onClick = onDismiss) }
         },
     )
 }
@@ -2089,12 +2146,13 @@ private fun NewGroupDialog(onDismiss: () -> Unit, onCreate: (String, String) -> 
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = name.isNotBlank() && Regex("^[A-Z]{3}$").matches(currency),
+            DialogConfirmButton(
+                label = strings.create,
                 onClick = { onCreate(name.trim(), currency) },
-            ) { Text(strings.create) }
+                enabled = name.isNotBlank() && Regex("^[A-Z]{3}$").matches(currency),
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -2133,9 +2191,13 @@ private fun RenameGroupDialog(initial: String, onDismiss: () -> Unit, onSave: (S
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(strings.save) }
+            DialogConfirmButton(
+                label = strings.save,
+                onClick = { onSave(name) },
+                enabled = name.isNotBlank(),
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -2521,30 +2583,31 @@ private fun ExpenseDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (editing != null && canDelete) {
-                    TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-                        Text(strings.deleteMovement, color = palette.destructive, fontSize = 13.sp)
-                    }
-                }
             }
         },
+        leadingButton = if (editing != null && canDelete) {
+            {
+                DockActionButton(
+                    destructiveDockAction(
+                        label = strings.deleteMovement,
+                        onClick = onDelete,
+                        icon = Icons.Filled.Delete,
+                    ),
+                )
+            }
+        } else null,
         confirmButton = {
-            Button(
-                enabled = ready && !saving,
-                onClick = {
-                    onSave(description.trim(), minor!!, payer!!, participants, occurredOn, categoryId)
-                },
-                modifier = Modifier.heightIn(min = 44.dp),
-                shape = RoundedCornerShape(14.dp),
-            ) {
-                if (saving) {
-                    LoadingIndicator(size = 16.dp, color = palette.primaryForeground)
-                } else {
-                    Text(strings.save, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
+            DockActionButton(
+                primaryDockAction(
+                    label = strings.save,
+                    onClick = {
+                        onSave(description.trim(), minor!!, payer!!, participants, occurredOn, categoryId)
+                    },
+                    enabled = ready && !saving,
+                ),
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 
     if (showCategoryPicker) {
@@ -2877,20 +2940,27 @@ private fun ManualPaymentDialog(
                 error?.let {
                     Text(it, color = palette.destructive, fontSize = 11.sp)
                 }
-                if (editing != null && canDelete) {
-                    TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-                        Text(strings.deleteMovement, color = palette.destructive, fontSize = 13.sp)
-                    }
-                }
             }
         },
+        leadingButton = if (editing != null && canDelete) {
+            {
+                DockActionButton(
+                    destructiveDockAction(
+                        label = strings.deleteMovement,
+                        onClick = onDelete,
+                        icon = Icons.Filled.Delete,
+                    ),
+                )
+            }
+        } else null,
         confirmButton = {
-            TextButton(
-                enabled = minor != null && from != null && to != null && from != to && dayValid && !saving,
+            DialogConfirmButton(
+                label = strings.save,
                 onClick = { onSave(from!!, to!!, minor!!, day) },
-            ) { Text(strings.save) }
+                enabled = minor != null && from != null && to != null && from != to && dayValid && !saving,
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -2942,6 +3012,6 @@ private fun SettlementDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        confirmButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }

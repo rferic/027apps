@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.papers.local.PaperExportImportError
 import com.rferic.zero27apps.papers.local.PaperExportRules
+import com.rferic.zero27apps.ui.components.ActionDockRow
+import com.rferic.zero27apps.ui.components.DockAction
+import com.rferic.zero27apps.ui.components.DockActionStyle
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
@@ -123,25 +126,30 @@ fun PaperPassphraseDialog(
                         fontSize = 12.sp,
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = onDismiss) { Text(strings.cancel) }
-                    TextButton(
-                        onClick = {
-                            val issue = PaperExportRules.passphraseIssue(
-                                passphrase,
-                                if (askConfirmation) confirmation else null,
-                            )
-                            if (issue != null) {
-                                error = issue
-                            } else {
-                                onConfirm(passphrase)
-                            }
-                        },
-                    ) { Text(confirmLabel) }
-                }
+                ActionDockRow(
+                    actions = listOf(
+                        DockAction(
+                            label = strings.cancel,
+                            onClick = onDismiss,
+                            style = DockActionStyle.Text,
+                        ),
+                        DockAction(
+                            label = confirmLabel,
+                            onClick = {
+                                val issue = PaperExportRules.passphraseIssue(
+                                    passphrase,
+                                    if (askConfirmation) confirmation else null,
+                                )
+                                if (issue != null) {
+                                    error = issue
+                                } else {
+                                    onConfirm(passphrase)
+                                }
+                            },
+                            style = DockActionStyle.Primary,
+                        ),
+                    ),
+                )
             }
         }
     }
