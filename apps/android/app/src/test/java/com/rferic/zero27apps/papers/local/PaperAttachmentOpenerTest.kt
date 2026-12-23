@@ -68,6 +68,7 @@ class PaperAttachmentOpenerTest {
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         assertFalse(intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
         assertFalse(intent.action == Intent.ACTION_SEND)
+        assertEquals(uri, intent.clipData?.getItemAt(0)?.uri)
     }
 
     @Test
@@ -85,6 +86,7 @@ class PaperAttachmentOpenerTest {
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         assertFalse(intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
         assertFalse(intent.action == Intent.ACTION_SEND)
+        assertEquals(uri, intent.clipData?.getItemAt(0)?.uri)
     }
 
     @Test
@@ -158,14 +160,141 @@ class PaperAttachmentOpenerTest {
         assertEquals("image/jpeg", PaperPdfSessions.metadata(token)?.mime)
         assertEquals("entrada.jpg", PaperPdfSessions.metadata(token)?.displayName)
         assertEquals(1, PaperPdfSessions.activeCount())
+        assertEquals(1, crypto.armed)
     }
+
+    @Test
+    fun `image open uses the sniffed concrete mime and a matching extension`() = runBlocking {
+        val activity = Robolectric.buildActivity(CapturingViewerActivity::class.java).setup().get()
+        val crypto = FakeUnlockableCrypto()
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-sniff"),
+            crypto = crypto,
+            authenticator = FakeAuthenticator(),
+            newAttachmentId = { "att-mislabeled" },
+        )
+        val png = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01,
+        )
+        val attachment = store.add(
+            "doc-1",
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, png, "scan.jpg"),
+        )
+
+        PaperAttachmentOpener.openAttachment(activity, store, attachment.attachmentId)
+
+        val intent = activity.started!!
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("image/png", intent.type)
+        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val token = intent.data!!.lastPathSegment!!
+        val meta = PaperPdfSessions.metadata(token)!!
+        assertEquals("image/png", meta.mime)
+        assertEquals("scan.png", meta.displayName)
+        assertEquals(png.size.toLong(), meta.size)
+        assertEquals(1, crypto.armed)
+        val copies = viewCacheCopies(activity)
+        assertEquals(1, copies.size)
+        assertTrue(copies.single().name.endsWith(".png"))
+        assertEquals(png.size.toLong(), copies.single().length())
+    }
+
+    @Test
+    fun `a failed image open discards its cache copy and does not arm the unlock handoff`() = runBlocking {
+        val activity = Robolectric.buildActivity(NoViewerActivity::class.java).setup().get()
+        val crypto = FakeUnlockableCrypto()
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-no-viewer-image"),
+            crypto = crypto,
+            authenticator = FakeAuthenticator(),
+            newAttachmentId = { "att-image" },
+        )
+        val attachment = store.add(
+            "doc-1",
+            PaperAttachmentInput(
+                PaperAttachmentMimes.JPEG,
+                byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()),
+                "foto.jpg",
+            ),
+        )
+
+        val failure = runCatching {
+            PaperAttachmentOpener.openAttachment(activity, store, attachment.attachmentId)
+        }.exceptionOrNull()
+
+        assertTrue(failure is PaperAttachmentException)
+        assertEquals(PaperAttachmentError.NO_VIEWER, (failure as PaperAttachmentException).error)
+        assertEquals(0, PaperPdfSessions.activeCount())
+        assertEquals(0, crypto.armed)
+        assertTrue(viewCacheCopies(activity).isEmpty())
+    }
+
+    @Test
+    fun `returning from an external viewer keeps the unlock session for an immediate retry`() = runBlocking {
+        var now = 1_700_000_000_000L
+        val session = PaperUnlockSession(clock = { now })
+        val crypto = SessionFakeUnlockableCrypto(session)
+        val activity = Robolectric.buildActivity(CapturingViewerActivity::class.java).setup().get()
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-handoff"),
+            crypto = crypto,
+            authenticator = FakeAuthenticator(),
+            newAttachmentId = { "att-handoff" },
+        )
+        val attachment = store.add(
+            "doc-1",
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, "photo-bytes".encodeToByteArray(), "foto.jpg"),
+        )
+        assertEquals(1, crypto.unlocks)
+
+        PaperAttachmentOpener.openAttachment(activity, store, attachment.attachmentId)
+        assertEquals(1, crypto.unlocks)
+        // Launching the external viewer stops the activity.
+        session.onAppStopped()
+        // The viewer failed; the user immediately retries with another app.
+        now += 5_000
+        PaperAttachmentOpener.openAttachment(activity, store, attachment.attachmentId)
+
+        assertEquals(1, crypto.unlocks)
+    }
+
+    @Test
+    fun `pruning the view cache keeps live session copies and removes orphan ones`() = runBlocking {
+        val activity = Robolectric.buildActivity(CapturingViewerActivity::class.java).setup().get()
+        val store = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-prune"),
+            crypto = FakeUnlockableCrypto(),
+            authenticator = FakeAuthenticator(),
+            newAttachmentId = { "att-live" },
+        )
+        val attachment = store.add(
+            "doc-1",
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, "photo-bytes".encodeToByteArray(), "foto.jpg"),
+        )
+        PaperAttachmentOpener.openAttachment(activity, store, attachment.attachmentId)
+        val live = viewCacheCopies(activity).single()
+        val orphan = File(PaperAttachmentViewCache.directory(activity), "paper-view-orphan.jpg").apply {
+            writeBytes(byteArrayOf(1, 2, 3, 4))
+        }
+
+        PaperAttachmentOpener.pruneViewCache(activity, purgeOrphans = true)
+
+        assertTrue(live.exists())
+        assertFalse(orphan.exists())
+    }
+
+    private fun viewCacheCopies(activity: Activity): List<File> =
+        PaperAttachmentViewCache.directory(activity).listFiles()
+            ?.filter { it.isFile && it.name != ".nomedia" }
+            ?: emptyList()
 
     @Test
     fun `reports no viewer and discards the session when no app can open the file`() = runBlocking {
         val activity = Robolectric.buildActivity(NoViewerActivity::class.java).setup().get()
+        val crypto = FakeUnlockableCrypto()
         val store = PaperAttachmentStore(
             filesDir = temp.newFolder("files-no-viewer"),
-            crypto = FakeUnlockableCrypto(),
+            crypto = crypto,
             authenticator = FakeAuthenticator(),
             newAttachmentId = { "att-pdf" },
         )
@@ -181,5 +310,6 @@ class PaperAttachmentOpenerTest {
         assertTrue(failure is PaperAttachmentException)
         assertEquals(PaperAttachmentError.NO_VIEWER, (failure as PaperAttachmentException).error)
         assertEquals(0, PaperPdfSessions.activeCount())
+        assertEquals(0, crypto.armed)
     }
 }

@@ -192,16 +192,19 @@ fun AppRoot(
     // Coming back to the app is the natural moment to ask for a newer build and
     // to notice that the session was revoked while the app was in the
     // background; the view model throttles the update check. Going to the
-    // background also wipes the Papers in-memory unlock session.
+    // background wipes the Papers in-memory unlock session, except across the
+    // one-shot handoff right after launching an external viewer or share.
     val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleContext = LocalContext.current.applicationContext
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
                 viewModel.checkForUpdate()
                 viewModel.revalidateSession()
                 viewModel.refreshPaperRenewals()
+                PaperLocalAttachments.pruneViewCache(lifecycleContext)
             } else if (event == Lifecycle.Event.ON_STOP) {
-                PaperLocalAttachments.clearUnlockSession()
+                PaperLocalAttachments.onAppStopped()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

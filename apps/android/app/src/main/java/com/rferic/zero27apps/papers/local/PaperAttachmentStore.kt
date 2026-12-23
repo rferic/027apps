@@ -55,6 +55,15 @@ class PaperAttachmentStore(
     }
 
     /**
+     * Keeps the unlock session across the next app stop, used right after a
+     * viewer or share target was launched so returning from a failed external
+     * app does not prompt again. Consumed once by the next background stop.
+     */
+    fun armExternalHandoff() {
+        crypto.armExternalHandoff()
+    }
+
+    /**
      * True when files exist only in the legacy encrypted index and the user has
      * not unlocked once to build the metadata index yet. Listing never prompts:
      * the UI offers a one-time update action instead.

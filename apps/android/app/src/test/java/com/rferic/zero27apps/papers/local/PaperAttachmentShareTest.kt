@@ -198,6 +198,18 @@ class PaperAttachmentShareTest {
             "document.pdf",
             PaperAttachmentShareNames.fromOriginalName(null, PaperAttachmentMimes.PDF),
         )
+        assertEquals(
+            "scan.png",
+            PaperAttachmentShareNames.fromOriginalName("scan.jpg", "image/png"),
+        )
+        assertEquals(
+            "foto.png",
+            PaperAttachmentShareNames.fromOriginalName("foto.JPG", "image/png"),
+        )
+        assertEquals(
+            "pasaporte.pdf",
+            PaperAttachmentShareNames.fromOriginalName("pasaporte.pdf", PaperAttachmentMimes.PDF),
+        )
     }
 
     @Test
@@ -242,6 +254,7 @@ class PaperAttachmentShareTest {
         assertEquals("Coche de Ana.pdf", meta.displayName)
         assertEquals(pdf.size.toLong(), meta.size)
         assertEquals(1, PaperPdfSessions.activeCount())
+        assertEquals(1, crypto.armed)
     }
 
     @Test
@@ -322,6 +335,7 @@ class PaperAttachmentShareTest {
             PaperAttachmentSharer.share(activity, store, listOf(attachment), "Coche", null, "Enviar")
         }
         assertEquals(0, PaperPdfSessions.activeCount())
+        assertEquals(0, crypto.armed)
     }
 
     @Test

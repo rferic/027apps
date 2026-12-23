@@ -406,3 +406,21 @@ diseño.
   ruta original frente a la regenerada, persistencia en `index.meta.json`, migración perezosa,
   exportación/importación y diálogo ampliado; versión 0.27.24 (`versionCode` 2724) con entrada en
   `Changelog.kt` en los nueve idiomas; sin cambios de copy, backend, BD, API ni PWA.
+- **Abrir imágenes en la galería y no volver a pedir desbloqueo tras un visor fallido (2026-12-23, 0.27.26).**
+  Al abrir una imagen en un visor externo, Android la sirve ahora desde una copia descifrada temporal en
+  la caché privada de la app (permisos solo del propietario, extensión correcta y tamaño conocido), de modo
+  que las apps de galería y fotos pueden leerla de forma buscable y repetir la lectura; antes recibían una
+  tubería en memoria de un solo uso sin longitud conocida que algunas galerías no saben cargar. El MIME y
+  el nombre se derivan de los bytes reales (`PaperMimeSniffer`), el intent `ACTION_VIEW` lleva `ClipData`
+  además del permiso temporal de lectura, y si ningún visor puede abrirla se muestra el error traducido
+  existente (`NO_VIEWER`) sin romper la app. Los PDF y el compartir siguen sirviéndose desde memoria. La
+  copia temporal se borra al caducar o descartar la sesión, al volver a primer plano y en cada nueva
+  apertura (mejor esfuerzo), y el cifrado en reposo no cambia. Además, lanzar un visor o el selector de
+  compartir arma un traspaso de un solo uso (`PaperUnlockSession.armExternalHandoff`/`onAppStopped`) que
+  conserva la sesión de desbloqueo al pasar a segundo plano por esa entrega, así que volver de una app
+  externa fallida y reintentar con otra no pide biometría de nuevo; un segundo plano normal (inicio,
+  bloqueo, apps recientes) sigue borrando la sesión y la ventana deslizante de dos minutos sigue
+  caducando la clave. Pruebas unitarias/Robolectric de MIME/extensiones, proveedor con descriptor
+  buscable y reapertura, limpieza de caché, flags/`ClipData` del intent, errores y sesión de desbloqueo;
+  versión 0.27.26 (`versionCode` 2726) con entrada en `Changelog.kt` en los nueve idiomas; sin cambios de
+  copy de UI, backend, BD, API ni PWA.

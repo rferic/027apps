@@ -21,12 +21,17 @@ internal class FakeUnlockableCrypto(
     val key: SecretKey = SecretKeySpec(ByteArray(32) { 0x5A }, "AES"),
 ) : PaperUnlockableCrypto {
     var prompts = 0
+    var armed = 0
     var failure: PaperAttachmentError? = null
 
     override suspend fun <T> withUnlockedKey(block: (SecretKey) -> T): T {
         prompts++
         failure?.let { throw PaperAttachmentException(it) }
         return block(key)
+    }
+
+    override fun armExternalHandoff() {
+        armed++
     }
 }
 

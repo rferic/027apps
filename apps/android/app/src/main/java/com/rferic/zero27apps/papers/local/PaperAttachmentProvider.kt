@@ -2,6 +2,7 @@ package com.rferic.zero27apps.papers.local
 
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -11,11 +12,17 @@ import java.io.FileNotFoundException
 import java.io.IOException
 
 /**
- * Private, non-exported provider that serves a decrypted attachment stream
- * (PDF or image) to the viewer or share target chosen by the user. The app
- * grants a temporary read permission on the exact URI; the provider returns a
- * pipe fed from memory and wipes the session bytes when the copy finishes. No
- * plaintext file is ever created on disk.
+ * Private, non-exported provider that serves a decrypted attachment stream to
+ * the viewer or share target chosen by the user. The app grants a temporary
+ * read permission on the exact URI; PDFs and shares are returned through a
+ * pipe fed from memory and the session bytes are wiped when the copy finishes,
+ * with no plaintext file created on disk.
+ *
+ * Photo attachments opened in an external viewer are the exception: gallery
+ * and photo apps need a seekable descriptor with a known length and may open
+ * the URI more than once, so they are served from a short-lived, owner-only
+ * copy in the app's private cache (`PaperAttachmentViewCache`) that is deleted
+ * when the session expires or is discarded.
  */
 class PaperAttachmentProvider : ContentProvider() {
     private companion object {
@@ -34,6 +41,10 @@ class PaperAttachmentProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") throw FileNotFoundException("Attachments are read-only")
         val token = tokenOf(uri) ?: throw FileNotFoundException("Unknown attachment")
+        val backingFile = PaperPdfSessions.fileSessionFile(token)
+        if (backingFile != null) {
+            return openBackingFile(backingFile)
+        }
         val bytes = PaperPdfSessions.take(token) ?: throw FileNotFoundException("Unknown attachment")
         val pipe = try {
             ParcelFileDescriptor.createPipe()
@@ -63,6 +74,31 @@ class PaperAttachmentProvider : ContentProvider() {
             throw FileNotFoundException(error.message ?: "Could not start stream")
         }
         return readSide
+    }
+
+    /**
+     * Gallery apps often ask for an AssetFileDescriptor to read the length
+     * before decoding; a real file lets us report the exact size instead of
+     * the unknown length a pipe forces.
+     */
+    override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor? {
+        if (mode != "r") throw FileNotFoundException("Attachments are read-only")
+        val token = tokenOf(uri) ?: throw FileNotFoundException("Unknown attachment")
+        val backingFile = PaperPdfSessions.fileSessionFile(token)
+            ?: return super.openAssetFile(uri, mode)
+        val descriptor = openBackingFile(backingFile)
+        return AssetFileDescriptor(descriptor, 0L, backingFile.length())
+    }
+
+    private fun openBackingFile(file: java.io.File): ParcelFileDescriptor {
+        if (!file.isFile) throw FileNotFoundException("Unknown attachment")
+        return try {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        } catch (error: FileNotFoundException) {
+            throw error
+        } catch (error: Exception) {
+            throw FileNotFoundException(error.message ?: "Could not open attachment")
+        }
     }
 
     private fun startStreamingThread(bytes: ByteArray, writeSide: ParcelFileDescriptor) {
