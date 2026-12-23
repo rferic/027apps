@@ -64,7 +64,7 @@ class PaperAttachmentManifestTest {
     }
 
     @Test
-    fun `papers sources avoid external storage, network and cache`() {
+    fun `papers sources avoid external storage and network and confine cache use to the view cache`() {
         val sourceRoots = listOf(
             "src/main/java/com/rferic/zero27apps/papers",
             "app/src/main/java/com/rferic/zero27apps/papers",
@@ -78,7 +78,6 @@ class PaperAttachmentManifestTest {
             "MediaStore",
             "getExternalFilesDir",
             "getExternalStorage",
-            "cacheDir",
             "READ_EXTERNAL_STORAGE",
             "WRITE_EXTERNAL_STORAGE",
             "HttpClient",
@@ -94,6 +93,12 @@ class PaperAttachmentManifestTest {
             val text = file.readText()
             for (token in forbidden) {
                 assertFalse("${file.path} must not use $token", text.contains(token))
+            }
+            if (file.name != "PaperAttachmentViewCache.kt") {
+                assertFalse(
+                    "${file.path} must not use cacheDir; only the image view cache does",
+                    text.contains("cacheDir"),
+                )
             }
         }
     }

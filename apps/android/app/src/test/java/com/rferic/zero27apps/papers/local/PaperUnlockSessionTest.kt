@@ -224,4 +224,64 @@ class PaperUnlockSessionTest {
         session.clear()
         assertNull(session.acquireKey())
     }
+
+    @Test
+    fun `external handoff keeps the unlock across one background stop and normal background clears`() = runBlocking {
+        val store = newStore()
+        val bytes = "payload".encodeToByteArray()
+        val attachment = store.add(
+            "doc-1",
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, bytes),
+        )
+        assertEquals(1, crypto.unlocks)
+
+        // Launching an external viewer arms one handoff; the activity stops.
+        store.armExternalHandoff()
+        session.onAppStopped()
+        now += 5_000
+        assertArrayEquals(bytes, store.readAttachment(attachment.attachmentId).bytes)
+        assertEquals("handoff keeps the session within the TTL", 1, crypto.unlocks)
+
+        // The next background stop is normal and wipes the session.
+        session.onAppStopped()
+        assertArrayEquals(bytes, store.readAttachment(attachment.attachmentId).bytes)
+        assertEquals(2, crypto.unlocks)
+    }
+
+    @Test
+    fun `external handoff still expires after the two minute inactivity window`() = runBlocking {
+        val store = newStore()
+        val bytes = "payload".encodeToByteArray()
+        val attachment = store.add(
+            "doc-1",
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, bytes),
+        )
+        assertEquals(1, crypto.unlocks)
+
+        store.armExternalHandoff()
+        session.onAppStopped()
+        now += PaperUnlockSession.DEFAULT_INACTIVITY_TIMEOUT_MS
+        assertArrayEquals(bytes, store.readAttachment(attachment.attachmentId).bytes)
+        assertEquals(2, crypto.unlocks)
+    }
+
+    @Test
+    fun `arming without an unlocked session does not keep a later session across background`() = runBlocking {
+        val store = newStore()
+        val bytes = "payload".encodeToByteArray()
+        val attachment = store.add(
+            "doc-1",
+            PaperAttachmentInput(PaperAttachmentMimes.JPEG, bytes),
+        )
+        store.clearUnlockSession()
+        store.armExternalHandoff()
+        session.onAppStopped()
+        assertArrayEquals(bytes, store.readAttachment(attachment.attachmentId).bytes)
+        assertEquals(2, crypto.unlocks)
+
+        store.armExternalHandoff()
+        session.onAppStopped()
+        assertArrayEquals(bytes, store.readAttachment(attachment.attachmentId).bytes)
+        assertEquals(2, crypto.unlocks)
+    }
 }

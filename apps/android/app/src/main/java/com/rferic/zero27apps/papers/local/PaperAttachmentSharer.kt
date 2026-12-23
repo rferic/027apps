@@ -80,10 +80,31 @@ object PaperAttachmentShareNames {
             cleaned.dropLast(suffix.length).trim { it.isWhitespace() || it == '.' }
                 .ifEmpty { FALLBACK_BASE }
         } else {
-            cleaned
+            // Drop a stale extension from another accepted type so a mislabeled
+            // name such as "scan.jpg" for PNG bytes becomes "scan.png", not "scan.jpg.png".
+            val other = KNOWN_EXTENSIONS.firstOrNull { cleaned.endsWith(".$it", ignoreCase = true) }
+            if (other != null) {
+                cleaned.dropLast(other.length + 1).trim { it.isWhitespace() || it == '.' }
+                    .ifEmpty { FALLBACK_BASE }
+            } else {
+                cleaned
+            }
         }
         return "$base.$extension"
     }
+
+    private val KNOWN_EXTENSIONS = listOf(
+        "pdf",
+        "jpg",
+        "jpeg",
+        "png",
+        "webp",
+        "gif",
+        "bmp",
+        "heic",
+        "heif",
+        "avif",
+    )
 }
 
 /**
@@ -182,6 +203,7 @@ object PaperAttachmentSharer {
         if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(chooser)
+            store.armExternalHandoff()
         } catch (error: ActivityNotFoundException) {
             PaperPdfSessions.discardAll(tokens)
             throw PaperAttachmentException(PaperAttachmentError.NO_SHARE_TARGET, error)

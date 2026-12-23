@@ -40,6 +40,12 @@ interface PaperUnlockableCrypto {
 
     /** Wipes any cached in-memory unlock session so the next use authenticates again. */
     fun clearUnlockSession() {}
+
+    /**
+     * Keeps the unlock session across the next app background stop caused by
+     * handing a file to an external viewer or share target. One-shot.
+     */
+    fun armExternalHandoff() {}
 }
 
 /** Device lock and per-use authentication gate for the local attachments. */
@@ -236,6 +242,7 @@ class PaperUnlockSession(
 ) {
     private var key: ByteArray? = null
     private var lastUsedAt: Long = 0L
+    private var keepForExternalOpen: Boolean = false
 
     /**
      * Returns a private copy of the unlocked data key and refreshes the
@@ -262,12 +269,34 @@ class PaperUnlockSession(
         lastUsedAt = clock()
     }
 
+    /** Marks the next app stop as an authorized external file handoff. */
+    @Synchronized
+    fun armExternalHandoff() {
+        if (key != null) keepForExternalOpen = true
+    }
+
+    /**
+     * Called when the app goes to the background. An armed one-shot external
+     * handoff (launching a viewer or share sheet) keeps the live session, still
+     * bounded by the sliding inactivity window; any other background stop wipes
+     * the cached key.
+     */
+    @Synchronized
+    fun onAppStopped() {
+        if (keepForExternalOpen) {
+            keepForExternalOpen = false
+            return
+        }
+        clear()
+    }
+
     /** Wipes the cached key; the next protected operation authenticates again. */
     @Synchronized
     fun clear() {
         key?.fill(0)
         key = null
         lastUsedAt = 0L
+        keepForExternalOpen = false
     }
 
     companion object {
@@ -309,6 +338,10 @@ abstract class CachedPaperUnlockableCrypto(
 
     final override fun clearUnlockSession() {
         session.clear()
+    }
+
+    final override fun armExternalHandoff() {
+        session.armExternalHandoff()
     }
 
     private companion object {

@@ -61,10 +61,28 @@ object PaperLocalAttachments {
         PaperAttachmentPaths.hasStoredAttachments(PaperAttachmentPaths.root(filesDir))
 
     /**
-     * Wipes the in-memory unlock session (called when the app goes to the
-     * background) so the next protected operation asks for authentication again.
+     * Called when the app goes to the background: wipes the in-memory unlock
+     * session so the next protected operation asks for authentication again,
+     * except across a just-armed external viewer or share handoff.
+     */
+    fun onAppStopped() {
+        unlockSession.onAppStopped()
+    }
+
+    /**
+     * Wipes the in-memory unlock session unconditionally so the next protected
+     * operation asks for authentication again.
      */
     fun clearUnlockSession() {
         unlockSession.clear()
+    }
+
+    /**
+     * Deletes leftover decrypted image viewer copies from the private cache,
+     * keeping any live view session; called when the app returns to the
+     * foreground.
+     */
+    fun pruneViewCache(context: Context) {
+        PaperAttachmentOpener.pruneViewCache(context, purgeOrphans = true)
     }
 }

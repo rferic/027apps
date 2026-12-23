@@ -191,6 +191,83 @@ class PaperAttachmentProviderTest {
     }
 
     @Test
+    fun `file backed image view sessions serve a seekable descriptor with known length and allow repeat opens`() {
+        val image = byteArrayOf(
+            0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(),
+        ) + ByteArray(10_000) { index -> (index % 200).toByte() }
+        val file = PaperAttachmentViewCache.write(context, "image/jpeg", image)!!
+        assertTrue(file.canonicalPath.startsWith(context.cacheDir.canonicalPath))
+        assertFalse(file.canonicalPath.startsWith(context.filesDir.canonicalPath))
+        val token = PaperPdfSessions.registerFileAttachment(
+            attachmentId = "att-file-view",
+            file = file,
+            mime = "image/jpeg",
+            displayName = "entrada.jpg",
+            size = image.size.toLong(),
+        )
+        val uri = PaperAttachmentOpener.viewUri(context, token)
+        assertEquals("image/jpeg", provider.getType(uri))
+        val cursor = provider.query(uri, null, null, null, null)!!
+        assertTrue(cursor.moveToFirst())
+        assertEquals(
+            "entrada.jpg",
+            cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)),
+        )
+        assertEquals(
+            image.size.toLong(),
+            cursor.getLong(cursor.getColumnIndexOrThrow(OpenableColumns.SIZE)),
+        )
+        cursor.close()
+
+        // First open: seekable descriptor with a known length, like a gallery app reads.
+        val first = provider.openFile(uri, "r")
+        assertEquals(image.size.toLong(), first.statSize)
+        val firstBytes = ParcelFileDescriptor.AutoCloseInputStream(first).use { it.readBytes() }
+        assertArrayEquals(image, firstBytes)
+        assertEquals(1, PaperPdfSessions.activeCount())
+
+        // Second open while the session lives still works and returns the same bytes.
+        val second = provider.openFile(uri, "r")
+        val secondBytes = ParcelFileDescriptor.AutoCloseInputStream(second).use { it.readBytes() }
+        assertArrayEquals(image, secondBytes)
+
+        // Gallery apps using openAssetFileDescriptor also see the exact length.
+        val asset = provider.openAssetFile(uri, "r")
+        assertTrue(asset != null)
+        assertEquals(image.size.toLong(), asset!!.length)
+        val assetBytes = asset.createInputStream().use { it.readBytes() }
+        assertArrayEquals(image, assetBytes)
+        asset.close()
+
+        assertTrue(file.exists())
+        PaperPdfSessions.clear()
+        assertFalse("cache copy must be deleted when the session is cleared", file.exists())
+        assertNull(provider.getType(uri))
+        assertThrows(FileNotFoundException::class.java) { provider.openFile(uri, "r") }
+    }
+
+    @Test
+    fun `expired file backed view sessions delete their cache copy`() {
+        val image = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+        )
+        val file = PaperAttachmentViewCache.write(context, "image/png", image)!!
+        val token = PaperPdfSessions.registerFileAttachment(
+            attachmentId = "att-expiring",
+            file = file,
+            mime = "image/png",
+            displayName = "foto.png",
+            size = image.size.toLong(),
+            now = 1_000,
+            ttlMs = 50,
+        )
+        assertTrue(PaperPdfSessions.fileSessionFile(token, now = 1_020) === file)
+        assertNull(PaperPdfSessions.fileSessionFile(token, now = 1_050))
+        assertFalse(file.exists())
+        assertEquals(0, PaperPdfSessions.activeCount(now = 1_050))
+    }
+
+    @Test
     fun `rejects write mode, unknown tokens and wrong authorities`() {
         val token = PaperPdfSessions.register("att-1", "%PDF-1.7".encodeToByteArray())
         val uri = PaperAttachmentOpener.pdfUri(context, token)

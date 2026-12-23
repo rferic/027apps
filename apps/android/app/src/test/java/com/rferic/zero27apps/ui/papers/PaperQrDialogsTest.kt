@@ -108,6 +108,16 @@ class PaperQrDialogsTest {
         }
     }
 
+    /** Image handoffs write the cache copy on an IO thread, so wait for the launch. */
+    private fun awaitStartedActivity(): Intent {
+        var started: Intent? = null
+        compose.waitUntil(10_000) {
+            started = shadowOf(compose.activity).nextStartedActivity
+            started != null
+        }
+        return started!!
+    }
+
     @Test
     fun `web link confirms the domain before opening and never auto-opens`() {
         render("https://example.com/path?q=1")
@@ -515,11 +525,9 @@ class PaperQrDialogsTest {
         compose.waitForIdle()
         awaitText("Abrir archivo")
         compose.onNodeWithText("Abrir archivo").performClick()
-        compose.waitForIdle()
 
-        val started = shadowOf(compose.activity).nextStartedActivity
-        assertNotNull(started)
-        assertEquals(Intent.ACTION_VIEW, started!!.action)
+        val started = awaitStartedActivity()
+        assertEquals(Intent.ACTION_VIEW, started.action)
         assertEquals("image/jpeg", started.type)
         val data = started.data!!
         assertEquals("${compose.activity.packageName}.papers.attachments", data.authority)
@@ -569,11 +577,9 @@ class PaperQrDialogsTest {
         assertEquals(2, crypto.unlocks)
 
         compose.onNodeWithText("Abrir archivo").performClick()
-        compose.waitForIdle()
 
-        val started = shadowOf(compose.activity).nextStartedActivity
-        assertNotNull(started)
-        assertEquals(Intent.ACTION_VIEW, started!!.action)
+        val started = awaitStartedActivity()
+        assertEquals(Intent.ACTION_VIEW, started.action)
         assertEquals("image/jpeg", started.type)
         assertEquals(attachment.attachmentId, PaperPdfSessions.peek(started.data!!.lastPathSegment!!))
         // Opening the file reused the unlock from the QR decode: no second prompt.
@@ -629,10 +635,8 @@ class PaperQrDialogsTest {
         compose.onNodeWithTag("paper-qr-no-qr-open-file-icon", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("paper-qr-no-qr-document-icon", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Abrir archivo").performClick()
-        compose.waitForIdle()
-        val started = shadowOf(compose.activity).nextStartedActivity
-        assertNotNull(started)
-        assertEquals(Intent.ACTION_VIEW, started!!.action)
+        val started = awaitStartedActivity()
+        assertEquals(Intent.ACTION_VIEW, started.action)
         assertEquals("application/pdf", started.type)
         val data = started.data!!
         assertEquals("${compose.activity.packageName}.papers.attachments", data.authority)
@@ -752,10 +756,8 @@ class PaperQrDialogsTest {
         assertHasIcon("paper-qr-view-full")
         assertHasIcon("paper-qr-copy")
         compose.onNodeWithText("Abrir archivo").performClick()
-        compose.waitForIdle()
-        val started = shadowOf(compose.activity).nextStartedActivity
-        assertNotNull(started)
-        assertEquals(Intent.ACTION_VIEW, started!!.action)
+        val started = awaitStartedActivity()
+        assertEquals(Intent.ACTION_VIEW, started.action)
         assertEquals("image/jpeg", started.type)
     }
 
