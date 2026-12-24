@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.getOrNull
+import androidx.test.espresso.Espresso
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.DocumentArchiveDocumentDto
 import com.rferic.zero27apps.data.DocumentArchiveResponse
@@ -740,6 +741,58 @@ class PapersScreenTest {
     }
 
     @Test
+    fun `create form opens as a bottom sheet over the list and cancel or back closes without saving`() {
+        val api = FakePapersApi()
+        render(api, eventsAvailable = false)
+
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithTag("papers-form").assertExists()
+        // The list stays composed underneath the modal sheet.
+        compose.onNodeWithTag("papers-list").assertExists()
+
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-form").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("papers-list").assertExists()
+        assertTrue(api.bodies.none { it.first == "POST" })
+
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithTag("papers-form").assertExists()
+        Espresso.pressBack()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-form").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("papers-list").assertExists()
+        assertTrue(api.bodies.none { it.first == "POST" })
+    }
+
+    @Test
+    fun `edit form opens as a bottom sheet over the detail and cancel keeps the detail without saving`() {
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithText("Seguro de vehículo").performClick()
+        awaitText("Número o referencia")
+        compose.onNodeWithText("Editar").performClick()
+        awaitText("Editar documento")
+        compose.onNodeWithTag("papers-form").assertExists()
+        // The detail stays underneath the sheet instead of being replaced by a page.
+        compose.onNodeWithTag("papers-detail").assertExists()
+
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-form").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("papers-detail").assertExists()
+        assertTrue(api.bodies.none { it.first == "PATCH" })
+    }
+
+    @Test
     fun `create form requires a category and only offers alerts with expiry and events`() {
         val api = FakePapersApi()
         render(api, eventsAvailable = true)
@@ -826,8 +879,8 @@ class PapersScreenTest {
         compose.onNodeWithText("Editar").performClick()
         awaitText("Editar documento")
 
-        compose.onNodeWithTag("paper-form-alerts-switch").assertIsOff()
-        compose.onNodeWithTag("paper-form-alerts-switch").performClick()
+        compose.onNodeWithTag("paper-form-alerts-switch").performScrollTo().assertIsOff()
+        compose.onNodeWithTag("paper-form-alerts-switch").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("paper-form-alerts-switch").assertIsOn()
         awaitText("Días antes: 60")
@@ -1924,7 +1977,8 @@ class PapersScreenTest {
 
         awaitText("El módulo no está disponible.")
         compose.onNodeWithTag("papers-form").assertExists()
-        assertTrue(compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isEmpty())
+        // The form is a bottom sheet over the detail, so the detail stays composed underneath.
+        compose.onNodeWithTag("papers-detail").assertExists()
         compose.onNodeWithText("Guardar cambios").assertExists()
         assertTrue(compose.onAllNodesWithText("Seguro nuevo").fetchSemanticsNodes().isNotEmpty())
         assertEquals(

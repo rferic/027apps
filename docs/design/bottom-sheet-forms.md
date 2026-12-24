@@ -1,0 +1,67 @@
+# Formularios de alta y edición en hoja inferior (Android)
+
+Patrón único de la app Android para los formularios de creación y edición
+(NotNow/Todo, OweNo, Finanzas y, desde el item 257, también Fechas y Papeles):
+el formulario no navega a una pantalla ni sustituye a la lista o la ficha, sino
+que se abre como **hoja inferior modal** (`AppFormSheet`, la misma familia que
+`AppSheet`) deslizándose sobre la pantalla que sigue debajo.
+
+## Reglas
+
+1. **La pantalla subyacente se conserva.** Abrir «Nuevo…» o «Editar» solo
+   activa el estado de la hoja; la lista o la ficha siguen compuestas detrás.
+2. **Título fijo y cuerpo desplazable.** La hoja lleva el título de la acción
+   («Nuevo evento» / «Editar evento» en Fechas; «Nuevo documento» / «Editar
+   documento» en Papeles), un cuerpo con `verticalScroll` que aloja todos los
+   campos actuales (tipos, fechas, horas, recordatorios, participantes,
+   categorías, alertas y días de recordatorio, adjuntos pendientes) y una fila
+   de acciones fija al pie.
+3. **Fila de acciones estándar.** «Cancelar» como texto a la izquierda y una
+   única acción primaria rellena a la derecha («Crear evento» / «Guardar
+   evento»; «Crear documento» / «Guardar cambios»), reutilizando
+   `DialogDismissButton` / `DialogConfirmButton` dentro de `AppFormSheet` para
+   no duplicar estilos ni tamaños táctiles.
+4. **Cierre sin efectos.** Descartar la hoja (arrastrar, tocar el fondo, atrás
+   del sistema o «Cancelar») cierra el formulario sin enviar la petición ni
+   perder el estado de la pantalla subyacente; los borradores pendientes se
+   descartan al cerrar.
+5. **Validación y errores dentro de la hoja.** Los errores de validación
+   local (falta de título o categoría, fechas inválidas) y los errores del
+   servidor se muestran en la propia hoja; la hoja permanece abierta con los
+   valores y archivos introducidos para corregir y reintentar.
+6. **Guardado con éxito.** Cierra la hoja, aterriza en la ficha del evento o
+   documento guardado con los datos persistidos y recarga las listas en
+   segundo plano.
+7. **Diálogos y selectores por encima.** Los selectores de tipo/categoría
+   (`AppSheet`), los diálogos de fecha/hora, los avisos y la captura de cámara
+   a pantalla completa se apilan sobre la hoja sin cerrarla; la cámara usa su
+   propia ventana de diálogo para no quedar detrás de la hoja.
+8. **Inset y teclado.** `AppFormSheet` ya aplica `imePadding`,
+   `navigationBarsPadding`, ancho de 360 dp, RTL y los tokens de tema claro y
+   oscuro; la hoja no añade colores ni tamaños propios.
+
+## Implementación
+
+- `ui/dates/DatesScreen.kt`: `DatesFormSheet` (antes `DatesFormPane`) se
+  muestra cuando `formOpen` es true, sobre la lista (`Próximos`/calendario) o
+  la ficha, y desmonta su borrador al cerrarse. Los selectores
+  `DatesCategoryPickerSheet`, `DatesDateField` y `DatesTimeField` se abren como
+  diálogos sobre ella.
+- `ui/screens/PapersScreen.kt`: `PapersFormSheet` se muestra cuando `formOpen`
+  es true, sobre `PaperPane.LIST` o `PaperPane.DETAIL` (se elimina
+  `PaperPane.FORM`). `PaperCategoryPickerSheet`, `PaperDateField`,
+  `PaperAlertDaysField`, `PaperPendingAttachmentsSection` y la cámara siguen
+  dentro o encima de la hoja.
+- Las pantallas de lista y ficha permanecen como pantallas completas con su
+  `BottomActionDock`; solo cambia el formulario.
+
+## Pruebas
+
+- `ui/screens/DatesFormTest.kt`: campos, selectores y reglas del formulario en
+  la hoja.
+- `ui/screens/DatesScreenFormSheetTest.kt`: apertura sobre lista o ficha,
+  cierre por «Cancelar» y por atrás sin peticiones, error de validación dentro
+  de la hoja y guardado que aterriza en la ficha.
+- `ui/screens/PapersScreenTest.kt`: apertura sobre lista o ficha, «Cancelar» y
+  atrás sin peticiones, error de servidor dentro de la hoja y guardado que
+  aterriza en la ficha con la lista recargada.

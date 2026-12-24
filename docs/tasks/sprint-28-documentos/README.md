@@ -9,6 +9,26 @@ plan: docs/tasks/sprint-28-documentos/spec.md
 
 # Sprint 28 — Documentos y renovaciones
 
+> **Actualización 2026-12-24 (item 257, formularios de Fechas y Papeles en hoja inferior, 0.27.30).**
+> Los formularios de alta y edición de Fechas (`DatesFormSheet`, antes
+> `DatesFormPane`) y Papeles (`PapersFormSheet`, antes panel `PaperPane.FORM`) dejan de ser
+> pantallas propias y se abren como hojas inferiores modales (`AppFormSheet`) sobre la lista o la
+> ficha, igual que los formularios del resto de módulos (NotNow, OweNo, Finanzas): título fijo
+> («Nuevo evento»/«Editar evento», «Nuevo documento»/«Editar documento»), cuerpo desplazable con
+> todos los campos actuales (tipo, fechas, horas, recordatorios, participantes, categoría,
+> asunto, emisor, número, alertas con días de recordatorio y adjuntos pendientes) y fila de
+> acciones fija con «Cancelar» a la izquierda y la primaria rellena («Crear/Guardar evento»,
+> «Crear documento/Guardar cambios») a la derecha. Descartar o el botón atrás cierra la hoja sin
+> enviar la petición ni perder la pantalla subyacente; los errores de validación o del servidor
+> permanecen dentro de la hoja con los valores introducidos; guardar con éxito cierra la hoja,
+> aterriza en la ficha del evento o documento y recarga las listas. Los selectores de
+> tipo/categoría, los diálogos de fecha/hora, los avisos y la cámara se apilan sobre la hoja.
+> Las pantallas de lista y ficha se mantienen completas y con su dock. Sin cambios de backend,
+> BD, API ni PWA; pruebas actualizadas de navegación a hoja y nuevas pruebas de apertura,
+> cierre, error y guardado (`DatesScreenFormSheetTest`, `DatesFormTest`, `PapersScreenTest`);
+> versión 0.27.30 (`versionCode` 2730) con entrada en `Changelog.kt` en los nueve idiomas. Nota
+> de diseño: [`docs/design/bottom-sheet-forms.md`](../../design/bottom-sheet-forms.md).
+
 > **Actualización 2026-12-23 (item 255, estándar de botones de acciones al pie en Android, 0.27.29).**
 > Se aplica en toda la app el estándar aprobado por el propietario para acciones al pie de
 > pantalla, hojas y diálogos mediante un único componente compartido

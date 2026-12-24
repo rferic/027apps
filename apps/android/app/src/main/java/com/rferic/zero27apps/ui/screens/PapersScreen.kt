@@ -71,6 +71,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -100,6 +102,7 @@ import com.rferic.zero27apps.papers.local.PaperRenewalFilesSource
 import com.rferic.zero27apps.papers.local.PaperRenewalPlan
 import com.rferic.zero27apps.papers.local.findFragmentActivity
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.BottomActionDock
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
@@ -108,7 +111,6 @@ import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.components.secondaryDockAction
-import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
@@ -136,7 +138,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private enum class PaperPane { LIST, DETAIL, FORM }
+private enum class PaperPane { LIST, DETAIL }
 
 /** Where the shared document scanner / camera saves its pages. */
 private enum class PaperScanTarget { FORM, DETAIL, RENEWAL }
@@ -227,6 +229,7 @@ fun PapersScreen(
     var renewalCurrentAttachments by remember { mutableStateOf<List<PaperAttachment>>(emptyList()) }
     var renewalTotalAttachments by remember { mutableStateOf(0) }
     var editing by remember { mutableStateOf<DocumentDto?>(null) }
+    var formOpen by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf(PaperFormState()) }
     var formError by remember { mutableStateOf<String?>(null) }
     var formAttempted by remember { mutableStateOf(false) }
@@ -554,7 +557,7 @@ fun PapersScreen(
         showCategoryPicker = false
         renewalDraft = null
         renewalError = null
-        pane = PaperPane.FORM
+        formOpen = true
     }
 
     LaunchedEffect(startAction) {
@@ -584,7 +587,21 @@ fun PapersScreen(
         showCategoryPicker = false
         renewalDraft = null
         renewalError = null
-        pane = PaperPane.FORM
+        formOpen = true
+    }
+
+    /** Dismissing the sheet (back, swipe or Cancelar) drops the draft and stays put. */
+    fun closeForm() {
+        formOpen = false
+        editing = null
+        form = PaperFormState()
+        formError = null
+        formAttempted = false
+        formAttachments = emptyList()
+        formAttachmentError = null
+        pendingKey = 0
+        showCategoryPicker = false
+        if (pane == PaperPane.LIST) scope.launch { reloadDocuments() }
     }
 
     fun loadLocalCycles(documentId: String) {
@@ -627,6 +644,7 @@ fun PapersScreen(
                     loadLocalCycles(response.document.id)
                 }
                 historyRefresh++
+                formOpen = false
                 editing = null
                 formAttachments = emptyList()
                 formAttachmentError = null
@@ -922,15 +940,11 @@ fun PapersScreen(
             selectPreference(PaperViewMode.FOLDERS)
         }
     }
-    BackHandler(enabled = cameraSlots == null && pane != PaperPane.LIST) {
+    BackHandler(enabled = cameraSlots == null && !formOpen && pane != PaperPane.LIST) {
         when (pane) {
             PaperPane.DETAIL -> {
                 pane = PaperPane.LIST
                 scope.launch { reloadDocuments() }
-            }
-            PaperPane.FORM -> {
-                pane = if (editing != null && detail != null) PaperPane.DETAIL else PaperPane.LIST
-                if (pane == PaperPane.LIST) scope.launch { reloadDocuments() }
             }
             else -> Unit
         }
@@ -1618,278 +1632,61 @@ fun PapersScreen(
             }
         }
 
-        PaperPane.FORM -> {
-            val issue = paperFormIssue(form)
-            val original = editing
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("papers-form"),
-            ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp)
-                    .padding(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = {
-                            pane = if (original != null && detail != null) {
-                                PaperPane.DETAIL
-                            } else {
-                                PaperPane.LIST
-                            }
-                        },
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = strings.back,
-                            tint = palette.foreground,
-                        )
-                    }
-                    Text(
-                        if (original == null) strings.paperNewDocument else strings.paperEditDocument,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.foreground,
-                    )
-                }
-                formError?.let { message ->
-                    Text(
-                        message,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 13.sp,
-                    )
-                }
-                Text(
-                    strings.paperCategory,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.mutedForeground,
-                )
-                OutlinedButton(
-                    onClick = { showCategoryPicker = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    val selectedCategory =
-                        categories.firstOrNull { it.key == form.categoryKey }
-                    if (selectedCategory == null) {
-                        Text(
-                            strings.paperSelectCategory,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        PaperCategoryChip(
-                            label = selectedCategory.label,
-                            color = selectedCategory.color,
-                            icon = selectedCategory.icon,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Icon(
-                        Icons.Filled.ArrowDropDown,
-                        contentDescription = null,
-                        tint = palette.mutedForeground,
-                    )
-                }
-                OutlinedTextField(
-                    value = form.title,
-                    onValueChange = { form = form.copy(title = it.take(PAPER_TITLE_MAX_LENGTH)) },
-                    label = { Text(strings.paperTitle) },
-                    supportingText = {
-                        Text(strings.paperTitleHelp, fontSize = 11.sp, color = palette.mutedForeground)
-                    },
-                    singleLine = true,
-                    keyboardOptions = SentencesKeyboardOptions,
-                    modifier = Modifier.fillMaxWidth().testTag("paper-title"),
-                )
-                OutlinedTextField(
-                    value = form.subject,
-                    onValueChange = { form = form.copy(subject = it.take(PAPER_SUBJECT_MAX_LENGTH)) },
-                    label = { Text(strings.paperSubject) },
-                    supportingText = {
-                        Text(strings.paperSubjectHelp, fontSize = 11.sp, color = palette.mutedForeground)
-                    },
-                    singleLine = true,
-                    keyboardOptions = SentencesKeyboardOptions,
-                    modifier = Modifier.fillMaxWidth().testTag("paper-subject"),
-                )
-                OutlinedTextField(
-                    value = form.issuer,
-                    onValueChange = { form = form.copy(issuer = it.take(PAPER_ISSUER_MAX_LENGTH)) },
-                    label = { Text(strings.paperIssuer) },
-                    supportingText = {
-                        Text(strings.paperIssuerHelp, fontSize = 11.sp, color = palette.mutedForeground)
-                    },
-                    singleLine = true,
-                    keyboardOptions = WordsKeyboardOptions,
-                    modifier = Modifier.fillMaxWidth().testTag("paper-issuer"),
-                )
-                DocumentNumberField(
-                    value = form.number,
-                    onValueChange = { form = form.copy(number = it) },
-                    label = strings.documentNumber,
-                    hint = strings.documentNumberHint,
-                )
-                PaperDateField(
-                    value = form.issuedOn,
-                    label = strings.paperIssuedOn,
-                    locale = locale,
-                    onValueChange = { form = form.copy(issuedOn = it) },
-                    testTag = "paper-issued-on",
-                )
-                PaperDateField(
-                    value = form.expiresOn,
-                    label = strings.paperExpiresOn,
-                    locale = locale,
-                    onValueChange = { value ->
-                        form = form.copy(
-                            expiresOn = value,
-                            alertsEnabled = if (canOfferAlertsOnForm(value, eventsAvailable)) {
-                                form.alertsEnabled
-                            } else {
-                                false
-                            },
-                        )
-                    },
-                    testTag = "paper-expires-on",
-                )
-                if (canOfferAlertsOnForm(form.expiresOn, eventsAvailable)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                strings.paperAlerts,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.foreground,
-                            )
-                            Text(
-                                strings.paperCreateEventHelp,
-                                fontSize = 11.sp,
-                                color = palette.mutedForeground,
-                            )
-                        }
-                        Switch(
-                            checked = form.alertsEnabled,
-                            onCheckedChange = { checked ->
-                                form = form.copy(alertsEnabled = checked)
-                                if (checked) requestNotificationPermissionIfNeeded()
-                            },
-                            modifier = Modifier.testTag("paper-form-alerts-switch"),
-                        )
-                    }
-                    if (form.alertsEnabled) {
-                        PaperAlertDaysField(
-                            days = paperNormalizeAlertDays(form.alertDays),
-                            onChange = { next -> form = form.copy(alertDays = next) },
-                            testTag = "paper-form-alert-days",
-                        )
-                    }
-                }
-                PaperPendingAttachmentsSection(
-                    pending = formAttachments,
-                    store = store,
-                    onAdd = { inputs -> appendPending(inputs) },
-                    onRemove = { item ->
-                        formAttachments = paperRemovePending(formAttachments, item.key)
-                        formAttachmentError = null
-                    },
-                    onTakePhoto = { slotsAvailable ->
-                        if (store != null) {
-                            scanTarget = PaperScanTarget.FORM
-                            launchDocumentScanner(slotsAvailable)
-                        }
-                    },
-                    error = formAttachmentError,
-                    onError = { formAttachmentError = it },
-                )
-                if (formAttempted || issue == PaperFormIssue.CATEGORY_REQUIRED) {
-                    issue?.let { pending ->
-                        Text(
-                            paperFormIssueLabel(pending, strings),
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
-            }
-            BottomActionDock(
-                navigationBarsPadding = false,
-                leading = listOf(
-                    textDockAction(
-                        strings.cancel,
-                        onClick = {
-                            pane = if (original != null && detail != null) {
-                                PaperPane.DETAIL
-                            } else {
-                                PaperPane.LIST
-                            }
-                        },
-                    ),
-                ),
-                actions = listOf(
-                    primaryDockAction(
-                        if (original == null) strings.paperCreateDocument else strings.paperSaveChanges,
-                        { submitForm() },
-                        enabled = issue == null && !busy,
-                    ),
-                ),
-            )
-            }
-        }
     }
 
     val slots = cameraSlots
     val currentDetail = detail
     if (slots != null && (cameraTarget != PaperScanTarget.DETAIL || currentDetail != null)) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clickable(
-                    interactionSource = remember {
-                        androidx.compose.foundation.interaction.MutableInteractionSource()
-                    },
-                    indication = null,
-                    onClick = {},
-                ),
+        // Its own full-screen window: it must sit above the create/edit sheet
+        // instead of behind the sheet's dialog window.
+        Dialog(
+            onDismissRequest = { cameraSlots = null },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
         ) {
-            PaperCameraCaptureScreen(
-                remainingSlots = slots,
-                onSavePhotos = { photos ->
-                    val inputs = photos.map { photo ->
-                        PaperAttachmentInput(
-                            PaperAttachmentMimes.JPEG,
-                            photo.jpeg,
-                        )
-                    }
-                    when (cameraTarget) {
-                        PaperScanTarget.FORM -> appendPending(inputs)
-                        PaperScanTarget.RENEWAL -> appendRenewalInputs(inputs)
-                        PaperScanTarget.DETAIL -> {
-                            val targetStore = store
-                                ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
-                                    com.rferic.zero27apps.papers.local.PaperAttachmentError.SCREEN_LOCK_REQUIRED,
-                                )
-                            val document = currentDetail
-                                ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
-                                    com.rferic.zero27apps.papers.local.PaperAttachmentError.WRITE_FAILED,
-                                )
-                            val added = targetStore.addAll(document.document.id, inputs)
-                            pendingAdded = added
-                            refreshAttachmentCounts()
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember {
+                            androidx.compose.foundation.interaction.MutableInteractionSource()
+                        },
+                        indication = null,
+                        onClick = {},
+                    ),
+            ) {
+                PaperCameraCaptureScreen(
+                    remainingSlots = slots,
+                    onSavePhotos = { photos ->
+                        val inputs = photos.map { photo ->
+                            PaperAttachmentInput(
+                                PaperAttachmentMimes.JPEG,
+                                photo.jpeg,
+                            )
                         }
-                    }
-                },
-                onClose = { cameraSlots = null },
-            )
+                        when (cameraTarget) {
+                            PaperScanTarget.FORM -> appendPending(inputs)
+                            PaperScanTarget.RENEWAL -> appendRenewalInputs(inputs)
+                            PaperScanTarget.DETAIL -> {
+                                val targetStore = store
+                                    ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
+                                        com.rferic.zero27apps.papers.local.PaperAttachmentError.SCREEN_LOCK_REQUIRED,
+                                    )
+                                val document = currentDetail
+                                    ?: throw com.rferic.zero27apps.papers.local.PaperAttachmentException(
+                                        com.rferic.zero27apps.papers.local.PaperAttachmentError.WRITE_FAILED,
+                                    )
+                                val added = targetStore.addAll(document.document.id, inputs)
+                                pendingAdded = added
+                                refreshAttachmentCounts()
+                            }
+                        }
+                    },
+                    onClose = { cameraSlots = null },
+                )
+            }
         }
     }
 
@@ -1903,6 +1700,39 @@ fun PapersScreen(
             onConfirm = { passphrase -> startImport(uri, passphrase) },
         )
     }
+    }
+
+    if (formOpen) {
+        PapersFormSheet(
+            editing = editing,
+            form = form,
+            onFormChange = { form = it },
+            formError = formError,
+            formAttempted = formAttempted,
+            categories = categories,
+            eventsAvailable = eventsAvailable,
+            locale = locale,
+            store = store,
+            formAttachments = formAttachments,
+            formAttachmentError = formAttachmentError,
+            busy = busy,
+            onSelectCategory = { showCategoryPicker = true },
+            onAddPending = { inputs -> appendPending(inputs) },
+            onRemovePending = { item ->
+                formAttachments = paperRemovePending(formAttachments, item.key)
+                formAttachmentError = null
+            },
+            onTakePhoto = { slotsAvailable ->
+                if (store != null) {
+                    scanTarget = PaperScanTarget.FORM
+                    launchDocumentScanner(slotsAvailable)
+                }
+            },
+            onAttachmentError = { formAttachmentError = it },
+            onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
+            onDismiss = { if (!busy) closeForm() },
+            onSubmit = { submitForm() },
+        )
     }
 
     if (showCategoryPicker) {
@@ -1996,6 +1826,7 @@ fun PapersScreen(
                     detail = null
                     cycles = emptyList()
                     renewalDraft = null
+                    pane = PaperPane.LIST
                     openEdit(viewerDoc)
                 },
                 onOpenDocument = {
@@ -2034,6 +1865,221 @@ fun PapersScreen(
             onConfirm = { confirmRenewal() },
         )
     }
+}
+
+/**
+ * Create/edit document form as a bottom sheet over the list or detail, matching
+ * the app-wide form pattern: fixed title and action row, scrollable content for
+ * every field (category, text fields, dates, alerts and reminder days, pending
+ * attachments), and dismiss/back closes without saving.
+ */
+@Composable
+private fun PapersFormSheet(
+    editing: DocumentDto?,
+    form: PaperFormState,
+    onFormChange: (PaperFormState) -> Unit,
+    formError: String?,
+    formAttempted: Boolean,
+    categories: List<DocumentCategoryDto>,
+    eventsAvailable: Boolean,
+    locale: String,
+    store: PaperAttachmentStore?,
+    formAttachments: List<PaperPendingAttachment>,
+    formAttachmentError: PaperAttachmentError?,
+    busy: Boolean,
+    onSelectCategory: () -> Unit,
+    onAddPending: (List<PaperAttachmentInput>) -> Unit,
+    onRemovePending: (PaperPendingAttachment) -> Unit,
+    onTakePhoto: (Int) -> Unit,
+    onAttachmentError: (PaperAttachmentError) -> Unit,
+    onRequestNotificationPermission: () -> Unit,
+    onDismiss: () -> Unit,
+    onSubmit: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val palette = LocalPalette.current
+    val issue = paperFormIssue(form)
+    val original = editing
+
+    AppFormSheet(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(if (original == null) strings.paperNewDocument else strings.paperEditDocument)
+        },
+        tall = true,
+        text = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .testTag("papers-form"),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                formError?.let { message ->
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 13.sp,
+                    )
+                }
+                Text(
+                    strings.paperCategory,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedForeground,
+                )
+                OutlinedButton(
+                    onClick = onSelectCategory,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    val selectedCategory =
+                        categories.firstOrNull { it.key == form.categoryKey }
+                    if (selectedCategory == null) {
+                        Text(
+                            strings.paperSelectCategory,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        PaperCategoryChip(
+                            label = selectedCategory.label,
+                            color = selectedCategory.color,
+                            icon = selectedCategory.icon,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Icon(
+                        Icons.Filled.ArrowDropDown,
+                        contentDescription = null,
+                        tint = palette.mutedForeground,
+                    )
+                }
+                OutlinedTextField(
+                    value = form.title,
+                    onValueChange = { onFormChange(form.copy(title = it.take(PAPER_TITLE_MAX_LENGTH))) },
+                    label = { Text(strings.paperTitle) },
+                    supportingText = {
+                        Text(strings.paperTitleHelp, fontSize = 11.sp, color = palette.mutedForeground)
+                    },
+                    singleLine = true,
+                    keyboardOptions = SentencesKeyboardOptions,
+                    modifier = Modifier.fillMaxWidth().testTag("paper-title"),
+                )
+                OutlinedTextField(
+                    value = form.subject,
+                    onValueChange = { onFormChange(form.copy(subject = it.take(PAPER_SUBJECT_MAX_LENGTH))) },
+                    label = { Text(strings.paperSubject) },
+                    supportingText = {
+                        Text(strings.paperSubjectHelp, fontSize = 11.sp, color = palette.mutedForeground)
+                    },
+                    singleLine = true,
+                    keyboardOptions = SentencesKeyboardOptions,
+                    modifier = Modifier.fillMaxWidth().testTag("paper-subject"),
+                )
+                OutlinedTextField(
+                    value = form.issuer,
+                    onValueChange = { onFormChange(form.copy(issuer = it.take(PAPER_ISSUER_MAX_LENGTH))) },
+                    label = { Text(strings.paperIssuer) },
+                    supportingText = {
+                        Text(strings.paperIssuerHelp, fontSize = 11.sp, color = palette.mutedForeground)
+                    },
+                    singleLine = true,
+                    keyboardOptions = WordsKeyboardOptions,
+                    modifier = Modifier.fillMaxWidth().testTag("paper-issuer"),
+                )
+                DocumentNumberField(
+                    value = form.number,
+                    onValueChange = { onFormChange(form.copy(number = it)) },
+                    label = strings.documentNumber,
+                    hint = strings.documentNumberHint,
+                )
+                PaperDateField(
+                    value = form.issuedOn,
+                    label = strings.paperIssuedOn,
+                    locale = locale,
+                    onValueChange = { onFormChange(form.copy(issuedOn = it)) },
+                    testTag = "paper-issued-on",
+                )
+                PaperDateField(
+                    value = form.expiresOn,
+                    label = strings.paperExpiresOn,
+                    locale = locale,
+                    onValueChange = { value ->
+                        val alertsEnabled = if (canOfferAlertsOnForm(value, eventsAvailable)) {
+                            form.alertsEnabled
+                        } else {
+                            false
+                        }
+                        onFormChange(form.copy(expiresOn = value, alertsEnabled = alertsEnabled))
+                    },
+                    testTag = "paper-expires-on",
+                )
+                if (canOfferAlertsOnForm(form.expiresOn, eventsAvailable)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                strings.paperAlerts,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.foreground,
+                            )
+                            Text(
+                                strings.paperCreateEventHelp,
+                                fontSize = 11.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
+                        Switch(
+                            checked = form.alertsEnabled,
+                            onCheckedChange = { checked ->
+                                onFormChange(form.copy(alertsEnabled = checked))
+                                if (checked) onRequestNotificationPermission()
+                            },
+                            modifier = Modifier.testTag("paper-form-alerts-switch"),
+                        )
+                    }
+                    if (form.alertsEnabled) {
+                        PaperAlertDaysField(
+                            days = paperNormalizeAlertDays(form.alertDays),
+                            onChange = { next -> onFormChange(form.copy(alertDays = next)) },
+                            testTag = "paper-form-alert-days",
+                        )
+                    }
+                }
+                PaperPendingAttachmentsSection(
+                    pending = formAttachments,
+                    store = store,
+                    onAdd = { inputs -> onAddPending(inputs) },
+                    onRemove = { item -> onRemovePending(item) },
+                    onTakePhoto = { slotsAvailable -> onTakePhoto(slotsAvailable) },
+                    error = formAttachmentError,
+                    onError = onAttachmentError,
+                )
+                if (formAttempted || issue == PaperFormIssue.CATEGORY_REQUIRED) {
+                    issue?.let { pending ->
+                        Text(
+                            paperFormIssueLabel(pending, strings),
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            DialogConfirmButton(
+                label = if (original == null) strings.paperCreateDocument else strings.paperSaveChanges,
+                onClick = onSubmit,
+                enabled = issue == null && !busy,
+            )
+        },
+        dismissButton = {
+            DialogDismissButton(strings.cancel, onClick = onDismiss)
+        },
+    )
 }
 
 @Composable
