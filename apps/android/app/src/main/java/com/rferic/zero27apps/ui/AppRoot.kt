@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Icon
@@ -61,6 +60,7 @@ import com.rferic.zero27apps.ui.components.BrandWordmark
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.AppBottomBar
+import com.rferic.zero27apps.ui.components.ModuleActionsSheet
 import com.rferic.zero27apps.data.InvitationQuotaDto
 import com.rferic.zero27apps.papers.local.PaperLocalAttachments
 import com.rferic.zero27apps.ui.i18n.AppStrings
@@ -789,6 +789,15 @@ private fun Shell(
     }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val handleModuleAction: (com.rferic.zero27apps.data.AppActionDto) -> Unit = { action ->
+        val route = actionRoute(action.screen)
+        if (route != null) {
+            startAction = route.startAction
+            nav = nav.open(route.moduleKey)
+        } else {
+            scope.launch { snackbar.showSnackbar(strings.actionSoon) }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.background(appGradient(palette)),
@@ -949,6 +958,9 @@ private fun Shell(
                     onOpen = { key -> nav = nav.open(key) },
                     iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                     headers = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                    widgets = state.widgets,
+                    onAction = handleModuleAction,
+                    locale = language,
                 )
                 nav.openModule != null -> LaunchedEffect(nav.openModule) {
                     // A module without screens yet still answers, honestly.
@@ -1041,52 +1053,14 @@ private fun Shell(
     }
 
     if (showActions) {
-        ModalBottomSheet(
-            onDismissRequest = { showActions = false },
-            containerColor = palette.surface,
-        ) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                actions.forEach { action ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                showActions = false
-                                val route = actionRoute(action.screen)
-                                if (route != null) {
-                                    startAction = route.startAction
-                                    nav = nav.open(route.moduleKey)
-                                } else {
-                                    scope.launch { snackbar.showSnackbar(strings.actionSoon) }
-                                }
-                            }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(palette.successSubtle, RoundedCornerShape(10.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.Add,
-                                contentDescription = null,
-                                tint = palette.accent,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Text(
-                            actionLabel(action, strings),
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-        }
+        ModuleActionsSheet(
+            actions = actions,
+            onDismiss = { showActions = false },
+            onAction = { action ->
+                showActions = false
+                handleModuleAction(action)
+            },
+        )
     }
 }
 
