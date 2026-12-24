@@ -4,13 +4,16 @@ import type {
   GoogleConnectionView,
   GoogleEventSyncState,
 } from "@027apps/dates/google/types.js";
+import type { Locale } from "@027apps/i18n/types.js";
 import type { Translator } from "@/lib/app/types";
+import { formatDate } from "@/lib/format-date";
 import { googleErrorMessage, googleErrorText } from "@/lib/app/dates-google-labels";
 import {
   syncGoogleEventAction,
   unselectGoogleEventAction,
 } from "@/app/app/dates/google-actions";
 import { ActionRow } from "@/components/ui/action-dock";
+import { GoogleCalendarLogo } from "./google-logo";
 
 interface CalendarOption {
   id: string;
@@ -40,6 +43,16 @@ function calendarOptions(input: {
     });
   }
   return options;
+}
+
+/** Compact tonal/outlined action content: official Google mark + label. */
+function GoogleActionContent({ label }: { label: string }) {
+  return (
+    <>
+      <GoogleCalendarLogo size={20} />
+      <span>{label}</span>
+    </>
+  );
 }
 
 function CalendarChooser({
@@ -99,11 +112,9 @@ function ConnectBlock({ tr }: { tr: Translator }) {
       <p className="app-dates-hint">
         {tr("Connect your Google account to sync this event to a calendar you choose.")}
       </p>
-      <ActionRow>
-        <Link className="app-btn app-btn--primary" href="/app/dates/google">
-          {tr("Connect Google Calendar")}
-        </Link>
-      </ActionRow>
+      <Link className="app-dates-google-action" href="/app/dates/google">
+        <GoogleActionContent label={tr("Connect Google Calendar")} />
+      </Link>
     </>
   );
 }
@@ -114,48 +125,90 @@ function ReconnectBlock({ tr }: { tr: Translator }) {
       <p role="alert" className="app-form-error">
         {tr("Google access expired. Reconnect Google Calendar to keep syncing.")}
       </p>
-      <ActionRow>
-        <Link className="app-btn app-btn--ghost" href="/app/dates/google">
-          {tr("Reconnect Google Calendar")}
-        </Link>
-      </ActionRow>
+      <Link className="app-dates-google-action" href="/app/dates/google">
+        <GoogleActionContent label={tr("Reconnect Google Calendar")} />
+      </Link>
     </>
   );
+}
+
+function syncedStateLabel({
+  needsReauth,
+  sync,
+  tr,
+}: {
+  needsReauth: boolean;
+  sync: GoogleEventSyncState;
+  tr: Translator;
+}): string {
+  if (needsReauth) return tr("Needs reconnecting");
+  if (sync.status === "pending") return tr("Waiting for the next Google Calendar sync.");
+  if (sync.status === "error") return googleErrorText(sync.lastError ?? "sync_failed", tr);
+  return tr("Event synced with Google Calendar.");
 }
 
 function SyncedBlock({
   eventId,
   options,
   chooserDefault,
+  connection,
   sync,
   needsReauth,
+  locale,
+  timeZone,
   tr,
 }: {
   eventId: string;
   options: readonly CalendarOption[];
   chooserDefault: string;
+  connection: GoogleConnectionView;
   sync: GoogleEventSyncState;
   needsReauth: boolean;
+  locale: Locale;
+  timeZone: string;
   tr: Translator;
 }) {
+  const stateLabel = syncedStateLabel({ needsReauth, sync, tr });
+  const failed = !needsReauth && sync.status === "error";
   return (
     <>
-      <p className="app-dates-google-state">
-        <strong>{tr("In Google Calendar")}</strong>
-        <span>{sync.calendarSummary ?? sync.calendarId}</span>
-      </p>
-      {sync.status === "pending" ? (
-        <p className="app-dates-hint">
-          {tr("Waiting for the next Google Calendar sync.")}
-        </p>
-      ) : null}
-      {sync.status === "error" ? (
-        <p role="alert" className="app-form-error">
-          {googleErrorText(sync.lastError ?? "sync_failed", tr)}
-        </p>
-      ) : null}
+      <div className="app-dates-google-card" data-google-event-card="true">
+        <div className="app-dates-google-card-head">
+          <GoogleCalendarLogo size={28} />
+          <div className="app-dates-google-card-title">
+            <strong>{tr("In Google Calendar")}</strong>
+            <span>{sync.calendarSummary ?? sync.calendarId}</span>
+          </div>
+        </div>
+        <dl className="app-dates-google-info">
+          <div>
+            <dt>{tr("Account")}</dt>
+            <dd>{connection.googleAccountEmail ?? tr("Unknown account")}</dd>
+          </div>
+          <div>
+            <dt>{tr("Status")}</dt>
+            <dd role={failed ? "alert" : undefined} className={failed ? "app-form-error" : undefined}>
+              {stateLabel}
+            </dd>
+          </div>
+          <div>
+            <dt>{tr("Last sync")}</dt>
+            <dd>
+              {sync.lastSyncedAt
+                ? formatDate(sync.lastSyncedAt, { locale, timeZone })
+                : tr("Never")}
+            </dd>
+          </div>
+        </dl>
+      </div>
       {needsReauth ? null : (
-        <>
+        <div className="app-dates-google-actions">
+          <form action={unselectGoogleEventAction}>
+            <input type="hidden" name="event" value={eventId} />
+            <button type="submit" className="app-btn app-btn--danger-soft">
+              {tr("Stop syncing")}
+            </button>
+          </form>
           <details className="app-dates-google-details">
             <summary className="app-btn app-btn--ghost">
               {tr("Change calendar")}
@@ -168,15 +221,7 @@ function SyncedBlock({
               tr={tr}
             />
           </details>
-          <ActionRow>
-            <form action={unselectGoogleEventAction}>
-              <input type="hidden" name="event" value={eventId} />
-              <button type="submit" className="app-btn app-btn--ghost">
-                {tr("Stop syncing")}
-              </button>
-            </form>
-          </ActionRow>
-        </>
+        </div>
       )}
     </>
   );
@@ -195,8 +240,8 @@ function ChooseBlock({
 }) {
   return (
     <details className="app-dates-google-details">
-      <summary className="app-btn app-btn--primary">
-        {tr("Sync with Google Calendar")}
+      <summary className="app-dates-google-action">
+        <GoogleActionContent label={tr("Sync with Google Calendar")} />
       </summary>
       <CalendarChooser
         eventId={eventId}
@@ -216,6 +261,8 @@ interface SectionProps {
   calendars: readonly GoogleCalendarListEntry[];
   calendarError: string | null;
   sync: GoogleEventSyncState;
+  locale: Locale;
+  timeZone: string;
   tr: Translator;
 }
 
@@ -225,6 +272,8 @@ function ConnectedContent({
   calendars,
   calendarError,
   sync,
+  locale,
+  timeZone,
   tr,
 }: SectionProps & { connection: GoogleConnectionView }) {
   const needsReauth = connection.status === "needs_reauth";
@@ -238,8 +287,11 @@ function ConnectedContent({
           eventId={eventId}
           options={options}
           chooserDefault={chooserDefault}
+          connection={connection}
           sync={sync}
           needsReauth={needsReauth}
+          locale={locale}
+          timeZone={timeZone}
           tr={tr}
         />
       ) : null}
@@ -270,7 +322,9 @@ function SectionContent(props: SectionProps) {
  * The Google Calendar section inside one event detail: it explains the
  * explicit per-event opt-in, offers the connect/reconnect link when needed and
  * lets any audience member choose a calendar, change it or stop syncing their
- * own Google copy (other users' selections are untouched).
+ * own Google copy (other users' selections are untouched). Its actions are
+ * compact secondary rows (with the official Google logo) so the bottom dock's
+ * Edit stays the screen's only primary action.
  */
 export function DatesGoogleEventSection(props: SectionProps) {
   return (

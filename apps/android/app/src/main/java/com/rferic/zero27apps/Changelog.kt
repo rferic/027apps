@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.34",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Dates: the Google Calendar block in an event's detail now uses a compact secondary action with the Google logo instead of a full-width primary button; synced events show a tidy status card with the account, calendar, state and last sync, while change calendar and stop syncing stay as quiet actions."),
+                "es" to listOf("Fechas: el bloque de Google Calendar en la ficha de un evento usa ahora una acción secundaria compacta con el logotipo de Google en lugar de un botón primario a ancho completo; los eventos sincronizados muestran una tarjeta de estado clara con la cuenta, el calendario, el estado y la última sincronización, mientras que cambiar calendario y dejar de sincronizar siguen como acciones discretas."),
+                "ca" to listOf("Dates: el bloc de Google Calendar a la fitxa d'un esdeveniment fa servir ara una acció secundària compacta amb el logotip de Google en lloc d'un botó primari a amplada completa; els esdeveniments sincronitzats mostren una targeta d'estat clara amb el compte, el calendari, l'estat i la darrera sincronització, mentre que canviar el calendari i deixar de sincronitzar continuen com a accions discretes."),
+                "gl" to listOf("Datas: o bloque de Google Calendar na ficha dun evento usa agora unha acción secundaria compacta co logotipo de Google en lugar dun botón primario a ancho completo; os eventos sincronizados mostran unha tarxeta de estado clara coa conta, o calendario, o estado e a última sincronización, mentres que cambiar o calendario e deixar de sincronizar seguen como accións discretas."),
+                "eu" to listOf("Datak: gertaera baten fitxako Google Calendar blokeak Google-eko logotipoa duen bigarren mailako ekintza trinko bat erabiltzen du orain, zabalera osoko botoi primario baten ordez; sinkronizatutako gertaerek egoera-txartel argia erakusten dute kontuarekin, egutegiarekin, egoerarekin eta azken sinkronizazioarekin, eta egutegia aldatu eta sinkronizatzeari utzi ekintza diskretu gisa jarraitzen dute."),
+                "pt" to listOf("Datas: o bloco do Google Calendar na ficha de um evento usa agora uma ação secundária compacta com o logótipo da Google em vez de um botão primário de largura total; os eventos sincronizados mostram um cartão de estado claro com a conta, o calendário, o estado e a última sincronização, enquanto alterar o calendário e parar de sincronizar continuam como ações discretas."),
+                "fr" to listOf("Dates : le bloc Google Agenda de la fiche d'un événement utilise désormais une action secondaire compacte avec le logo Google au lieu d'un bouton principal pleine largeur ; les événements synchronisés affichent une carte d'état claire avec le compte, le calendrier, l'état et la dernière synchronisation, tandis que changer de calendrier et arrêter la synchronisation restent des actions discrètes."),
+                "it" to listOf("Date: il blocco di Google Calendar nella scheda di un evento usa ora un'azione secondaria compatta con il logo di Google invece di un pulsante primario a tutta larghezza; gli eventi sincronizzati mostrano una scheda di stato chiara con account, calendario, stato e ultima sincronizzazione, mentre cambiare calendario e smettere di sincronizzare restano azioni discrete."),
+                "de" to listOf("Termine: Der Google Kalender-Block in der Detailansicht eines Ereignisses nutzt jetzt eine kompakte sekundäre Aktion mit dem Google-Logo statt einer primären Schaltfläche über die volle Breite; synchronisierte Ereignisse zeigen eine übersichtliche Statuskarte mit Konto, Kalender, Zustand und letzter Synchronisierung, während Kalender ändern und Synchronisierung beenden leise Aktionen bleiben."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.33",
             date = "2026-12-24",
             notes = mapOf(

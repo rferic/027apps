@@ -205,10 +205,11 @@ class DatesGoogleScreenTest {
         }
     }
 
-    private fun awaitText(text: String) {
+    private fun awaitText(text: String, substring: Boolean = false) {
         try {
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
             }
         } catch (error: Throwable) {
             val tree = compose.onAllNodesWithText("", substring = true, useUnmergedTree = true)
@@ -495,9 +496,53 @@ class DatesGoogleScreenTest {
         renderEvent(mock, onOpenSettings = { opened++ })
         awaitText(strings.datesGoogleEventIntro)
         awaitTag("google-event-connect")
+        awaitTag("google-event-connect-logo")
         compose.onNodeWithTag("google-event-connect").performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
+    }
+
+    @Test
+    @Config(qualifiers = "es-rES-w360dp-h800dp-xxhdpi", sdk = [35], application = Application::class)
+    fun `event not selected shows a compact google action with the logo at 360dp`() {
+        val mock = GoogleMock()
+        renderEvent(mock)
+        awaitTag("google-event-sync")
+        awaitTag("google-event-sync-logo")
+        val bounds = compose.onNodeWithTag("google-event-sync", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "action height ${bounds.bottom - bounds.top} is under 44dp",
+            (bounds.bottom - bounds.top).value >= 44f,
+        )
+        assertTrue("action right ${bounds.right} exceeds 360dp", bounds.right.value <= 360f)
+        assertTrue("action left ${bounds.left} is off screen", bounds.left.value >= 0f)
+        assertTrue(
+            compose.onAllNodesWithText(strings.datesGoogleSyncEvent, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test
+    fun `selected event shows the status card with logo account state and last sync`() {
+        val mock = GoogleMock().apply {
+            eventGetBody = eventJson(
+                selected = true,
+                calendarId = "family-1",
+                calendarSummary = "Familia",
+                lastSyncedAt = "2026-12-23T10:00:00.000Z",
+            )
+        }
+        renderEvent(mock)
+        awaitTag("google-event-logo")
+        awaitText(strings.datesGoogleInCalendar)
+        awaitText("Familia")
+        awaitText(strings.datesGoogleAccount)
+        awaitText("ana@example.com")
+        awaitText(strings.datesGoogleStatus)
+        awaitText(strings.datesGoogleEventSynced)
+        awaitText(strings.datesGoogleLastSync)
+        awaitText("23 dic 2026", substring = true)
     }
 
     @Test
