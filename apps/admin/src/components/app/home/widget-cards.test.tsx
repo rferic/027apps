@@ -208,6 +208,73 @@ describe("WidgetCards", () => {
     expect(html).not.toContain(">Passport<");
   });
 
+  it("shows the renewal quantity with its day unit and hides the misleading zero", () => {
+    const papersModule: AppModule = {
+      key: "papers",
+      name: "Papers",
+      version: "1.5.0",
+      state: "active",
+      actions: [],
+      color: "cyan",
+      iconSvg: null,
+    };
+    const messages = new Map<string, Record<string, string>>([
+      [
+        "papers",
+        {
+          "Next renewal": "Next renewal",
+          "No expiry date": "No expiry date",
+          Passport: "Passport",
+        },
+      ],
+    ]);
+    const withDays = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[
+          {
+            key: "papers.summary",
+            type: "summary",
+            moduleKey: "papers",
+            title: "Next renewal",
+            icon: "file",
+            order: 40,
+            data: { value: "1", label: "Next renewal", detail: "Passport" },
+          } as AppWidget,
+        ]}
+        modules={new Map([["papers", papersModule]])}
+        tr={tr}
+        locale="en"
+        oweHome={null}
+        translations={messages}
+      />,
+    );
+    expect(withDays).toContain("1 day");
+    expect(withDays).toContain("Passport");
+
+    const empty = renderToStaticMarkup(
+      <WidgetCards
+        widgets={[
+          {
+            key: "papers.summary",
+            type: "summary",
+            moduleKey: "papers",
+            title: "Next renewal",
+            icon: "file",
+            order: 40,
+            data: { value: "0", label: "No expiry date", detail: null },
+          } as AppWidget,
+        ]}
+        modules={new Map([["papers", papersModule]])}
+        tr={tr}
+        locale="en"
+        oweHome={null}
+        translations={messages}
+      />,
+    );
+    expect(empty).toContain("No expiry date");
+    expect(empty).not.toContain('<span class="app-widget-value">0</span>');
+  });
+
   it("paints the module's own icon on the card instead of its initial", () => {
     const html = renderOwe(oweModule());
 

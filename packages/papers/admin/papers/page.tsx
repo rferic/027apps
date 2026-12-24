@@ -37,6 +37,7 @@ import {
   CategoryChip,
   CategoryChoices,
 } from "../components/category-style";
+import { ConfirmForm } from "../components/confirm-form";
 import {
   PaperFolderBreadcrumbs,
   PaperFolderEmpty,
@@ -453,7 +454,9 @@ function AlertsSummary({
                 data-alert-reminder={day}
                 className="rounded-full border border-border bg-background px-2 py-1 text-xs font-semibold"
               >
-                {tr("{days} days before expiry", { days: day })}
+                {day === 1
+                  ? tr("1 day before expiry")
+                  : tr("{days} days before expiry", { days: day })}
               </li>
             ))}
           </ul>
@@ -668,12 +671,15 @@ function DocumentDetail({
 
       <div className="action-dock">
         <div className="action-dock__start">
-          <form action={actions.remove}>
-            <input type="hidden" name="document" value={document.id} />
-            <button type="submit" className={DANGER_CONTROL}>
-              {tr("Delete")}
-            </button>
-          </form>
+          <ConfirmForm
+            action={actions.remove}
+            fields={{ document: document.id }}
+            label={tr("Delete")}
+            title={tr("Delete document?")}
+            body={tr("The document will be deleted. This cannot be undone.")}
+            confirmLabel={tr("Delete")}
+            cancelLabel={tr("Cancel")}
+          />
         </div>
         <div className="action-dock__actions">
           {archived ? null : (
@@ -756,18 +762,18 @@ function ListRow({
       data-document-row={document.id}
       className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 last:border-0 last:pb-0"
     >
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <a
-          href={`${PAPERS_PATH}?document=${encodeURIComponent(document.id)}`}
-          className={LINK}
-        >
+      <a
+        href={`${PAPERS_PATH}?document=${encodeURIComponent(document.id)}`}
+        className={`${LINK} flex min-h-11 min-w-0 flex-1 flex-col gap-0.5`}
+      >
+        <span className="text-xs font-normal text-muted-foreground">
           <CategoryChip
             label={item.category.label}
             color={item.category.color}
             icon={item.category.icon}
           />
-        </a>
-        <span className="text-xs text-muted-foreground">
+        </span>
+        <span className="text-xs font-normal text-muted-foreground">
           <CategoryChip
             kind="group"
             label={item.group.label}
@@ -779,11 +785,11 @@ function ListRow({
           {documentDisplayTitle(document, item.category.label)}
         </span>
         {document.subject || document.issuer ? (
-          <span className="text-xs">
+          <span className="text-xs font-normal text-foreground">
             {[document.subject, document.issuer].filter(Boolean).join(" · ")}
           </span>
         ) : null}
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[11px] font-normal text-muted-foreground">
           {stateLabel(document.state, tr)}
           {document.number_last4 ? ` · ${maskedDocumentNumber(document.number_last4)}` : ""}
           {document.archived_at ? ` · ${tr("Archived")}` : ""}
@@ -793,7 +799,7 @@ function ListRow({
             {tr("Alerts on")}
           </span>
         ) : null}
-      </span>
+      </a>
       <ExpiryBadge expiry={expiry} locale={locale} />
     </li>
   );

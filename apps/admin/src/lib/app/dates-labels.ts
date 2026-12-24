@@ -92,6 +92,8 @@ export interface DatesFormLabels extends DatesFailureLabels, ParticipantPickerLa
   unit: string;
   days: string;
   hours: string;
+  dayUnit: string;
+  hourUnit: string;
   remove: string;
   addReminder: string;
   reminderHint: string;
@@ -110,6 +112,9 @@ export interface DatesFormLabels extends DatesFailureLabels, ParticipantPickerLa
   errorReminderValue: string;
   errorReminderDuplicate: string;
   errorReminderMax: string;
+  searchCategories: string;
+  unsavedChanges: string;
+  saving: string;
   groups: CategoryStyleOption[];
   categories: CategoryStyleGroupOption[];
   sourceLabel: string;
@@ -145,6 +150,8 @@ export function datesFormLabels(
     unit: tr("Unit"),
     days: tr("Days"),
     hours: tr("Hours"),
+    dayUnit: tr("Day"),
+    hourUnit: tr("Hour"),
     remove: tr("Remove"),
     addReminder: tr("Add reminder"),
     reminderHint: tr("Leave a value empty to skip that reminder."),
@@ -177,6 +184,9 @@ export function datesFormLabels(
     errorReminderValue: tr("Reminder values must be between 1 and 365."),
     errorReminderDuplicate: tr("Reminders cannot repeat the same offset."),
     errorReminderMax: tr("At most {max} reminders are allowed.", { max: maxReminders }),
+    searchCategories: tr("Search categories"),
+    unsavedChanges: tr("Discard unsaved changes?"),
+    saving: tr("Saving…"),
     groups: catalogue.groups.map((group) => ({
       value: group.key,
       label: group.label,

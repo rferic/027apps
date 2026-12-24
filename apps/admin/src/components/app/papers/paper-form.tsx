@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   createDocumentAction,
   updateDocumentAction,
@@ -14,6 +20,7 @@ import type {
 import { AlertDaysField } from "@027apps/papers/admin/components/alert-days-field";
 import { CategoryChoices } from "@027apps/papers/admin/components/category-style";
 import { paperFailureText, type PaperLabels } from "@/lib/app/papers-labels";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import { DocumentNumberField } from "./document-number-field";
 import {
   ActionDock,
@@ -67,27 +74,61 @@ export type PaperFormLabels = Pick<
   | "filesNotice"
   | "cancel"
   | "errors"
+  | "searchCategories"
+  | "unsavedChanges"
+  | "saving"
 >;
+
+function boolAttr(value: boolean): true | undefined {
+  return value || undefined;
+}
+
+function submitLabel(
+  mode: "create" | "edit",
+  pending: boolean,
+  labels: PaperFormLabels,
+): string {
+  if (pending) return labels.saving;
+  return mode === "create" ? labels.createDocument : labels.saveChanges;
+}
+
+function isDirty(
+  edited: boolean,
+  expiresOn: string,
+  initial: PaperFormInitial,
+  alertsEnabled: boolean,
+): boolean {
+  return (
+    edited ||
+    expiresOn !== initial.expiresOn ||
+    alertsEnabled !== initial.alertsEnabled
+  );
+}
 
 function CategoryField({
   initial,
   groups,
   categories,
   labels,
+  invalid,
 }: {
   initial: PaperFormInitial;
   groups: readonly DocumentFilterOption[];
   categories: readonly DocumentCategoryFilterOption[];
   labels: PaperFormLabels;
+  invalid?: boolean;
 }) {
   return (
-    <CategoryChoices
-      name="category_key"
-      legend={labels.category}
-      groups={groups}
-      categories={categories}
-      defaultValue={initial.categoryKey}
-    />
+    <div aria-invalid={invalid || undefined} aria-describedby={invalid ? "paper-form-error" : undefined}>
+      <CategoryChoices
+        name="category_key"
+        legend={labels.category}
+        groups={groups}
+        categories={categories}
+        defaultValue={initial.categoryKey}
+        searchLabel={labels.searchCategories}
+      />
+    </div>
   );
 }
 
@@ -231,11 +272,34 @@ export function PaperForm({
   );
   const [expiresOn, setExpiresOn] = useState(initial.expiresOn);
   const [alertsEnabled, setAlertsEnabled] = useState(initial.alertsEnabled);
+  const [dirtyTitle, setDirtyTitle] = useState(false);
+  const submitting = useRef(false);
   const showAlerts =
     eventLinkAvailable && expiresOn.trim().length > 0 && !initial.archived;
+  const dirty = isDirty(dirtyTitle, expiresOn, initial, alertsEnabled);
+  const confirmLeave = useUnsavedChanges(dirty && !pending, labels.unsavedChanges);
+  const failed = state.status === "error";
+
+  useEffect(() => {
+    if (!pending) submitting.current = false;
+  }, [pending, state]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (pending || submitting.current) {
+      event.preventDefault();
+      return;
+    }
+    submitting.current = true;
+  }
 
   return (
-    <form action={formAction} className="app-doc-form" data-document-form={mode}>
+    <form
+      action={formAction}
+      onSubmit={handleSubmit}
+      onChange={() => setDirtyTitle(true)}
+      className="app-doc-form"
+      data-document-form={mode}
+    >
       {documentId ? <input type="hidden" name="document" value={documentId} /> : null}
       <p data-files-notice="true" className="app-member-note">
         {labels.filesNotice}
@@ -246,6 +310,7 @@ export function PaperForm({
         groups={groups}
         categories={categories}
         labels={labels}
+        invalid={failed}
       />
 
       <label className="app-field">
@@ -255,8 +320,12 @@ export function PaperForm({
           type="text"
           maxLength={120}
           defaultValue={initial.title}
+          aria-invalid={boolAttr(failed)}
           aria-describedby="paper-title-help"
           className="app-input"
+          onChange={(event) => {
+            if (event.target.value !== initial.title) setDirtyTitle(true);
+          }}
         />
         <span id="paper-title-help" className="app-member-note">
           {labels.titleHelp}
@@ -310,21 +379,38 @@ export function PaperForm({
         />
       ) : null}
 
-      {state.status === "error" ? (
-        <p role="alert" className="app-form-error">
+      {failed ? (
+        <p
+          id="paper-form-error"
+          role="alert"
+          className="app-form-error app-form-error--dock"
+          data-form-error-dock="true"
+        >
           {paperFailureText(state.failure, labels.errors)}
         </p>
       ) : null}
 
       <ActionDock>
         <ActionDockStart>
-          <Link className="app-btn app-btn--text" href={cancelHref}>
+          <Link
+            className="app-btn app-btn--text"
+            href={cancelHref}
+            aria-disabled={boolAttr(pending)}
+            onClick={(event) => {
+              if (pending || !confirmLeave()) event.preventDefault();
+            }}
+          >
             {labels.cancel}
           </Link>
         </ActionDockStart>
         <ActionDockActions>
-          <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
-            {mode === "create" ? labels.createDocument : labels.saveChanges}
+          <button
+            type="submit"
+            className="app-btn app-btn--primary"
+            disabled={pending}
+            aria-busy={boolAttr(pending)}
+          >
+            {submitLabel(mode, pending, labels)}
           </button>
         </ActionDockActions>
       </ActionDock>

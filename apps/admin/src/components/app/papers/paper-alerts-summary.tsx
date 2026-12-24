@@ -8,6 +8,7 @@ export type PaperAlertsSummaryLabels = Pick<
   | "createEventForExpiry"
   | "reminders"
   | "reminderDayTemplate"
+  | "reminderDaySingle"
   | "dismissedHint"
 >;
 
@@ -48,7 +49,9 @@ export function PaperAlertsSummary({
           <ul className="app-doc-alerts-days">
             {alertDays.map((day) => (
               <li key={day} data-alert-reminder={day} className="app-doc-chip">
-                {labels.reminderDayTemplate.replace("{days}", String(day))}
+                {day === 1
+                  ? labels.reminderDaySingle
+                  : labels.reminderDayTemplate.replace("{days}", String(day))}
               </li>
             ))}
           </ul>

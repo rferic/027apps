@@ -15,18 +15,19 @@ import {
   ActionDock,
   ActionDockActions,
   ActionDockStart,
-  DialogActions,
 } from "@/components/ui/action-dock";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const INITIAL_STATE: DatesActionState = { status: "idle" };
 
 /**
  * The event's actions for any audience of the event: edit, delete (with a
- * confirmation) and, for a participant, leave (also confirmed). The creator
- * never gets an enabled «Leave event»: the button is disabled and the domain
- * error `owner_cannot_leave` is shown beside it, matching the API and panel.
- * The dock keeps delete isolated at the start, the secondary actions grouped
- * before the primary edit at the far end.
+ * confirmation) and, for a participant, leave (also confirmed). Both
+ * confirmations are native modal dialogs with focus trap and return. The
+ * creator never gets an enabled «Leave event»: the button is disabled and the
+ * domain error `owner_cannot_leave` is shown beside it, matching the API and
+ * panel. The dock keeps delete isolated at the start, the secondary actions
+ * grouped before the primary edit at the far end.
  */
 export function DatesDetailActions({
   eventId,
@@ -41,8 +42,14 @@ export function DatesDetailActions({
   isParticipant: boolean;
   labels: DatesDetailLabels;
 }) {
-  const [deleteState, deleteAction] = useActionState(deleteEventAction, INITIAL_STATE);
-  const [leaveState, leaveAction] = useActionState(leaveEventAction, INITIAL_STATE);
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteEventAction,
+    INITIAL_STATE,
+  );
+  const [leaveState, leaveAction, leavePending] = useActionState(
+    leaveEventAction,
+    INITIAL_STATE,
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const failed = [deleteState, leaveState].find((state) => state.status === "error") ?? null;
@@ -50,47 +57,27 @@ export function DatesDetailActions({
 
   return (
     <div className="app-dates-detail-actions">
-      {confirmDelete ? (
-        <div role="alertdialog" aria-label={labels.deleteConfirm} className="app-todo-confirm">
-          <p className="app-todo-confirm-text">{labels.deleteConfirm}</p>
-          <form action={deleteAction}>
-            <input type="hidden" name="event" value={eventId} />
-            <DialogActions>
-              <button
-                type="button"
-                className="app-btn app-btn--text"
-                onClick={() => setConfirmDelete(false)}
-              >
-                {labels.cancel}
-              </button>
-              <button type="submit" className="app-btn app-btn--danger">
-                {labels.delete}
-              </button>
-            </DialogActions>
-          </form>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={confirmDelete}
+        title={labels.deleteConfirm}
+        confirmLabel={labels.delete}
+        cancelLabel={labels.cancel}
+        pending={deletePending}
+        onCancel={() => setConfirmDelete(false)}
+        action={deleteAction}
+        fields={{ event: eventId }}
+      />
 
-      {confirmLeave ? (
-        <div role="alertdialog" aria-label={labels.leaveConfirm} className="app-todo-confirm">
-          <p className="app-todo-confirm-text">{labels.leaveConfirm}</p>
-          <form action={leaveAction}>
-            <input type="hidden" name="event" value={eventId} />
-            <DialogActions>
-              <button
-                type="button"
-                className="app-btn app-btn--text"
-                onClick={() => setConfirmLeave(false)}
-              >
-                {labels.cancel}
-              </button>
-              <button type="submit" className="app-btn app-btn--danger">
-                {labels.leave}
-              </button>
-            </DialogActions>
-          </form>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={confirmLeave}
+        title={labels.leaveConfirm}
+        confirmLabel={labels.leave}
+        cancelLabel={labels.cancel}
+        pending={leavePending}
+        onCancel={() => setConfirmLeave(false)}
+        action={leaveAction}
+        fields={{ event: eventId }}
+      />
 
       <ActionDock>
         <ActionDockStart>
@@ -99,6 +86,7 @@ export function DatesDetailActions({
             className="app-btn app-btn--danger-soft"
             aria-haspopup="dialog"
             onClick={() => setConfirmDelete(true)}
+            disabled={deletePending}
           >
             {labels.delete}
           </button>
@@ -121,6 +109,7 @@ export function DatesDetailActions({
               type="button"
               className="app-btn app-btn--ghost"
               onClick={() => setConfirmLeave(true)}
+              disabled={leavePending}
             >
               {labels.leave}
             </button>

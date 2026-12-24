@@ -419,6 +419,8 @@ class PapersModelTest {
         )
         assertEquals("30 days before expiry", paperReminderDayLabel(30, AppStrings.en))
         assertEquals("30 días antes de caducar", paperReminderDayLabel(30, AppStrings.es))
+        assertEquals("1 day before expiry", paperReminderDayLabel(1, AppStrings.en))
+        assertEquals("1 día antes de caducar", paperReminderDayLabel(1, AppStrings.es))
         for (locale in locales) {
             val label = paperReminderDayLabel(7, locale)
             assertTrue("label lost the day: $label", label.contains("7"))

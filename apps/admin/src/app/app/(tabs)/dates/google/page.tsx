@@ -23,6 +23,7 @@ import {
   syncNowAction,
 } from "./actions";
 import { ActionRow } from "@/components/ui/action-dock";
+import { CalendarSelectForm, SubmitButton } from "./google-forms";
 
 /** Reads the session, the locale and the connection per request. */
 export const instant = false;
@@ -71,13 +72,17 @@ function GoogleNotice({
   );
 }
 
-function ConnectForm({ label }: { label: string }) {
+function ConnectForm({
+  label,
+  pendingLabel,
+}: {
+  label: string;
+  pendingLabel: string;
+}) {
   return (
     <ActionRow>
       <form action={connectGoogleAction}>
-        <button type="submit" className="app-btn app-btn--primary">
-          {label}
-        </button>
+        <SubmitButton label={label} pendingLabel={pendingLabel} />
       </form>
     </ActionRow>
   );
@@ -131,7 +136,10 @@ function ConnectionSection({
         </p>
       ) : null}
       {needsReauth ? (
-        <ConnectForm label={tr("Reconnect Google Calendar")} />
+        <ConnectForm
+          label={tr("Reconnect Google Calendar")}
+          pendingLabel={tr("Reconnecting…")}
+        />
       ) : null}
     </section>
   );
@@ -159,33 +167,23 @@ function CalendarSection({
       {data.calendarError ? (
         <p className="app-settings-muted">{googleErrorMessage(data.calendarError, tr)}</p>
       ) : null}
-      <form action={selectCalendarAction} className="app-dates-google-form">
-        <label className="app-settings-name" htmlFor="dates-google-calendar">
-          {tr("Choose a writable calendar")}
-        </label>
-        <select
-          id="dates-google-calendar"
-          name="calendarId"
-          defaultValue={connection.calendarId}
-          className="app-dates-google-select"
-        >
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <ActionRow>
-          <button type="submit" className="app-btn app-btn--ghost">
-            {tr("Save calendar")}
-          </button>
-        </ActionRow>
-      </form>
+      <CalendarSelectForm
+        action={selectCalendarAction}
+        initialId={connection.calendarId}
+        options={options}
+        labels={{
+          selectLabel: tr("Choose a writable calendar"),
+          warning: tr(
+            "Changing the default calendar archives imported Google events from the old calendar and resets import; your selected events stay on their calendars.",
+          ),
+          save: tr("Save calendar"),
+          saving: tr("Saving…"),
+          confirmTitle: tr("Change default calendar?"),
+          cancel: tr("Cancel"),
+        }}
+      />
       <p className="app-settings-muted">
         {tr("The default calendar for newly selected events and Google→Dates import. Each event chooses its own calendar when you sync it.")}
-      </p>
-      <p className="app-settings-muted">
-        {tr("Changing the default calendar archives imported Google events from the old calendar and resets import; your selected events stay on their calendars.")}
       </p>
     </section>
   );
@@ -197,16 +195,16 @@ function SyncSection({ selectionCount, tr }: { selectionCount: number; tr: Trans
       <h2 className="app-settings-title">{tr("Sync")}</h2>
       <ActionRow>
         <form action={syncNowAction}>
-          <button type="submit" className="app-btn app-btn--primary">
-            {tr("Sync now")}
-          </button>
+          <SubmitButton label={tr("Sync now")} pendingLabel={tr("Syncing…")} />
         </form>
       </ActionRow>
       <ActionRow>
         <form action={disconnectGoogleAction}>
-          <button type="submit" className="app-btn app-btn--ghost">
-            {tr("Disconnect Google Calendar")}
-          </button>
+          <SubmitButton
+            label={tr("Disconnect Google Calendar")}
+            pendingLabel={tr("Disconnecting…")}
+            className="app-btn app-btn--ghost"
+          />
         </form>
       </ActionRow>
       <p className="app-settings-muted">
@@ -246,7 +244,10 @@ function GoogleBody({
         <p className="app-settings-muted">
           {tr("Connect your Google account to pick the default calendar for new selections and Google import, then choose events to sync from each event.")}
         </p>
-        <ConnectForm label={tr("Connect Google Calendar")} />
+        <ConnectForm
+          label={tr("Connect Google Calendar")}
+          pendingLabel={tr("Connecting…")}
+        />
       </section>
     );
   }

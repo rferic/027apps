@@ -3,6 +3,7 @@ import type {
   DocumentCategoryColor,
   DocumentCategoryIcon,
 } from "../../src/catalogue.generated";
+import { CategorySelect } from "./category-select";
 
 /**
  * Minimal stroke icon set shared by the panel and the PWA (and mirrored by the
@@ -318,58 +319,16 @@ export interface CategoryChoicesProps {
   categories: readonly CategoryStyleGroupOption[];
   defaultValue?: string;
   required?: boolean;
+  searchLabel?: string;
+  noResultsLabel?: string;
 }
 
 /**
- * Accessible radio-chip selector for create/edit forms: every category shows
- * its colour and icon grouped under its group, and the native radio inputs
- * submit `name` without client-side JavaScript.
+ * Accessible searchable category selector for create/edit forms: a compact
+ * summary shows the current choice and the grouped catalogue opens on demand
+ * with search and 44 px targets. Native radios still submit `name` without
+ * client-side JavaScript.
  */
-export function CategoryChoices({
-  name,
-  legend,
-  groups,
-  categories,
-  defaultValue = "",
-  required = true,
-}: CategoryChoicesProps) {
-  return (
-    <fieldset className="app-paper-choices flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-1 text-xs font-semibold">{legend}</legend>
-      {groups.map((group) => {
-        const own = categories.filter((category) => category.groupKey === group.value);
-        if (own.length === 0) return null;
-        return (
-          <div key={group.value} className="flex min-w-0 flex-col gap-1.5" data-category-group={group.value}>
-            <CategoryChip kind="group" label={group.label} color={group.color} icon={group.icon} />
-            <div className="flex flex-wrap gap-1.5">
-              {own.map((category) => (
-                <label key={category.value} className="paper-choice">
-                  <input
-                    type="radio"
-                    name={name}
-                    value={category.value}
-                    required={required}
-                    defaultChecked={category.value === defaultValue}
-                    className="paper-choice-input"
-                  />
-                  <span
-                    className={`paper-chip paper-tone-${category.color ?? "slate"}`}
-                    data-category-chip="true"
-                    data-category-color={category.color ?? "slate"}
-                    data-category-icon={category.icon ?? "file"}
-                  >
-                    <span className="paper-chip-icon">
-                      <CategoryGlyph icon={category.icon} />
-                    </span>
-                    <span className="paper-chip-label">{category.label}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-    </fieldset>
-  );
+export function CategoryChoices(props: CategoryChoicesProps) {
+  return <CategorySelect {...props} />;
 }

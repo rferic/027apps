@@ -51,6 +51,9 @@ describe("PWA PaperForm", () => {
     const html = renderForm();
 
     expect(html).toContain('data-document-form="create"');
+    expect(html).toContain('data-category-select="true"');
+    expect(html).toContain('data-category-select-summary="true"');
+    expect(html).toContain('data-category-select-search="true"');
     expect(html).toContain('name="title"');
     expect(html).toContain("Document name");
     expect(html).toContain("Who or what does it belong to?");

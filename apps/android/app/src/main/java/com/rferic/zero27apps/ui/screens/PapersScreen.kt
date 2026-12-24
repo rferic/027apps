@@ -235,6 +235,7 @@ fun PapersScreen(
     var editing by remember { mutableStateOf<DocumentDto?>(null) }
     var formOpen by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf(PaperFormState()) }
+    var formInitial by remember { mutableStateOf(PaperFormState()) }
     var formError by remember { mutableStateOf<String?>(null) }
     var formAttempted by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -553,6 +554,7 @@ fun PapersScreen(
     fun openCreate() {
         editing = null
         form = PaperFormState()
+        formInitial = form
         formError = null
         formAttempted = false
         formAttachments = emptyList()
@@ -583,6 +585,7 @@ fun PapersScreen(
     fun openEdit(document: DocumentDto) {
         editing = document
         form = paperFormFromDocument(document)
+        formInitial = form
         formError = null
         formAttempted = false
         formAttachments = emptyList()
@@ -599,6 +602,7 @@ fun PapersScreen(
         formOpen = false
         editing = null
         form = PaperFormState()
+        formInitial = form
         formError = null
         formAttempted = false
         formAttachments = emptyList()
@@ -614,6 +618,7 @@ fun PapersScreen(
     }
 
     fun submitForm() {
+        if (busy) return
         formAttempted = true
         if (paperFormIssue(form) != null) return
         val original = editing
@@ -953,6 +958,14 @@ fun PapersScreen(
             else -> Unit
         }
     }
+    BackHandler(
+        enabled = cameraSlots == null &&
+            !formOpen &&
+            pane == PaperPane.LIST &&
+            !(viewMode == PaperViewMode.FOLDERS && (folderGroupKey != null || folderCategoryKey != null)),
+    ) {
+        onBack()
+    }
 
     val categoryOptions = remember(categories) { toCategoryOptions(categories) }
     val groupOptions = remember(groups) { toGroupOptions(groups) }
@@ -1079,11 +1092,24 @@ fun PapersScreen(
                     }
                 }
                 listError?.let { message ->
-                    Text(
-                        message,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp,
-                    )
+                    Row(
+                        Modifier.fillMaxWidth().testTag("papers-list-error"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            message,
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        TextButton(
+                            onClick = { scope.launch { loadEverything(pruneOrphans = true) } },
+                            modifier = Modifier.testTag("papers-list-retry"),
+                        ) {
+                            Text(strings.tryAgain, fontSize = 12.sp)
+                        }
+                    }
                 }
                 if (importBusy) {
                     Text(
@@ -1380,12 +1406,33 @@ fun PapersScreen(
                     }
                     if (loading && documents.isEmpty()) {
                         LoadingState(loading = true, empty = "")
+                    } else if (listError != null && documents.isEmpty()) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                listError.orEmpty(),
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.testTag("papers-list-empty-error"),
+                            )
+                            TextButton(
+                                onClick = { scope.launch { loadEverything(pruneOrphans = true) } },
+                                modifier = Modifier.heightIn(min = 44.dp).testTag("papers-list-empty-retry"),
+                            ) {
+                                Text(strings.tryAgain, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     } else if (filtered.isEmpty()) {
-                        Text(
-                            strings.paperListEmpty,
-                            fontSize = 13.sp,
-                            color = palette.mutedForeground,
-                        )
+                        if (listError == null) {
+                            Text(
+                                strings.paperListEmpty,
+                                fontSize = 13.sp,
+                                color = palette.mutedForeground,
+                            )
+                        }
                     } else {
                         filtered.forEach { document ->
                             PaperDocumentRow(
@@ -1720,6 +1767,7 @@ fun PapersScreen(
             formAttachments = formAttachments,
             formAttachmentError = formAttachmentError,
             busy = busy,
+            dirty = form != formInitial,
             onSelectCategory = { showCategoryPicker = true },
             onAddPending = { inputs -> appendPending(inputs) },
             onRemovePending = { item ->
@@ -1891,6 +1939,7 @@ private fun PapersFormSheet(
     formAttachments: List<PaperPendingAttachment>,
     formAttachmentError: PaperAttachmentError?,
     busy: Boolean,
+    dirty: Boolean = false,
     onSelectCategory: () -> Unit,
     onAddPending: (List<PaperAttachmentInput>) -> Unit,
     onRemovePending: (PaperPendingAttachment) -> Unit,
@@ -1905,12 +1954,34 @@ private fun PapersFormSheet(
     val issue = paperFormIssue(form)
     val original = editing
 
+    val fixedError = formError ?: if (formAttempted || issue == PaperFormIssue.CATEGORY_REQUIRED) {
+        issue?.let { pending -> paperFormIssueLabel(pending, strings) }
+    } else {
+        null
+    }
+
     AppFormSheet(
         onDismissRequest = onDismiss,
         title = {
             Text(if (original == null) strings.paperNewDocument else strings.paperEditDocument)
         },
         tall = true,
+        busy = busy,
+        dirty = dirty,
+        cancelLabel = strings.cancel,
+        errorBanner = if (fixedError != null) {
+            {
+                Text(
+                    fixedError,
+                    modifier = Modifier.fillMaxWidth().testTag("papers-form-error"),
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        } else {
+            null
+        },
         text = {
             Column(
                 Modifier
@@ -1919,13 +1990,6 @@ private fun PapersFormSheet(
                     .testTag("papers-form"),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                formError?.let { message ->
-                    Text(
-                        message,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 13.sp,
-                    )
-                }
                 Text(
                     strings.paperCategory,
                     fontSize = 12.sp,
@@ -2062,26 +2126,21 @@ private fun PapersFormSheet(
                     error = formAttachmentError,
                     onError = onAttachmentError,
                 )
-                if (formAttempted || issue == PaperFormIssue.CATEGORY_REQUIRED) {
-                    issue?.let { pending ->
-                        Text(
-                            paperFormIssueLabel(pending, strings),
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
             }
         },
         confirmButton = {
             DialogConfirmButton(
-                label = if (original == null) strings.paperCreateDocument else strings.paperSaveChanges,
+                label = if (busy) {
+                    strings.paperAttachmentSaving
+                } else if (original == null) {
+                    strings.paperCreateDocument
+                } else {
+                    strings.paperSaveChanges
+                },
                 onClick = onSubmit,
                 enabled = issue == null && !busy,
+                testTag = "papers-form-save",
             )
-        },
-        dismissButton = {
-            DialogDismissButton(strings.cancel, onClick = onDismiss)
         },
     )
 }
@@ -2259,6 +2318,7 @@ private fun PaperListRowCard(
             .heightIn(min = 64.dp)
             .background(palette.surface, shape)
             .border(1.dp, palette.border, shape)
+            .clickable(onClick = onClick)
             .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2266,8 +2326,6 @@ private fun PaperListRowCard(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onClick)
                 .padding(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {

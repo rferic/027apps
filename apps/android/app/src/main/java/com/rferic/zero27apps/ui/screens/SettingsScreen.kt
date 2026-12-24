@@ -62,6 +62,14 @@ private val LOCALE_NAMES = listOf(
 )
 private val THEMES = listOf("system", "light", "dark")
 
+/** Human role label: the raw API identifier never reaches the profile card. */
+internal fun settingsRoleLabel(role: String, strings: com.rferic.zero27apps.ui.i18n.Strings): String =
+    when (role) {
+        "super_admin" -> strings.roleSuperAdmin
+        "admin" -> strings.inviteAdmin
+        else -> strings.inviteMember
+    }
+
 /**
  * Ajustes, as the mockup: a profile card, the instance row, language and theme
  * as segmented choices, and the way out in red.
@@ -146,7 +154,7 @@ fun SettingsScreen(
             }
             Column {
                 Text(user.displayName, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text(user.role, color = palette.mutedForeground, fontSize = 12.sp)
+                Text(settingsRoleLabel(user.role, strings), color = palette.mutedForeground, fontSize = 12.sp)
             }
         }
 

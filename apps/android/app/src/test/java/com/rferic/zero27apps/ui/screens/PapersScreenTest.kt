@@ -2357,4 +2357,33 @@ class PapersScreenTest {
         awaitGone("Visa Oro")
         assertTrue(compose.onAllNodesWithText("Poliza coche").fetchSemanticsNodes().isNotEmpty())
     }
+
+    @Test
+    fun `dirty document form asks before discarding changes`() {
+        val api = FakePapersApi(initialDocuments = listOf(doc(title = "Oculto")))
+        render(api, eventsAvailable = false)
+        awaitText("Nuevo documento")
+        compose.onNodeWithText("Nuevo documento").performClick()
+        awaitText("Crear documento")
+        compose.onNodeWithText("Elegir una categoría").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-category-search").performTextInput("dni")
+        awaitText("DNI")
+        compose.onNodeWithTag("paper-category-personal.dni").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-title").performScrollTo().performTextInput("Borrador")
+
+        compose.onNodeWithTag("sheet-cancel").performClick()
+        awaitText("¿Descartar cambios?")
+        compose.onNodeWithTag("sheet-discard-keep").performClick()
+        compose.onNodeWithTag("papers-form").assertExists()
+
+        Espresso.pressBack()
+        awaitText("¿Descartar cambios?")
+        compose.onNodeWithTag("sheet-discard-confirm").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("papers-form").fetchSemanticsNodes().isEmpty()
+        }
+        compose.waitForIdle()
+    }
 }

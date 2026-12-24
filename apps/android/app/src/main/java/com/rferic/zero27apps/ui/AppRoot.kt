@@ -265,6 +265,7 @@ fun AppRoot(
                         onCancel = viewModel::cancelInvite,
                     )
                     is AppState.SignedIn -> if (showingInviteMembers) {
+                        androidx.activity.compose.BackHandler { showingInviteMembers = false }
                         InviteMembersScreen(
                             instance = current.instance,
                             user = current.user,
@@ -285,6 +286,7 @@ fun AppRoot(
                             onStopQr = viewModel::stopJoinCode,
                         )
                     } else if (showingNotifications) {
+                        androidx.activity.compose.BackHandler { showingNotifications = false }
                         NotificationsScreen(
                             api = viewModel.api()!!,
                             token = viewModel.accessToken(),
@@ -294,11 +296,13 @@ fun AppRoot(
                             iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                         )
                     } else if (showingRequests) {
+                        androidx.activity.compose.BackHandler { showingRequests = false }
                         InvitationRequestsScreen(
                             api = viewModel.api()!!,
                             onBack = { showingRequests = false },
                         )
                     } else if (showingAdminHome) {
+                        androidx.activity.compose.BackHandler { showingAdminHome = false }
                         AdminHomeScreen(
                             api = viewModel.api()!!,
                             onOpenSection = { section ->
@@ -315,23 +319,27 @@ fun AppRoot(
                             onBack = { showingAdminHome = false },
                         )
                     } else if (showingInstanceSettings) {
+                        androidx.activity.compose.BackHandler { showingInstanceSettings = false }
                         InstanceSettingsScreen(
                             api = viewModel.api()!!,
                             callerRole = current.user.role,
                             onBack = { showingInstanceSettings = false },
                         )
                     } else if (showingApiKeys) {
+                        androidx.activity.compose.BackHandler { showingApiKeys = false }
                         ApiKeysScreen(
                             api = viewModel.api()!!,
                             callerRole = current.user.role,
                             onBack = { showingApiKeys = false },
                         )
                     } else if (showingCategories) {
+                        androidx.activity.compose.BackHandler { showingCategories = false }
                         CategoriesScreen(
                             api = viewModel.api()!!,
                             onBack = { showingCategories = false },
                         )
                     } else if (showingModules) {
+                        androidx.activity.compose.BackHandler { showingModules = false }
                         ModulesScreen(
                             api = viewModel.api()!!,
                             onBack = { showingModules = false },
@@ -342,18 +350,21 @@ fun AppRoot(
                             },
                         )
                     } else if (showingAdminAi) {
+                        androidx.activity.compose.BackHandler { showingAdminAi = false }
                         AiAdminScreen(
                             api = viewModel.api()!!,
                             locale = current.user.locale,
                             onBack = { showingAdminAi = false },
                         )
                     } else if (showingInvitations) {
+                        androidx.activity.compose.BackHandler { showingInvitations = false }
                         InvitationsScreen(
                             api = viewModel.api()!!,
                             instance = current.instance,
                             onBack = { showingInvitations = false },
                         )
                     } else if (showingPeople) {
+                        androidx.activity.compose.BackHandler { showingPeople = false }
                         PeopleScreen(
                             api = viewModel.api()!!,
                             callerId = current.user.id,
@@ -361,11 +372,13 @@ fun AppRoot(
                             onBack = { showingPeople = false },
                         )
                     } else if (showingBackups) {
+                        androidx.activity.compose.BackHandler { showingBackups = false }
                         BackupsScreen(
                             api = viewModel.api()!!,
                             onBack = { showingBackups = false },
                         )
                     } else if (showingAdmin) {
+                        androidx.activity.compose.BackHandler { showingAdmin = false }
                         AdminScreen(
                             role = current.user.role,
                             onBack = { showingAdmin = false },
@@ -385,17 +398,20 @@ fun AppRoot(
                             },
                         )
                     } else if (showingSupport) {
+                        androidx.activity.compose.BackHandler { showingSupport = false }
                         SupportScreen(
                             instance = current.instance,
                             onBack = { showingSupport = false },
                         )
                     } else if (showingConnections) {
+                        androidx.activity.compose.BackHandler { showingConnections = false }
                         ConnectionsScreen(
                             api = viewModel.api()!!,
                             locale = current.user.locale,
                             onBack = { showingConnections = false },
                         )
                     } else if (showingMigrationQr) {
+                        androidx.activity.compose.BackHandler { showingMigrationQr = false }
                         MigrationQrScreen(
                             instance = current.instance,
                             email = viewModel.currentEmail() ?: current.user.displayName,
@@ -727,6 +743,12 @@ private fun Shell(
         if (nav.openModule == null && nav.tab == ShellNavigation.HOME) {
             viewModel.refreshPaperRenewals()
         }
+    }
+    // System back from Modules or Settings returns to Home instead of exiting.
+    androidx.activity.compose.BackHandler(
+        enabled = nav.openModule == null && nav.tab != ShellNavigation.HOME,
+    ) {
+        nav = nav.selectTab(ShellNavigation.HOME)
     }
     // A one-shot action: consuming it lets an identical next action re-fire the
     // effect (the widget's "+" and group notifications repeat without a new UUID).

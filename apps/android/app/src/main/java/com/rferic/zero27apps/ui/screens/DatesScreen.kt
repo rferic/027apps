@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -123,9 +127,14 @@ fun DatesScreen(
     var editing by remember { mutableStateOf<DateEventDto?>(null) }
     var upcoming by remember { mutableStateOf<List<DateEventDto>>(emptyList()) }
     var upcomingLoaded by remember { mutableStateOf(false) }
+    var upcomingLoading by remember { mutableStateOf(false) }
+    var upcomingError by remember { mutableStateOf<String?>(null) }
     var month by remember { mutableStateOf(monthKeyOf(LocalDate.now(zone))) }
     var monthEvents by remember { mutableStateOf<List<DateEventDto>>(emptyList()) }
     var monthLoaded by remember { mutableStateOf(false) }
+    var monthLoading by remember { mutableStateOf(false) }
+    var monthError by remember { mutableStateOf<String?>(null) }
+    var formBusy by remember { mutableStateOf(false) }
     var selectedDay by remember { mutableStateOf<String?>(null) }
     var candidates by remember { mutableStateOf<List<DateParticipantCandidateDto>>(emptyList()) }
     var peopleNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -136,21 +145,30 @@ fun DatesScreen(
     var confirmLeave by remember { mutableStateOf<DateEventDto?>(null) }
     var googleSettingsOpen by remember { mutableStateOf(false) }
 
+    fun failureMessage(cause: Throwable): String = when (cause) {
+        is ApiException -> dateApiErrorText(cause.code, strings)
+        else -> strings.datesErrorGeneric
+    }
+
     fun fail(cause: Throwable) {
         if (cause is CancellationException) throw cause
-        errorText = when (cause) {
-            is ApiException -> dateApiErrorText(cause.code, strings)
-            else -> strings.datesErrorGeneric
-        }
+        errorText = failureMessage(cause)
     }
 
     fun loadUpcoming() {
+        upcomingLoading = true
         scope.launch {
             try {
                 upcoming = api.datesUpcoming()
+                upcomingError = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (cause: Throwable) {
-                fail(cause)
+                val message = failureMessage(cause)
+                upcomingError = message
+                if (upcoming.isNotEmpty()) errorText = message
             } finally {
+                upcomingLoading = false
                 upcomingLoaded = true
             }
         }
@@ -158,12 +176,17 @@ fun DatesScreen(
 
     fun loadMonth(target: String = month) {
         val range = monthRange(target) ?: return
+        monthLoading = true
         scope.launch {
             try {
                 monthEvents = api.datesRange(range.first, range.second)
+                monthError = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (cause: Throwable) {
-                fail(cause)
+                monthError = failureMessage(cause)
             } finally {
+                monthLoading = false
                 monthLoaded = true
             }
         }
@@ -242,7 +265,9 @@ fun DatesScreen(
     }
 
     fun saveDraft(draft: DateEventDraft) {
+        if (formBusy) return
         val current = editing
+        formBusy = true
         scope.launch {
             try {
                 val saved = if (current == null) {
@@ -262,6 +287,8 @@ fun DatesScreen(
                 refreshLists()
             } catch (cause: Throwable) {
                 fail(cause)
+            } finally {
+                formBusy = false
             }
         }
     }
@@ -271,6 +298,10 @@ fun DatesScreen(
             googleSettingsOpen -> googleSettingsOpen = false
             detail != null -> detail = null
         }
+    }
+    // At the module root the system back returns to Modules instead of leaving the app.
+    BackHandler(enabled = !formOpen && detail == null && !googleSettingsOpen) {
+        onBack()
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -378,9 +409,12 @@ fun DatesScreen(
                         DatesUpcomingList(
                             events = upcoming,
                             loaded = upcomingLoaded,
+                            loading = upcomingLoading,
+                            error = upcomingError,
                             locale = locale,
                             strings = strings,
                             catalogue = catalogue,
+                            onRetry = { loadUpcoming() },
                             onOpen = { detail = it },
                         )
                     } else {
@@ -388,6 +422,8 @@ fun DatesScreen(
                             month = month,
                             events = monthEvents,
                             loaded = monthLoaded,
+                            loading = monthLoading,
+                            error = monthError,
                             selectedDay = selectedDay,
                             locale = locale,
                             strings = strings,
@@ -397,16 +433,21 @@ fun DatesScreen(
                                 val previous = YearMonth.parse(month).minusMonths(1)
                                 month = previous.toString()
                                 selectedDay = null
+                                monthEvents = emptyList()
                                 monthLoaded = false
+                                monthError = null
                                 loadMonth(previous.toString())
                             },
                             onNext = {
                                 val next = YearMonth.parse(month).plusMonths(1)
                                 month = next.toString()
                                 selectedDay = null
+                                monthEvents = emptyList()
                                 monthLoaded = false
+                                monthError = null
                                 loadMonth(next.toString())
                             },
+                            onRetry = { loadMonth(month) },
                             onOpen = { detail = it },
                         )
                     }
@@ -424,10 +465,12 @@ fun DatesScreen(
                 candidates = candidates,
                 catalogue = catalogue,
                 serverError = errorText,
+                busy = formBusy,
                 onDismissError = { errorText = null },
                 onDismiss = {
                     formOpen = false
                     editing = null
+                    errorText = null
                 },
                 onOpenOrigin = onOpenOrigin,
                 onSave = ::saveDraft,
@@ -548,11 +591,16 @@ internal fun DatesBanner(
 }
 
 @Composable
-private fun DatesPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun DatesPill(
+    label: String,
+    selected: Boolean,
+    role: Role = Role.Tab,
+    onClick: () -> Unit,
+) {
     val palette = LocalPalette.current
     Box(
         Modifier
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = role, onClick = onClick)
             .background(
                 if (selected) palette.accent.copy(alpha = 0.12f) else palette.muted,
                 RoundedCornerShape(10.dp),
@@ -562,7 +610,7 @@ private fun DatesPill(label: String, selected: Boolean, onClick: () -> Unit) {
                 if (selected) palette.accent else palette.border,
                 RoundedCornerShape(10.dp),
             )
-            .heightIn(min = 40.dp)
+            .heightIn(min = 44.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -576,12 +624,22 @@ private fun DatesPill(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
+private fun DatesRetryButton(label: String, onClick: () -> Unit, testTag: String) {
+    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 44.dp).testTag(testTag)) {
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
 private fun DatesUpcomingList(
     events: List<DateEventDto>,
     loaded: Boolean,
+    loading: Boolean,
+    error: String?,
     locale: String,
     strings: Strings,
     catalogue: DateCatalogueOptions,
+    onRetry: () -> Unit,
     onOpen: (DateEventDto) -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -589,16 +647,63 @@ private fun DatesUpcomingList(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(20.dp)
+            .testTag("dates-upcoming-list"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         when {
-            !loaded && events.isEmpty() -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+            loading && events.isEmpty() -> Box(
+                Modifier.fillMaxWidth().padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 LoadingIndicator(size = 28.dp)
             }
-            events.isEmpty() -> Text(strings.datesNoUpcoming, color = palette.mutedForeground, fontSize = 13.sp)
-            else -> for (event in events) {
-                DatesEventCard(event, locale, strings, catalogue) { onOpen(event) }
+            error != null && events.isEmpty() -> Column(
+                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    error,
+                    color = palette.destructive,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag("dates-upcoming-error"),
+                )
+                DatesRetryButton(strings.tryAgain, onRetry, "dates-upcoming-retry")
+            }
+            else -> {
+                if (error != null) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.destructive.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            error,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 12.sp,
+                            color = palette.destructive,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        TextButton(onClick = onRetry) { Text(strings.tryAgain, fontSize = 12.sp) }
+                    }
+                }
+                if (loading) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        LoadingIndicator(size = 22.dp)
+                    }
+                }
+                if (events.isEmpty()) {
+                    if (loaded && !loading && error == null) {
+                        Text(strings.datesNoUpcoming, color = palette.mutedForeground, fontSize = 13.sp)
+                    }
+                } else {
+                    for (event in events) {
+                        DatesEventCard(event, locale, strings, catalogue) { onOpen(event) }
+                    }
+                }
             }
         }
     }
@@ -677,6 +782,8 @@ private fun DatesMonthPane(
     month: String,
     events: List<DateEventDto>,
     loaded: Boolean,
+    loading: Boolean,
+    error: String?,
     selectedDay: String?,
     locale: String,
     strings: Strings,
@@ -684,6 +791,7 @@ private fun DatesMonthPane(
     onSelectDay: (String) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onRetry: () -> Unit,
     onOpen: (DateEventDto) -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -714,11 +822,20 @@ private fun DatesMonthPane(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .testTag("dates-month-pane"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onPrevious) { Text("‹", fontSize = 20.sp) }
+            IconButton(
+                onClick = onPrevious,
+                modifier = Modifier
+                    .size(44.dp)
+                    .semantics { contentDescription = strings.datesPreviousMonth }
+                    .testTag("dates-month-previous"),
+            ) {
+                Text("‹", fontSize = 22.sp, color = palette.foreground)
+            }
             Text(
                 monthLabel.replaceFirstChar { it.uppercase() },
                 modifier = Modifier.weight(1f),
@@ -726,7 +843,15 @@ private fun DatesMonthPane(
                 fontWeight = FontWeight.SemiBold,
                 color = palette.foreground,
             )
-            TextButton(onClick = onNext) { Text("›", fontSize = 20.sp) }
+            IconButton(
+                onClick = onNext,
+                modifier = Modifier
+                    .size(44.dp)
+                    .semantics { contentDescription = strings.datesNextMonth }
+                    .testTag("dates-month-next"),
+            ) {
+                Text("›", fontSize = 22.sp, color = palette.foreground)
+            }
         }
         Row(Modifier.fillMaxWidth()) {
             for (weekday in weekdays) {
@@ -738,61 +863,117 @@ private fun DatesMonthPane(
                 )
             }
         }
-        if (!loaded && events.isEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+        if (loading) {
+            Box(
+                Modifier.fillMaxWidth().padding(8.dp).testTag("dates-month-loading"),
+                contentAlignment = Alignment.Center,
+            ) {
                 LoadingIndicator(size = 24.dp)
             }
-        } else {
-            monthGrid(month).chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth()) {
-                    for (day in week) {
-                        if (day == null) {
-                            Spacer(Modifier.weight(1f))
-                        } else {
-                            val dayEvents = grouped[day].orEmpty()
-                            val selected = day == effectiveDay
-                            val dayNumber = day.substring(8, 10).trimStart('0')
-                            Column(
-                                Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 46.dp)
-                                    .padding(2.dp)
-                                    .background(
-                                        if (selected) palette.accent.copy(alpha = 0.12f) else palette.surface,
-                                        RoundedCornerShape(8.dp),
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (selected) palette.accent else palette.border,
-                                        RoundedCornerShape(8.dp),
-                                    )
-                                    .clickable { onSelectDay(day) }
-                                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(dayNumber, fontSize = 11.sp, color = palette.foreground)
-                                for (event in dayEvents.take(2)) {
-                                    val style = dateCategoryStyle(event.kind, event.category, catalogue)
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    ) {
-                                        DateCategoryGlyph(
-                                            icon = style.icon,
-                                            tint = dateCategoryTone(style.color, dark),
-                                            modifier = Modifier.size(9.dp),
+        }
+        when {
+            error != null && events.isEmpty() && !loading -> Column(
+                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    error,
+                    color = palette.destructive,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag("dates-month-error"),
+                )
+                DatesRetryButton(strings.tryAgain, onRetry, "dates-month-retry")
+            }
+            loading && events.isEmpty() && !loaded -> Unit
+            else -> {
+                if (error != null && events.isNotEmpty()) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.destructive.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            error,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 12.sp,
+                            color = palette.destructive,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        TextButton(onClick = onRetry) { Text(strings.tryAgain, fontSize = 12.sp) }
+                    }
+                }
+                monthGrid(month).chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        for (day in week) {
+                            if (day == null) {
+                                Spacer(Modifier.weight(1f))
+                            } else {
+                                val dayEvents = grouped[day].orEmpty()
+                                val selected = day == effectiveDay
+                                val dayNumber = day.substring(8, 10).trimStart('0')
+                                val dateLabel = formatCalendarDate(day, locale)
+                                Column(
+                                    Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 50.dp)
+                                        .padding(2.dp)
+                                        .background(
+                                            if (selected) palette.accent.copy(alpha = 0.12f) else palette.surface,
+                                            RoundedCornerShape(8.dp),
                                         )
+                                        .border(
+                                            1.dp,
+                                            if (selected) palette.accent else palette.border,
+                                            RoundedCornerShape(8.dp),
+                                        )
+                                        .selectable(
+                                            selected = selected,
+                                            role = Role.Button,
+                                            onClick = { onSelectDay(day) },
+                                        )
+                                        .semantics {
+                                            contentDescription = if (dayEvents.isEmpty()) {
+                                                dateLabel
+                                            } else {
+                                                "$dateLabel · ${dayEvents.size}"
+                                            }
+                                        }
+                                        .testTag("dates-day-$day")
+                                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(dayNumber, fontSize = 12.sp, color = palette.foreground)
+                                    for (event in dayEvents.take(2)) {
+                                        val style = dateCategoryStyle(event.kind, event.category, catalogue)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            DateCategoryGlyph(
+                                                icon = style.icon,
+                                                tint = dateCategoryTone(style.color, dark),
+                                                modifier = Modifier.size(10.dp),
+                                            )
+                                            Text(
+                                                event.title,
+                                                fontSize = 11.sp,
+                                                lineHeight = 13.sp,
+                                                color = palette.foreground,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    if (dayEvents.size > 2) {
                                         Text(
-                                            event.title,
-                                            fontSize = 9.sp,
-                                            color = palette.foreground,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
+                                            "+${dayEvents.size - 2}",
+                                            fontSize = 10.sp,
+                                            color = palette.mutedForeground,
                                         )
                                     }
-                                }
-                                if (dayEvents.size > 2) {
-                                    Text("+${dayEvents.size - 2}", fontSize = 9.sp, color = palette.mutedForeground)
                                 }
                             }
                         }
@@ -801,7 +982,7 @@ private fun DatesMonthPane(
             }
         }
         Spacer(Modifier.size(4.dp))
-        if (loaded && legendKinds.isNotEmpty()) {
+        if (!loading && error == null && legendKinds.isNotEmpty()) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -821,7 +1002,7 @@ private fun DatesMonthPane(
             }
         }
         val selectedEvents = effectiveDay?.let { grouped[it] }.orEmpty()
-        if (loaded && events.isEmpty()) {
+        if (loaded && !loading && error == null && events.isEmpty()) {
             Text(strings.datesNoMonthEvents, color = palette.mutedForeground, fontSize = 13.sp)
         } else if (selectedEvents.isNotEmpty()) {
             for (event in selectedEvents) {
@@ -980,6 +1161,7 @@ internal fun DatesFormSheet(
     candidates: List<DateParticipantCandidateDto>,
     catalogue: DateCatalogueOptions,
     serverError: String?,
+    busy: Boolean = false,
     onDismissError: () -> Unit,
     onDismiss: () -> Unit,
     onOpenOrigin: (String) -> Unit,
@@ -989,13 +1171,19 @@ internal fun DatesFormSheet(
     val sourceEvent = editing?.takeIf { it.kind == "source" }
     val source = sourceEvent != null
     val isCreator = editing == null || editing.createdBy == userId
-    var draft by remember(editing?.id, editing?.updatedAt) {
+    var initialDraft by remember(editing?.id, editing?.updatedAt) {
         mutableStateOf(editing?.let(::draftFromEvent) ?: newDateDraft(timezone))
+    }
+    var draft by remember(editing?.id, editing?.updatedAt) {
+        mutableStateOf(initialDraft)
     }
     var localError by remember { mutableStateOf<String?>(null) }
     var typePickerOpen by remember { mutableStateOf(false) }
+    val dirty = draft != initialDraft
+    val fixedError = localError ?: serverError
 
     fun save() {
+        if (busy) return
         val error = validateDateDraft(draft, timezone, source = source)
         if (error != null) {
             localError = dateDraftErrorText(error, strings)
@@ -1011,6 +1199,34 @@ internal fun DatesFormSheet(
             Text(if (editing == null) strings.datesNewEvent else strings.datesEditEvent)
         },
         tall = true,
+        busy = busy,
+        dirty = dirty,
+        cancelLabel = strings.cancel,
+        errorBanner = if (fixedError != null) {
+            {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(palette.destructive.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("dates-form-error"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        fixedError,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.destructive,
+                    )
+                    if (serverError != null && localError == null) {
+                        TextButton(onClick = onDismissError) { Text(strings.close, fontSize = 12.sp) }
+                    }
+                }
+            }
+        } else {
+            null
+        },
         text = {
             Column(
                 Modifier
@@ -1019,44 +1235,6 @@ internal fun DatesFormSheet(
                     .testTag("dates-form"),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                serverError?.let { message ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(palette.destructive.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .testTag("dates-form-error"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            message,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.destructive,
-                        )
-                        TextButton(onClick = onDismissError) { Text(strings.close, fontSize = 12.sp) }
-                    }
-                }
-                localError?.let { message ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(palette.destructive.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .testTag("dates-form-error"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            message,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.destructive,
-                        )
-                        TextButton(onClick = { localError = null }) { Text(strings.close, fontSize = 12.sp) }
-                    }
-                }
                 DatesSectionTitle(strings.datesType, palette)
             if (sourceEvent != null) {
                 val sourceStyle = dateCategoryStyle("source", sourceEvent.category, catalogue)
@@ -1258,14 +1436,14 @@ internal fun DatesFormSheet(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
-                    DatesPill(strings.datesUnitDays, reminder.unit == "days") {
+                    DatesPill(strings.datesUnitDays, reminder.unit == "days", role = Role.RadioButton) {
                         draft = draft.copy(
                             reminders = draft.reminders.toMutableList().also { list ->
                                 list[index] = reminder.copy(unit = "days")
                             },
                         )
                     }
-                    DatesPill(strings.datesUnitHours, reminder.unit == "hours") {
+                    DatesPill(strings.datesUnitHours, reminder.unit == "hours", role = Role.RadioButton) {
                         draft = draft.copy(
                             reminders = draft.reminders.toMutableList().also { list ->
                                 list[index] = reminder.copy(unit = "hours")
@@ -1336,12 +1514,17 @@ internal fun DatesFormSheet(
         },
         confirmButton = {
             DialogConfirmButton(
-                label = if (editing == null) strings.datesCreateEvent else strings.datesSaveEvent,
+                label = if (busy) {
+                    strings.paperAttachmentSaving
+                } else if (editing == null) {
+                    strings.datesCreateEvent
+                } else {
+                    strings.datesSaveEvent
+                },
                 onClick = ::save,
+                enabled = !busy,
+                testTag = "dates-save",
             )
-        },
-        dismissButton = {
-            DialogDismissButton(strings.cancel, onClick = onDismiss)
         },
     )
     if (typePickerOpen) {

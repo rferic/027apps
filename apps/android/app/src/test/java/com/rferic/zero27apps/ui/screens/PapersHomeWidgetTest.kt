@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -142,6 +143,10 @@ class PapersHomeWidgetTest {
         compose.onNodeWithText("Sin caducidad", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("papers-home-card").assertExists()
         assertTrue(
+            compose.onAllNodesWithText("0", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
             compose.onAllNodesWithTag("papers-home-renewals", useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
@@ -215,6 +220,6 @@ class PapersHomeWidgetTest {
             compose.onAllNodesWithTag("papers-home-renewal-old", useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
-        compose.onNodeWithText("Caduca en 1 días", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Caduca en 1 día", useUnmergedTree = true).assertExists()
     }
 }

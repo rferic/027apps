@@ -153,6 +153,10 @@ fun FinancesScreen(
     BackHandler(enabled = importOpen && !vm.extracting) {
         attemptCloseImport()
     }
+    // Finanzas root returns to Modules; inner list handlers are composed later and win first.
+    BackHandler(enabled = !importOpen) {
+        onBack()
+    }
 
     LaunchedEffect(loadAttempt) {
         vm.loading = true
