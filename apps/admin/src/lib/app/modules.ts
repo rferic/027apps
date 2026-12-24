@@ -240,6 +240,22 @@ export async function loadAppModules(): Promise<AppModule[]> {
   return readModules(deps, token, locale);
 }
 
+/**
+ * `GET /me/modules` plus the app dashboard widgets for the Módulos list's live
+ * status lines. Modules are mandatory; the widgets are a best-effort summary,
+ * so a dashboard failure leaves the list with names and no status instead of
+ * hiding every module (the Android view model already reads them this way).
+ */
+export async function loadAppModulesWithWidgets(): Promise<AppHome> {
+  const token = await sessionToken();
+  const [deps, locale] = await Promise.all([modulesRouteDeps(), requestLocale()]);
+  const [modules, widgets] = await Promise.all([
+    readModules(deps, token, locale),
+    readWidgets(deps, token).catch((): AppWidget[] => []),
+  ]);
+  return { modules, widgets };
+}
+
 /** `GET /me/modules` plus the app dashboard widgets, with one session read. */
 export async function loadAppHome(): Promise<AppHome> {
   const token = await sessionToken();
