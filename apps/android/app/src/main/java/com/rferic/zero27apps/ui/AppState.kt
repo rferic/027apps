@@ -71,6 +71,8 @@ data class InviteState(
     val error: InviteError? = null,
     /** Signed in as this account: accepting needs a sign-out the person confirms. */
     val confirmSwitch: String? = null,
+    /** The normalized destination host of the invitation, shown in the switch confirmation. */
+    val switchInstance: String? = null,
     /**
      * The email typed on an anonymous invitation already has an account (D11).
      * The form switches to asking for that account's current password instead

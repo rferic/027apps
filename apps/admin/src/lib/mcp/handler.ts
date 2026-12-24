@@ -37,13 +37,14 @@ export async function handleMcpRoute(req: Request, slug?: string): Promise<Respo
   // Stateless has no standalone SSE stream and no session to delete.
   if (req.method !== "POST") return mcpMethodNotAllowed(requestId);
 
-  const { pool, auth, deps } = await getInfra();
+  const { pool, auth, deps, profiles } = await getInfra();
   // OAuth is the second credential beside the API key: the verifier proves the
   // token and the same gate below bounds what it reaches. The metadata URL lets
   // a 401 tell an MCP client where to authorize.
   const resolved = await mcpCaller(req, auth, requestId, {
     oauth: oauthVerifier(),
     resourceMetadata: resourceMetadataUrl(req, slug),
+    profiles,
   });
   if (!resolved.ok) return resolved.response;
 

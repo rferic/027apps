@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.33",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Security and privacy: the invitation confirmation now names the destination instance before signing you out; Papers attachments stay separate per account on a shared phone; and financial import data is cleared when you sign out."),
+                "es" to listOf("Seguridad y privacidad: la confirmación de una invitación indica ahora la instancia de destino antes de cerrar tu sesión; los archivos de Papeles se mantienen separados por cuenta en un teléfono compartido y los datos de importación de Finanzas se borran al cerrar sesión."),
+                "ca" to listOf("Seguretat i privadesa: la confirmació d'una invitació indica ara la instància de destinació abans de tancar la sessió; els fitxers de Papers es mantenen separats per compte en un telèfon compartit i les dades d'importació de Finances s'esborren en tancar la sessió."),
+                "gl" to listOf("Seguridade e privacidade: a confirmación dunha invitación indica agora a instancia de destino antes de pechar a sesión; os ficheiros de Papeis mantéñense separados por conta nun teléfono compartido e os datos de importación de Finanzas bórranse ao pechar a sesión."),
+                "eu" to listOf("Segurtasuna eta pribatutasuna: gonbidapen baten berrespenak orain helmugako instantzia adierazten du saioa itxi aurretik; Paperak ataleko fitxategiak kontuaren arabera bereizita mantentzen dira partekatutako telefono batean eta Finantzen inportazio-datuak ezabatzen dira saioa ixtean."),
+                "pt" to listOf("Segurança e privacidade: a confirmação de um convite indica agora a instância de destino antes de terminar a sessão; os ficheiros de Papéis mantêm-se separados por conta num telemóvel partilhado e os dados de importação de Finanças são apagados ao terminar sessão."),
+                "fr" to listOf("Sécurité et confidentialité : la confirmation d'une invitation indique désormais l'instance de destination avant de vous déconnecter ; les fichiers de Papiers restent séparés par compte sur un téléphone partagé et les données d'importation de Finances sont effacées à la déconnexion."),
+                "it" to listOf("Sicurezza e privacy: la conferma di un invito indica ora l'istanza di destinazione prima di disconnetterti; i file di Carte restano separati per account su un telefono condiviso e i dati di importazione di Finanze vengono cancellati al logout."),
+                "de" to listOf("Sicherheit und Datenschutz: Die Einladungsbestätigung nennt jetzt die Zielinstanz, bevor Sie abgemeldet werden; Papier-Anhänge bleiben pro Konto getrennt, auch auf einem gemeinsam genutzten Telefon, und Finanz-Importdaten werden beim Abmelden gelöscht."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.32",
             date = "2026-12-24",
             notes = mapOf(

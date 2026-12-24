@@ -976,19 +976,26 @@ async function reconcileDocumentEventLink(
  * Drains pending removals (`removal_requested_at`): one idempotent `remove`
  * per row, deleting the link when the port answers. A failed call is kept
  * with `last_error` for the next read.
+ *
+ * Owner-scoped (F-07): only the actor's own links are drained, so one member
+ * listing their papers never executes — or is recorded as the actor of —
+ * another member's queued removal. `created_by` is the immutable owner bound at
+ * enqueue time.
  */
 async function drainPendingRemovals(
   db: QueryClient,
   port: EventLinkPort,
+  actor: string,
   nowIso: string,
 ): Promise<void> {
   const { rows } = await db.query(
     `select ${LINK_COLUMNS}
        from module_papers.paper_event_links
       where removal_requested_at is not null
+        and created_by = $2
       order by removal_requested_at asc, id asc
       limit $1`,
-    [RECONCILE_PER_PAGE],
+    [RECONCILE_PER_PAGE, actor],
   );
   for (const row of rows) {
     const link = toLinkRow(row);
@@ -1070,7 +1077,7 @@ export async function listDocumentSummaries(
       if (await portIsAvailable(port)) {
         const now = nowOf(deps);
         const timezone = await instanceTimezone(deps, db);
-        await drainPendingRemovals(db, port, now.toISOString());
+        await drainPendingRemovals(db, port, actor, now.toISOString());
         await reconcileListEventLinks(db, port, actor, {
           timezone,
           now,
@@ -1116,7 +1123,7 @@ export async function getDocumentDetail(
       if (available) {
         const now = nowOf(deps);
         const timezone = await instanceTimezone(deps, db);
-        await drainPendingRemovals(db, port, now.toISOString());
+        await drainPendingRemovals(db, port, actor, now.toISOString());
         const link = await selectLinkByRecordId(db, id, true);
         if (link) {
           await reconcileDocumentEventLink(db, port, link, document, {

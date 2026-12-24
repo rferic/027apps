@@ -77,6 +77,13 @@ export interface GoogleOAuthCallbackDeps {
   clientId: string;
   clientSecret: string;
   now?: () => Date;
+  /**
+   * Re-checks the user's authorization right before the code is exchanged. The
+   * single-use state may predate a deactivation or a grant revocation, so the
+   * callback must not accept a user that can no longer sync (F-01). Throwing
+   * turns the callback into `not_authorized`.
+   */
+  assertUserCanSync?: (userId: string) => Promise<void>;
 }
 
 export type GoogleOAuthCallbackResult =
@@ -94,7 +101,8 @@ export type GoogleOAuthCallbackResult =
         | "missing_code"
         | "exchange_failed"
         | "missing_refresh_token"
-        | "encryption_unavailable";
+        | "encryption_unavailable"
+        | "not_authorized";
     };
 
 function nowOf(deps: { now?: () => Date }): Date {
@@ -120,6 +128,16 @@ export async function completeGoogleOAuthCallback(
   if (!consumed) return { ok: false, code: "invalid_state" };
   if (!input.code || input.code.trim().length === 0) return { ok: false, code: "missing_code" };
   const userId = consumed.userId;
+
+  // The state is single-use but may predate a lifecycle change: re-check that
+  // the user may still sync before exchanging the code (F-01).
+  if (deps.assertUserCanSync) {
+    try {
+      await deps.assertUserCanSync(userId);
+    } catch {
+      return { ok: false, code: "not_authorized" };
+    }
+  }
 
   if (!deps.encryption) return { ok: false, code: "encryption_unavailable" };
   const slot = connectionEncryptionSlot(userId);

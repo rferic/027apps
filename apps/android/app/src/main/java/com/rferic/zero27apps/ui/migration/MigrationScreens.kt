@@ -111,6 +111,7 @@ private fun migrationErrorText(
 fun MigrationQrScreen(
     instance: String,
     email: String,
+    userId: String?,
     state: MigrationState,
     onStart: () -> Unit,
     onStop: () -> Unit,
@@ -122,12 +123,14 @@ fun MigrationQrScreen(
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
-    val store = attachmentStore ?: remember(context, strings) {
+    val store = attachmentStore ?: remember(context, strings, instance, userId) {
         context.findFragmentActivity()?.let { fragmentActivity ->
             PaperLocalAttachments.createStore(
                 activity = fragmentActivity,
                 title = { strings.paperAttachmentAuthTitle },
                 subtitle = { strings.paperAttachmentAuthSubtitle },
+                instance = instance,
+                userId = userId,
             )
         }
     }

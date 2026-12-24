@@ -117,6 +117,52 @@ describe("REST isolation — a session token is not an OAuth caller", () => {
   });
 });
 
+describe("REST isolation — a deactivated OAuth profile is refused uniformly", () => {
+  it("answers 401 with a cryptographically valid token when the profile is deactivated", async () => {
+    const token = await new SignJWT({ client_id: "client-1" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer(ISSUER)
+      .setAudience(AUDIENCE)
+      .setExpirationTime("5m")
+      .setSubject("user-1")
+      .sign(new TextEncoder().encode(SECRET));
+    const verifier = createOauthTokenVerifier({ issuer: ISSUER, audience: AUDIENCE, secret: SECRET });
+    const auth = vi.fn(async () => {
+      throw new Error("the session resolver must not run for an MCP credential");
+    });
+
+    const resolved = await mcpCaller(mcpRequest(token), auth, "req-oauth-deactivated", {
+      oauth: verifier,
+      profiles: { isActive: async () => false },
+    });
+
+    expect(resolved.ok).toBe(false);
+    if (!resolved.ok) expect(resolved.response.status).toBe(401);
+    expect(auth).not.toHaveBeenCalled();
+  });
+
+  it("still admits an active OAuth profile", async () => {
+    const token = await new SignJWT({ client_id: "client-1" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer(ISSUER)
+      .setAudience(AUDIENCE)
+      .setExpirationTime("5m")
+      .setSubject("user-1")
+      .sign(new TextEncoder().encode(SECRET));
+    const verifier = createOauthTokenVerifier({ issuer: ISSUER, audience: AUDIENCE, secret: SECRET });
+    const auth = vi.fn(async () => ({ kind: "anon" as const }));
+
+    const resolved = await mcpCaller(mcpRequest(token), auth, "req-oauth-active", {
+      oauth: verifier,
+      profiles: { isActive: async () => true },
+    });
+
+    expect(resolved.ok).toBe(true);
+    if (resolved.ok) expect(resolved.caller).toMatchObject({ kind: "oauth", userId: "user-1" });
+    expect(auth).not.toHaveBeenCalled();
+  });
+});
+
 describe("REST isolation — a delegated key cannot widen into administration", () => {
   it("stays roleCap user when its owner is an admin and the stored cap says admin", async () => {
     const port: ApiKeyTokenPort = {

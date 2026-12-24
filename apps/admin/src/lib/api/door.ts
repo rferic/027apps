@@ -233,7 +233,7 @@ async function createInfra() {
     withTransaction: runInTransaction,
   };
 
-  return { pool, auth, deps, settingsDeps, currenciesDeps };
+  return { pool, auth, deps, settingsDeps, currenciesDeps, profiles: resolverDeps.profiles };
 }
 
 let infra: Awaited<ReturnType<typeof createInfra>> | null = null;

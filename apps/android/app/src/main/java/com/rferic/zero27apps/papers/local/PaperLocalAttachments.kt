@@ -24,6 +24,8 @@ object PaperLocalAttachments {
         activityProvider: () -> FragmentActivity?,
         title: () -> String,
         subtitle: () -> String,
+        instance: String?,
+        userId: String?,
     ): PaperAttachmentStore {
         val applicationContext = context.applicationContext
         val authenticator = AndroidPaperAuthenticator(
@@ -32,7 +34,18 @@ object PaperLocalAttachments {
             title = title,
             subtitle = subtitle,
         )
-        val rootDir = PaperAttachmentPaths.root(applicationContext.filesDir)
+        // F-03: scope files, wrapped key and metadata to this instance+user, so
+        // a later account on a shared phone cannot read, export or prune the
+        // previous account's scans. Existing flat-layout installs migrate in.
+        val namespace = if (instance.isNullOrBlank() || userId.isNullOrBlank()) {
+            null
+        } else {
+            PaperAttachmentPaths.namespaceOf(instance, userId)
+        }
+        val rootDir = PaperAttachmentPaths.root(applicationContext.filesDir, namespace)
+        if (namespace != null) {
+            PaperAttachmentPaths.migrateLegacyRoot(applicationContext.filesDir, rootDir)
+        }
         val crypto = KeystorePaperAttachmentCrypto(
             rootDir = rootDir,
             authenticator = authenticator,
@@ -42,6 +55,7 @@ object PaperLocalAttachments {
             filesDir = applicationContext.filesDir,
             crypto = crypto,
             authenticator = authenticator,
+            namespace = namespace,
         )
     }
 
@@ -49,11 +63,15 @@ object PaperLocalAttachments {
         activity: Activity,
         title: () -> String,
         subtitle: () -> String,
+        instance: String?,
+        userId: String?,
     ): PaperAttachmentStore = createStore(
         context = activity,
         activityProvider = { activity.findFragmentActivity() },
         title = title,
         subtitle = subtitle,
+        instance = instance,
+        userId = userId,
     )
 
     /** Whether this phone holds any local encrypted attachment files. */

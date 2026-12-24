@@ -86,6 +86,51 @@ class PaperAttachmentStoreTest {
 
     private fun papersDir(): File = File(filesDir, "027apps/papers")
 
+    private fun namespacedStore(namespace: String): PaperAttachmentStore =
+        PaperAttachmentStore(
+            filesDir = filesDir,
+            crypto = crypto,
+            authenticator = authenticator,
+            clock = { now++ },
+            newAttachmentId = { "att-${++idSequence}" },
+            namespace = namespace,
+        )
+
+    @Test
+    fun `namespaced stores keep two accounts' files, key and index separate (F-03)`() = runBlocking {
+        val ana = namespacedStore(PaperAttachmentPaths.namespaceOf("https://a.test", "ana"))
+        val luis = namespacedStore(PaperAttachmentPaths.namespaceOf("https://a.test", "luis"))
+        ana.add("doc-1", PaperAttachmentInput("image/jpeg", "ana-secret".encodeToByteArray(), "a.jpg"))
+        luis.add("doc-1", PaperAttachmentInput("image/jpeg", "luis-secret".encodeToByteArray(), "l.jpg"))
+
+        // Each account lists only its own attachment for the same document id.
+        assertEquals(listOf("a.jpg"), ana.listAttachments("doc-1").map { it.originalName })
+        assertEquals(listOf("l.jpg"), luis.listAttachments("doc-1").map { it.originalName })
+        assertEquals(1, ana.listAttachments("doc-1").size)
+        assertEquals(1, luis.listAttachments("doc-1").size)
+
+        // The two namespaces live under the papers root as distinct directories.
+        val root = papersDir()
+        val namespaces = root.listFiles()?.map { it.name }?.toSet() ?: emptySet()
+        assertTrue(namespaces.contains(PaperAttachmentPaths.namespaceOf("https://a.test", "ana")))
+        assertTrue(namespaces.contains(PaperAttachmentPaths.namespaceOf("https://a.test", "luis")))
+    }
+
+    @Test
+    fun `export reads only the requested visible document ids`() = runBlocking {
+        val store = newStore()
+        store.add("doc-1", PaperAttachmentInput("image/jpeg", "one".encodeToByteArray()))
+        store.add("doc-2", PaperAttachmentInput("image/jpeg", "two".encodeToByteArray()))
+
+        val filtered = store.readAllForExport(setOf("doc-1"))
+        assertEquals(listOf("doc-1"), filtered.map { it.attachment.documentId })
+        val all = store.readAllForExport()
+        assertEquals(setOf("doc-1", "doc-2"), all.map { it.attachment.documentId }.toSet())
+        // Wipe the decrypted bytes as the export path does.
+        filtered.forEach { it.bytes.fill(0) }
+        all.forEach { it.bytes.fill(0) }
+    }
+
     @Test
     fun `stores key, index and attachments under filesDir 027apps papers`() {
         val root = PaperAttachmentPaths.root(filesDir)

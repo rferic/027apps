@@ -505,6 +505,8 @@ class PapersScreenTest {
                         api = client,
                         locale = "es",
                         eventsAvailable = eventsAvailable,
+                        instance = "https://example.test",
+                        callerId = "user-1",
                         onBack = {},
                         startAction = startAction,
                         onStartConsumed = onStartConsumed,

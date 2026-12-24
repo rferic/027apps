@@ -1257,6 +1257,42 @@ describe("documents event bridge use cases", () => {
     });
   });
 
+  it("drains a pending removal only for its owner, never for another member (F-07)", async () => {
+    await inRollback(async (c) => {
+      const { ana, luis } = await setup(c);
+      const spy = createPortSpy();
+      const deps = documentsDeps(c, { port: spy.port });
+
+      // A owns a document with alerts on; the bridge is down, so deleting it
+      // leaves a pending removal bound to A (created_by = ana).
+      const created = await createDocument(deps, ana.userId, {
+        category_key: "personal.dni",
+        expires_on: EXPIRY_LONG,
+        alerts_enabled: true,
+      });
+      const id = created.document.id;
+      const source = { moduleKey: "papers", recordId: id, field: "expires_on" };
+      spy.inner.setAvailable(false);
+      await deleteDocument(deps, ana.userId, id);
+      expect((await linkRow(c, id))?.removal_requested_at).not.toBeNull();
+
+      // B lists their own papers: the drain must not touch A's pending removal.
+      spy.inner.setAvailable(true);
+      spy.clearCalls();
+      await listDocumentSummaries(deps, luis.userId);
+      expect(spy.calls.filter((call) => call.method === "remove")).toHaveLength(0);
+      expect((await linkRow(c, id))?.removal_requested_at).not.toBeNull();
+      expect(await spy.port.get(source)).not.toBeNull();
+
+      // A's own read drains their pending removal exactly once.
+      spy.clearCalls();
+      await listDocumentSummaries(deps, ana.userId);
+      expect(spy.calls.filter((call) => call.method === "remove")).toHaveLength(1);
+      expect(await linkRow(c, id)).toBeNull();
+      expect(await spy.port.get(source)).toBeNull();
+    });
+  });
+
   it("only offers the switch with expiry and available port and reports an unsynced link state without naming events", async () => {
     await inRollback(async (c) => {
       const { ana } = await setup(c);

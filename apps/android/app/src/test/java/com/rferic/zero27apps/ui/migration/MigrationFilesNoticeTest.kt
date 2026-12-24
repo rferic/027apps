@@ -83,6 +83,7 @@ class MigrationFilesNoticeTest {
                     MigrationQrScreen(
                         instance = "https://familia.example.com",
                         email = "ana@example.com",
+                        userId = "user-1",
                         state = MigrationState(),
                         onStart = { started++ },
                         onStop = {},

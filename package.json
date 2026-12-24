@@ -28,5 +28,15 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "pg": "^8.23.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": "7.1.1",
+      "vite": "8.3.7",
+      "parse5": "8.1.1",
+      "glob": "14.0.6",
+      "minimatch": "11.0.10",
+      "hono": "4.13.26"
+    }
   }
 }

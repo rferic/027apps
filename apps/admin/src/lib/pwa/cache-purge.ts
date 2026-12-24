@@ -2,8 +2,16 @@
  * The cache never stores a document or a payload, so a stale page cannot be
  * served offline. This module is the second half of that rule: the whole
  * origin's cache storage is dropped when the session ends or the signed-in
- * user changes, so a previous member's shell cannot outlive the logout.
+ * user changes, so a previous member's shell cannot outlive the logout. It
+ * also clears the previous user's persisted financial data (IndexedDB
+ * statement bytes and the localStorage review draft), which Cache Storage
+ * alone would leave behind (F-05).
  */
+
+import {
+  clearFinancesExtractionJobsForUser,
+} from "@/components/finances/extraction-draft";
+import { clearFinancesReviewDraftsForUser } from "@/components/finances/review-draft";
 
 /** Where the identity of the last session that used this browser is kept. */
 export const PWA_SESSION_STORAGE_KEY = "027apps.pwa.session-user";
@@ -14,6 +22,20 @@ function browserStorage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Drops the previous user's persisted financial drafts (statement bytes and
+ * review state). Best-effort: it runs on the browser side, and a blocked
+ * storage never keeps the purge from proceeding.
+ */
+async function clearFinancesForUser(userId: string): Promise<void> {
+  try {
+    await clearFinancesExtractionJobsForUser(userId);
+  } catch {
+    // IndexedDB unavailable: nothing to clear.
+  }
+  clearFinancesReviewDraftsForUser(userId);
 }
 
 /**
@@ -37,7 +59,8 @@ export async function purgePwaCaches(): Promise<void> {
 /**
  * Aligns the stored session identity with the one the server rendered. A
  * different user, or a signed-out visit (`userId === null`) that still carries
- * a previous identity, purges every cache before anything new is stored.
+ * a previous identity, purges every cache and the previous user's financial
+ * drafts before anything new is stored.
  */
 export async function syncPwaSessionUser(userId: string | null): Promise<void> {
   const storage = browserStorage();
@@ -46,6 +69,7 @@ export async function syncPwaSessionUser(userId: string | null): Promise<void> {
   if (userId === null) {
     if (previous !== null) {
       await purgePwaCaches();
+      await clearFinancesForUser(previous);
       storage?.removeItem(PWA_SESSION_STORAGE_KEY);
     }
     return;
@@ -53,6 +77,7 @@ export async function syncPwaSessionUser(userId: string | null): Promise<void> {
 
   if (previous !== null && previous !== userId) {
     await purgePwaCaches();
+    await clearFinancesForUser(previous);
   }
   storage?.setItem(PWA_SESSION_STORAGE_KEY, userId);
 }

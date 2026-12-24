@@ -32,6 +32,13 @@ export async function runGoogleSyncTick(input: {
     errors: 0,
   };
   try {
+    // First gate: the independent Google tick must not run unless Dates is
+    // active, whatever connections exist. This is the same lifecycle decision
+    // the REST and MCP doors enforce per request (F-01).
+    const { rows: registry } = await input.db.query(
+      "select 1 from public.module_registry where key = 'dates' and state = 'active'",
+    );
+    if (registry.length === 0) return empty;
     const runtime = await createGoogleRuntime({
       db: input.db,
       encryption: input.encryption,

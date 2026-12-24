@@ -415,6 +415,7 @@ fun AppRoot(
                         MigrationQrScreen(
                             instance = current.instance,
                             email = viewModel.currentEmail() ?: current.user.displayName,
+                            userId = current.user.id,
                             state = migration,
                             onStart = viewModel::startMigration,
                             onStop = viewModel::stopMigration,
@@ -463,13 +464,27 @@ fun AppRoot(
                         onDismissRequest = viewModel::cancelInvite,
                         title = { Text(inviteStrings.inviteTitle) },
                         text = {
-                            Text(
-                                if (inviteSwitch.isEmpty()) {
-                                    inviteStrings.inviteSwitchStored
-                                } else {
-                                    inviteStrings.inviteSwitchAccount.replace("{account}", inviteSwitch)
-                                },
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    if (inviteSwitch.isEmpty()) {
+                                        inviteStrings.inviteSwitchStored
+                                    } else {
+                                        inviteStrings.inviteSwitchAccount.replace("{account}", inviteSwitch)
+                                    },
+                                )
+                                // F-09: name the destination host before the
+                                // destructive sign-out, so a crafted link cannot
+                                // hide where the session is going.
+                                invite.switchInstance?.let { instance ->
+                                    Text(
+                                        inviteStrings.inviteSwitchInstance.replace(
+                                            "{instance}",
+                                            instance.removePrefix("https://").removePrefix("http://"),
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
                         },
                         confirmButton = {
                             DialogConfirmButton(
@@ -914,6 +929,8 @@ private fun Shell(
                         api = viewModel.api()!!,
                         locale = language,
                         eventsAvailable = state.modules.any { it.key == "dates" },
+                        instance = (state as? AppState.SignedIn)?.instance,
+                        callerId = (state as? AppState.SignedIn)?.user?.id,
                         moduleName = (state as? AppState.SignedIn)?.modules
                             ?.firstOrNull { it.key == "papers" }?.name ?: "Papers",
                         moduleIconUrl = viewModel.api()?.moduleIconUrl("papers"),

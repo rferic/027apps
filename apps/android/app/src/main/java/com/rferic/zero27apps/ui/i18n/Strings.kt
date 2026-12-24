@@ -155,6 +155,7 @@ class Strings(private val values: Map<String, String>) {
     val inviteSwitchAccount: String get() = values.getValue("inviteSwitchAccount")
     val inviteSignOutAndContinue: String get() = values.getValue("inviteSignOutAndContinue")
     val inviteSwitchStored: String get() = values.getValue("inviteSwitchStored")
+    val inviteSwitchInstance: String get() = values.getValue("inviteSwitchInstance")
     val remove: String get() = values.getValue("remove")
     val removeInstanceTitle: String get() = values.getValue("removeInstanceTitle")
     val removeInstanceBody: String get() = values.getValue("removeInstanceBody")
@@ -1667,6 +1668,7 @@ object AppStrings {
         "inviteSwitchAccount" to "You're signed in as {account}. To accept this invitation, this phone will sign out.",
         "inviteSignOutAndContinue" to "Sign out and accept",
         "inviteSwitchStored" to "This phone has a saved session. To accept this invitation, it will sign out.",
+        "inviteSwitchInstance" to "This invitation is from {instance}.",
         "remove" to "Remove",
         "removeInstanceTitle" to "Remove instance?",
         "removeInstanceBody" to "This phone will forget {instance}. You can add it again later.",
@@ -2747,6 +2749,7 @@ object AppStrings {
         "inviteSwitchAccount" to "Tienes la sesión abierta como {account}. Para aceptar esta invitación, este teléfono cerrará la sesión.",
         "inviteSignOutAndContinue" to "Cerrar sesión y aceptar",
         "inviteSwitchStored" to "Este teléfono tiene una sesión guardada. Para aceptar esta invitación, se cerrará la sesión.",
+        "inviteSwitchInstance" to "Esta invitación es de {instance}.",
         "remove" to "Quitar",
         "removeInstanceTitle" to "¿Quitar la instancia?",
         "removeInstanceBody" to "Este teléfono olvidará {instance}. Podrás volver a añadirla más adelante.",
@@ -3827,6 +3830,7 @@ object AppStrings {
         "inviteSwitchAccount" to "Tens la sessió oberta com a {account}. Per acceptar aquesta invitació, aquest telèfon tancarà la sessió.",
         "inviteSignOutAndContinue" to "Tanca la sessió i accepta",
         "inviteSwitchStored" to "Aquest telèfon té una sessió desada. Per acceptar aquesta invitació, es tancarà la sessió.",
+        "inviteSwitchInstance" to "Aquesta invitació és de {instance}.",
         "remove" to "Treu",
         "removeInstanceTitle" to "Vols treure la instància?",
         "removeInstanceBody" to "Aquest telèfon oblidarà {instance}. Podràs tornar a afegir-la més endavant.",
@@ -4907,6 +4911,7 @@ object AppStrings {
         "inviteSwitchAccount" to "Tes a sesión aberta como {account}. Para aceptar este convite, este teléfono pechará a sesión.",
         "inviteSignOutAndContinue" to "Pechar sesión e aceptar",
         "inviteSwitchStored" to "Este teléfono ten unha sesión gardada. Para aceptar este convite, pecharase a sesión.",
+        "inviteSwitchInstance" to "Este convite é de {instance}.",
         "remove" to "Quitar",
         "removeInstanceTitle" to "Quitar a instancia?",
         "removeInstanceBody" to "Este teléfono esquecerá {instance}. Poder volver a engadila máis adiante.",
@@ -5987,6 +5992,7 @@ object AppStrings {
         "inviteSwitchAccount" to "{account} gisa duzu saioa irekita. Gonbidapena onartzeko, telefono honek saioa itxiko du.",
         "inviteSignOutAndContinue" to "Itxi saioa eta onartu",
         "inviteSwitchStored" to "Telefono honek saio bat gordeta dauka. Gonbidapena onartzeko, saioa itxiko da.",
+        "inviteSwitchInstance" to "Gonbidapena {instance}(e)tik dator.",
         "remove" to "Kendu",
         "removeInstanceTitle" to "Instantziat kendu?",
         "removeInstanceBody" to "Telefono honek {instance} ahaztuko du. Geroago berriro gehitu ahal izango duzu.",
@@ -7067,6 +7073,7 @@ object AppStrings {
         "inviteSwitchAccount" to "Vous êtes connecté en tant que {account}. Pour accepter cette invitation, ce téléphone se déconnectera.",
         "inviteSignOutAndContinue" to "Se déconnecter et accepter",
         "inviteSwitchStored" to "Ce téléphone a une session enregistrée. Pour accepter cette invitation, elle sera fermée.",
+        "inviteSwitchInstance" to "Cette invitation provient de {instance}.",
         "remove" to "Retirer",
         "removeInstanceTitle" to "Retirer cette instance ?",
         "removeInstanceBody" to "Ce téléphone oubliera {instance}. Vous pourrez l'ajouter à nouveau plus tard.",
@@ -8147,6 +8154,7 @@ object AppStrings {
         "inviteSwitchAccount" to "Du bist als {account} angemeldet. Um diese Einladung anzunehmen, meldet sich dieses Telefon ab.",
         "inviteSignOutAndContinue" to "Abmelden und annehmen",
         "inviteSwitchStored" to "Dieses Telefon hat eine gespeicherte Sitzung. Um diese Einladung anzunehmen, wird sie abgemeldet.",
+        "inviteSwitchInstance" to "Diese Einladung stammt von {instance}.",
         "remove" to "Entfernen",
         "removeInstanceTitle" to "Instanz entfernen?",
         "removeInstanceBody" to "Dieses Telefon vergisst {instance}. Du kannst sie später wieder hinzufügen.",
@@ -9227,6 +9235,7 @@ object AppStrings {
         "inviteSwitchAccount" to "Hai la sessione aperta come {account}. Per accettare questo invito, questo telefono uscirà.",
         "inviteSignOutAndContinue" to "Esci e accetta",
         "inviteSwitchStored" to "Questo telefono ha una sessione salvata. Per accettare questo invito, la sessione verrà chiusa.",
+        "inviteSwitchInstance" to "Questo invito proviene da {instance}.",
         "remove" to "Rimuovi",
         "removeInstanceTitle" to "Rimuovere l'istanza?",
         "removeInstanceBody" to "Questo telefono dimenticherà {instance}. Potrai aggiungerla di nuovo più tardi.",
@@ -10307,6 +10316,7 @@ object AppStrings {
         "inviteSwitchAccount" to "Tens a sessão aberta como {account}. Para aceitar este convite, este telemóvel vai terminar a sessão.",
         "inviteSignOutAndContinue" to "Terminar sessão e aceitar",
         "inviteSwitchStored" to "Este telemóvel tem uma sessão guardada. Para aceitar este convite, a sessão será terminada.",
+        "inviteSwitchInstance" to "Este convite é de {instance}.",
         "remove" to "Remover",
         "removeInstanceTitle" to "Remover a instância?",
         "removeInstanceBody" to "Este telemóvel vai esquecer {instance}. Podes voltar a adicioná-la mais tarde.",

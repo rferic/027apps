@@ -359,6 +359,34 @@ export function createPostgresGoogleStore(deps: StoreDeps): GoogleSyncStore {
                and g.user_id is not null
                and (c2.claimed_at is null or c2.claimed_at < $2)
                and g.id <> all($3::uuid[])
+               -- F-01: a due connection is claimed only for an active profile
+               -- that still has Dates access (active module and either a public
+               -- module, an active user grant, or an administration role). This
+               -- mirrors the canonical module access predicate so the cron tick
+               -- honours deactivation, grant revocation and global deactivation.
+               and exists (
+                 select 1 from public.profiles p
+                  where p.id = g.user_id and p.deactivated_at is null
+               )
+               and exists (
+                 select 1 from public.module_registry m
+                  where m.key = 'dates'
+                    and m.state = 'active'
+                    and (
+                      m.is_public
+                      or exists (
+                        select 1 from public.user_modules u
+                         where u.user_id = g.user_id
+                           and u.module_key = 'dates'
+                           and u.revoked_at is null
+                      )
+                      or exists (
+                        select 1 from public.profiles pa
+                         where pa.id = g.user_id
+                           and pa.role in ('admin', 'super_admin')
+                      )
+                    )
+               )
              order by g.last_sync_at asc nulls first, g.id asc
              limit 1)
           returning c.connection_id`,
