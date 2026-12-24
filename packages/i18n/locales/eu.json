@@ -2616,5 +2616,10 @@
   "{used} used + {reserved} reserved": "{used} erabiliak + {reserved} erreserbatuak",
   "{value} days before": "{value} egun lehenago",
   "{value} hours before": "{value} ordu lehenago",
-  "≤ {days} days": "≤ {days} egun"
+  "≤ {days} days": "≤ {days} egun",
+  "Categories with their own members and permissions": "Kategoriak, beren kide eta baimenekin",
+  "Event details": "Gertaeraren xehetasunak",
+  "Expiry and alerts": "Iraungitzea eta alertak",
+  "Linked events": "Lotutako gertaerak",
+  "Modules on and off, with only active ones in the app": "Moduluak aktibatu eta desaktibatu, eta bakarrik aktiboak aplikazioan"
 }

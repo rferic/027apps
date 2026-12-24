@@ -131,7 +131,7 @@ describe("landing platform entry", () => {
     expect(html).toContain("Connect an assistant →");
   });
 
-  it("presents Dates with only the delivered capabilities", () => {
+  it("presents Dates with only the delivered capabilities and its real captures", () => {
     const html = render("desktop");
 
     expect(html).toContain("Five modules today: OweNo, NotNow, Finances, Dates and Papers.");
@@ -142,6 +142,23 @@ describe("landing platform entry", () => {
       "Any audience member edits, deletes and leaves; the creator manages participants",
     );
     expect(html).toContain("Panel, PWA, Android app, dashboard widgets and MCP tools");
+    for (const file of [
+      "dates-upcoming-light.png",
+      "dates-upcoming-dark.png",
+      "dates-calendar-light.png",
+      "dates-calendar-dark.png",
+      "dates-january-light.png",
+      "dates-january-dark.png",
+      "dates-detail-light.png",
+      "dates-detail-dark.png",
+    ]) {
+      expect(html).toContain(`/showcase/${file}`);
+    }
+    expect(html).toContain('id="hero-tab-dates"');
+    expect(html).toContain("Birthdays, anniversaries and push reminders.");
+    expect(html).toContain("Linked events");
+    expect(html).toContain("Event details");
+    expect(html).toContain("var(--module-fuchsia)");
     // The landing names Papers, never the old Documents key.
     expect(html).not.toContain("Documents");
   });
@@ -153,7 +170,7 @@ describe("landing platform entry", () => {
     expect(html).toContain("Birthdays, anniversaries and events with push reminders and shared access.");
   });
 
-  it("presents Papers with only the delivered capabilities", () => {
+  it("presents Papers with only the delivered capabilities and its real captures", () => {
     const html = render("desktop");
 
     expect(html).toContain("Five modules today: OweNo, NotNow, Finances, Dates and Papers.");
@@ -166,10 +183,50 @@ describe("landing platform entry", () => {
     expect(html).toContain(
       "Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata",
     );
-    expect(html).toContain("01–08 / WHAT&#x27;S INSIDE");
-    // No fake capture: the Papers card is logo plus text until real captures exist.
-    expect(html).not.toContain("/showcase/papers-");
+    expect(html).toContain("01–06 / WHAT&#x27;S INSIDE");
+    for (const file of [
+      "papers-list-light.png",
+      "papers-list-dark.png",
+      "papers-categories-light.png",
+      "papers-categories-dark.png",
+      "papers-detail-light.png",
+      "papers-detail-dark.png",
+      "papers-expiry-light.png",
+      "papers-expiry-dark.png",
+    ]) {
+      expect(html).toContain(`/showcase/${file}`);
+    }
+    expect(html).toContain('id="hero-tab-papers"');
+    expect(html).toContain("By category");
+    expect(html).toContain("Renewal history");
+    expect(html).toContain("Expiry and alerts");
     expect(html).toContain("var(--module-cyan)");
+  });
+
+  it("drops the Categories and Modules hero tabs and folds both into Members", () => {
+    const html = render("desktop");
+
+    // The initial switch lists the five modules in order, then Members.
+    for (const id of [
+      "hero-tab-overview",
+      "hero-tab-owe-no",
+      "hero-tab-notnow",
+      "hero-tab-finances",
+      "hero-tab-dates",
+      "hero-tab-papers",
+      "hero-tab-members",
+    ]) {
+      expect(html, id).toContain(`id="${id}"`);
+    }
+    expect(html.match(/role="tab"/g)).toHaveLength(7);
+    expect(html).not.toContain('id="hero-tab-categories"');
+    expect(html).not.toContain('id="hero-tab-modules"');
+    // The old standalone capture rows are gone; the admin-people capture stays.
+    expect(html).not.toContain("admin-categories-");
+    expect(html).not.toContain("admin-modules-");
+    expect(html).toContain("admin-people-light.png");
+    expect(html).toContain("Categories with their own members and permissions");
+    expect(html).toContain("Modules on and off, with only active ones in the app");
   });
 
   it("lists Papers as an included module on the self-host landing", () => {

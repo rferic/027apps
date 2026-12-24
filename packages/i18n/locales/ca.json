@@ -2616,5 +2616,10 @@
   "{used} used + {reserved} reserved": "{used} usades + {reserved} reservades",
   "{value} days before": "{value} dies abans",
   "{value} hours before": "{value} hores abans",
-  "≤ {days} days": "≤ {days} dies"
+  "≤ {days} days": "≤ {days} dies",
+  "Categories with their own members and permissions": "Categories amb els seus propis membres i permisos",
+  "Event details": "Detalls de l'esdeveniment",
+  "Expiry and alerts": "Caducitat i alertes",
+  "Linked events": "Esdeveniments enllaçats",
+  "Modules on and off, with only active ones in the app": "Mòduls que s'activen i desactiven, i només els actius a l'app"
 }
