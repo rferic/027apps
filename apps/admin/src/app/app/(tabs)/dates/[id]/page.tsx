@@ -22,6 +22,13 @@ import {
   kindLabel,
   sourceInfoFor,
 } from "@/lib/app/dates-display";
+import {
+  datesContextFields,
+  datesContextQuery,
+  datesListHref,
+  explicitDatesContext,
+  type DatesContextQuery,
+} from "@/lib/app/dates-context";
 import { datesDetailLabels } from "@/lib/app/dates-labels";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { requireAppSession } from "@/lib/app/session";
@@ -36,10 +43,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface DateDetailPageProps {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{
-    google?: string | string[];
-    code?: string | string[];
-  }>;
+  searchParams?: Promise<
+    DatesContextQuery & {
+      google?: string | string[];
+      code?: string | string[];
+    }
+  >;
 }
 
 function first(value: string | string[] | undefined): string | null {
@@ -86,7 +95,7 @@ export default async function DateDetailPage({ params, searchParams }: DateDetai
     requestLocale(),
     loadModuleIcon("dates"),
     searchParams ??
-      Promise.resolve({} as { google?: string | string[]; code?: string | string[] }),
+      Promise.resolve({} as DatesContextQuery & { google?: string | string[]; code?: string | string[] }),
   ]);
   if (!UUID.test(id)) notFound();
 
@@ -95,6 +104,8 @@ export default async function DateDetailPage({ params, searchParams }: DateDetai
   const google = await loadDatesEventGoogleContext(user, id);
 
   const tr = pwaTranslator(locale);
+  const context = explicitDatesContext(query);
+  const contextQuery = datesContextQuery(context);
   const { event } = detail;
   const isCreator = event.created_by === user.id;
   const isParticipant = event.participants.some(
@@ -108,7 +119,7 @@ export default async function DateDetailPage({ params, searchParams }: DateDetai
     <div className="app-page app-dates">
       <DatesHeader
         title={event.title}
-        backHref="/app/dates"
+        backHref={datesListHref(context)}
         backLabel={tr("Back")}
         icon={icon}
         fallbackName={tr("Dates")}
@@ -132,7 +143,8 @@ export default async function DateDetailPage({ params, searchParams }: DateDetai
 
         <DatesDetailActions
           eventId={event.id}
-          editHref={`/app/dates/${event.id}/edit`}
+          editHref={`/app/dates/${event.id}/edit${contextQuery}`}
+          contextFields={datesContextFields(context)}
           isCreator={isCreator}
           isParticipant={isParticipant}
           labels={datesDetailLabels(tr)}

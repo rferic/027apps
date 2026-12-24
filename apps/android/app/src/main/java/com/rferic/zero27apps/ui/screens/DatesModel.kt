@@ -138,6 +138,37 @@ internal fun formatCalendarDate(date: String, locale: String): String {
     }.getOrDefault(date)
 }
 
+/** Full localized date (`weekday, day month year`) for agenda headings and cell announcements. */
+internal fun formatCalendarDateFull(date: String, locale: String): String {
+    val parsed = parseCalendarDate(date) ?: return date
+    return runCatching {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+            .withLocale(Locale.forLanguageTag(locale))
+            .format(parsed)
+    }.getOrDefault(date)
+}
+
+/** The accessible name of a calendar day: full date plus its event count. */
+internal fun dateDayDescription(date: String, eventCount: Int, locale: String, strings: Strings): String {
+    val dateLabel = formatCalendarDateFull(date, locale)
+    if (eventCount <= 0) return dateLabel
+    val countLabel = if (eventCount == 1) {
+        strings.datesDayEventOne
+    } else {
+        strings.datesDayEvents.replace("{count}", eventCount.toString())
+    }
+    return "$dateLabel, $countLabel"
+}
+
+/**
+ * The day the calendar opens on when there is no explicit selection: today in
+ * the current month, otherwise the first day with events, otherwise day 1.
+ */
+internal fun defaultMonthDay(month: String, grouped: Map<String, List<DateEventDto>>, today: String): String? {
+    if (today.startsWith("$month-")) return today
+    return grouped.keys.firstOrNull() ?: monthGrid(month).firstOrNull { it != null }
+}
+
 internal fun formatClockTime(instant: String, tz: String): String =
     localInstantParts(instant, tz)?.second ?: instant
 

@@ -5,7 +5,13 @@ import { DatesHeader } from "@/components/app/dates/header";
 import { DatesMonthCalendar } from "@/components/app/dates/month-calendar";
 import { loadDatesCalendar, loadDatesUpcoming } from "@/lib/app/dates";
 import { loadDatesGoogleSyncedEventIds } from "@/lib/app/dates-google";
-import { safeMonth } from "@/lib/app/dates-display";
+import {
+  datesContextQuery,
+  datesListHref,
+  resolveDatesListQuery,
+  type DatesContext,
+  type DatesTab,
+} from "@/lib/app/dates-context";
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
 import { loadAppModules } from "@/lib/app/modules";
@@ -21,23 +27,12 @@ import { ActionRow } from "@/components/ui/action-dock";
 /** Reads the session, the locale, the module icon and the caller's events per request. */
 export const instant = false;
 
-type DatesTab = "upcoming" | "calendar";
-
 interface DatesPageProps {
   searchParams: Promise<{
     tab?: string | string[];
     view?: string | string[];
     month?: string | string[];
   }>;
-}
-
-function firstValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function resolveTab(query: { tab?: string | string[]; view?: string | string[] }): DatesTab {
-  const requested = firstValue(query.tab) ?? firstValue(query.view);
-  return requested === "calendar" ? "calendar" : "upcoming";
 }
 
 function loadEvents(
@@ -50,24 +45,26 @@ function loadEvents(
 
 function DatesTabs({
   tab,
+  month,
   title,
   tr,
 }: {
   tab: DatesTab;
+  month: string;
   title: string;
   tr: Translator;
 }) {
   return (
     <nav className="app-dates-tabs" aria-label={title}>
       <Link
-        href="/app/dates"
+        href={datesListHref({ tab: "upcoming", month })}
         className="app-dates-tab"
         aria-current={tab === "upcoming" ? "page" : undefined}
       >
         {tr("Upcoming")}
       </Link>
       <Link
-        href="/app/dates?tab=calendar"
+        href={datesListHref({ tab: "calendar", month })}
         className="app-dates-tab"
         aria-current={tab === "calendar" ? "page" : undefined}
       >
@@ -92,12 +89,22 @@ function DatesBody({
   locale: Locale;
   tr: Translator;
 }) {
+  const context: DatesContext = { tab, month };
   if (tab === "calendar") {
-    return <DatesMonthCalendar events={events} month={month} locale={locale} tr={tr} />;
+    return (
+      <DatesMonthCalendar
+        events={events}
+        month={month}
+        context={context}
+        locale={locale}
+        tr={tr}
+      />
+    );
   }
   return (
     <DatesEventList
       events={events}
+      context={context}
       locale={locale}
       tr={tr}
       emptyMessage={tr("No upcoming events.")}
@@ -119,8 +126,9 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
     loadModuleIcon("dates"),
     loadAppModules(),
   ]);
-  const tab = resolveTab(query);
-  const month = safeMonth(firstValue(query.month));
+  const { tab, month } = resolveDatesListQuery(query);
+  const context: DatesContext = { tab, month };
+  const contextQuery = datesContextQuery(context);
   let loadFailed = false;
   let events: EventView[] | null = [];
   let syncedIds: string[] = [];
@@ -152,22 +160,19 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
         icon={icon}
         fallbackName={title}
       />
-      <DatesTabs tab={tab} title={title} tr={tr} />
+      <DatesTabs tab={tab} month={month} title={title} tr={tr} />
       <ActionRow className="app-dates-actions">
         <Link className="app-btn app-btn--ghost" href="/app/dates/google">
           {tr("Google Calendar")}
         </Link>
-        <Link className="app-btn app-btn--primary" href="/app/dates/new">
+        <Link className="app-btn app-btn--primary" href={`/app/dates/new${contextQuery}`}>
           {tr("New event")}
         </Link>
       </ActionRow>
       {loadFailed ? (
         <div role="alert" className="app-form-error app-form-error--dock">
           <p>{tr("That did not work.")}</p>
-          <a
-            className="app-retry"
-            href={tab === "calendar" ? `/app/dates?tab=calendar&month=${month}` : "/app/dates"}
-          >
+          <a className="app-retry" href={datesListHref(context)}>
             {tr("Try again")}
           </a>
         </div>

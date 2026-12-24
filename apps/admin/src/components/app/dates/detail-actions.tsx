@@ -32,16 +32,20 @@ const INITIAL_STATE: DatesActionState = { status: "idle" };
 export function DatesDetailActions({
   eventId,
   editHref,
+  contextFields,
   isCreator,
   isParticipant,
   labels,
 }: {
   eventId: string;
   editHref: string;
+  /** Hidden fields that keep the list tab and month after deleting or leaving. */
+  contextFields?: Record<string, string>;
   isCreator: boolean;
   isParticipant: boolean;
   labels: DatesDetailLabels;
 }) {
+  const fields = { event: eventId, ...contextFields };
   const [deleteState, deleteAction, deletePending] = useActionState(
     deleteEventAction,
     INITIAL_STATE,
@@ -65,7 +69,7 @@ export function DatesDetailActions({
         pending={deletePending}
         onCancel={() => setConfirmDelete(false)}
         action={deleteAction}
-        fields={{ event: eventId }}
+        fields={fields}
       />
 
       <ConfirmDialog
@@ -76,7 +80,7 @@ export function DatesDetailActions({
         pending={leavePending}
         onCancel={() => setConfirmLeave(false)}
         action={leaveAction}
-        fields={{ event: eventId }}
+        fields={fields}
       />
 
       <ActionDock>

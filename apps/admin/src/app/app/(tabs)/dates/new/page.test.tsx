@@ -69,9 +69,15 @@ beforeEach(() => {
   mocks.loadDatesCreateContext.mockResolvedValue(context());
 });
 
+async function render(query?: { tab?: string; month?: string }): Promise<string> {
+  return renderToStaticMarkup(
+    await NewDatePage(query ? { searchParams: Promise.resolve(query) } : {}),
+  );
+}
+
 describe("/app/dates/new", () => {
   it("renders the form with the three time shapes, reminders and accessible candidates", async () => {
-    const html = renderToStaticMarkup(await NewDatePage());
+    const html = await render();
 
     expect(html).toContain("New event");
     expect(html).toContain('href="/app/dates"');
@@ -93,6 +99,13 @@ describe("/app/dates/new", () => {
     expect(html).toContain("Create event");
     expect(html).not.toContain('name="event"');
     expect(mocks.loadDatesCreateContext).toHaveBeenCalledWith(USER);
+  });
+
+  it("preserves the list context in back, cancel and hidden context fields", async () => {
+    const html = await render({ tab: "calendar", month: "2026-04" });
+    expect(html).toContain('href="/app/dates?tab=calendar&amp;month=2026-04"');
+    expect(html).toContain('name="return_tab" value="calendar"');
+    expect(html).toContain('name="return_month" value="2026-04"');
   });
 
   it("answers a readable 404 without module access", async () => {

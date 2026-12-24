@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventView } from "@027apps/dates/service.js";
 import { categoryStyleFor } from "@027apps/dates/catalogue.js";
+import { currentMonth } from "@/lib/app/dates-display";
 
 const mocks = vi.hoisted(() => ({
   requireAppSession: vi.fn(),
@@ -137,9 +138,12 @@ describe("/app/dates", () => {
     expect(html).toContain("Fechas");
     expect(html).toContain("Upcoming");
     expect(html).toContain("Calendar");
-    expect(html).toMatch(/aria-current="page"[^>]*href="\/app\/dates"[^>]*>Upcoming</);
-    expect(html).toContain('href="/app/dates?tab=calendar"');
-    expect(html).toContain('href="/app/dates/new"');
+    const month = currentMonth();
+    expect(html).toMatch(
+      new RegExp(`aria-current="page"[^>]*href="/app/dates\\?month=${month}"[^>]*>Upcoming<`),
+    );
+    expect(html).toContain(`href="/app/dates?tab=calendar&amp;month=${month}"`);
+    expect(html).toContain(`href="/app/dates/new?month=${month}"`);
     expect(html).toContain("New event");
     expect(html).toContain("Family trip");
     expect(html).toContain("All day from Apr 29, 2026 to May 2, 2026");
@@ -149,7 +153,9 @@ describe("/app/dates", () => {
     expect(html).toContain("22:00 – 01:00");
     expect(html).toContain("Luis");
     expect(html).toContain("2 days before");
-    expect(html).toContain('href="/app/dates/10000000-0000-4000-8000-000000000001"');
+    expect(html).toContain(
+      `href="/app/dates/10000000-0000-4000-8000-000000000001?month=${month}"`,
+    );
     expect(html).not.toContain('data-date="2026-04-12"');
     expect(html).toContain('data-category-chip="true"');
     expect(html).toContain('data-category-color="graphite"');
@@ -219,8 +225,14 @@ describe("/app/dates", () => {
     expect(april).toContain('href="/app/dates?tab=calendar&amp;month=2026-03"');
     expect(april).toContain('href="/app/dates?tab=calendar&amp;month=2026-05"');
     expect(april).toMatch(
-      /aria-current="page"[^>]*href="\/app\/dates\?tab=calendar"[^>]*>Calendar</,
+      /aria-current="page"[^>]*href="\/app\/dates\?tab=calendar&amp;month=2026-04"[^>]*>Calendar</,
     );
+    expect(april).toContain('href="/app/dates?month=2026-04"');
+    expect(april).toContain(
+      `href="/app/dates?tab=calendar&amp;month=${currentMonth()}"`,
+    );
+    expect(april).toContain(">Today</a>");
+    expect(april).toContain('aria-live="polite"');
     expect(cell(april, "2026-04-29")).toContain("Family trip");
     expect(cell(april, "2026-04-30")).toContain("Family trip");
     expect(cell(april, "2026-04-28")).not.toContain("Family trip");
@@ -233,7 +245,9 @@ describe("/app/dates", () => {
     expect(april).toContain("data-category-chip");
     expect(april).toContain("Birthday");
     expect(april).toContain("Reminder");
-    expect(april).toContain('href="/app/dates/10000000-0000-4000-8000-000000000001"');
+    expect(april).toContain(
+      'href="/app/dates/10000000-0000-4000-8000-000000000001?tab=calendar&amp;month=2026-04"',
+    );
     expect(mocks.loadDatesCalendar).toHaveBeenCalledWith(USER, "2026-04");
 
     const may = await render({ tab: "calendar", month: "2026-05" });
@@ -246,6 +260,15 @@ describe("/app/dates", () => {
     const html = await render({ view: "calendar", month: "2026-04" });
     expect(html).toContain("April 2026");
     expect(mocks.loadDatesCalendar).toHaveBeenCalledWith(USER, "2026-04");
+  });
+
+  it("keeps the calendar month in the tab links and the retry link on failure", async () => {
+    mocks.loadDatesCalendar.mockRejectedValue(new Error("db down"));
+    const html = await render({ tab: "calendar", month: "2026-04" });
+    expect(html).toContain('href="/app/dates?tab=calendar&amp;month=2026-04"');
+    expect(html).toContain('href="/app/dates?month=2026-04"');
+    expect(html).toContain('href="/app/dates/new?tab=calendar&amp;month=2026-04"');
+    expect(html).toContain("Try again");
   });
 
   it("answers 404 when the caller has no access to the module", async () => {

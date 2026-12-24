@@ -39,6 +39,27 @@ describe("DatesDetailActions", () => {
     expect(html.indexOf("Delete event")).toBeLessThan(html.indexOf("Edit"));
   });
 
+  it("renders hidden context fields only when provided", () => {
+    const withContext = renderToStaticMarkup(
+      <DatesDetailActions
+        eventId={EVENT}
+        editHref={`/app/dates/${EVENT}/edit?tab=calendar&month=2026-04`}
+        contextFields={{ return_tab: "calendar", return_month: "2026-04" }}
+        isCreator
+        isParticipant={false}
+        labels={labels}
+      />,
+    );
+    expect(withContext).toContain(
+      `href="/app/dates/${EVENT}/edit?tab=calendar&amp;month=2026-04"`,
+    );
+    expect(withContext).toContain('name="return_tab" value="calendar"');
+    expect(withContext).toContain('name="return_month" value="2026-04"');
+    const withoutContext = render(true, false);
+    expect(withoutContext).not.toContain('name="return_month"');
+    expect(withoutContext).not.toContain('name="return_tab"');
+  });
+
   it("lets a participant edit, delete and leave", () => {
     const html = render(false, true);
     expect(html).toContain("Delete event");

@@ -51,6 +51,8 @@ export interface DatesEventFormProps {
   labels: DatesFormLabels;
   submitLabel: string;
   cancelHref: string;
+  /** Hidden fields that preserve the Dates list context through the action. */
+  contextFields?: Record<string, string>;
 }
 
 type FormTextKey = {
@@ -276,6 +278,17 @@ function DockError({ message }: { message: string | null }) {
 
 function EventIdInput({ eventId }: { eventId?: string }) {
   return eventId ? <input type="hidden" name="event" value={eventId} /> : null;
+}
+
+function ContextInputs({ fields }: { fields?: Record<string, string> }) {
+  if (!fields) return null;
+  return (
+    <>
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+    </>
+  );
 }
 
 function boolAttr(value: boolean): true | undefined {
@@ -606,6 +619,7 @@ export function DatesEventForm({
   labels,
   submitLabel,
   cancelHref,
+  contextFields,
 }: DatesEventFormProps) {
   const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
   const [baseline] = useState<EventDraft>(initial);
@@ -691,6 +705,7 @@ export function DatesEventForm({
   return (
     <form action={formAction} onSubmit={handleSubmit} className="app-dates-form">
       <EventIdInput eventId={eventId} />
+      <ContextInputs fields={contextFields} />
 
       <KindField
         source={source}

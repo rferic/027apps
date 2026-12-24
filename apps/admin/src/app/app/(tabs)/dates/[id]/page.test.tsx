@@ -26,11 +26,12 @@ vi.mock("@/components/app/dates/detail-actions", () => ({
   DatesDetailActions: (props: {
     eventId: string;
     editHref: string;
+    contextFields?: Record<string, string>;
     isCreator: boolean;
     isParticipant: boolean;
     labels: { edit: string; delete: string; leave: string };
   }) =>
-    `ACTIONS|creator=${props.isCreator}|participant=${props.isParticipant}|edit=${props.editHref}|event=${props.eventId}|${props.labels.edit}|${props.labels.delete}|${props.labels.leave}`,
+    `ACTIONS|creator=${props.isCreator}|participant=${props.isParticipant}|edit=${props.editHref}|event=${props.eventId}|context=${props.contextFields?.return_tab ?? ""}:${props.contextFields?.return_month ?? ""}|${props.labels.edit}|${props.labels.delete}|${props.labels.leave}`,
 }));
 
 import DateDetailPage from "./page";
@@ -149,9 +150,18 @@ describe("/app/dates/[id]", () => {
     expect(html).toContain("Last edited by Luis on");
     expect(html).toContain("2026");
     expect(html).toContain(
-      `ACTIONS|creator=true|participant=false|edit=/app/dates/${EVENT_ID}/edit|event=${EVENT_ID}|Edit|Delete event|Leave event`,
+      `ACTIONS|creator=true|participant=false|edit=/app/dates/${EVENT_ID}/edit|event=${EVENT_ID}|context=:|Edit|Delete event|Leave event`,
     );
     expect(mocks.loadDatesEventDetail).toHaveBeenCalledWith(USER, EVENT_ID);
+  });
+
+  it("keeps the calendar month and tab on back, edit and action fields", async () => {
+    const html = await render(USER, { tab: "calendar", month: "2026-04" });
+    expect(html).toContain('href="/app/dates?tab=calendar&amp;month=2026-04"');
+    expect(html).toContain(
+      `edit=/app/dates/${EVENT_ID}/edit?tab=calendar&amp;month=2026-04`,
+    );
+    expect(html).toContain("context=calendar:2026-04");
   });
 
   it("marks a participant as able to leave while the creator is not", async () => {

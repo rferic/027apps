@@ -615,6 +615,30 @@ class DatesModelTest {
         assertEquals("23:59", clockTimeText(23, 59))
     }
 
+    @Test
+    fun `calendar day announcements name the full date and event count`() {
+        val full = formatCalendarDateFull("2026-12-24", "es")
+        assertTrue(full.contains("2026"))
+        assertTrue(full.contains("24"))
+        assertEquals(full, dateDayDescription("2026-12-24", 0, "es", es))
+        assertEquals("$full, 1 evento", dateDayDescription("2026-12-24", 1, "es", es))
+        assertEquals("$full, 3 eventos", dateDayDescription("2026-12-24", 3, "es", es))
+        assertTrue(dateDayDescription("2026-12-24", 1, "en", en).endsWith(", 1 event"))
+        assertTrue(dateDayDescription("2026-12-24", 2, "en", en).endsWith(", 2 events"))
+    }
+
+    @Test
+    fun `the calendar opens on today in the current month or the first event day`() {
+        val events = listOf(
+            event(id = "a", allDay = true, startsOn = "2026-04-12", startsAt = "2026-04-12T08:00:00Z"),
+            event(id = "b", allDay = true, startsOn = "2026-04-20", startsAt = "2026-04-20T08:00:00Z"),
+        )
+        val grouped = eventsByDay(events, "2026-04")
+        assertEquals("2026-04-15", defaultMonthDay("2026-04", grouped, "2026-04-15"))
+        assertEquals("2026-04-12", defaultMonthDay("2026-04", grouped, "2026-05-02"))
+        assertEquals("2026-05-01", defaultMonthDay("2026-05", emptyMap(), "2026-04-15"))
+    }
+
     private fun JsonObject.text(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
 
