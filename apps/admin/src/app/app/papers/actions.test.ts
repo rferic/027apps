@@ -347,7 +347,7 @@ describe("renewDocumentAction", () => {
   it("starts, finishes and cancels through the renewal machine", async () => {
     await expect(
       renewDocumentAction(INITIAL, form({ document: DOCUMENT, action: "start" })),
-    ).resolves.toEqual({ status: "success" });
+    ).resolves.toEqual({ status: "success", outcome: "renewal_started" });
     expect(mocks.renewPaper).toHaveBeenLastCalledWith(USER, DOCUMENT, { action: "start" });
 
     await expect(
@@ -355,7 +355,7 @@ describe("renewDocumentAction", () => {
         INITIAL,
         form({ document: DOCUMENT, action: "finish", expires_on: "2036-01-01" }),
       ),
-    ).resolves.toEqual({ status: "success" });
+    ).resolves.toEqual({ status: "success", outcome: "renewal_finished" });
     expect(mocks.renewPaper).toHaveBeenLastCalledWith(USER, DOCUMENT, {
       action: "finish",
       expires_on: "2036-01-01",
@@ -363,7 +363,7 @@ describe("renewDocumentAction", () => {
 
     await expect(
       renewDocumentAction(INITIAL, form({ document: DOCUMENT, action: "cancel" })),
-    ).resolves.toEqual({ status: "success" });
+    ).resolves.toEqual({ status: "success", outcome: "renewal_cancelled" });
     expect(mocks.renewPaper).toHaveBeenLastCalledWith(USER, DOCUMENT, { action: "cancel" });
     expect(mocks.refresh).toHaveBeenCalledTimes(3);
   });
@@ -380,7 +380,7 @@ describe("renewDocumentAction", () => {
           number: " 4111 2222 ",
         }),
       ),
-    ).resolves.toEqual({ status: "success" });
+    ).resolves.toEqual({ status: "success", outcome: "renewal_finished" });
     expect(mocks.renewPaper).toHaveBeenLastCalledWith(USER, DOCUMENT, {
       action: "finish",
       expires_on: "2036-01-01",
@@ -411,7 +411,7 @@ describe("renewDocumentAction", () => {
           number: "ignored",
         }),
       ),
-    ).resolves.toEqual({ status: "success" });
+    ).resolves.toEqual({ status: "success", outcome: "renewal_finished" });
     expect(mocks.renewPaper).toHaveBeenLastCalledWith(USER, DOCUMENT, {
       action: "finish",
       expires_on: "2036-01-01",
@@ -444,12 +444,12 @@ describe("archiveDocumentAction", () => {
   it("archives and unarchives without changing state and refreshes", async () => {
     await expect(
       archiveDocumentAction(INITIAL, form({ document: DOCUMENT, archived: "true" })),
-    ).resolves.toEqual({ status: "success" });
+    ).resolves.toEqual({ status: "success", outcome: "archived" });
     expect(mocks.archivePaper).toHaveBeenLastCalledWith(USER, DOCUMENT, true);
 
     await expect(
       archiveDocumentAction(INITIAL, form({ document: DOCUMENT, archived: "false" })),
-    ).resolves.toEqual({ status: "success" });
+    ).resolves.toEqual({ status: "success", outcome: "unarchived" });
     expect(mocks.archivePaper).toHaveBeenLastCalledWith(USER, DOCUMENT, false);
 
     await expect(

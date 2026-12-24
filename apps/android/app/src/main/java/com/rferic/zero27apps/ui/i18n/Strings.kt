@@ -1214,6 +1214,7 @@ class Strings(private val values: Map<String, String>) {
     val datesParticipantNoResults: String get() = values.getValue("datesParticipantNoResults")
     val datesParticipantAllSelected: String get() = values.getValue("datesParticipantAllSelected")
     val datesParticipantSelectedCount: String get() = values.getValue("datesParticipantSelectedCount")
+    val datesParticipantResultsCount: String get() = values.getValue("datesParticipantResultsCount")
     val datesParticipantRemove: String get() = values.getValue("datesParticipantRemove")
     val datesParticipantGuestTag: String get() = values.getValue("datesParticipantGuestTag")
     val datesParticipantGuestLabel: String get() = values.getValue("datesParticipantGuestLabel")
@@ -1275,6 +1276,8 @@ class Strings(private val values: Map<String, String>) {
     val datesGoogleConnect: String get() = values.getValue("datesGoogleConnect")
     val datesGoogleConnectBrowser: String get() = values.getValue("datesGoogleConnectBrowser")
     val datesGoogleBrowserError: String get() = values.getValue("datesGoogleBrowserError")
+    val datesGoogleConnectionChecking: String get() = values.getValue("datesGoogleConnectionChecking")
+    val datesGoogleConnectionNotCompleted: String get() = values.getValue("datesGoogleConnectionNotCompleted")
     val datesGoogleConnectedOk: String get() = values.getValue("datesGoogleConnectedOk")
     val datesGoogleAccount: String get() = values.getValue("datesGoogleAccount")
     val datesGoogleUnknownAccount: String get() = values.getValue("datesGoogleUnknownAccount")
@@ -1496,6 +1499,7 @@ class Strings(private val values: Map<String, String>) {
     val paperRenewalKeepNumberHint: String get() = values.getValue("paperRenewalKeepNumberHint")
     val paperRenewalFilesTitle: String get() = values.getValue("paperRenewalFilesTitle")
     val paperRenewalUseCurrentFiles: String get() = values.getValue("paperRenewalUseCurrentFiles")
+    val paperRenewalNewFilesOption: String get() = values.getValue("paperRenewalNewFilesOption")
     val paperRenewalUseCurrentHelp: String get() = values.getValue("paperRenewalUseCurrentHelp")
     val paperRenewalAddFilesHelp: String get() = values.getValue("paperRenewalAddFilesHelp")
     val paperRenewalOldFilesTitle: String get() = values.getValue("paperRenewalOldFilesTitle")
@@ -1579,6 +1583,9 @@ class Strings(private val values: Map<String, String>) {
     val paperImportRestored: String get() = values.getValue("paperImportRestored")
     val paperImportUnmatched: String get() = values.getValue("paperImportUnmatched")
     val paperImportSkipped: String get() = values.getValue("paperImportSkipped")
+    val paperImportResultRestored: String get() = values.getValue("paperImportResultRestored")
+    val paperImportResultPartial: String get() = values.getValue("paperImportResultPartial")
+    val paperImportResultFailed: String get() = values.getValue("paperImportResultFailed")
     val migrationFilesWarning: String get() = values.getValue("migrationFilesWarning")
     val migrationFilesContinue: String get() = values.getValue("migrationFilesContinue")
 }
@@ -2188,6 +2195,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "“{number}” will also be kept in the new cycle.",
         "paperRenewalFilesTitle" to "Renewal files",
         "paperRenewalUseCurrentFiles" to "Use current files",
+        "paperRenewalNewFilesOption" to "New files",
         "paperRenewalUseCurrentHelp" to "The new cycle will use the same files as the current one.",
         "paperRenewalAddFilesHelp" to "The chosen files will be added to the new cycle.",
         "paperRenewalOldFilesTitle" to "Previous cycle files",
@@ -2271,6 +2279,9 @@ object AppStrings {
         "paperImportRestored" to "Restored files: {count}",
         "paperImportUnmatched" to "Files without a matching document (skipped): {count}",
         "paperImportSkipped" to "Skipped files (already present or over the limit): {count}",
+        "paperImportResultRestored" to "Backup restored",
+        "paperImportResultPartial" to "Backup partially restored",
+        "paperImportResultFailed" to "Backup could not be restored",
         "migrationFilesWarning" to "Local files are not moved to the new phone. Export them now and import them there.",
         "migrationFilesContinue" to "Continue to code",
         "todoGroups" to "Lists",
@@ -2535,6 +2546,7 @@ object AppStrings {
         "datesParticipantNoResults" to "No people match your search.",
         "datesParticipantAllSelected" to "All people with access are selected.",
         "datesParticipantSelectedCount" to "Selected: {count}",
+        "datesParticipantResultsCount" to "Matches: {count}",
         "datesParticipantRemove" to "Remove {name}",
         "datesParticipantGuestTag" to "Guest",
         "datesParticipantGuestLabel" to "Guest without an account",
@@ -2581,6 +2593,8 @@ object AppStrings {
         "datesGoogleConnect" to "Connect Google Calendar",
         "datesGoogleConnectBrowser" to "Complete the connection in your browser, then come back here.",
         "datesGoogleBrowserError" to "Could not open the browser. Try again.",
+        "datesGoogleConnectionChecking" to "Checking the connection…",
+        "datesGoogleConnectionNotCompleted" to "The connection wasn't completed. You can try again or cancel.",
         "datesGoogleConnectedOk" to "Google Calendar connected. Sync will start in the next few minutes.",
         "datesGoogleAccount" to "Account",
         "datesGoogleUnknownAccount" to "Unknown account",
@@ -3269,6 +3283,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "Se mantendrá «{number}» también en el ciclo nuevo.",
         "paperRenewalFilesTitle" to "Archivos de la renovación",
         "paperRenewalUseCurrentFiles" to "Usar los actuales",
+        "paperRenewalNewFilesOption" to "Archivos nuevos",
         "paperRenewalUseCurrentHelp" to "El nuevo ciclo usará los mismos archivos que el actual.",
         "paperRenewalAddFilesHelp" to "Se añadirán al nuevo ciclo los archivos elegidos.",
         "paperRenewalOldFilesTitle" to "Archivos del ciclo anterior",
@@ -3352,6 +3367,9 @@ object AppStrings {
         "paperImportRestored" to "Archivos restaurados: {count}",
         "paperImportUnmatched" to "Archivos sin documento visible (omitidos): {count}",
         "paperImportSkipped" to "Archivos omitidos (ya existían o superan el límite): {count}",
+        "paperImportResultRestored" to "Copia restaurada",
+        "paperImportResultPartial" to "Copia restaurada parcialmente",
+        "paperImportResultFailed" to "No se pudo restaurar la copia",
         "migrationFilesWarning" to "Los archivos locales no se migran al teléfono nuevo. Expórtalos ahora e impórtalos allí.",
         "migrationFilesContinue" to "Continuar al código",
         "todoGroups" to "Listas",
@@ -3616,6 +3634,7 @@ object AppStrings {
         "datesParticipantNoResults" to "No hay personas que coincidan con la búsqueda.",
         "datesParticipantAllSelected" to "Todas las personas con acceso están seleccionadas.",
         "datesParticipantSelectedCount" to "Seleccionados: {count}",
+        "datesParticipantResultsCount" to "Coincidencias: {count}",
         "datesParticipantRemove" to "Quitar a {name}",
         "datesParticipantGuestTag" to "Invitado",
         "datesParticipantGuestLabel" to "Invitado sin cuenta",
@@ -3662,6 +3681,8 @@ object AppStrings {
         "datesGoogleConnect" to "Conectar Google Calendar",
         "datesGoogleConnectBrowser" to "Completa la conexión en el navegador y vuelve aquí.",
         "datesGoogleBrowserError" to "No se pudo abrir el navegador. Inténtalo de nuevo.",
+        "datesGoogleConnectionChecking" to "Comprobando la conexión…",
+        "datesGoogleConnectionNotCompleted" to "No se completó la conexión. Puedes reintentarlo o cancelar.",
         "datesGoogleConnectedOk" to "Google Calendar conectado. La sincronización empezará en los próximos minutos.",
         "datesGoogleAccount" to "Cuenta",
         "datesGoogleUnknownAccount" to "Cuenta desconocida",
@@ -4350,6 +4371,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "Es mantindrà «{number}» també al cicle nou.",
         "paperRenewalFilesTitle" to "Fitxers de la renovació",
         "paperRenewalUseCurrentFiles" to "Usar els actuals",
+        "paperRenewalNewFilesOption" to "Fitxers nous",
         "paperRenewalUseCurrentHelp" to "El cicle nou farà servir els mateixos fitxers que l'actual.",
         "paperRenewalAddFilesHelp" to "S'afegiran al cicle nou els fitxers triats.",
         "paperRenewalOldFilesTitle" to "Fitxers del cicle anterior",
@@ -4433,6 +4455,9 @@ object AppStrings {
         "paperImportRestored" to "Fitxers restaurats: {count}",
         "paperImportUnmatched" to "Fitxers sense document visible (omitits): {count}",
         "paperImportSkipped" to "Fitxers omesos (ja existien o superen el límit): {count}",
+        "paperImportResultRestored" to "Còpia restaurada",
+        "paperImportResultPartial" to "Còpia restaurada parcialment",
+        "paperImportResultFailed" to "No s'ha pogut restaurar la còpia",
         "migrationFilesWarning" to "Els fitxers locals no es migren al telèfon nou. Exporta'ls ara i importa'ls allà.",
         "migrationFilesContinue" to "Continuar al codi",
         "todoGroups" to "Llistes",
@@ -4697,6 +4722,7 @@ object AppStrings {
         "datesParticipantNoResults" to "No hi ha persones que coincideixin amb la cerca.",
         "datesParticipantAllSelected" to "Totes les persones amb accés estan seleccionades.",
         "datesParticipantSelectedCount" to "Seleccionats: {count}",
+        "datesParticipantResultsCount" to "Coincidències: {count}",
         "datesParticipantRemove" to "Treure {name}",
         "datesParticipantGuestTag" to "Convidat",
         "datesParticipantGuestLabel" to "Convidat sense compte",
@@ -4743,6 +4769,8 @@ object AppStrings {
         "datesGoogleConnect" to "Connecta Google Calendar",
         "datesGoogleConnectBrowser" to "Completa la connexió al navegador i torna aquí.",
         "datesGoogleBrowserError" to "No s'ha pogut obrir el navegador. Torna-ho a provar.",
+        "datesGoogleConnectionChecking" to "Comprovant la connexió…",
+        "datesGoogleConnectionNotCompleted" to "La connexió no es va completar. Pots tornar-ho a provar o cancel·lar.",
         "datesGoogleConnectedOk" to "Google Calendar connectat. La sincronització començarà en els pròxims minuts.",
         "datesGoogleAccount" to "Compte",
         "datesGoogleUnknownAccount" to "Compte desconegut",
@@ -5431,6 +5459,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "Manterase «{number}» tamén no ciclo novo.",
         "paperRenewalFilesTitle" to "Ficheiros da renovación",
         "paperRenewalUseCurrentFiles" to "Usar os actuais",
+        "paperRenewalNewFilesOption" to "Ficheiros novos",
         "paperRenewalUseCurrentHelp" to "O novo ciclo usará os mesmos ficheiros que o actual.",
         "paperRenewalAddFilesHelp" to "Engadiranse ao novo ciclo os ficheiros elixidos.",
         "paperRenewalOldFilesTitle" to "Ficheiros do ciclo anterior",
@@ -5514,6 +5543,9 @@ object AppStrings {
         "paperImportRestored" to "Ficheiros restaurados: {count}",
         "paperImportUnmatched" to "Ficheiros sen documento visible (omitidos): {count}",
         "paperImportSkipped" to "Ficheiros omitidos (xa existían ou superan o límite): {count}",
+        "paperImportResultRestored" to "Copia restaurada",
+        "paperImportResultPartial" to "Copia restaurada parcialmente",
+        "paperImportResultFailed" to "Non se puido restaurar a copia",
         "migrationFilesWarning" to "Os ficheiros locais non se migran ao teléfono novo. Expórtaos agora e impórtaos alí.",
         "migrationFilesContinue" to "Continuar ao código",
         "todoGroups" to "Listas",
@@ -5778,6 +5810,7 @@ object AppStrings {
         "datesParticipantNoResults" to "Non hai persoas que coincidan coa busca.",
         "datesParticipantAllSelected" to "Todas as persoas con acceso están seleccionadas.",
         "datesParticipantSelectedCount" to "Seleccionados: {count}",
+        "datesParticipantResultsCount" to "Coincidencias: {count}",
         "datesParticipantRemove" to "Quitar a {name}",
         "datesParticipantGuestTag" to "Convidado",
         "datesParticipantGuestLabel" to "Convidado sen conta",
@@ -5824,6 +5857,8 @@ object AppStrings {
         "datesGoogleConnect" to "Conectar Google Calendar",
         "datesGoogleConnectBrowser" to "Completa a conexión no navegador e volve aquí.",
         "datesGoogleBrowserError" to "Non se puido abrir o navegador. Inténtao de novo.",
+        "datesGoogleConnectionChecking" to "Comprobando a conexión…",
+        "datesGoogleConnectionNotCompleted" to "A conexión non se completou. Podes tentalo de novo ou cancelar.",
         "datesGoogleConnectedOk" to "Google Calendar conectado. A sincronización comezará nos próximos minutos.",
         "datesGoogleAccount" to "Conta",
         "datesGoogleUnknownAccount" to "Conta descoñecida",
@@ -6512,6 +6547,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "«{number}» ziklo berrian ere mantenduko da.",
         "paperRenewalFilesTitle" to "Berritze-fitxategiak",
         "paperRenewalUseCurrentFiles" to "Egungoak erabili",
+        "paperRenewalNewFilesOption" to "Fitxategi berriak",
         "paperRenewalUseCurrentHelp" to "Ziklo berriak uneko fitxategi berak erabiliko ditu.",
         "paperRenewalAddFilesHelp" to "Hautatutako fitxategiak ziklo berrian gehituko dira.",
         "paperRenewalOldFilesTitle" to "Aurreko zikloaren fitxategiak",
@@ -6595,6 +6631,9 @@ object AppStrings {
         "paperImportRestored" to "Berreskuratutako fitxategiak: {count}",
         "paperImportUnmatched" to "Dokumentu ikusgarririk gabeko fitxategiak (saltatuta): {count}",
         "paperImportSkipped" to "Saltatutako fitxategiak (dagoeneko zeuden edo muga gainditzen dute): {count}",
+        "paperImportResultRestored" to "Kopia berreskuratuta",
+        "paperImportResultPartial" to "Kopia partzialki berreskuratuta",
+        "paperImportResultFailed" to "Ezin izan da kopia berreskuratu",
         "migrationFilesWarning" to "Fitxategi lokalak ez dira telefono berrira migratzen. Esportatu orain eta inportatu han.",
         "migrationFilesContinue" to "Jarraitu kodera",
         "todoGroups" to "Zerrendak",
@@ -6859,6 +6898,7 @@ object AppStrings {
         "datesParticipantNoResults" to "Ez dago bilaketarekin bat datorren pertsonarik.",
         "datesParticipantAllSelected" to "Sarbidea duten pertsona guztiak hautatuta daude.",
         "datesParticipantSelectedCount" to "Hautatuta: {count}",
+        "datesParticipantResultsCount" to "Baterak: {count}",
         "datesParticipantRemove" to "Kendu {name}",
         "datesParticipantGuestTag" to "Gonbidatua",
         "datesParticipantGuestLabel" to "Konturik gabeko gonbidatua",
@@ -6905,6 +6945,8 @@ object AppStrings {
         "datesGoogleConnect" to "Konektatu Google Calendar",
         "datesGoogleConnectBrowser" to "Osatu konexioa nabigatzailean eta itzuli hona.",
         "datesGoogleBrowserError" to "Ezin izan da nabigatzailea ireki. Saiatu berriro.",
+        "datesGoogleConnectionChecking" to "Konexioa egiaztatzen…",
+        "datesGoogleConnectionNotCompleted" to "Konexioa ez zen osatu. Berriro saia zaitezke edo utzi dezakezu.",
         "datesGoogleConnectedOk" to "Google Calendar konektatuta. Sinkronizazioa datozen minutuetan hasiko da.",
         "datesGoogleAccount" to "Kontua",
         "datesGoogleUnknownAccount" to "Kontu ezezaguna",
@@ -7593,6 +7635,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "« {number} » sera aussi conservé dans le nouveau cycle.",
         "paperRenewalFilesTitle" to "Fichiers du renouvellement",
         "paperRenewalUseCurrentFiles" to "Utiliser les actuels",
+        "paperRenewalNewFilesOption" to "Nouveaux fichiers",
         "paperRenewalUseCurrentHelp" to "Le nouveau cycle utilisera les mêmes fichiers que l'actuel.",
         "paperRenewalAddFilesHelp" to "Les fichiers choisis seront ajoutés au nouveau cycle.",
         "paperRenewalOldFilesTitle" to "Fichiers du cycle précédent",
@@ -7676,6 +7719,9 @@ object AppStrings {
         "paperImportRestored" to "Fichiers restaurés : {count}",
         "paperImportUnmatched" to "Fichiers sans document visible (ignorés) : {count}",
         "paperImportSkipped" to "Fichiers ignorés (déjà présents ou au-delà de la limite) : {count}",
+        "paperImportResultRestored" to "Sauvegarde restaurée",
+        "paperImportResultPartial" to "Sauvegarde partiellement restaurée",
+        "paperImportResultFailed" to "Impossible de restaurer la sauvegarde",
         "migrationFilesWarning" to "Les fichiers locaux ne sont pas transférés vers le nouveau téléphone. Exportez-les maintenant et importez-les là-bas.",
         "migrationFilesContinue" to "Continuer vers le code",
         "todoGroups" to "Listes",
@@ -7940,6 +7986,7 @@ object AppStrings {
         "datesParticipantNoResults" to "Aucune personne ne correspond à votre recherche.",
         "datesParticipantAllSelected" to "Toutes les personnes avec accès sont sélectionnées.",
         "datesParticipantSelectedCount" to "Sélectionnés : {count}",
+        "datesParticipantResultsCount" to "Correspondances : {count}",
         "datesParticipantRemove" to "Retirer {name}",
         "datesParticipantGuestTag" to "Invité",
         "datesParticipantGuestLabel" to "Invité sans compte",
@@ -7986,6 +8033,8 @@ object AppStrings {
         "datesGoogleConnect" to "Connecter Google Agenda",
         "datesGoogleConnectBrowser" to "Terminez la connexion dans le navigateur, puis revenez ici.",
         "datesGoogleBrowserError" to "Impossible d'ouvrir le navigateur. Réessayez.",
+        "datesGoogleConnectionChecking" to "Vérification de la connexion…",
+        "datesGoogleConnectionNotCompleted" to "La connexion n'a pas été terminée. Vous pouvez réessayer ou annuler.",
         "datesGoogleConnectedOk" to "Google Agenda connecté. La synchronisation commencera dans les prochaines minutes.",
         "datesGoogleAccount" to "Compte",
         "datesGoogleUnknownAccount" to "Compte inconnu",
@@ -8674,6 +8723,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "„{number}“ bleibt auch im neuen Zyklus erhalten.",
         "paperRenewalFilesTitle" to "Dateien der Verlängerung",
         "paperRenewalUseCurrentFiles" to "Aktuelle verwenden",
+        "paperRenewalNewFilesOption" to "Neue Dateien",
         "paperRenewalUseCurrentHelp" to "Der neue Zyklus verwendet dieselben Dateien wie der aktuelle.",
         "paperRenewalAddFilesHelp" to "Die ausgewählten Dateien werden dem neuen Zyklus hinzugefügt.",
         "paperRenewalOldFilesTitle" to "Dateien des vorherigen Zyklus",
@@ -8757,6 +8807,9 @@ object AppStrings {
         "paperImportRestored" to "Wiederhergestellte Dateien: {count}",
         "paperImportUnmatched" to "Dateien ohne sichtbares Dokument (übersprungen): {count}",
         "paperImportSkipped" to "Übersprungene Dateien (bereits vorhanden oder über dem Limit): {count}",
+        "paperImportResultRestored" to "Sicherung wiederhergestellt",
+        "paperImportResultPartial" to "Sicherung teilweise wiederhergestellt",
+        "paperImportResultFailed" to "Sicherung konnte nicht wiederhergestellt werden",
         "migrationFilesWarning" to "Lokale Dateien werden nicht auf das neue Telefon übertragen. Exportiere sie jetzt und importiere sie dort.",
         "migrationFilesContinue" to "Weiter zum Code",
         "todoGroups" to "Listen",
@@ -9021,6 +9074,7 @@ object AppStrings {
         "datesParticipantNoResults" to "Keine Personen entsprechen deiner Suche.",
         "datesParticipantAllSelected" to "Alle Personen mit Zugriff sind ausgewählt.",
         "datesParticipantSelectedCount" to "Ausgewählt: {count}",
+        "datesParticipantResultsCount" to "Treffer: {count}",
         "datesParticipantRemove" to "{name} entfernen",
         "datesParticipantGuestTag" to "Gast",
         "datesParticipantGuestLabel" to "Gast ohne Konto",
@@ -9067,6 +9121,8 @@ object AppStrings {
         "datesGoogleConnect" to "Google Kalender verbinden",
         "datesGoogleConnectBrowser" to "Schließe die Verbindung im Browser ab und komm dann hierher zurück.",
         "datesGoogleBrowserError" to "Der Browser konnte nicht geöffnet werden. Versuche es erneut.",
+        "datesGoogleConnectionChecking" to "Verbindung wird geprüft…",
+        "datesGoogleConnectionNotCompleted" to "Die Verbindung wurde nicht abgeschlossen. Du kannst es erneut versuchen oder abbrechen.",
         "datesGoogleConnectedOk" to "Google Kalender verbunden. Die Synchronisierung beginnt in den nächsten Minuten.",
         "datesGoogleAccount" to "Konto",
         "datesGoogleUnknownAccount" to "Unbekanntes Konto",
@@ -9755,6 +9811,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "«{number}» resterà anche nel nuovo ciclo.",
         "paperRenewalFilesTitle" to "File del rinnovo",
         "paperRenewalUseCurrentFiles" to "Usa gli attuali",
+        "paperRenewalNewFilesOption" to "Nuovi file",
         "paperRenewalUseCurrentHelp" to "Il nuovo ciclo userà gli stessi file dell'attuale.",
         "paperRenewalAddFilesHelp" to "I file scelti verranno aggiunti al nuovo ciclo.",
         "paperRenewalOldFilesTitle" to "File del ciclo precedente",
@@ -9838,6 +9895,9 @@ object AppStrings {
         "paperImportRestored" to "File ripristinati: {count}",
         "paperImportUnmatched" to "File senza documento visibile (saltati): {count}",
         "paperImportSkipped" to "File saltati (già presenti o oltre il limite): {count}",
+        "paperImportResultRestored" to "Copia di sicurezza ripristinata",
+        "paperImportResultPartial" to "Copia di sicurezza ripristinata parzialmente",
+        "paperImportResultFailed" to "Impossibile ripristinare la copia di sicurezza",
         "migrationFilesWarning" to "I file locali non vengono trasferiti sul nuovo telefono. Esportali ora e importali lì.",
         "migrationFilesContinue" to "Continua al codice",
         "todoGroups" to "Liste",
@@ -10102,6 +10162,7 @@ object AppStrings {
         "datesParticipantNoResults" to "Nessuna persona corrisponde alla ricerca.",
         "datesParticipantAllSelected" to "Tutte le persone con accesso sono selezionate.",
         "datesParticipantSelectedCount" to "Selezionati: {count}",
+        "datesParticipantResultsCount" to "Corrispondenze: {count}",
         "datesParticipantRemove" to "Rimuovi {name}",
         "datesParticipantGuestTag" to "Ospite",
         "datesParticipantGuestLabel" to "Ospite senza account",
@@ -10148,6 +10209,8 @@ object AppStrings {
         "datesGoogleConnect" to "Collega Google Calendar",
         "datesGoogleConnectBrowser" to "Completa il collegamento nel browser, poi torna qui.",
         "datesGoogleBrowserError" to "Impossibile aprire il browser. Riprova.",
+        "datesGoogleConnectionChecking" to "Verifica della connessione…",
+        "datesGoogleConnectionNotCompleted" to "La connessione non è stata completata. Puoi riprovare o annullare.",
         "datesGoogleConnectedOk" to "Google Calendar collegato. La sincronizzazione inizierà nei prossimi minuti.",
         "datesGoogleAccount" to "Account",
         "datesGoogleUnknownAccount" to "Account sconosciuto",
@@ -10836,6 +10899,7 @@ object AppStrings {
         "paperRenewalKeepNumberHint" to "«{number}» será também mantido no novo ciclo.",
         "paperRenewalFilesTitle" to "Ficheiros da renovação",
         "paperRenewalUseCurrentFiles" to "Usar os atuais",
+        "paperRenewalNewFilesOption" to "Novos ficheiros",
         "paperRenewalUseCurrentHelp" to "O novo ciclo usará os mesmos ficheiros que o atual.",
         "paperRenewalAddFilesHelp" to "Os ficheiros escolhidos serão adicionados ao novo ciclo.",
         "paperRenewalOldFilesTitle" to "Ficheiros do ciclo anterior",
@@ -10919,6 +10983,9 @@ object AppStrings {
         "paperImportRestored" to "Ficheiros restaurados: {count}",
         "paperImportUnmatched" to "Ficheiros sem documento visível (ignorados): {count}",
         "paperImportSkipped" to "Ficheiros ignorados (já existiam ou acima do limite): {count}",
+        "paperImportResultRestored" to "Cópia de segurança restaurada",
+        "paperImportResultPartial" to "Cópia de segurança restaurada parcialmente",
+        "paperImportResultFailed" to "Não foi possível restaurar a cópia de segurança",
         "migrationFilesWarning" to "Os ficheiros locais não são migrados para o telemóvel novo. Exporta-os agora e importa-os lá.",
         "migrationFilesContinue" to "Continuar para o código",
         "todoGroups" to "Listas",
@@ -11183,6 +11250,7 @@ object AppStrings {
         "datesParticipantNoResults" to "Nenhuma pessoa corresponde à pesquisa.",
         "datesParticipantAllSelected" to "Todas as pessoas com acesso estão selecionadas.",
         "datesParticipantSelectedCount" to "Selecionados: {count}",
+        "datesParticipantResultsCount" to "Correspondências: {count}",
         "datesParticipantRemove" to "Remover {name}",
         "datesParticipantGuestTag" to "Convidado",
         "datesParticipantGuestLabel" to "Convidado sem conta",
@@ -11229,6 +11297,8 @@ object AppStrings {
         "datesGoogleConnect" to "Ligar Google Calendar",
         "datesGoogleConnectBrowser" to "Conclui a ligação no navegador e volta aqui.",
         "datesGoogleBrowserError" to "Não foi possível abrir o navegador. Tenta novamente.",
+        "datesGoogleConnectionChecking" to "A verificar a ligação…",
+        "datesGoogleConnectionNotCompleted" to "A ligação não foi concluída. Podes tentar novamente ou cancelar.",
         "datesGoogleConnectedOk" to "Google Calendar ligado. A sincronização começará nos próximos minutos.",
         "datesGoogleAccount" to "Conta",
         "datesGoogleUnknownAccount" to "Conta desconhecida",

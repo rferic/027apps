@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,10 +23,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +62,7 @@ internal fun PaperAlertDaysField(
     val palette = LocalPalette.current
     var raw by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    val inputFocus = remember { FocusRequester() }
 
     fun addValue(value: Int?): Boolean {
         if (value == null) {
@@ -79,6 +89,12 @@ internal fun PaperAlertDaysField(
         error = null
         onChange(next)
         return true
+    }
+
+    fun attemptAdd() {
+        val value = raw.trim().toIntOrNull()
+        if (addValue(value)) raw = ""
+        runCatching { inputFocus.requestFocus() }
     }
 
     Column(
@@ -119,6 +135,8 @@ internal fun PaperAlertDaysField(
                             onChange(paperRemoveAlertDay(days, day))
                         },
                         modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("$testTag-remove-$day")
                             .semantics { contentDescription = removeLabel },
                     ) {
@@ -138,6 +156,7 @@ internal fun PaperAlertDaysField(
         ) {
             PAPER_ALERT_DAY_PRESETS.forEach { preset ->
                 val active = days.contains(preset)
+                val presetLabel = strings.paperAlertDaysValue.replace("{days}", preset.toString())
                 OutlinedButton(
                     onClick = {
                         if (active) {
@@ -147,10 +166,15 @@ internal fun PaperAlertDaysField(
                             addValue(preset)
                         }
                     },
-                    modifier = Modifier.testTag("$testTag-preset-$preset"),
+                    modifier = Modifier
+                        .testTag("$testTag-preset-$preset")
+                        .semantics {
+                            contentDescription = presetLabel
+                            selected = active
+                        },
                 ) {
                     Text(
-                        preset.toString(),
+                        if (active) "✓ $preset" else preset.toString(),
                         fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                     )
@@ -169,16 +193,23 @@ internal fun PaperAlertDaysField(
                 },
                 label = { Text(strings.paperAlertDaysInput) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = error != null,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { attemptAdd() }),
                 modifier = Modifier
                     .weight(1f)
+                    .focusRequester(inputFocus)
                     .testTag("$testTag-input"),
             )
             TextButton(
-                onClick = {
-                    if (addValue(raw.trim().toIntOrNull())) raw = ""
-                },
-                modifier = Modifier.testTag("$testTag-add"),
+                onClick = ::attemptAdd,
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .heightIn(min = 48.dp)
+                    .testTag("$testTag-add"),
             ) {
                 Text(strings.paperAlertDaysAdd)
             }
@@ -191,6 +222,7 @@ internal fun PaperAlertDaysField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(0.dp)
+                    .semantics { liveRegion = LiveRegionMode.Assertive }
                     .testTag("$testTag-error"),
             )
         }

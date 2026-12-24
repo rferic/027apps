@@ -30,7 +30,7 @@ import {
   type DocumentSummary,
 } from "../../src/service";
 import { documentDisplayTitle, presentDocument, type DocumentView } from "../../src/views";
-import { AlertDaysField } from "../components/alert-days-field";
+import { DocumentAlertsFields, DocumentRenewalFields } from "../components/document-form-fields";
 import { DocumentNumberReveal } from "../components/document-number-reveal";
 import {
   CatalogueFilterChips,
@@ -212,8 +212,6 @@ function DocumentForm({
   error: string | null;
   ok: string | null;
 }) {
-  const showAlertsOnForm =
-    eventLinkAvailable && (mode === "create" || Boolean(document?.expires_on && !document?.archived_at));
   const action = mode === "create" ? actions.create : actions.update;
   const cancelHref =
     mode === "edit" && document
@@ -315,38 +313,20 @@ function DocumentForm({
             className={INPUT}
           />
         </label>
-        <label className={FIELD}>
-          <span>{tr("Expires on")}</span>
-          <input
-            type="date"
-            name="expires_on"
-            defaultValue={document?.expires_on ?? ""}
-            className={INPUT}
-          />
-        </label>
-        {showAlertsOnForm ? (
-          <div data-alerts-switch="true" className="flex flex-col gap-1">
-            <input type="hidden" name="alerts_field" value="1" />
-            <label className="flex items-center gap-2 text-xs font-semibold">
-              <input
-                type="checkbox"
-                name="alerts_enabled"
-                value="true"
-                defaultChecked={Boolean(document?.alerts_enabled)}
-              />
-              {tr("Alerts")}
-            </label>
-            <span className="text-[11px] text-muted-foreground">
-              {tr(
-                "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
-              )}
-            </span>
-            <AlertDaysField
-              initial={document?.alert_days ?? DEFAULT_ALERT_DAYS}
-              labels={alertDaysLabels(tr)}
-            />
-          </div>
-        ) : null}
+        <DocumentAlertsFields
+          initialExpiresOn={document?.expires_on ?? ""}
+          initialAlertsEnabled={Boolean(document?.alerts_enabled)}
+          initialAlertDays={document?.alert_days ?? DEFAULT_ALERT_DAYS}
+          alertsAvailable={eventLinkAvailable && !document?.archived_at}
+          labels={{
+            expiresOn: tr("Expires on"),
+            alerts: tr("Alerts"),
+            alertsHelp: tr(
+              "Turn on alerts so Dates reminds you before expiry. Each day in the list is a reminder.",
+            ),
+            alertDays: alertDaysLabels(tr),
+          }}
+        />
         <div className="action-dock action-dock--card">
           <div className="action-dock__start">
             <a href={cancelHref} className={TEXT_ACTION}>
@@ -626,38 +606,18 @@ function DocumentDetail({
           >
             <input type="hidden" name="document" value={document.id} />
             <input type="hidden" name="action" value="finish" />
-            <label className={FIELD}>
-              {tr("New expiry date")}
-              <input type="date" name="expires_on" required className={INPUT} />
-            </label>
-            <fieldset className="flex min-w-56 flex-col gap-1 text-xs">
-              <legend className="text-xs font-semibold">{tr("Does the number change?")}</legend>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="number_mode" value="keep" defaultChecked />
-                <span>
-                  {tr("Keep the same number")}
-                  {document.number_last4 ? ` (${maskedDocumentNumber(document.number_last4)})` : ""}
-                </span>
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="number_mode" value="change" />
-                <span>{tr("Change the number")}</span>
-              </label>
-              <label className={FIELD}>
-                {tr("New number")}
-                <input
-                  type="text"
-                  name="number"
-                  maxLength={DOCUMENT_NUMBER_MAX_LENGTH}
-                  autoComplete="off"
-                  spellCheck={false}
-                  className={INPUT}
-                />
-                <span className="text-[11px] font-normal text-muted-foreground">
-                  {tr("The current number will be saved in the history.")}
-                </span>
-              </label>
-            </fieldset>
+            <DocumentRenewalFields
+              labels={{
+                expiresOn: tr("New expiry date"),
+                numberQuestion: tr("Does the number change?"),
+                keepNumber: `${tr("Keep the same number")}${
+                  document.number_last4 ? ` (${maskedDocumentNumber(document.number_last4)})` : ""
+                }`,
+                changeNumber: tr("Change the number"),
+                newNumber: tr("New number"),
+                newNumberHistory: tr("The current number will be saved in the history."),
+              }}
+            />
           </form>
           <form action={actions.renew}>
             <input type="hidden" name="document" value={document.id} />

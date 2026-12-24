@@ -8,6 +8,13 @@ const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   day: "numeric",
 };
 
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...DATE_OPTIONS,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+};
+
 /**
  * A stored IANA identifier can be stale after a configuration change. Creating
  * a formatter is the cheapest runtime validation; an invalid zone throws.
@@ -35,6 +42,22 @@ export function formatDate(
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(locale, {
     ...DATE_OPTIONS,
+    timeZone: resolveTimeZone(timeZone),
+  }).format(date);
+}
+
+/**
+ * Formats an instant with its local date, time and minutes at the
+ * presentation edge, in the user's profile timezone.
+ */
+export function formatDateTime(
+  value: string,
+  { locale, timeZone }: { locale: Locale; timeZone: string },
+): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(locale, {
+    ...DATE_TIME_OPTIONS,
     timeZone: resolveTimeZone(timeZone),
   }).format(date);
 }

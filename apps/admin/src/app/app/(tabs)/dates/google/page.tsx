@@ -10,7 +10,8 @@ import {
 import { loadModuleIcon } from "@/lib/app/icons";
 import { appModuleFor } from "@/lib/app/module-name";
 import { loadAppModules } from "@/lib/app/modules";
-import { formatDate } from "@/lib/format-date";
+import { formatDateTime } from "@/lib/format-date";
+import { loadProfileTimezone } from "@/lib/app/profile";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
 import type { Locale } from "@027apps/i18n/types.js";
@@ -23,7 +24,7 @@ import {
   syncNowAction,
 } from "./actions";
 import { ActionRow } from "@/components/ui/action-dock";
-import { CalendarSelectForm, SubmitButton } from "./google-forms";
+import { CalendarSelectForm, DisconnectForm, SubmitButton } from "./google-forms";
 
 /** Reads the session, the locale and the connection per request. */
 export const instant = false;
@@ -91,10 +92,12 @@ function ConnectForm({
 function ConnectionSection({
   connection,
   locale,
+  timeZone,
   tr,
 }: {
   connection: GoogleConnectionView;
   locale: Locale;
+  timeZone: string;
   tr: Translator;
 }) {
   const needsReauth = connection.status === "needs_reauth";
@@ -126,7 +129,7 @@ function ConnectionSection({
         <span className="app-settings-name">{tr("Last sync")}</span>
         <span className="app-settings-value">
           {connection.lastSyncAt
-            ? formatDate(connection.lastSyncAt, { locale, timeZone: "UTC" })
+            ? formatDateTime(connection.lastSyncAt, { locale, timeZone })
             : tr("Never")}
         </span>
       </div>
@@ -199,13 +202,18 @@ function SyncSection({ selectionCount, tr }: { selectionCount: number; tr: Trans
         </form>
       </ActionRow>
       <ActionRow>
-        <form action={disconnectGoogleAction}>
-          <SubmitButton
-            label={tr("Disconnect Google Calendar")}
-            pendingLabel={tr("Disconnecting…")}
-            className="app-btn app-btn--ghost"
-          />
-        </form>
+        <DisconnectForm
+          action={disconnectGoogleAction}
+          labels={{
+            disconnect: tr("Disconnect Google Calendar"),
+            disconnecting: tr("Disconnecting…"),
+            confirmTitle: tr("Disconnect Google Calendar?"),
+            confirmBody: tr(
+              "Your synced events stay in Dates, and sync stops until you connect again.",
+            ),
+            cancel: tr("Cancel"),
+          }}
+        />
       </ActionRow>
       <p className="app-settings-muted">
         {tr("Events synced to Google: {count}", { count: selectionCount })}
@@ -223,10 +231,12 @@ function SyncSection({ selectionCount, tr }: { selectionCount: number; tr: Trans
 function GoogleBody({
   data,
   locale,
+  timeZone,
   tr,
 }: {
   data: DatesGooglePageData;
   locale: Locale;
+  timeZone: string;
   tr: Translator;
 }) {
   if (!data.configured) {
@@ -253,7 +263,7 @@ function GoogleBody({
   }
   return (
     <>
-      <ConnectionSection connection={data.connection} locale={locale} tr={tr} />
+      <ConnectionSection connection={data.connection} locale={locale} timeZone={timeZone} tr={tr} />
       <CalendarSection data={data} connection={data.connection} tr={tr} />
       <SyncSection selectionCount={data.selectionCount} tr={tr} />
     </>
@@ -262,11 +272,12 @@ function GoogleBody({
 
 export default async function DatesGooglePage({ searchParams }: GooglePageProps) {
   const user = await requireAppSession();
-  const [query, locale, icon, modules] = await Promise.all([
+  const [query, locale, icon, modules, timeZone] = await Promise.all([
     searchParams,
     requestLocale(),
     loadModuleIcon("dates"),
     loadAppModules(),
+    loadProfileTimezone(user.id),
   ]);
   const data = await loadDatesGooglePage(user);
   if (data === null) notFound();
@@ -285,7 +296,7 @@ export default async function DatesGooglePage({ searchParams }: GooglePageProps)
         fallbackName={moduleName}
       />
       <GoogleNotice google={first(query.google)} code={first(query.code)} tr={tr} />
-      <GoogleBody data={data} locale={locale} tr={tr} />
+      <GoogleBody data={data} locale={locale} timeZone={timeZone} tr={tr} />
     </div>
   );
 }

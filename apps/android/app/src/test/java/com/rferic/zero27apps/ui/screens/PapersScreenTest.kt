@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -1338,9 +1339,15 @@ class PapersScreenTest {
         compose.onNodeWithText("Continuar").performClick()
         awaitText("Paso 2 de 2")
 
+        compose.onNodeWithTag("paper-renewal-keep-number").assertIsSelected()
         compose.onNodeWithTag("paper-renewal-change-number").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-renewal-change-number").assertIsSelected()
         compose.onNodeWithTag("paper-renewal-number").performTextInput("4821 0934 7710 1190")
+        compose.onNodeWithTag("paper-renewal-old-keep").assertIsSelected()
         compose.onNodeWithTag("paper-renewal-old-delete").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paper-renewal-old-delete").assertIsSelected()
 
         fun pickFile(content: String, name: String) {
             compose.onNodeWithTag("paper-renewal-file").performScrollTo().performClick()
@@ -1662,6 +1669,8 @@ class PapersScreenTest {
 
         awaitText("Archivos restaurados: 1")
         awaitText("Archivos sin documento visible (omitidos): 1")
+        awaitText("Copia restaurada parcialmente")
+        compose.onNodeWithTag("paper-import-result-partial").assertExists()
         assertEquals(promptsBefore + 1, crypto.prompts)
         val stored = runBlocking { targetStore.listAttachments(docId) }
         assertEquals(1, stored.size)
@@ -1672,6 +1681,54 @@ class PapersScreenTest {
         )
         assertTrue(runBlocking { targetStore.listAttachments(otherDoc) }.isEmpty())
         assertTrue(api.requests.none { it.second.contains("file", ignoreCase = true) })
+    }
+
+    @Test
+    fun `failed import shows a failure card and retry asks for the passphrase again`() {
+        val sourceStore = newStore(FakeAuthenticator(), temp.newFolder("files-import-error-src"))
+        runBlocking {
+            sourceStore.add(
+                docId,
+                PaperAttachmentInput(PaperAttachmentMimes.JPEG, "photo".encodeToByteArray(), "photo.jpg"),
+            )
+        }
+        val container = temp.newFile("export-error.papersx")
+        runBlocking {
+            PaperExportImport(sourceStore).export("correct horse battery") { FileOutputStream(container) }
+        }
+        val targetStore = PaperAttachmentStore(
+            filesDir = temp.newFolder("files-import-error-dst"),
+            crypto = FakeUnlockableCrypto(),
+            authenticator = FakeAuthenticator(),
+        )
+        val api = FakePapersApi(initialDocuments = listOf(doc()))
+        render(api, eventsAvailable = false, store = targetStore)
+
+        awaitText("Seguro de vehículo")
+        compose.onNodeWithContentDescription("Más acciones").performClick()
+        awaitText("Restaurar copia cifrada")
+        compose.onNodeWithText("Restaurar copia cifrada").performClick()
+        awaitText("Elegir copia")
+        compose.onNodeWithText("Elegir copia").performClick()
+        compose.waitForIdle()
+        val launcher = shadowOf(compose.activity).nextStartedActivityForResult
+        assertNotNull(launcher)
+        compose.activity.activityResultRegistry.dispatchResult(
+            launcher.requestCode,
+            Activity.RESULT_OK,
+            Intent().setData(Uri.fromFile(container)),
+        )
+
+        awaitText("Frase de paso de la copia")
+        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("wrong passphrase here")
+        compose.onNodeWithText("Restaurar").performClick()
+
+        awaitText("No se pudo restaurar la copia")
+        awaitText(AppStrings.es.paperExportErrorPassphrase)
+        compose.onNodeWithTag("paper-import-result-failure").assertExists()
+        compose.onNodeWithTag("paper-import-retry").performClick()
+        awaitText("Frase de paso de la copia")
+        assertTrue(runBlocking { targetStore.listAttachments(docId) }.isEmpty())
     }
 
     @Test

@@ -3,20 +3,24 @@ package com.rferic.zero27apps.ui.papers
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,8 +31,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -294,7 +301,8 @@ private fun RenewalNumberBlock(
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
-    val selectedShape = RoundedCornerShape(12.dp)
+    val keepSelected = draft.numberMode == PaperRenewalNumberMode.KEEP
+    val changeSelected = draft.numberMode == PaperRenewalNumberMode.CHANGE
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             strings.paperRenewalNumberQuestion,
@@ -302,42 +310,26 @@ private fun RenewalNumberBlock(
             fontWeight = FontWeight.SemiBold,
             color = palette.foreground,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val keepSelected = draft.numberMode == PaperRenewalNumberMode.KEEP
-            OutlinedButton(
-                onClick = { updateDraft(draft.copy(numberMode = PaperRenewalNumberMode.KEEP, newNumber = "")) },
-                modifier = Modifier.weight(1f).testTag("paper-renewal-keep-number"),
-                shape = selectedShape,
-                border = BorderStroke(
-                    if (keepSelected) 1.5.dp else 1.dp,
-                    if (keepSelected) palette.accent else palette.border,
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = if (keepSelected) palette.accent else palette.foreground,
-                ),
-            ) {
-                Text(strings.paperRenewalKeepNumber, fontSize = 12.sp, maxLines = 2)
-            }
-            val changeSelected = draft.numberMode == PaperRenewalNumberMode.CHANGE
-            OutlinedButton(
+            RenewalRadioOption(
+                label = strings.paperRenewalKeepNumber,
+                selected = keepSelected,
+                onClick = {
+                    updateDraft(draft.copy(numberMode = PaperRenewalNumberMode.KEEP, newNumber = ""))
+                },
+                testTag = "paper-renewal-keep-number",
+            )
+            RenewalRadioOption(
+                label = strings.paperRenewalChangeNumber,
+                selected = changeSelected,
                 onClick = { updateDraft(draft.copy(numberMode = PaperRenewalNumberMode.CHANGE)) },
-                modifier = Modifier.weight(1f).testTag("paper-renewal-change-number"),
-                shape = selectedShape,
-                border = BorderStroke(
-                    if (changeSelected) 1.5.dp else 1.dp,
-                    if (changeSelected) palette.accent else palette.border,
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = if (changeSelected) palette.accent else palette.foreground,
-                ),
-            ) {
-                Text(strings.paperRenewalChangeNumber, fontSize = 12.sp, maxLines = 2)
-            }
+                testTag = "paper-renewal-change-number",
+            )
         }
-        if (draft.numberMode == PaperRenewalNumberMode.CHANGE) {
+        if (changeSelected) {
             OutlinedTextField(
                 value = draft.newNumber,
                 onValueChange = { updateDraft(draft.copy(newNumber = it.take(DOCUMENT_NUMBER_MAX_LENGTH))) },
@@ -375,7 +367,7 @@ private fun RenewalFilesBlock(
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
-    val selectedShape = RoundedCornerShape(12.dp)
+    val currentSelected = draft.filesSource == PaperRenewalFilesSource.USE_CURRENT
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             strings.paperRenewalFilesTitle,
@@ -383,12 +375,13 @@ private fun RenewalFilesBlock(
             fontWeight = FontWeight.SemiBold,
             color = palette.foreground,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val currentSelected = draft.filesSource == PaperRenewalFilesSource.USE_CURRENT
-            OutlinedButton(
+            RenewalRadioOption(
+                label = strings.paperRenewalUseCurrentFiles,
+                selected = currentSelected,
                 onClick = {
                     if (currentAttachments.isNotEmpty() || draft.pickedFiles.isNotEmpty()) {
                         updateDraft(
@@ -399,41 +392,39 @@ private fun RenewalFilesBlock(
                         )
                     }
                 },
-                enabled = !draft.pickedFiles.isEmpty() || currentAttachments.isNotEmpty(),
-                modifier = Modifier.weight(1f).testTag("paper-renewal-use-current"),
-                shape = selectedShape,
-                border = BorderStroke(
-                    if (currentSelected) 1.5.dp else 1.dp,
-                    if (currentSelected) palette.accent else palette.border,
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = if (currentSelected) palette.accent else palette.foreground,
-                ),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    strings.paperRenewalUseCurrentFiles,
-                    fontSize = 11.sp,
-                    maxLines = 2,
-                )
-            }
+                enabled = currentAttachments.isNotEmpty() || draft.pickedFiles.isNotEmpty(),
+                testTag = "paper-renewal-use-current",
+            )
+            RenewalRadioOption(
+                label = strings.paperRenewalNewFilesOption,
+                selected = !currentSelected,
+                onClick = {
+                    if (currentSelected) updateDraft(draft.copy(filesSource = PaperRenewalFilesSource.NEW_FILES))
+                },
+                testTag = "paper-renewal-new-files",
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             OutlinedButton(
                 onClick = onStartPhoto,
                 enabled = filesAvailable,
-                modifier = Modifier.weight(1f).testTag("paper-renewal-photo"),
-                shape = selectedShape,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("paper-renewal-photo"),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             ) {
-                Text(strings.paperAttachmentTakePhoto, fontSize = 11.sp, maxLines = 2)
+                Text(strings.paperAttachmentTakePhoto, fontSize = 13.sp, maxLines = 2)
             }
             OutlinedButton(
                 onClick = onStartFile,
                 enabled = filesAvailable,
-                modifier = Modifier.weight(1f).testTag("paper-renewal-file"),
-                shape = selectedShape,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("paper-renewal-file"),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             ) {
-                Text(strings.paperAttachmentChooseFile, fontSize = 11.sp, maxLines = 2)
+                Text(strings.paperAttachmentChooseFile, fontSize = 13.sp, maxLines = 2)
             }
         }
         if (!storeAvailable) {
@@ -505,7 +496,8 @@ private fun RenewalOldFilesBlock(
     if (!hasCurrentFiles) return
     val strings = LocalStrings.current
     val palette = LocalPalette.current
-    val shape = RoundedCornerShape(12.dp)
+    val keepSelected = draft.oldFilesAction == PaperOldCycleFilesAction.KEEP
+    val deleteSelected = draft.oldFilesAction == PaperOldCycleFilesAction.DELETE
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             strings.paperRenewalOldFilesTitle,
@@ -513,51 +505,83 @@ private fun RenewalOldFilesBlock(
             fontWeight = FontWeight.SemiBold,
             color = palette.foreground,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val keepSelected = draft.oldFilesAction == PaperOldCycleFilesAction.KEEP
-            OutlinedButton(
+            RenewalRadioOption(
+                label = strings.paperRenewalOldFilesKeep,
+                selected = keepSelected,
                 onClick = { updateDraft(draft.copy(oldFilesAction = PaperOldCycleFilesAction.KEEP)) },
-                modifier = Modifier.weight(1f).testTag("paper-renewal-old-keep"),
-                shape = shape,
-                border = BorderStroke(
-                    if (keepSelected) 1.5.dp else 1.dp,
-                    if (keepSelected) palette.accent else palette.border,
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = if (keepSelected) palette.accent else palette.foreground,
-                ),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-            ) {
-                Text(strings.paperRenewalOldFilesKeep, fontSize = 11.5.sp, maxLines = 2)
-            }
-            val deleteSelected = draft.oldFilesAction == PaperOldCycleFilesAction.DELETE
-            OutlinedButton(
+                testTag = "paper-renewal-old-keep",
+            )
+            RenewalRadioOption(
+                label = strings.paperRenewalOldFilesDelete,
+                selected = deleteSelected,
                 onClick = { updateDraft(draft.copy(oldFilesAction = PaperOldCycleFilesAction.DELETE)) },
-                modifier = Modifier.weight(1f).testTag("paper-renewal-old-delete"),
-                shape = shape,
-                border = BorderStroke(
-                    if (deleteSelected) 1.5.dp else 1.dp,
-                    if (deleteSelected) palette.accent else palette.border,
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = if (deleteSelected) palette.accent else palette.foreground,
-                ),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-            ) {
-                Text(strings.paperRenewalOldFilesDelete, fontSize = 11.5.sp, maxLines = 2)
-            }
+                testTag = "paper-renewal-old-delete",
+            )
         }
         Text(
-            if (draft.oldFilesAction == PaperOldCycleFilesAction.KEEP) {
+            if (keepSelected) {
                 strings.paperRenewalOldFilesKeepHelp
             } else {
                 strings.paperRenewalOldFilesDeleteHelp
             },
             fontSize = 11.5.sp,
             color = palette.mutedForeground,
+        )
+    }
+}
+
+/**
+ * One option of a renewal radio group: a real RadioButton mark (not colour
+ * alone) plus a selectable row with Role.RadioButton, 48 dp minimum height.
+ */
+@Composable
+private fun RenewalRadioOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (selected) palette.accent.copy(alpha = 0.10f) else palette.surface, shape)
+            .border(
+                if (selected) 1.5.dp else 1.dp,
+                if (selected) palette.accent else palette.border,
+                shape,
+            )
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .testTag(testTag)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            enabled = enabled,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = palette.accent,
+                unselectedColor = palette.mutedForeground,
+            ),
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        Text(
+            label,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (enabled) palette.foreground else palette.mutedForeground,
+            modifier = Modifier.weight(1f),
         )
     }
 }

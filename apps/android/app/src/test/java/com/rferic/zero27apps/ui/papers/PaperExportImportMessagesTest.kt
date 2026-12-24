@@ -57,6 +57,26 @@ class PaperExportImportMessagesTest {
     }
 
     @Test
+    fun `import summary classifies clean success, partial and failure`() {
+        assertEquals(
+            PaperImportResultKind.SUCCESS,
+            paperImportResult(PaperImportSummary(restored = 2, unmatched = 0, skipped = 0)).kind,
+        )
+        assertEquals(
+            PaperImportResultKind.PARTIAL,
+            paperImportResult(PaperImportSummary(restored = 2, unmatched = 1, skipped = 0)).kind,
+        )
+        assertEquals(
+            PaperImportResultKind.PARTIAL,
+            paperImportResult(PaperImportSummary(restored = 0, unmatched = 0, skipped = 2)).kind,
+        )
+        val failure = paperImportFailure("No se pudo leer")
+        assertEquals(PaperImportResultKind.FAILURE, failure.kind)
+        assertEquals("No se pudo leer", failure.error)
+        assertTrue(failure.summary == null)
+    }
+
+    @Test
     fun `export success uses the exported count placeholder`() {
         val line = paperExportSuccessLine(3, AppStrings.es)
         assertEquals("Archivos exportados: 3", line)

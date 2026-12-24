@@ -44,7 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +64,8 @@ import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.BottomActionDock
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.DockAction
+import com.rferic.zero27apps.ui.components.DockActionStyle
 import com.rferic.zero27apps.ui.components.GoogleCalendarLogo
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.destructiveDockAction
@@ -84,6 +89,79 @@ import kotlinx.coroutines.launch
 private fun googleErrorFrom(cause: Throwable, strings: Strings): String = when (cause) {
     is ApiException -> dateGoogleApiErrorText(cause, strings)
     else -> strings.datesErrorGeneric
+}
+
+/** The browser consent wait: idle, launched, checking on return, or not completed. */
+private enum class GoogleBrowserWait { NONE, AWAITING, CHECKING, NOT_COMPLETED }
+
+@Composable
+private fun GoogleBrowserWaitCard(
+    state: GoogleBrowserWait,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    if (state == GoogleBrowserWait.NONE) return
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val shape = RoundedCornerShape(14.dp)
+    val pending = state == GoogleBrowserWait.AWAITING || state == GoogleBrowserWait.CHECKING
+    val message = when (state) {
+        GoogleBrowserWait.AWAITING -> strings.datesGoogleConnectBrowser
+        GoogleBrowserWait.CHECKING -> strings.datesGoogleConnectionChecking
+        GoogleBrowserWait.NOT_COMPLETED -> strings.datesGoogleConnectionNotCompleted
+        GoogleBrowserWait.NONE -> ""
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .testTag("google-browser-wait")
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .background(palette.surface, shape)
+            .border(1.dp, if (state == GoogleBrowserWait.NOT_COMPLETED) palette.warning.copy(alpha = 0.45f) else palette.border, shape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (pending) {
+                LoadingIndicator(size = 18.dp)
+            }
+            Text(
+                message,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.foreground,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        ActionDockRow(
+            actions = buildList {
+                add(
+                    DockAction(
+                        label = strings.cancel,
+                        onClick = onCancel,
+                        style = DockActionStyle.Text,
+                        testTag = "google-browser-cancel",
+                    ),
+                )
+                if (state == GoogleBrowserWait.NOT_COMPLETED) {
+                    add(
+                        DockAction(
+                            label = strings.tryAgain,
+                            onClick = onRetry,
+                            enabled = !busy,
+                            style = DockActionStyle.Secondary,
+                            testTag = "google-browser-retry",
+                        ),
+                    )
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -267,7 +345,7 @@ internal fun DatesGoogleSettingsPane(
     var bannerError by remember { mutableStateOf(false) }
     var chooserOpen by remember { mutableStateOf(false) }
     var confirmDisconnect by remember { mutableStateOf(false) }
-    var awaitingBrowser by remember { mutableStateOf(false) }
+    var browserWait by remember { mutableStateOf(GoogleBrowserWait.NONE) }
 
     fun show(message: String, error: Boolean) {
         banner = message
@@ -291,14 +369,20 @@ internal fun DatesGoogleSettingsPane(
                 calendars = emptyList()
                 calendarError = null
             }
-            if (announceConnect && mapped.connection != null && !mapped.connection.needsReauth) {
-                show(strings.datesGoogleConnectedOk, error = false)
-                awaitingBrowser = false
+            if (announceConnect) {
+                val connected = mapped.connection != null && !mapped.connection.needsReauth
+                if (connected) {
+                    show(strings.datesGoogleConnectedOk, error = false)
+                    browserWait = GoogleBrowserWait.NONE
+                } else {
+                    browserWait = GoogleBrowserWait.NOT_COMPLETED
+                }
             }
             true
         } catch (cause: Throwable) {
             if (cause is CancellationException) throw cause
             loadError = googleErrorFrom(cause, strings)
+            if (announceConnect) browserWait = GoogleBrowserWait.NOT_COMPLETED
             false
         } finally {
             loaded = true
@@ -311,7 +395,10 @@ internal fun DatesGoogleSettingsPane(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (loaded) {
-            scope.launch { loadStatus(announceConnect = awaitingBrowser) }
+            val announce = browserWait == GoogleBrowserWait.AWAITING ||
+                browserWait == GoogleBrowserWait.CHECKING
+            if (announce) browserWait = GoogleBrowserWait.CHECKING
+            scope.launch { loadStatus(announceConnect = announce) }
         }
     }
 
@@ -322,9 +409,10 @@ internal fun DatesGoogleSettingsPane(
             try {
                 val response = api.datesGoogleConnect()
                 if (response.authUrl.isNotBlank() && launchUrl(response.authUrl)) {
-                    awaitingBrowser = true
-                    show(strings.datesGoogleConnectBrowser, error = false)
+                    browserWait = GoogleBrowserWait.AWAITING
+                    banner = null
                 } else {
+                    browserWait = GoogleBrowserWait.NONE
                     show(strings.datesGoogleBrowserError, error = true)
                 }
             } catch (cause: Throwable) {
@@ -391,7 +479,7 @@ internal fun DatesGoogleSettingsPane(
             busy = "disconnect"
             try {
                 api.datesGoogleDisconnect()
-                awaitingBrowser = false
+                browserWait = GoogleBrowserWait.NONE
                 status = (status ?: DateGoogleStatus()).copy(connection = null)
                 calendars = emptyList()
                 calendarError = null
@@ -423,6 +511,15 @@ internal fun DatesGoogleSettingsPane(
             },
         )
         DatesBanner(banner, { banner = null }, palette, strings, destructive = bannerError)
+        GoogleBrowserWaitCard(
+            state = browserWait,
+            busy = busy != null,
+            onCancel = {
+                browserWait = GoogleBrowserWait.NONE
+                banner = null
+            },
+            onRetry = ::startConnect,
+        )
         Column(
             Modifier
                 .weight(1f)
@@ -513,7 +610,6 @@ internal fun DatesGoogleSettingsPane(
                                     strings.datesGoogleAccount,
                                     connection.googleAccountEmail ?: strings.datesGoogleUnknownAccount,
                                 )
-                                GoogleInfoRow(strings.datesGoogleStatus, dateGoogleStatusLabel(connection, strings))
                                 GoogleInfoRow(
                                     strings.datesGoogleDefaultCalendar,
                                     dateGoogleCalendarDisplayName(connection, calendars, strings),

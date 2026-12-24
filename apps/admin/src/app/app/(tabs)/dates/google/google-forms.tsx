@@ -33,6 +33,77 @@ interface CalendarOption {
 }
 
 /**
+ * Disconnect form: asks for confirmation before revoking Google access and
+ * keeps the ghost trigger and a pending label while the action runs.
+ */
+export function DisconnectForm({
+  action,
+  labels,
+}: {
+  action: () => Promise<void>;
+  labels: {
+    disconnect: string;
+    disconnecting: string;
+    confirmTitle: string;
+    confirmBody: string;
+    cancel: string;
+  };
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+  const bypass = useRef(false);
+  const [, formAction, pending] = useActionState(
+    async () => {
+      await action();
+      return undefined;
+    },
+    undefined,
+  );
+
+  return (
+    <>
+      <form
+        ref={formRef}
+        action={formAction}
+        data-google-disconnect-form="true"
+        onSubmit={(event) => {
+          if (!bypass.current) {
+            event.preventDefault();
+            setOpen(true);
+            return;
+          }
+          bypass.current = false;
+        }}
+      >
+        <button
+          type="submit"
+          className="app-btn app-btn--ghost"
+          disabled={pending}
+          aria-busy={pending || undefined}
+        >
+          {pending ? labels.disconnecting : labels.disconnect}
+        </button>
+      </form>
+      <ConfirmDialog
+        open={open}
+        title={labels.confirmTitle}
+        confirmLabel={labels.disconnect}
+        cancelLabel={labels.cancel}
+        pending={pending}
+        onCancel={() => setOpen(false)}
+        onConfirm={() => {
+          bypass.current = true;
+          setOpen(false);
+          formRef.current?.requestSubmit();
+        }}
+      >
+        <p>{labels.confirmBody}</p>
+      </ConfirmDialog>
+    </>
+  );
+}
+
+/**
  * Default calendar form: warns before the select, asks for confirmation when
  * the chosen calendar differs from the current one (changing it archives
  * imported events and resets the import), and disables while saving.

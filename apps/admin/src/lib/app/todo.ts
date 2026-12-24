@@ -1,4 +1,5 @@
 import { getInfra, runInTransaction } from "@/lib/api/door";
+import { loadProfileTimezone } from "@/lib/app/profile";
 import type { PanelUser } from "@/lib/panel-guard";
 import { TodoDomainError } from "@027apps/todo/domain/errors.js";
 import {
@@ -138,15 +139,7 @@ export async function loadTodoTaskDetail(
 }
 
 /** The profile's timezone seeds a new list and colours «My tasks»' deadlines. */
-export async function loadProfileTimezone(userId: string): Promise<string> {
-  const { settingsDeps } = await getInfra();
-  const { rows } = await settingsDeps.db.query(
-    "select timezone from public.profiles where id = $1",
-    [userId],
-  );
-  const timezone = rows[0]?.timezone;
-  return typeof timezone === "string" && timezone.length > 0 ? timezone : "Europe/Madrid";
-}
+export { loadProfileTimezone };
 
 /**
  * Creates a list. Powers are opt-in: without them the list stores no power on

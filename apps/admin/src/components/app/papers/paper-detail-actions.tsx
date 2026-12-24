@@ -6,6 +6,7 @@ import {
   archiveDocumentAction,
   deleteDocumentAction,
   renewDocumentAction,
+  type PaperActionOutcome,
   type PaperActionState,
 } from "@/app/app/papers/actions";
 import { maskedDocumentNumber } from "@027apps/papers/numbers.js";
@@ -17,6 +18,19 @@ import {
   ActionOverflowMenu,
 } from "@/components/ui/action-dock";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+
+function statusNotice(
+  states: readonly { status: "idle" | "success" | "error"; outcome?: PaperActionOutcome }[],
+  labels: PaperDetailActionsLabels,
+): string | null {
+  for (const state of states) {
+    if (state.status === "success") {
+      const label = outcomeLabel(state.outcome, labels);
+      if (label) return label;
+    }
+  }
+  return null;
+}
 
 const INITIAL_STATE: PaperActionState = { status: "idle" };
 
@@ -40,7 +54,32 @@ export type PaperDetailActionsLabels = Pick<
   | "errors"
   | "edit"
   | "more"
+  | "archivedOk"
+  | "unarchivedOk"
+  | "renewalStartedOk"
+  | "renewalFinishedOk"
+  | "renewalCancelledOk"
 >;
+
+function outcomeLabel(
+  outcome: PaperActionOutcome | undefined,
+  labels: PaperDetailActionsLabels,
+): string | null {
+  switch (outcome) {
+    case "archived":
+      return labels.archivedOk;
+    case "unarchived":
+      return labels.unarchivedOk;
+    case "renewal_started":
+      return labels.renewalStartedOk;
+    case "renewal_finished":
+      return labels.renewalFinishedOk;
+    case "renewal_cancelled":
+      return labels.renewalCancelledOk;
+    default:
+      return null;
+  }
+}
 
 type FormAction = (formData: FormData) => void | Promise<void>;
 
@@ -455,6 +494,7 @@ export function PaperDetailActions({
   const failed = [renewState, archiveState, deleteState].find(
     (state) => state.status === "error",
   );
+  const notice = statusNotice([archiveState, renewState], labels);
   const inProgress = !archived && documentState === "in_progress";
   const hasRenewal = !archived && documentState !== "in_progress" && expiresOn !== null;
   const edits = editHref ?? `/app/papers/${documentId}/edit`;
@@ -480,6 +520,12 @@ export function PaperDetailActions({
         labels={labels}
         onCancel={() => setConfirmDelete(false)}
       />
+
+      {notice ? (
+        <p role="status" className="app-form-note" data-paper-action-status="true">
+          {notice}
+        </p>
+      ) : null}
 
       <ActionDock>
         <ActionDockStart>

@@ -36,13 +36,26 @@ describe("LoginForm", () => {
     expect(html).not.toContain("Invitation accepted.");
   });
 
-  it("keeps the invalid credentials error working", () => {
+  it("keeps the invalid credentials error announced and offers a password reveal toggle", () => {
     search.current = "error=invalid_credentials";
 
     const html = renderToStaticMarkup(<LoginForm />);
 
+    expect(html).toContain('role="alert"');
     expect(html).toContain("Wrong email or password");
+    expect(html).toContain('aria-label="Show password"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('aria-controls="login-password"');
     expect(html).not.toContain("Invitation accepted.");
+  });
+
+  it("announces the changed password notice in a status region", () => {
+    search.current = "notice=password-reset";
+
+    const html = renderToStaticMarkup(<LoginForm />);
+
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Your password has been changed. Sign in with the new one.");
   });
 
   it("can show the notice and an error at the same time", () => {

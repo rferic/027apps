@@ -323,7 +323,7 @@ describe("documents panel create and edit forms", () => {
     expect(visible(html)).not.toMatch(FORBIDDEN);
   });
 
-  it("asks the event question on create only when the port is available", async () => {
+  it("keeps alerts hidden on create until a date is entered even when the port is available", async () => {
     service.isDocumentEventLinkAvailable.mockResolvedValue(true);
     const html = renderToStaticMarkup(
       await DocumentsPanelPage({
@@ -331,18 +331,11 @@ describe("documents panel create and edit forms", () => {
         actions: {},
       }),
     );
-    expect(html).toContain('data-alerts-switch="true"');
-    expect(html).toContain('name="alerts_enabled"');
-    expect(html).toContain("Alertas");
-    expect(html).toContain(
-      "Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.",
-    );
-    expect(html).toContain(
-      "Elige los días antes de la caducidad de los recordatorios. Fechas envía un recordatorio por cada día de la lista.",
-    );
-    expect(html).toContain('data-alert-days="true"');
-    expect(html).toContain('name="alert_days"');
-    expect(html).toContain('value="60,30,7"');
+    expect(html).toContain('name="expires_on"');
+    expect(html).not.toContain('data-alerts-switch="true"');
+    expect(html).not.toContain('name="alerts_enabled"');
+    expect(html).not.toContain('data-alert-days="true"');
+    expect(visible(html)).not.toMatch(FORBIDDEN);
   });
 
   it("shows the alerts switch on edit only with an expiry and an available port", async () => {
@@ -356,6 +349,13 @@ describe("documents panel create and edit forms", () => {
     expect(withExpiry).toContain('data-document-form="edit"');
     expect(withExpiry).toContain("Editar documento");
     expect(withExpiry).toContain('name="alerts_enabled"');
+    expect(withExpiry).toContain("Alertas");
+    expect(withExpiry).toContain(
+      "Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.",
+    );
+    expect(withExpiry).not.toContain('data-alert-days="true"');
+    expect(withExpiry).toContain('name="expires_on"');
+    expect(withExpiry).toContain('value="2026-12-25"');
     expect(withExpiry).not.toContain('<input type="file"');
 
     service.getDocumentDetail.mockResolvedValueOnce(detailOf(NO_EXPIRY));

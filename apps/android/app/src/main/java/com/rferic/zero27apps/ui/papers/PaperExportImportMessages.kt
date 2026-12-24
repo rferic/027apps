@@ -28,3 +28,24 @@ fun paperImportSummaryLines(summary: PaperImportSummary, strings: Strings): List
 
 fun paperExportSuccessLine(count: Int, strings: Strings): String =
     strings.paperExportSuccess.replace("{count}", count.toString())
+
+/** Outcome of restoring a backup: clean success, partial or a failure with its message. */
+enum class PaperImportResultKind { SUCCESS, PARTIAL, FAILURE }
+
+data class PaperImportResult(
+    val kind: PaperImportResultKind,
+    val summary: PaperImportSummary? = null,
+    val error: String? = null,
+)
+
+/** A summary with any skipped/unmatched files is partial; a clean one is success. */
+fun paperImportResult(summary: PaperImportSummary): PaperImportResult {
+    val partial = summary.unmatched > 0 || summary.skipped > 0
+    return PaperImportResult(
+        kind = if (partial) PaperImportResultKind.PARTIAL else PaperImportResultKind.SUCCESS,
+        summary = summary,
+    )
+}
+
+fun paperImportFailure(message: String): PaperImportResult =
+    PaperImportResult(kind = PaperImportResultKind.FAILURE, error = message)

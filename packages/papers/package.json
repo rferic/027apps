@@ -27,6 +27,7 @@
     "./admin/papers/page": "./admin/papers/page.tsx",
     "./admin/components/alert-days-field": "./admin/components/alert-days-field.tsx",
     "./admin/components/category-style": "./admin/components/category-style.tsx",
+    "./admin/components/document-form-fields": "./admin/components/document-form-fields.tsx",
     "./admin/components/folder-view": "./admin/components/folder-view.tsx",
     "./admin/components/paper-view-memory": "./admin/components/paper-view-memory.tsx"
   },

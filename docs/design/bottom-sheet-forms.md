@@ -46,6 +46,30 @@ que se abre como **hoja inferior modal** (`AppFormSheet`, la misma familia que
    `navigationBarsPadding`, ancho de 360 dp, RTL y los tokens de tema claro y
    oscuro; la hoja no añade colores ni tamaños propios.
 
+## Controles y diálogos de la misma familia
+
+- **Opciones excluyentes (renovación)**: `PaperRenewalSheet` usa grupos
+  `selectableGroup` con `Role.RadioButton` y un `RadioButton` visible (no solo
+  color) para número, origen de archivos y archivos del ciclo anterior; las
+  acciones de foto/archivo van apiladas a ancho completo y el resumen final
+  sigue igual.
+- **Recordatorios (Fechas)**: cada fila respira en dos líneas (valor + unidad en
+  radios en la primera, eliminar con objetivo de 48 dp en la segunda) y cabe a
+  360 dp.
+- **Días de alerta (Papeles)**: los prefijados anuncian `Días antes: {days}` y
+  su estado seleccionado, eliminar mide 48 dp, un valor inválido permanece en el
+  campo con foco y el error es una región viva.
+- **Participantes (Fechas)**: búsqueda e invitado usan `label` visible (no
+  `placeholder`), la ayuda del invitado va como `supportingText` y el número de
+  coincidencias/seleccionados se anuncia.
+- **Frase de paso**: `PaperPassphraseDialog` es un `Dialog` modal (foco inicial,
+  atrás y scrim cierran, retorno de foco), con mostrar/ocultar en cada campo y
+  error anunciado en región viva.
+- **Resultado de restauración**: `PaperImportProgressCard` (spinner + región
+  viva) y `PaperImportResultCard` (éxito, parcial o fallo con contador,
+  mensaje de error y reintento que vuelve a pedir la frase de paso o el
+  archivo).
+
 ## Implementación
 
 - `ui/dates/DatesScreen.kt`: `DatesFormSheet` (antes `DatesFormPane`) se
@@ -75,3 +99,12 @@ que se abre como **hoja inferior modal** (`AppFormSheet`, la misma familia que
 - `ui/screens/PapersScreenTest.kt`: apertura sobre lista o ficha, «Cancelar» y
   atrás sin peticiones, error de servidor dentro de la hoja y guardado que
   aterriza en la ficha con la lista recargada.
+- `ui/papers/PaperPassphraseDialogTest.kt`: validación de frase y confirmación,
+  foco/atrás modal, mostrar/ocultar con etiqueta anunciada.
+- `ui/papers/PaperImportResultCardTest.kt` y `ui/papers/PaperExportImportMessagesTest.kt`:
+  tarjetas de progreso, éxito, parcial y fallo con reintento y clasificación
+  del resumen.
+- `ui/papers/PaperAlertDaysFieldTest.kt`: prefijados con nombre completo,
+  selección, objetivo de 48 dp y valor inválido conservado.
+- `ui/screens/DatesFormTest.kt`: reflujo del recordatorio a 360 dp y etiquetas
+  visibles/anuncios de participantes.
