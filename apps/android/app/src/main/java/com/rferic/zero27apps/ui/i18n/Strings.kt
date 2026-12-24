@@ -214,6 +214,25 @@ class Strings(private val values: Map<String, String>) {
     val connecting: String get() = values.getValue("connecting")
     val mySpace: String get() = values.getValue("mySpace")
     val onlyActive: String get() = values.getValue("onlyActive")
+    val modulesSearchLabel: String get() = values.getValue("modulesSearchLabel")
+    val modulesSearchPlaceholder: String get() = values.getValue("modulesSearchPlaceholder")
+    val modulesClearSearch: String get() = values.getValue("modulesClearSearch")
+    val modulesWithNews: String get() = values.getValue("modulesWithNews")
+    val modulesResultCount: String get() = values.getValue("modulesResultCount")
+    val modulesNoResults: String get() = values.getValue("modulesNoResults")
+    val modulesNoResultsBody: String get() = values.getValue("modulesNoResultsBody")
+    val modulesClearFilters: String get() = values.getValue("modulesClearFilters")
+    val modulesOpenTaskOne: String get() = values.getValue("modulesOpenTaskOne")
+    val modulesOpenTasks: String get() = values.getValue("modulesOpenTasks")
+    val modulesActiveCount: String get() = values.getValue("modulesActiveCount")
+    val modulesActiveCountOne: String get() = values.getValue("modulesActiveCountOne")
+    val modulesNoActive: String get() = values.getValue("modulesNoActive")
+    val modulesEmptyTitle: String get() = values.getValue("modulesEmptyTitle")
+    val modulesEmptyBody: String get() = values.getValue("modulesEmptyBody")
+    val modulesEmptyNote: String get() = values.getValue("modulesEmptyNote")
+    val modulesDatesNext: String get() = values.getValue("modulesDatesNext")
+    val modulesDayOne: String get() = values.getValue("modulesDayOne")
+    val modulesDaysMany: String get() = values.getValue("modulesDaysMany")
     val change: String get() = values.getValue("change")
     val sessionNote: String get() = values.getValue("sessionNote")
     val welcome: String get() = values.getValue("welcome")
@@ -2809,6 +2828,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Veterinary record",
         "paperCategory:Pet insurance" to "Pet insurance",
         "paperCategory:Other" to "Other",
+        "modulesSearchLabel" to "Search modules",
+        "modulesSearchPlaceholder" to "Search by name or status",
+        "modulesClearSearch" to "Clear search",
+        "modulesWithNews" to "With news",
+        "modulesResultCount" to "{count} of {total} modules",
+        "modulesNoResults" to "No results",
+        "modulesNoResultsBody" to "No module matches the search or filter.",
+        "modulesClearFilters" to "Clear filters",
+        "modulesOpenTaskOne" to "1 open task",
+        "modulesOpenTasks" to "{count} open tasks",
+        "modulesActiveCount" to "{count} active modules",
+        "modulesActiveCountOne" to "1 active module",
+        "modulesNoActive" to "No active modules",
+        "modulesEmptyTitle" to "No modules yet",
+        "modulesEmptyBody" to "Ask an administrator to activate one for you. When they do, it appears here.",
+        "modulesEmptyNote" to "The app has no store: modules are activated by whoever runs the instance.",
+        "modulesDatesNext" to "Next: {title}",
+        "modulesDayOne" to "1 day",
+        "modulesDaysMany" to "{count} days",
         ) + financesStrings("en") + aiStrings("en"),
     )
 
@@ -3949,6 +3987,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Cartilla veterinaria",
         "paperCategory:Pet insurance" to "Seguro de mascota",
         "paperCategory:Other" to "Otros",
+        "modulesSearchLabel" to "Buscar módulos",
+        "modulesSearchPlaceholder" to "Buscar por nombre o estado",
+        "modulesClearSearch" to "Borrar búsqueda",
+        "modulesWithNews" to "Con novedades",
+        "modulesResultCount" to "{count} de {total} módulos",
+        "modulesNoResults" to "Sin resultados",
+        "modulesNoResultsBody" to "Ningún módulo coincide con la búsqueda o el filtro.",
+        "modulesClearFilters" to "Borrar filtros",
+        "modulesOpenTaskOne" to "1 tarea abierta",
+        "modulesOpenTasks" to "{count} tareas abiertas",
+        "modulesActiveCount" to "{count} módulos activos",
+        "modulesActiveCountOne" to "1 módulo activo",
+        "modulesNoActive" to "Sin módulos activos",
+        "modulesEmptyTitle" to "Aún no hay módulos",
+        "modulesEmptyBody" to "Pide a un administrador que active uno para ti. Cuando lo haga, aparecerá aquí.",
+        "modulesEmptyNote" to "La app no tiene tienda: los módulos los activa quien administra la instancia.",
+        "modulesDatesNext" to "Próximo: {title}",
+        "modulesDayOne" to "1 día",
+        "modulesDaysMany" to "{count} días",
         ) + financesStrings("es") + aiStrings("es"),
     )
 
@@ -5089,6 +5146,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Cartilla veterinària",
         "paperCategory:Pet insurance" to "Assegurança de mascota",
         "paperCategory:Other" to "Altres",
+        "modulesSearchLabel" to "Cercar mòduls",
+        "modulesSearchPlaceholder" to "Cercar per nom o estat",
+        "modulesClearSearch" to "Esborra la cerca",
+        "modulesWithNews" to "Amb novetats",
+        "modulesResultCount" to "{count} de {total} mòduls",
+        "modulesNoResults" to "Sense resultats",
+        "modulesNoResultsBody" to "Cap mòdul coincideix amb la cerca o el filtre.",
+        "modulesClearFilters" to "Esborra els filtres",
+        "modulesOpenTaskOne" to "1 tasca oberta",
+        "modulesOpenTasks" to "{count} tasques obertes",
+        "modulesActiveCount" to "{count} mòduls actius",
+        "modulesActiveCountOne" to "1 mòdul actiu",
+        "modulesNoActive" to "Cap mòdul actiu",
+        "modulesEmptyTitle" to "Encara no hi ha mòduls",
+        "modulesEmptyBody" to "Demana a un administrador que n'activi un per a tu. Quan ho faci, apareixerà aquí.",
+        "modulesEmptyNote" to "L'app no té cap botiga: els mòduls els activa qui administra la instància.",
+        "modulesDatesNext" to "Proper: {title}",
+        "modulesDayOne" to "1 dia",
+        "modulesDaysMany" to "{count} dies",
         ) + financesStrings("ca") + aiStrings("ca"),
     )
 
@@ -6229,6 +6305,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Cartilla veterinaria",
         "paperCategory:Pet insurance" to "Seguro de mascota",
         "paperCategory:Other" to "Outros",
+        "modulesSearchLabel" to "Buscar módulos",
+        "modulesSearchPlaceholder" to "Buscar por nome ou estado",
+        "modulesClearSearch" to "Borrar busca",
+        "modulesWithNews" to "Con novidades",
+        "modulesResultCount" to "{count} de {total} módulos",
+        "modulesNoResults" to "Sen resultados",
+        "modulesNoResultsBody" to "Ningún módulo coincide coa busca ou o filtro.",
+        "modulesClearFilters" to "Borrar filtros",
+        "modulesOpenTaskOne" to "1 tarefa aberta",
+        "modulesOpenTasks" to "{count} tarefas abertas",
+        "modulesActiveCount" to "{count} módulos activos",
+        "modulesActiveCountOne" to "1 módulo activo",
+        "modulesNoActive" to "Sen módulos activos",
+        "modulesEmptyTitle" to "Aínda non hai módulos",
+        "modulesEmptyBody" to "Pide a un administrador que active un para ti. Cando o faga, aparecerá aquí.",
+        "modulesEmptyNote" to "A app non ten tenda: os módulos actívaos quen administra a instancia.",
+        "modulesDatesNext" to "Próximo: {title}",
+        "modulesDayOne" to "1 día",
+        "modulesDaysMany" to "{count} días",
         ) + financesStrings("gl") + aiStrings("gl"),
     )
 
@@ -7369,6 +7464,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Albaitaritza-txartela",
         "paperCategory:Pet insurance" to "Maskoten asegurua",
         "paperCategory:Other" to "Besteak",
+        "modulesSearchLabel" to "Moduluak bilatu",
+        "modulesSearchPlaceholder" to "Izenaren edo egoeraren arabera bilatu",
+        "modulesClearSearch" to "Garbitu bilaketa",
+        "modulesWithNews" to "Berritasunekin",
+        "modulesResultCount" to "{count} / {total} modulu",
+        "modulesNoResults" to "Ez dago emaitzarik",
+        "modulesNoResultsBody" to "Ez dago bilaketarekin edo iragazkiarekin bat egiten duen modulurik.",
+        "modulesClearFilters" to "Garbitu iragazkiak",
+        "modulesOpenTaskOne" to "1 zeregin irekia",
+        "modulesOpenTasks" to "{count} zeregin ireki",
+        "modulesActiveCount" to "{count} modulu aktibo",
+        "modulesActiveCountOne" to "1 modulu aktibo",
+        "modulesNoActive" to "Ez dago modulu aktiborik",
+        "modulesEmptyTitle" to "Oraindik ez dago modulurik",
+        "modulesEmptyBody" to "Eskatu administratzaile bati bat zuretzat aktibatzea. Aktibatzean, hemen agertuko da.",
+        "modulesEmptyNote" to "App-ak ez du dendarik: moduluak instantzia kudeatzen duenak aktibatzen ditu.",
+        "modulesDatesNext" to "Hurrengoa: {title}",
+        "modulesDayOne" to "1 egun",
+        "modulesDaysMany" to "{count} egun",
         ) + financesStrings("eu") + aiStrings("eu"),
     )
 
@@ -8509,6 +8623,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Carnet de santé vétérinaire",
         "paperCategory:Pet insurance" to "Assurance animaux",
         "paperCategory:Other" to "Autres",
+        "modulesSearchLabel" to "Rechercher des modules",
+        "modulesSearchPlaceholder" to "Rechercher par nom ou statut",
+        "modulesClearSearch" to "Effacer la recherche",
+        "modulesWithNews" to "Avec des nouveautés",
+        "modulesResultCount" to "{count} sur {total} modules",
+        "modulesNoResults" to "Aucun résultat",
+        "modulesNoResultsBody" to "Aucun module ne correspond à la recherche ou au filtre.",
+        "modulesClearFilters" to "Effacer les filtres",
+        "modulesOpenTaskOne" to "1 tâche ouverte",
+        "modulesOpenTasks" to "{count} tâches ouvertes",
+        "modulesActiveCount" to "{count} modules actifs",
+        "modulesActiveCountOne" to "1 module actif",
+        "modulesNoActive" to "Aucun module actif",
+        "modulesEmptyTitle" to "Aucun module pour le moment",
+        "modulesEmptyBody" to "Demandez à un administrateur d'en activer un pour vous. Dès qu'il le fera, il apparaîtra ici.",
+        "modulesEmptyNote" to "L'application n'a pas de boutique : les modules sont activés par la personne qui administre l'instance.",
+        "modulesDatesNext" to "Prochain : {title}",
+        "modulesDayOne" to "1 jour",
+        "modulesDaysMany" to "{count} jours",
         ) + financesStrings("fr") + aiStrings("fr"),
     )
 
@@ -9649,6 +9782,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Heimtierausweis",
         "paperCategory:Pet insurance" to "Haustierversicherung",
         "paperCategory:Other" to "Sonstiges",
+        "modulesSearchLabel" to "Module suchen",
+        "modulesSearchPlaceholder" to "Nach Name oder Status suchen",
+        "modulesClearSearch" to "Suche löschen",
+        "modulesWithNews" to "Mit Neuem",
+        "modulesResultCount" to "{count} von {total} Modulen",
+        "modulesNoResults" to "Keine Treffer",
+        "modulesNoResultsBody" to "Kein Modul passt zur Suche oder zum Filter.",
+        "modulesClearFilters" to "Filter löschen",
+        "modulesOpenTaskOne" to "1 offene Aufgabe",
+        "modulesOpenTasks" to "{count} offene Aufgaben",
+        "modulesActiveCount" to "{count} aktive Module",
+        "modulesActiveCountOne" to "1 aktives Modul",
+        "modulesNoActive" to "Keine aktiven Module",
+        "modulesEmptyTitle" to "Noch keine Module",
+        "modulesEmptyBody" to "Bitte einen Administrator, ein Modul für dich zu aktivieren. Sobald er es tut, erscheint es hier.",
+        "modulesEmptyNote" to "Die App hat keinen Store: Module werden von der Person aktiviert, die die Instanz verwaltet.",
+        "modulesDatesNext" to "Nächstes: {title}",
+        "modulesDayOne" to "1 Tag",
+        "modulesDaysMany" to "{count} Tage",
         ) + financesStrings("de") + aiStrings("de"),
     )
 
@@ -10789,6 +10941,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Libretto sanitario veterinario",
         "paperCategory:Pet insurance" to "Assicurazione per animali",
         "paperCategory:Other" to "Altro",
+        "modulesSearchLabel" to "Cerca moduli",
+        "modulesSearchPlaceholder" to "Cerca per nome o stato",
+        "modulesClearSearch" to "Cancella ricerca",
+        "modulesWithNews" to "Con novità",
+        "modulesResultCount" to "{count} di {total} moduli",
+        "modulesNoResults" to "Nessun risultato",
+        "modulesNoResultsBody" to "Nessun modulo corrisponde alla ricerca o al filtro.",
+        "modulesClearFilters" to "Cancella filtri",
+        "modulesOpenTaskOne" to "1 attività aperta",
+        "modulesOpenTasks" to "{count} attività aperte",
+        "modulesActiveCount" to "{count} moduli attivi",
+        "modulesActiveCountOne" to "1 modulo attivo",
+        "modulesNoActive" to "Nessun modulo attivo",
+        "modulesEmptyTitle" to "Ancora nessun modulo",
+        "modulesEmptyBody" to "Chiedi a un amministratore di attivarne uno per te. Quando lo farà, apparirà qui.",
+        "modulesEmptyNote" to "L'app non ha uno store: i moduli vengono attivati da chi gestisce l'istanza.",
+        "modulesDatesNext" to "Prossimo: {title}",
+        "modulesDayOne" to "1 giorno",
+        "modulesDaysMany" to "{count} giorni",
         ) + financesStrings("it") + aiStrings("it"),
     )
 
@@ -11929,6 +12100,25 @@ object AppStrings {
         "paperCategory:Veterinary record" to "Boletim veterinário",
         "paperCategory:Pet insurance" to "Seguro para animais",
         "paperCategory:Other" to "Outros",
+        "modulesSearchLabel" to "Pesquisar módulos",
+        "modulesSearchPlaceholder" to "Pesquisar por nome ou estado",
+        "modulesClearSearch" to "Limpar pesquisa",
+        "modulesWithNews" to "Com novidades",
+        "modulesResultCount" to "{count} de {total} módulos",
+        "modulesNoResults" to "Sem resultados",
+        "modulesNoResultsBody" to "Nenhum módulo corresponde à pesquisa ou ao filtro.",
+        "modulesClearFilters" to "Limpar filtros",
+        "modulesOpenTaskOne" to "1 tarefa aberta",
+        "modulesOpenTasks" to "{count} tarefas abertas",
+        "modulesActiveCount" to "{count} módulos ativos",
+        "modulesActiveCountOne" to "1 módulo ativo",
+        "modulesNoActive" to "Sem módulos ativos",
+        "modulesEmptyTitle" to "Ainda não há módulos",
+        "modulesEmptyBody" to "Pede a um administrador que active um para ti. Quando o fizer, aparecerá aqui.",
+        "modulesEmptyNote" to "A app não tem loja: os módulos são ativados por quem administra a instância.",
+        "modulesDatesNext" to "Próximo: {title}",
+        "modulesDayOne" to "1 dia",
+        "modulesDaysMany" to "{count} dias",
         ) + financesStrings("pt") + aiStrings("pt"),
     )
 

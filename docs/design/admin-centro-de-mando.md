@@ -1,7 +1,7 @@
 # Administración en la app Android — Centro de mando
 
 Fecha: 2026-12-24 · Decisión del propietario: dirección **A · Centro de mando** del mockup de
-rediseño de Administración · Implementado en la app 0.27.36.
+rediseño de Administración · Implementado en la app 0.27.37.
 
 Sustituye al «Inicio de Administración» del sprint 21 (cuatro cifras y cuatro atajos) y a la
 lista plana de diez bloques. La sección conserva su entrada única en **Ajustes → Administración**
@@ -80,7 +80,7 @@ No cambia ninguna regla de permisos, contrato, endpoint ni dato.
 ## Paridad entre clientes
 
 - **Android**: todo lo anterior (Centro de mando, permisos, traducciones de categorías/claves,
-  0.27.36).
+  0.27.37).
 - **Panel**: sin cambios; ya ocultaba desactivar, reactivar y eliminar a un `admin`
   (`members/[id]/page.test.tsx`). Su panel de inicio no se toca.
 - **PWA**: sin cambios; por decisión (`docs/conventions/client-parity.md`) la Administración no
@@ -96,4 +96,4 @@ No cambia ninguna regla de permisos, contrato, endpoint ni dato.
 - `AdminPeoplePermissionsUiTest` (Robolectric): fondo bloqueado sin botones para `admin` (cuenta
   activa y desactivada), acciones para `super_admin`, sin zona de peligro en la propia cuenta.
 - `AdminFrameInsetsTest` y `AdminCapturesTest` actualizados; `ApiKeysStateTest` cubre `meta`.
-- `AppStringsTest` valida las cadenas nuevas en los 9 idiomas y `ChangelogTest` la entrada 0.27.36.
+- `AppStringsTest` valida las cadenas nuevas en los 9 idiomas y `ChangelogTest` la entrada 0.27.37.
