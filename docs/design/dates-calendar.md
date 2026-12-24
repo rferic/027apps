@@ -89,6 +89,8 @@ apaga el indicador de carga del mes vigente.
   selección, descripción accesible con fecha y recuento, celdas de 44 dp, Hoy,
   cambio de mes inmediato con cancelación de la respuesta obsoleta, día sin
   eventos y estado vacío del mes, edición con refresco y contexto conservado.
+  Usa un `today` fijo inyectado en `DatesScreen` (25/12/2026) para no depender
+  del reloj ni de la zona horaria de CI.
 - `DatesScreenCalendarWideTest`: la cuadrícula ancha con títulos sigue bajo la
   cabecera y sobre la agenda.
 - `DatesModelTest`: fecha larga, descripción de celda (singular/plural) y día

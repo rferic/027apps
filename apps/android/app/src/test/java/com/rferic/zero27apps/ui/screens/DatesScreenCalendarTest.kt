@@ -37,7 +37,6 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +62,9 @@ class DatesScreenCalendarTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val strings = AppStrings.es
-    private val today = LocalDate.now()
+
+    // A fixed day in the profile zone keeps the calendar independent of the CI clock/timezone.
+    private val today = LocalDate.of(2026, 12, 25)
     private val todayKey = today.toString()
     private val todayMonth = YearMonth.from(today)
 
@@ -140,6 +141,7 @@ class DatesScreenCalendarTest {
                             timezone = "Europe/Madrid",
                             locale = "es",
                             onBack = {},
+                            today = today,
                         )
                     }
                 }
@@ -149,21 +151,21 @@ class DatesScreenCalendarTest {
     }
 
     private fun awaitText(text: String) {
-        compose.waitUntil(timeoutMillis = 10_000) {
+        compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
     }
 
     private fun awaitNoText(text: String) {
-        compose.waitUntil(timeoutMillis = 10_000) {
+        compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
         }
         compose.waitForIdle()
     }
 
     private fun awaitTag(tag: String) {
-        compose.waitUntil(timeoutMillis = 10_000) {
+        compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
@@ -260,7 +262,7 @@ class DatesScreenCalendarTest {
         awaitText(monthLabel(todayMonth))
         awaitText("Cena")
         compose.onNodeWithTag("dates-day-$todayKey").assertIsSelected()
-        assertTrue(server.rangeRequests > initialRequests)
+        compose.waitUntil(timeoutMillis = 15_000) { server.rangeRequests > initialRequests }
 
         val requestsAfterToday = server.rangeRequests
         compose.onNodeWithTag("dates-month-today").performClick()
@@ -362,11 +364,11 @@ class DatesScreenCalendarTest {
         compose.onNodeWithText(strings.datesSaveEvent).performClick()
         awaitText("Cena editada")
         awaitText(strings.edit)
-        assertTrue(server.rangeRequests > requestsBeforeSave)
+        compose.waitUntil(timeoutMillis = 15_000) { server.rangeRequests > requestsBeforeSave }
 
         Espresso.pressBack()
         awaitTag("dates-month-grid-compact")
-        compose.waitUntil(timeoutMillis = 10_000) {
+        compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodesWithText("Cena editada", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
@@ -387,7 +389,7 @@ class DatesScreenCalendarWideTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val strings = AppStrings.es
-    private val today = LocalDate.now()
+    private val today = LocalDate.of(2026, 12, 25)
     private val todayKey = today.toString()
 
     private fun eventJson(title: String, date: String) =
@@ -428,6 +430,7 @@ class DatesScreenCalendarWideTest {
                             timezone = "Europe/Madrid",
                             locale = "es",
                             onBack = {},
+                            today = today,
                         )
                     }
                 }
@@ -436,8 +439,9 @@ class DatesScreenCalendarWideTest {
         compose.waitForIdle()
 
         compose.onNodeWithText(strings.datesCalendar).performClick()
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithTag("dates-month-grid-wide").fetchSemanticsNodes().isNotEmpty()
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodesWithTag("dates-month-grid-wide").fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithText("Cena", useUnmergedTree = true).fetchSemanticsNodes().size == 2
         }
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodesWithTag("dates-month-grid-compact").fetchSemanticsNodes().size)

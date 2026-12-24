@@ -87,6 +87,7 @@ class UxBatchAndroidTest {
     private fun renderDates(
         api: ApiClient,
         onBack: () -> Unit = {},
+        today: LocalDate? = null,
     ) {
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
@@ -98,6 +99,7 @@ class UxBatchAndroidTest {
                             timezone = "Europe/Madrid",
                             locale = "es",
                             onBack = onBack,
+                            today = today,
                         )
                     }
                 }
@@ -167,12 +169,13 @@ class UxBatchAndroidTest {
 
     @Test
     fun `calendar arrows are named and the selected day is announced`() {
-        val today = LocalDate.now().toString()
+        val fixedToday = LocalDate.of(2026, 12, 25)
+        val today = fixedToday.toString()
         val api = client(
             upcoming = { """{"events":[${eventJson("Cena", today)}]}""" to HttpStatusCode.OK },
             range = { """{"events":[${eventJson("Cena", today)}]}""" to HttpStatusCode.OK },
         )
-        renderDates(api)
+        renderDates(api, today = fixedToday)
         awaitText("Cena")
 
         compose.onNodeWithText(strings.datesCalendar).performClick()

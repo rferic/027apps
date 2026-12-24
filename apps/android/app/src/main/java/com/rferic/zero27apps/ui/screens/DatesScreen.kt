@@ -123,14 +123,16 @@ fun DatesScreen(
     initialEventId: String? = null,
     onInitialEventConsumed: () -> Unit = {},
     onOpenOrigin: (String) -> Unit = {},
+    /** Optional fixed "today" for deterministic tests; production uses the profile zone. */
+    today: LocalDate? = null,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
     val zone = remember(timezone) { runCatching { ZoneId.of(timezone) }.getOrElse { ZoneOffset.UTC } }
-    val today = remember(zone) { LocalDate.now(zone) }
-    val todayKey = today.toString()
-    val todayMonth = remember(today) { monthKeyOf(today) }
+    val todayDate = remember(zone, today) { today ?: LocalDate.now(zone) }
+    val todayKey = todayDate.toString()
+    val todayMonth = remember(todayDate) { monthKeyOf(todayDate) }
 
     var tab by remember { mutableStateOf(DatesTab.UPCOMING) }
     var detail by remember { mutableStateOf<DateEventDto?>(null) }

@@ -69,3 +69,13 @@ files / 3605 tests), `pnpm --filter admin build`; Android full
 `./gradlew :app:testDebugUnitTest` (1212 tests; one transient timeout in
 unrelated `DatesGoogleScreenTest` then passed alone and full suite green on
 rerun) and `:app:assembleDebug`; focused 360 dp calendar test rerun green.
+
+L6: CI failure on PR #599 was a clock/timezone mismatch, not flaky waits: CI ran
+at 23:29 UTC on 24 Dec while Europe/Madrid (the profile zone used by DatesScreen)
+was already 25 Dec; tests used `LocalDate.now()` in the JVM default UTC zone and
+missed the selected day, agenda title and `dates-day-*` cell. Added optional
+`today: LocalDate? = null` to `DatesScreen` (production still uses the profile
+zone) and fixed today to 2026-12-25 in `DatesScreenCalendarTest`,
+`DatesScreenCalendarWideTest` and the UxBatch calendar test; widened waits to 15 s,
+waited for loaded content/refresh request instead of idling and re-ran focused
+and full Android suites under `TZ=UTC`.
