@@ -3,6 +3,7 @@ package com.rferic.zero27apps.ui.admin
 import com.rferic.zero27apps.data.AdminApiKeyDto
 import com.rferic.zero27apps.data.AdminApiKeyScopesDto
 import com.rferic.zero27apps.data.AdminApiKeyServiceScopesDto
+import com.rferic.zero27apps.ui.i18n.AppStrings
 import java.time.ZoneOffset
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -81,9 +82,39 @@ class ApiKeysStateTest {
         assertNull(ApiKeys.expiryText("not-a-date", Locale.US, ZoneOffset.UTC))
     }
 
-    private fun key(revokedAt: String? = null, prefix: String = "027_usr_x") = AdminApiKeyDto(
+    @Test
+    fun `the row meta is localized copy, never the raw server enum`() {
+        val service = key(
+            kind = "service",
+            scopes = listOf("users:read", "modules:manage"),
+            expiresAt = "2026-09-01T00:00:00Z",
+        )
+        assertEquals(
+            "Service · 2 permissions · expires Sep 1, 2026",
+            ApiKeys.meta(service, AppStrings.en, Locale.US, ZoneOffset.UTC),
+        )
+        val delegated = key(kind = "delegated", scopes = listOf("users:read"), expiresAt = null)
+        assertEquals(
+            "Delegated · 1 permissions · No expiry",
+            ApiKeys.meta(delegated, AppStrings.en, Locale.US, ZoneOffset.UTC),
+        )
+        val spanish = ApiKeys.meta(service, AppStrings.es, Locale.forLanguageTag("es-ES"), ZoneOffset.UTC)
+        assertTrue(spanish, spanish.startsWith("Servicio · 2 permisos · caduca el "))
+        assertFalse(spanish.contains("service"))
+    }
+
+    private fun key(
+        revokedAt: String? = null,
+        prefix: String = "027_usr_x",
+        kind: String = "delegated",
+        scopes: List<String> = emptyList(),
+        expiresAt: String? = null,
+    ) = AdminApiKeyDto(
         id = "k1",
         name = "CI",
+        kind = kind,
+        scopes = scopes,
+        expiresAt = expiresAt,
         prefix = prefix,
         revokedAt = revokedAt,
     )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,7 +99,9 @@ fun ApiKeysScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
             Text(strings.adminKeys, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { creating = true }) { Text(strings.adminKeyNew) }
+            TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(strings.adminKeyNew)
+            }
         }
 
         when {
@@ -149,7 +152,6 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     var confirming by remember { mutableStateOf(false) }
-    val expiry = ApiKeys.expiryText(key.expiresAt, Locale.getDefault(), ZoneId.systemDefault())
 
     Column(
         Modifier
@@ -163,7 +165,7 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(ApiKeys.display(key), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${key.kind} · ${key.scopes.size} · ${expiry ?: strings.adminKeyNoExpiry}",
+                    ApiKeys.meta(key, strings, Locale.getDefault(), ZoneId.systemDefault()),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
                 )

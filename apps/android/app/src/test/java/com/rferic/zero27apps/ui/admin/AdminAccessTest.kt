@@ -29,6 +29,16 @@ class AdminAccessTest {
     }
 
     @Test
+    fun `account lifecycle actions are super_admin only`() {
+        // `users:deactivate` in guard.ts/users api.ts: an admin must never be
+        // offered deactivate, reactivate or purge.
+        assertTrue(AdminAccess.canDeactivateUsers("super_admin"))
+        assertFalse(AdminAccess.canDeactivateUsers("admin"))
+        assertFalse(AdminAccess.canDeactivateUsers("user"))
+        assertFalse(AdminAccess.canDeactivateUsers(null))
+    }
+
+    @Test
     fun `security settings are super_admin only`() {
         assertTrue(AdminAccess.canEditSecurity("super_admin"))
         assertFalse(AdminAccess.canEditSecurity("admin"))
@@ -49,16 +59,15 @@ class AdminAccessTest {
         val sections = (state as AdminAccess.State.Ready).sections
         assertEquals(
             listOf(
-                "home",
                 "people",
                 "invitations",
-                "modules",
+                "requests",
                 "access",
-                "keys",
+                "modules",
                 "backups",
                 "ai",
+                "keys",
                 "settings",
-                "requests",
             ),
             sections.map { it.key },
         )

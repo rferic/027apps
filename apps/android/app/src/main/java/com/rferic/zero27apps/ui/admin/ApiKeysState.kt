@@ -48,6 +48,21 @@ object ApiKeys {
         if (key.prefix.isBlank()) key.name else "${key.name} · ${key.prefix}…"
 
     /**
+     * The row's second line, in UI copy instead of raw enums: localized kind,
+     * permission count and expiry date ("Servicio · 2 permisos · caduca el
+     * 1 jun 2027"). An unknown kind falls back to the delegated label, never to
+     * the raw server enum.
+     */
+    fun meta(key: AdminApiKeyDto, strings: com.rferic.zero27apps.ui.i18n.Strings, locale: Locale, zone: ZoneId): String {
+        val kind = if (key.kind == "service") strings.adminKeyService else strings.adminKeyDelegated
+        val count = strings.adminKeyScopesCount.replace("{count}", key.scopes.size.toString())
+        val expiry = expiryText(key.expiresAt, locale, zone)
+            ?.let { strings.adminKeyExpiresOn.replace("{date}", it) }
+            ?: strings.adminKeyNoExpiry
+        return "$kind · $count · $expiry"
+    }
+
+    /**
      * The expiry as a readable date in [locale] and [zone]; null when the key has
      * none or the server sent a value that is not an ISO instant, so the caller
      * falls back to the "no expiry" text.

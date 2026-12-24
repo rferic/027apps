@@ -90,7 +90,12 @@ fun InstanceSettingsScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
             Text(
-                if (current == null) strings.adminSettings else current.label.ifBlank { current.categoryKey },
+                if (current == null) {
+                    strings.adminSettings
+                } else {
+                    InstanceSettings.categoryLabel(current.categoryKey, strings)
+                        ?: current.label.ifBlank { current.categoryKey }
+                },
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -105,18 +110,21 @@ fun InstanceSettingsScreen(
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 items(categories, key = { it.categoryKey }) { category ->
+                    val label = InstanceSettings.categoryLabel(category.categoryKey, strings)
+                        ?: category.label.ifBlank { category.categoryKey }
+                    val help = InstanceSettings.categoryHelp(category.categoryKey, strings) ?: category.help
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { open = category }
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { open = category }
                             .background(palette.surface, RoundedCornerShape(16.dp))
                             .border(1.dp, palette.border, RoundedCornerShape(16.dp))
                             .padding(14.dp),
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(category.label.ifBlank { category.categoryKey }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            if (category.help.isNotBlank()) {
-                                Text(category.help, fontSize = 11.sp, color = palette.mutedForeground)
+                            Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            if (help.isNotBlank()) {
+                                Text(help, fontSize = 11.sp, color = palette.mutedForeground)
                             }
                         }
                         Text("${category.settings.size}", fontSize = 11.sp, color = palette.mutedForeground)

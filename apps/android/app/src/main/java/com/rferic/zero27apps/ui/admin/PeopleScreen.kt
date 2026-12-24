@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +20,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,9 +47,12 @@ import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -155,6 +163,7 @@ fun PeopleScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PeopleList(
     query: People.Query,
@@ -179,7 +188,10 @@ private fun PeopleList(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             AdminChip(strings.adminAll, query.role == null) { onRole(null) }
             AdminChip(strings.adminRoleAdmin, query.role == "admin") { onRole("admin") }
             AdminChip(strings.adminRoleUser, query.role == "user") { onRole("user") }
@@ -242,14 +254,29 @@ private fun PersonRow(user: AdminUserDto, onClick: () -> Unit) {
                 color = palette.mutedForeground,
             )
         }
+        val inactive = user.deactivatedAt != null
         Text(
-            if (user.deactivatedAt == null) adminRoleLabel(user.role, strings) else strings.adminInactive,
-            fontSize = 10.sp,
-            color = palette.mutedForeground,
+            if (inactive) strings.adminInactive else adminRoleLabel(user.role, strings),
+            modifier = Modifier
+                .background(
+                    if (inactive) palette.destructive.copy(alpha = 0.10f) else palette.muted,
+                    RoundedCornerShape(999.dp),
+                )
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (inactive) palette.destructive else palette.mutedForeground,
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = palette.mutedForeground,
+            modifier = Modifier.size(18.dp),
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonDetail(
     api: ApiClient,
@@ -299,9 +326,13 @@ private fun PersonDetail(
 
         val assignable = People.assignableRoles(callerRole)
             .filter { People.canChangeRole(callerId, callerRole, user.id, user.role) }
+        val isSelf = callerId != null && callerId == user.id
         if (assignable.isNotEmpty()) {
             Text(strings.inviteRole, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 for (role in assignable) {
                     AdminChip(adminRoleLabel(role, strings), user.role == role) {
                         if (!busy && role != user.role) {
@@ -310,6 +341,9 @@ private fun PersonDetail(
                     }
                 }
             }
+        }
+        if (!isSelf && callerRole == AdminAccess.ADMIN && user.role == AdminAccess.SUPER_ADMIN) {
+            Text(strings.adminRoleLockedNote, fontSize = 11.sp, color = palette.mutedForeground)
         }
 
         Text(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -368,22 +402,64 @@ private fun PersonDetail(
             }
         }
 
-        Text(strings.adminDangerZone, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
-        if (People.isActive(AdminUserRow(user.id, user.displayName, user.email, user.role, user.deactivatedAt))) {
-            TextButton(
-                onClick = { confirming = true; purgeMode = false; typed = "" },
-                enabled = !busy,
-            ) { Text(strings.adminDeactivate, color = palette.destructive) }
-        } else {
-            TextButton(
-                enabled = !busy,
-                onClick = { scope.launch { run { onDeactivated(api.adminSetUserActive(user.id, true)) } } },
-            ) { Text(strings.adminReactivate) }
-            if (callerRole == AdminAccess.SUPER_ADMIN) {
-                TextButton(
-                    onClick = { confirming = true; purgeMode = true; typed = "" },
-                    enabled = !busy,
-                ) { Text(strings.adminPurge, color = palette.destructive) }
+        if (!isSelf) {
+            Text(strings.adminDangerZone, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
+            val active = People.isActive(AdminUserRow(user.id, user.displayName, user.email, user.role, user.deactivatedAt))
+            val canManage = AdminAccess.canDeactivateUsers(callerRole)
+            val zoneShape = RoundedCornerShape(16.dp)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(palette.destructive.copy(alpha = 0.08f), zoneShape)
+                    .border(1.dp, palette.destructive.copy(alpha = 0.38f), zoneShape)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (canManage) {
+                    // Account lifecycle is `users:deactivate`, super_admin only:
+                    // never offer what the server would answer with 403.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (active) {
+                            DockActionButton(
+                                destructiveDockAction(
+                                    label = strings.adminDeactivate,
+                                    onClick = { confirming = true; purgeMode = false; typed = "" },
+                                    enabled = !busy,
+                                ),
+                            )
+                        } else {
+                            DockActionButton(
+                                secondaryDockAction(
+                                    label = strings.adminReactivate,
+                                    onClick = {
+                                        scope.launch {
+                                            run { onDeactivated(api.adminSetUserActive(user.id, true)) }
+                                        }
+                                    },
+                                    enabled = !busy,
+                                ),
+                            )
+                            DockActionButton(
+                                destructiveDockAction(
+                                    label = strings.adminPurge,
+                                    onClick = { confirming = true; purgeMode = true; typed = "" },
+                                    enabled = !busy,
+                                ),
+                            )
+                        }
+                    }
+                } else {
+                    if (active) {
+                        LockedAccountRow(strings.adminDeactivate)
+                    } else {
+                        LockedAccountRow(strings.adminReactivate)
+                        LockedAccountRow(strings.adminPurge)
+                    }
+                    Text(strings.adminLockedAccountsNote, fontSize = 11.sp, color = palette.mutedForeground)
+                }
             }
         }
     }
@@ -441,5 +517,23 @@ private fun DetailCard(rows: List<Pair<String, String>>) {
                 Text(value, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
+    }
+}
+
+/** One account action the caller's role may not perform: shown, locked, never tappable. */
+@Composable
+private fun LockedAccountRow(label: String) {
+    val palette = LocalPalette.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            Icons.Filled.Lock,
+            contentDescription = null,
+            tint = palette.mutedForeground,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
     }
 }

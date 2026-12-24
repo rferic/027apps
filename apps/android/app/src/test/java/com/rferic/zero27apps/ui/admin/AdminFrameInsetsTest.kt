@@ -57,12 +57,7 @@ class AdminFrameInsetsTest {
 
     @Test
     fun blocksSitsInTheFrame() = assertSitsInFrame {
-        AdminScreen(role = "super_admin", onBack = {})
-    }
-
-    @Test
-    fun homeSitsInTheFrame() = assertSitsInFrame {
-        AdminHomeScreen(api = api, onOpenSection = {}, onBack = {})
+        AdminScreen(role = "super_admin", api = api, onBack = {})
     }
 
     @Test

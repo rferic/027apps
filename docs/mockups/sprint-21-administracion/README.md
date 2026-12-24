@@ -1,5 +1,11 @@
 # Mockup — Administración en la app Android
 
+> **Nota (2026-12-24):** el propietario eligió la dirección **A · Centro de mando** del rediseño
+> de Administración y sustituyó la pantalla «Inicio de Administración» (cuatro cifras y atajos) y
+> la lista plana de bloques. Lo implementado en la app 0.27.36 está descrito en
+> [`docs/design/admin-centro-de-mando.md`](../../design/admin-centro-de-mando.md). Este mockup se
+> conserva como referencia histórica del sprint 21.
+
 **Sprint:** 21 · **Spec:** [`2026-12-05-administracion-en-app.md`](../../superpowers/specs/2026-12-05-administracion-en-app.md)
 **Estado:** pendiente de aprobación del propietario (puerta del sprint).
 

@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +59,7 @@ import kotlinx.coroutines.launch
  *
  * The panel's invitation screen is the map: same filters, same actions.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InvitationsScreen(
     api: ApiClient,
@@ -98,11 +102,16 @@ fun InvitationsScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
             Text(strings.adminInvitations, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { creating = true }) { Text(strings.adminInviteNew) }
+            TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(strings.adminInviteNew)
+            }
         }
 
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 for (status in listOf("pending", "expired", "used", "revoked")) {
                     AdminChip(adminInvitationStatusLabel(status, strings), query.status == status) {
                         query = query.withStatus(status)

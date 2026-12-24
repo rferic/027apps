@@ -1,5 +1,7 @@
 package com.rferic.zero27apps.ui.admin
 
+import com.rferic.zero27apps.ui.i18n.Strings
+
 /**
  * Instance settings: which section a role may open, and the same value-kind
  * inference the module settings use (one rule, not two).
@@ -19,6 +21,37 @@ object InstanceSettings {
 
     fun sectionsFor(role: String?, categories: List<com.rferic.zero27apps.data.AdminSettingCategoryDto>) =
         categories.filter { canOpen(it.categoryKey, role) }
+
+    /**
+     * Localized title for a known settings category. The server catalog sends
+     * `label`/`help` in English as data; the app translates the canonical keys
+     * (same copy as the panel's `setting-text.ts`) and falls back to the API
+     * text for anything unknown.
+     */
+    fun categoryLabel(categoryKey: String, strings: Strings): String? = when (categoryKey) {
+        "instance" -> strings.adminSettingsInstance
+        "localization" -> strings.adminSettingsLocalization
+        "security" -> strings.adminSettingsSecurity
+        "notifications" -> strings.adminSettingsNotifications
+        "rate_limit" -> strings.adminSettingsRateLimits
+        "invitations" -> strings.adminSettingsInvitations
+        "backups" -> strings.adminSettingsBackups
+        "integrations" -> strings.adminSettingsIntegrations
+        "ai" -> strings.adminAi
+        else -> null
+    }
+
+    fun categoryHelp(categoryKey: String, strings: Strings): String? = when (categoryKey) {
+        "instance" -> strings.adminSettingsInstanceHelp
+        "localization" -> strings.adminSettingsLocalizationHelp
+        "security" -> strings.adminSettingsSecurityHelp
+        "notifications" -> strings.adminSettingsNotificationsHelp
+        "rate_limit" -> strings.adminSettingsRateLimitsHelp
+        "invitations" -> strings.adminSettingsInvitationsHelp
+        "backups" -> strings.adminSettingsBackupsHelp
+        "integrations" -> strings.adminSettingsIntegrationsHelp
+        else -> null
+    }
 
     /** A secret is never rendered, configured or not. */
     fun display(setting: com.rferic.zero27apps.data.AdminSettingDto): String {

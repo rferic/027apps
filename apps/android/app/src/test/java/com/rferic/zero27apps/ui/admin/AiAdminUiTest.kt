@@ -46,7 +46,9 @@ class AiAdminUiTest {
     private val connectorId = "11111111-1111-4111-8111-111111111111"
 
     private fun api(connectors: String, withConnector: Boolean = true): ApiClient {
-        val engine = MockEngine { request ->
+        val engine = MockEngine.create {
+            dispatcher = kotlinx.coroutines.Dispatchers.Unconfined
+            addHandler { request ->
             val path = request.url.encodedPath
             val body = when {
                 path == "/api/v1/settings/ai/connectors" -> connectors
@@ -62,6 +64,7 @@ class AiAdminUiTest {
                 status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
+            }
         }
         return ApiClient(
             baseUrl = "https://027apps.casa.test",

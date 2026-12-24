@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -123,7 +124,9 @@ fun ModulesScreen(
                 modifier = Modifier.weight(1f),
             )
             if (current == null) {
-                TextButton(onClick = { installing = true }) { Text(strings.adminInstall) }
+                TextButton(onClick = { installing = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                    Text(strings.adminInstall)
+                }
             }
         }
 

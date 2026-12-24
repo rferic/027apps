@@ -56,12 +56,18 @@ internal object Captures {
 
     fun api(): ApiClient = ApiClient(
         baseUrl = "https://027apps.casa.test",
-        engine = MockEngine { request ->
-            respond(
-                content = Fixture.body(request.url.encodedPath),
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
+        engine = MockEngine.create {
+            // Unconfined answers on the caller's dispatcher: Robolectric Compose
+            // tests then see the loaded state on the next frame instead of
+            // racing a worker thread.
+            dispatcher = kotlinx.coroutines.Dispatchers.Unconfined
+            addHandler { request ->
+                respond(
+                    content = Fixture.body(request.url.encodedPath),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
         },
         token = { "capture-token" },
         refresh = { RefreshResult.Rejected },
