@@ -123,6 +123,9 @@ import com.rferic.zero27apps.ui.papers.PaperCameraCaptureScreen
 import com.rferic.zero27apps.ui.papers.PaperCategoryChip
 import com.rferic.zero27apps.ui.papers.PaperCategoryPickerSheet
 import com.rferic.zero27apps.ui.papers.PaperDateField
+import com.rferic.zero27apps.ui.papers.PaperImportProgressCard
+import com.rferic.zero27apps.ui.papers.PaperImportResult
+import com.rferic.zero27apps.ui.papers.PaperImportResultCard
 import com.rferic.zero27apps.ui.papers.PaperPassphraseDialog
 import com.rferic.zero27apps.ui.papers.PaperPendingAttachmentsSection
 import com.rferic.zero27apps.ui.papers.PaperQrGlyph
@@ -130,7 +133,8 @@ import com.rferic.zero27apps.ui.papers.PaperQrViewerDialog
 import com.rferic.zero27apps.ui.papers.PaperRenewalHistorySection
 import com.rferic.zero27apps.ui.papers.PaperRenewalSheet
 import com.rferic.zero27apps.ui.papers.paperDateFormat
-import com.rferic.zero27apps.ui.papers.paperImportSummaryLines
+import com.rferic.zero27apps.ui.papers.paperImportFailure
+import com.rferic.zero27apps.ui.papers.paperImportResult
 import com.rferic.zero27apps.ui.papers.rememberPaperDocumentScanner
 import com.rferic.zero27apps.ui.papers.userMessage
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -254,9 +258,9 @@ fun PapersScreen(
     var pendingAdded by remember { mutableStateOf<List<PaperAttachment>?>(null) }
     var pendingAttachmentError by remember { mutableStateOf<PaperAttachmentError?>(null) }
     var importUri by remember { mutableStateOf<Uri?>(null) }
+    var importRetryUri by remember { mutableStateOf<Uri?>(null) }
     var importBusy by remember { mutableStateOf(false) }
-    var importError by remember { mutableStateOf<String?>(null) }
-    var importLines by remember { mutableStateOf<List<String>>(emptyList()) }
+    var importResult by remember { mutableStateOf<PaperImportResult?>(null) }
     var attachmentSummaries by remember {
         mutableStateOf<Map<String, PaperDocumentAttachmentSummary>>(emptyMap())
     }
@@ -398,12 +402,12 @@ fun PapersScreen(
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) {
             scope.launch {
-                importError = null
-                importLines = emptyList()
+                importResult = null
+                importRetryUri = null
                 when (PaperExportFilePicker.classifyBackup(context, uri)) {
                     PaperBackupFileKind.BACKUP -> importUri = uri
-                    PaperBackupFileKind.NOT_BACKUP -> importError = strings.paperExportErrorFormat
-                    PaperBackupFileKind.UNREADABLE -> importError = strings.paperExportErrorIo
+                    PaperBackupFileKind.NOT_BACKUP -> importResult = paperImportFailure(strings.paperExportErrorFormat)
+                    PaperBackupFileKind.UNREADABLE -> importResult = paperImportFailure(strings.paperExportErrorIo)
                 }
             }
         }
@@ -415,18 +419,27 @@ fun PapersScreen(
         else -> strings.paperExportErrorIo
     }
 
+    fun launchImportPicker() {
+        try {
+            importPicker.launch(PaperExportFilePicker.openDocumentIntent())
+        } catch (_: Exception) {
+            importResult = paperImportFailure(strings.paperExportErrorIo)
+        }
+    }
+
     fun startImport(uri: Uri, passphrase: String) {
         val targetStore = store
         if (targetStore == null) {
             importUri = null
-            importError = strings.paperAttachmentSaveFailed
+            importResult = paperImportFailure(strings.paperAttachmentSaveFailed)
+            importRetryUri = uri
             return
         }
         importUri = null
         scope.launch {
             importBusy = true
-            importError = null
-            importLines = emptyList()
+            importResult = null
+            importRetryUri = uri
             try {
                 // Match against the list the server shows right now; a stale
                 // list would wrongly skip a document created on another client.
@@ -444,12 +457,14 @@ fun PapersScreen(
                     openInput = { context.contentResolver.openInputStream(uri) },
                     visibleDocumentIds = visible,
                 )
-                importLines = paperImportSummaryLines(summary, strings)
+                importResult = paperImportResult(summary)
+                importRetryUri = null
                 refreshAttachmentCounts()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (cause: Throwable) {
-                importError = importErrorMessage(cause)
+                importResult = paperImportFailure(importErrorMessage(cause))
+                importRetryUri = uri
             } finally {
                 importBusy = false
             }
@@ -1112,29 +1127,25 @@ fun PapersScreen(
                     }
                 }
                 if (importBusy) {
-                    Text(
-                        strings.paperImportInProgress,
-                        fontSize = 12.sp,
-                        color = palette.mutedForeground,
-                    )
+                    PaperImportProgressCard()
                 }
-                importError?.let { message ->
-                    Text(
-                        message,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp,
+                importResult?.let { result ->
+                    PaperImportResultCard(
+                        result = result,
+                        onDismiss = {
+                            importResult = null
+                            importRetryUri = null
+                        },
+                        onRetry = {
+                            importResult = null
+                            val retryUri = importRetryUri
+                            if (retryUri != null) {
+                                importUri = retryUri
+                            } else {
+                                launchImportPicker()
+                            }
+                        },
                     )
-                }
-                if (importLines.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        importLines.forEach { line ->
-                            Text(
-                                line,
-                                fontSize = 12.sp,
-                                color = palette.foreground,
-                            )
-                        }
-                    }
                 }
                 Row(
                     modifier = Modifier
@@ -1813,17 +1824,15 @@ fun PapersScreen(
                         showRestoreInfo = false
                         val targetStore = store
                         if (targetStore == null) {
-                            importError = strings.paperAttachmentSaveFailed
+                            importResult = paperImportFailure(strings.paperAttachmentSaveFailed)
+                            importRetryUri = null
                         } else if (!targetStore.attachmentsAvailable()) {
-                            importError = strings.paperAttachmentScreenLockRequired
+                            importResult = paperImportFailure(strings.paperAttachmentScreenLockRequired)
+                            importRetryUri = null
                         } else {
-                            importError = null
-                            importLines = emptyList()
-                            try {
-                                importPicker.launch(PaperExportFilePicker.openDocumentIntent())
-                            } catch (_: Exception) {
-                                importError = strings.paperExportErrorIo
-                            }
+                            importResult = null
+                            importRetryUri = null
+                            launchImportPicker()
                         }
                     },
                 )

@@ -191,9 +191,9 @@ tiñe de verde casi la mitad superior; en oscuro, de verde profundo.
 
 - Texto sobre superficie: `mutedForeground` 5,98:1 en claro y 5,9:1 en oscuro. Acento 5,37:1 (claro)
   y 8,46:1 (oscuro). Píldoras de estado entre 4,52:1 y 5,12:1 tras ajustar el tinte.
-- El acento sobre el lavado del gradiente (arriba) baja a ~3,6:1 en claro. Es el resultado de aplicar
-  el 24 % del código; el texto sobre tarjetas y hojas sí cumple AA. Si se exige AA también sobre el
-  lavado, hay que bajar el gradiente en la app, no solo en el mockup. Queda anotado, no oculto.
+- El acento sobre el lavado del gradiente claro cumple AA desde el lote UX 2: el 24 % anterior lo
+  dejaba en ~3,6:1 y ahora ambos clientes mezclan el 6 % del acento sobre el fondo (acento 4,61:1,
+  `muted-foreground` 5,13:1); el texto sobre tarjetas y hojas mantiene su contraste.
 - Foco visible con `:focus-visible` y `aria-current`/`aria-selected` donde aplica.
 - Revisado con render headless a **390 px y 1200 px**: `scrollWidth == clientWidth` en las 15
   superficies (14 pantallas + el estado del FAB), sin scroll horizontal, y ningún objetivo táctil

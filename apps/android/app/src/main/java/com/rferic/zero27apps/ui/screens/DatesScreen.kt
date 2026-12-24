@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -595,11 +597,13 @@ private fun DatesPill(
     label: String,
     selected: Boolean,
     role: Role = Role.Tab,
+    testTag: String? = null,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
     Box(
         Modifier
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .selectable(selected = selected, role = role, onClick = onClick)
             .background(
                 if (selected) palette.accent.copy(alpha = 0.12f) else palette.muted,
@@ -1418,44 +1422,78 @@ internal fun DatesFormSheet(
 
             DatesSectionTitle(strings.datesReminders, palette)
             draft.reminders.forEachIndexed { index, reminder ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("dates-reminder-${index + 1}"),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    OutlinedTextField(
-                        value = reminder.value,
-                        onValueChange = { value ->
-                            draft = draft.copy(
-                                reminders = draft.reminders.toMutableList().also { list ->
-                                    list[index] = reminder.copy(value = value)
-                                },
-                            )
-                        },
-                        label = { Text(strings.datesReminderN.replace("{n}", "${index + 1}")) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                    DatesPill(strings.datesUnitDays, reminder.unit == "days", role = Role.RadioButton) {
-                        draft = draft.copy(
-                            reminders = draft.reminders.toMutableList().also { list ->
-                                list[index] = reminder.copy(unit = "days")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = reminder.value,
+                            onValueChange = { value ->
+                                draft = draft.copy(
+                                    reminders = draft.reminders.toMutableList().also { list ->
+                                        list[index] = reminder.copy(value = value)
+                                    },
+                                )
                             },
+                            label = { Text(strings.datesReminderN.replace("{n}", "${index + 1}")) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("dates-reminder-value-${index + 1}"),
                         )
+                        Row(
+                            modifier = Modifier.selectableGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            DatesPill(
+                                strings.datesUnitDays,
+                                reminder.unit == "days",
+                                role = Role.RadioButton,
+                                testTag = "dates-reminder-unit-days-${index + 1}",
+                            ) {
+                                draft = draft.copy(
+                                    reminders = draft.reminders.toMutableList().also { list ->
+                                        list[index] = reminder.copy(unit = "days")
+                                    },
+                                )
+                            }
+                            DatesPill(
+                                strings.datesUnitHours,
+                                reminder.unit == "hours",
+                                role = Role.RadioButton,
+                                testTag = "dates-reminder-unit-hours-${index + 1}",
+                            ) {
+                                draft = draft.copy(
+                                    reminders = draft.reminders.toMutableList().also { list ->
+                                        list[index] = reminder.copy(unit = "hours")
+                                    },
+                                )
+                            }
+                        }
                     }
-                    DatesPill(strings.datesUnitHours, reminder.unit == "hours", role = Role.RadioButton) {
-                        draft = draft.copy(
-                            reminders = draft.reminders.toMutableList().also { list ->
-                                list[index] = reminder.copy(unit = "hours")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(
+                            onClick = {
+                                draft = draft.copy(
+                                    reminders = draft.reminders.toMutableList().also { it.removeAt(index) },
+                                )
                             },
-                        )
-                    }
-                    TextButton(onClick = {
-                        draft = draft.copy(
-                            reminders = draft.reminders.toMutableList().also { it.removeAt(index) },
-                        )
-                    }) {
-                        Text(strings.remove, fontSize = 12.sp)
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("dates-reminder-remove-${index + 1}"),
+                        ) {
+                            Text(strings.remove, fontSize = 12.sp)
+                        }
                     }
                 }
             }

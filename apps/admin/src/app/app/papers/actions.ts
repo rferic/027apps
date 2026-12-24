@@ -41,13 +41,22 @@ export async function revealDocumentNumberAction(
   return revealDocumentNumberForUser(user.id, documentId);
 }
 
+export type PaperActionOutcome =
+  | "archived"
+  | "unarchived"
+  | "renewal_started"
+  | "renewal_finished"
+  | "renewal_cancelled";
+
 /**
  * Result of every Papers form action. Failures carry the domain or guard code
- * so the screen shows the same sentence in the request language.
+ * so the screen shows the same sentence in the request language; completed
+ * actions carry the outcome the detail screen announces in a status region.
  */
 export interface PaperActionState {
   status: "idle" | "success" | "error";
   failure?: PaperFailure;
+  outcome?: PaperActionOutcome;
 }
 
 function failureOf(error: unknown): PaperFailure {
@@ -313,7 +322,15 @@ export async function renewDocumentAction(
     return { status: "error", failure: failureOf(error) };
   }
   refresh();
-  return { status: "success" };
+  return {
+    status: "success",
+    outcome:
+      parsed.data.action === "start"
+        ? "renewal_started"
+        : parsed.data.action === "finish"
+          ? "renewal_finished"
+          : "renewal_cancelled",
+  };
 }
 
 /** Archives or unarchives a document without changing its renewal state. */
@@ -335,5 +352,8 @@ export async function archiveDocumentAction(
     return { status: "error", failure: failureOf(error) };
   }
   refresh();
-  return { status: "success" };
+  return {
+    status: "success",
+    outcome: parsed.data.archived === "true" ? "archived" : "unarchived",
+  };
 }

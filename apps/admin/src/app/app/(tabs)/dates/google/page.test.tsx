@@ -16,7 +16,10 @@ vi.mock("@/lib/app/dates-google", () => ({ loadDatesGooglePage: mocks.loadDatesG
 vi.mock("@/lib/request-locale", () => ({ requestLocale: async () => "en" }));
 vi.mock("@/lib/app/icons", () => ({ loadModuleIcon: mocks.loadModuleIcon }));
 vi.mock("@/lib/app/modules", () => ({ loadAppModules: mocks.loadAppModules }));
-vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
+vi.mock("@/lib/app/profile", () => ({
+  loadProfileTimezone: async () => "Europe/Madrid",
+}));
+vi.mock("next/navigation", () => ({ notFound: mocks.notFound, useSearchParams: () => new URLSearchParams() }));
 
 import DatesGooglePage from "./page";
 
@@ -109,6 +112,9 @@ describe("/app/dates/google", () => {
     expect(html).toContain("Family");
     expect(html).toContain("Connected");
     expect(html).toContain("Last sync");
+    // The profile timezone (Europe/Madrid) adds the local hour and minutes.
+    expect(html).toContain("Dec 22, 2026, 11:00");
+    expect(html).not.toContain("Dec 22, 2026, 10:00");
     expect(html).toContain("Last error: google_error_500");
     expect(html).toContain('name="calendarId"');
     expect(html).toContain("Ana (Primary)");
@@ -120,6 +126,10 @@ describe("/app/dates/google", () => {
     expect(html).toContain("Save calendar");
     expect(html).toContain("Sync now");
     expect(html).toContain("Disconnect Google Calendar");
+    expect(html).toContain("Disconnect Google Calendar?");
+    expect(html).toContain(
+      "Your synced events stay in Dates, and sync stops until you connect again.",
+    );
     expect(html).toContain("Sync finished.");
     expect(html).toContain("Default calendar");
     expect(html).toContain(

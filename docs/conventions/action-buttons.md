@@ -72,6 +72,16 @@ repartir botones a ancho completo.
   confirmación; panel del módulo de ajustes.
 - **Landing/AI**: los diálogos y botones de la guía de conexión mantienen la alineación a la
   derecha y los 44 px.
+- **Panel y PWA**: el panel renderiza en cliente las ramas condicionales de Papeles (fecha →
+  alertas → editor de días; modo de número → nuevo número) y la PWA conserva el descarte
+  protegido, el foco modal y los anuncios de éxito con `role="status"`.
+- **Google Calendar**: la vuelta del consentimiento en Android distingue espera, comprobación,
+  conectado y no completado con cancelar/reintentar; la PWA muestra la última sincronización en
+  la zona del perfil, pide confirmación al desconectar y anuncia el resultado con `role="status"`.
+- **Contraste**: el lavado del degradado claro baja al 6 % en Android y web para que el acento
+  (4,61:1) y el texto secundario (5,13:1) cumplan AA; el resto de pares mantiene su contraste.
+- **Login PWA**: mostrar/ocultar contraseña con etiqueta dinámica y 44 px, manteniendo el foco,
+  y errores/avisos en regiones `role="alert"`/`status`.
 
 ## Pruebas
 
@@ -84,3 +94,8 @@ repartir botones a ancho completo.
   altura mínima y separación.
 - Comportamiento por pantalla en los tests existentes de PWA, panel y páginas de módulo; los
   tests de `apps/admin` se ejecutan con `pnpm --filter admin test`.
+- `login-form.interaction.test.tsx`, `google-forms.interaction.test.tsx`,
+  `document-form-fields.interaction.test.tsx` y
+  `paper-detail-actions.interaction.test.tsx` cubren el interruptor de
+  contraseña, la confirmación de desconexión, las ramas condicionales del panel
+  y los avisos `role="status"` de Papeles.

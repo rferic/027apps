@@ -716,4 +716,72 @@ class DatesGoogleScreenTest {
         compose.waitForIdle()
         awaitText(strings.datesGoogleIntro)
     }
+
+    // --- Browser consent wait ----------------------------------------------
+
+    private fun resumeFromBackground() {
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `returning from the browser without completing explains it and offers cancel and retry`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":null}"""
+        }
+        val urls = mutableListOf<String>()
+        renderSettings(mock, urls)
+        awaitText(strings.datesGoogleIntro)
+        compose.onNodeWithTag("google-settings-connect").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { urls.isNotEmpty() }
+        awaitText(strings.datesGoogleConnectBrowser)
+        awaitTag("google-browser-wait")
+
+        // Back from the browser while the server still has no connection.
+        resumeFromBackground()
+        awaitText(strings.datesGoogleConnectionNotCompleted)
+        awaitTag("google-browser-retry")
+        awaitTag("google-browser-cancel")
+
+        compose.onNodeWithTag("google-browser-retry").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { urls.size == 2 }
+        awaitText(strings.datesGoogleConnectBrowser)
+
+        compose.onNodeWithTag("google-browser-cancel").performClick()
+        compose.waitForIdle()
+        assertTrue(
+            compose.onAllNodesWithTag("google-browser-wait", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        assertEquals(2, mock.calls.count { it == "POST /api/v1/dates/google/connect" })
+    }
+
+    @Test
+    fun `returning from a completed consent announces connected once and clears the wait`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":null}"""
+        }
+        val urls = mutableListOf<String>()
+        renderSettings(mock, urls)
+        awaitText(strings.datesGoogleIntro)
+        compose.onNodeWithTag("google-settings-connect").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { urls.isNotEmpty() }
+        awaitText(strings.datesGoogleConnectBrowser)
+
+        mock.statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"family-1","calendarSummary":"Familia","status":"connected","lastSyncAt":null,"lastError":null}}"""
+        resumeFromBackground()
+        awaitText(strings.datesGoogleConnectedOk)
+        awaitText("ana@example.com")
+        compose.waitForIdle()
+        assertTrue(
+            compose.onAllNodesWithTag("google-browser-wait", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        assertEquals(
+            1,
+            compose.onAllNodesWithText(strings.datesGoogleConnected, useUnmergedTree = true)
+                .fetchSemanticsNodes().size,
+        )
+    }
 }

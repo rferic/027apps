@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -365,6 +366,45 @@ class DatesFormTest {
         render(editing = allSelected, candidates = listOf(people.first()))
         awaitText("Todas las personas con acceso están seleccionadas.")
         assertTrue(compose.onAllNodesWithTag("dates-participant-suggestions").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "es-rES-w360dp-h800dp-xxhdpi", sdk = [35], application = Application::class)
+    fun `reminder row reflows with labelled unit radios and a 48dp remove at 360dp`() {
+        render()
+        awaitText("Recordatorio")
+        compose.onNodeWithText("Añadir recordatorio").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("dates-reminder-value-1").performScrollTo().assertExists()
+        compose.onNodeWithTag("dates-reminder-unit-days-1").assertIsSelected()
+        compose.onNodeWithTag("dates-reminder-unit-hours-1").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dates-reminder-unit-hours-1").assertIsSelected()
+
+        val row = compose.onNodeWithTag("dates-reminder-1").getUnclippedBoundsInRoot()
+        assertTrue("reminder row starts off screen: ${row.left}", row.left.value >= 0f)
+        assertTrue("reminder row exceeds 360dp: ${row.right}", row.right.value <= 360f)
+        val remove = compose.onNodeWithTag("dates-reminder-remove-1").getUnclippedBoundsInRoot()
+        assertTrue(
+            "remove target is under 48dp: ${remove.bottom - remove.top}",
+            (remove.bottom - remove.top).value >= 47.5f,
+        )
+    }
+
+    @Test
+    fun `participant inputs keep visible labels and announce the match count`() {
+        render(candidates = people)
+        awaitText("Recordatorio")
+        compose.onNodeWithTag("dates-participant-search").performScrollTo()
+        compose.onNodeWithText("Buscar persona…", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Nombre del invitado", useUnmergedTree = true).assertExists()
+
+        compose.onNodeWithTag("dates-participant-search").performTextInput("jose")
+        compose.waitForIdle()
+        awaitText("Coincidencias: 1")
+        compose.onNodeWithText("Buscar persona…", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("dates-participant-results-count").assertExists()
     }
 
     @Test

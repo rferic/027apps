@@ -8,6 +8,44 @@ import { describe, expect, it } from "vitest";
  * and guarantee the viewport and safe-area rules are present.
  */
 const CSS = readFileSync(fileURLToPath(new URL("./app.css", import.meta.url)), "utf8");
+const DESIGN_TOKENS = readFileSync(
+  fileURLToPath(new URL("../../design-tokens.css", import.meta.url)),
+  "utf8",
+);
+
+function tokenOf(name: string): string {
+  const root = DESIGN_TOKENS.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
+  const value = root.match(new RegExp(`--${name}\\s*:\\s*(#[0-9a-fA-F]{6})`))?.[1];
+  if (!value) throw new Error(`--${name} not found in design-tokens.css`);
+  return value;
+}
+
+function luminance(hex: string): number {
+  const channels = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
+  const [r, g, b] = channels.map((channel) =>
+    channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  ) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(left: string, right: string): number {
+  const [high, low] = [luminance(left), luminance(right)].sort((a, b) => b - a) as [
+    number,
+    number,
+  ];
+  return (high + 0.05) / (low + 0.05);
+}
+
+function mix(from: string, to: string, percent: number): string {
+  const channels = [1, 3, 5].map((index) => {
+    const a = parseInt(from.slice(index, index + 2), 16);
+    const b = parseInt(to.slice(index, index + 2), 16);
+    return Math.round(a * percent + b * (1 - percent))
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
 
 const rule = (selector: string): RegExp =>
   new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{[\\s\\S]*?\\}`);
@@ -30,6 +68,14 @@ describe("app shell CSS", () => {
     expect(CSS.match(rule(".app-tab-label"))?.[0]).toContain("font-size: 11px");
     expect(CSS).toContain('.app-tab[aria-current="page"]');
     expect(CSS).toMatch(/\.app-tab\[aria-current="page"\]\s*\{\s*color:\s*var\(--accent\)/);
+  });
+
+  it("keeps the light gradient wash light enough for AA accent and muted text", () => {
+    const frame = CSS.match(rule(".app-frame"))?.[0] ?? "";
+    expect(frame).toContain("color-mix(in srgb, var(--accent) 6%, var(--background))");
+    const wash = mix(tokenOf("accent"), tokenOf("background"), 0.06);
+    expect(contrast(tokenOf("accent"), wash)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokenOf("muted-foreground"), wash)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("does not let the app scroll sideways", () => {

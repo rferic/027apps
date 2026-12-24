@@ -32,7 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,6 +109,9 @@ internal fun DatesParticipantPicker(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.mutedForeground,
+                modifier = Modifier
+                    .testTag("dates-participant-selected-count")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -152,7 +158,7 @@ internal fun DatesParticipantPicker(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(strings.datesParticipantSearchHint) },
+                label = { Text(strings.datesParticipantSearchHint) },
                 leadingIcon = {
                     Icon(
                         Icons.Filled.Search,
@@ -193,9 +199,20 @@ internal fun DatesParticipantPicker(
                         strings.datesParticipantNoResults,
                         fontSize = 12.sp,
                         color = palette.mutedForeground,
-                        modifier = Modifier.testTag("dates-participant-no-results"),
+                        modifier = Modifier
+                            .testTag("dates-participant-no-results")
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 } else {
+                    Text(
+                        strings.datesParticipantResultsCount.replace("{count}", matches.size.toString()),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.mutedForeground,
+                        modifier = Modifier
+                            .testTag("dates-participant-results-count")
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -255,7 +272,14 @@ internal fun DatesParticipantPicker(
             OutlinedTextField(
                 value = guestName,
                 onValueChange = { guestName = it },
-                placeholder = { Text(strings.datesParticipantGuestName) },
+                label = { Text(strings.datesParticipantGuestName) },
+                supportingText = {
+                    Text(
+                        strings.datesParticipantGuestHint,
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                },
                 singleLine = true,
                 keyboardOptions = WordsKeyboardOptions,
                 modifier = Modifier
@@ -275,11 +299,6 @@ internal fun DatesParticipantPicker(
                 )
             }
         }
-        Text(
-            strings.datesParticipantGuestHint,
-            fontSize = 11.sp,
-            color = palette.mutedForeground,
-        )
     }
 }
 

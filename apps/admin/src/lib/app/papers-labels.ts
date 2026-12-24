@@ -76,6 +76,9 @@ export interface PaperLabels extends DocumentListLabels {
   newExpiryDate: string;
   finishRenewal: string;
   cancelRenewal: string;
+  renewalStartedOk: string;
+  renewalFinishedOk: string;
+  renewalCancelledOk: string;
   numberChange: string;
   keepNumber: string;
   changeNumber: string;
@@ -87,6 +90,8 @@ export interface PaperLabels extends DocumentListLabels {
   keepCurrentNumber: string;
   archive: string;
   unarchive: string;
+  archivedOk: string;
+  unarchivedOk: string;
   areYouSure: string;
   searchCategories: string;
   unsavedChanges: string;
@@ -288,6 +293,9 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     newExpiryDate: tr("New expiry date"),
     finishRenewal: tr("Finish renewal"),
     cancelRenewal: tr("Cancel renewal"),
+    renewalStartedOk: tr("Renewal started"),
+    renewalFinishedOk: tr("Renewal completed"),
+    renewalCancelledOk: tr("Renewal cancelled"),
     numberChange: tr("Does the number change?"),
     keepNumber: tr("Keep the same number"),
     changeNumber: tr("Change the number"),
@@ -299,6 +307,8 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     keepCurrentNumber: tr("Keep the current number"),
     archive: tr("Archive"),
     unarchive: tr("Unarchive"),
+    archivedOk: tr("Document archived"),
+    unarchivedOk: tr("Document unarchived"),
     areYouSure: tr("Are you sure?"),
     searchCategories: tr("Search categories"),
     unsavedChanges: tr("Discard unsaved changes?"),
