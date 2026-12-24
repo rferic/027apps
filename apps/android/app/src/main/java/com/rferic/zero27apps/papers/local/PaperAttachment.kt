@@ -178,12 +178,52 @@ internal object PaperAttachmentPaths {
     private val DOCUMENT_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
     private val ATTACHMENT_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
     private val CYCLE_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+    private val NAMESPACE = Regex("^[0-9a-f]{64}$")
 
     private const val APP_DIR = "027apps"
     private const val PAPERS_DIR = "papers"
 
-    fun root(filesDir: java.io.File): java.io.File =
-        java.io.File(java.io.File(filesDir, APP_DIR), PAPERS_DIR)
+    /**
+     * The store root. With a [namespace] it is scoped to one normalized
+     * instance+user, so two accounts on a shared phone never see each other's
+     * files, wrapped key, metadata or unlock state (F-03). `null` keeps the
+     * legacy flat root for tests and the one-time migration.
+     */
+    fun root(filesDir: java.io.File, namespace: String? = null): java.io.File {
+        val base = java.io.File(java.io.File(filesDir, APP_DIR), PAPERS_DIR)
+        return if (namespace == null) base else java.io.File(base, namespace)
+    }
+
+    /**
+     * A stable, collision-resistant directory name for one instance+user pair.
+     * The instance and user are normalized upstream; hashing them keeps the
+     * directory name filesystem-safe and never leaks either into a path.
+     */
+    fun namespaceOf(instance: String, userId: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("$instance\u0000$userId".toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+    }
+
+    /**
+     * One-time migration for installs that predate namespacing: files and index
+     * that still sit directly under the legacy flat root are moved into the
+     * target namespace root. Namespace directories (64-hex) are left alone.
+     */
+    fun migrateLegacyRoot(filesDir: java.io.File, targetRoot: java.io.File) {
+        val legacyRoot = root(filesDir)
+        if (!legacyRoot.exists()) return
+        targetRoot.mkdirs()
+        for (entry in legacyRoot.listFiles() ?: emptyArray()) {
+            if (entry.name == targetRoot.name) continue
+            if (NAMESPACE.matches(entry.name)) continue
+            val target = java.io.File(targetRoot, entry.name)
+            if (target.exists()) continue
+            runCatching { entry.renameTo(target) }
+        }
+    }
+
+    fun isNamespaceDirectory(file: java.io.File): Boolean = NAMESPACE.matches(file.name)
 
     /** Legacy encrypted index kept only to migrate existing installs. */
     fun index(root: java.io.File): java.io.File = java.io.File(root, "index.enc")

@@ -29,6 +29,9 @@ const DB_NAME = "027apps-finances-import";
 const DB_VERSION = 1;
 const STORE = "extraction-jobs";
 
+/** A persisted statement is dropped after 24 hours at rest (F-05). */
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
 export function financesExtractionJobKey(userId: string, accountId: string): string {
   return `extraction:${userId}:${accountId}`;
 }
@@ -126,6 +129,11 @@ export async function loadFinancesExtractionJob(
     await clearFinancesExtractionJob(key);
     return null;
   }
+  // F-05: the persisted statement bytes are sensitive; discard after the TTL.
+  if (Date.now() - value.updatedAt > MAX_AGE_MS) {
+    await clearFinancesExtractionJob(key);
+    return null;
+  }
   return { ...value, bytes: value.bytes as ArrayBuffer };
 }
 
@@ -137,6 +145,36 @@ export async function clearFinancesExtractionJob(key: string): Promise<void> {
       const tx = db.transaction(STORE, "readwrite");
       tx.objectStore(STORE).delete(key);
       tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    } finally {
+      db.close();
+    }
+  });
+}
+
+/** Removes every saved extraction job for one user (logout/account change, F-05). */
+export async function clearFinancesExtractionJobsForUser(userId: string): Promise<void> {
+  const db = await openDatabase();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      const prefix = `extraction:${userId}:`;
+      const request = store.openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (cursor) {
+          if (typeof cursor.key === "string" && cursor.key.startsWith(prefix)) cursor.delete();
+          cursor.continue();
+          return;
+        }
+        resolve();
+      };
+      request.onerror = () => resolve();
       tx.onerror = () => resolve();
       tx.onabort = () => resolve();
     } catch {

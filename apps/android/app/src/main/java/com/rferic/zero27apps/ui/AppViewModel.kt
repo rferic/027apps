@@ -28,6 +28,9 @@ import com.rferic.zero27apps.data.ModuleDto
 import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.data.WidgetDto
 import com.rferic.zero27apps.data.FinancesExtractionRunner
+import com.rferic.zero27apps.data.FinancesExtractionStore
+import com.rferic.zero27apps.data.FinancesReviewDraftStore
+import com.rferic.zero27apps.papers.local.PaperLocalAttachments
 import com.rferic.zero27apps.data.PatchMeRequest
 import com.rferic.zero27apps.data.RedeemRequest
 import com.rferic.zero27apps.data.RefreshResult
@@ -321,7 +324,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val preview = runCatching {
                     publicApi(link.instance).use { it.invitationPreview(link.token) }
                 }.getOrNull()
-                _invite.value = InviteState(confirmSwitch = account, preview = preview)
+                _invite.value = InviteState(confirmSwitch = account, switchInstance = link.instance, preview = preview)
             }
             return
         }
@@ -801,6 +804,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * left `login()` without a client and it returned in silence.
      */
     private suspend fun endSession(revoked: Boolean) {
+        // F-05: clear the signed-out user's persisted financial data (statement
+        // bytes, chunk plan and review draft) before the session is forgotten,
+        // so a later account on a shared device cannot read the previous one's
+        // statements.
+        clearFinancesDrafts()
+        // F-03: wipe the in-memory Papers unlock session so the next account's
+        // protected operations prompt again instead of reusing the key.
+        PaperLocalAttachments.clearUnlockSession()
         // Logging out ends any in-memory statement extraction and its foreground service.
         FinancesExtractionRunner.shared.reset()
         if (!revoked) {
@@ -821,6 +832,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         prefs.remove(LOCATION_KEY)
         _login.value = LoginState()
         awaitLogin(if (revoked) LoginNotice.SESSION_REVOKED else null)
+    }
+
+    /** Deletes the signed-out user's persisted statement and review draft (F-05). */
+    private fun clearFinancesDrafts() {
+        val userId = (_state.value as? AppState.SignedIn)?.user?.id ?: return
+        FinancesExtractionStore(getApplication(), userId).clear()
+        FinancesReviewDraftStore(getApplication(), userId).clear()
     }
 
     /**
@@ -988,6 +1006,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun changeInstance(raw: String): Boolean {
         val normalized = ServerUrl.normalize(raw, requireHttps = !BuildConfig.DEBUG) ?: return false
         viewModelScope.launch {
+            clearFinancesDrafts()
+            PaperLocalAttachments.clearUnlockSession()
             FinancesExtractionRunner.shared.reset()
             val registrar = FcmRegistrar(getApplication())
             registrar.deviceId()?.let { id -> runCatching { client?.revokeOwnDevice(id) } }

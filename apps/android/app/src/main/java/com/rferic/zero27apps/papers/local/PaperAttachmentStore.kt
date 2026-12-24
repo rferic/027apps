@@ -31,8 +31,9 @@ class PaperAttachmentStore(
     private val newAttachmentId: () -> String = { UUID.randomUUID().toString() },
     private val fileDeleter: (File) -> Boolean = { it.delete() },
     private val qrProbe: (ByteArray) -> PaperQrDetection? = { bytes -> PaperQrDecoder.detect(bytes) },
+    private val namespace: String? = null,
 ) {
-    internal val rootDir: File = PaperAttachmentPaths.root(filesDir)
+    internal val rootDir: File = PaperAttachmentPaths.root(filesDir, namespace)
     private val metaFile: File get() = PaperAttachmentPaths.metaIndex(rootDir)
     private val legacyIndexFile: File get() = PaperAttachmentPaths.index(rootDir)
     private val json = Json {
@@ -594,18 +595,22 @@ class PaperAttachmentStore(
     /**
      * Reads every local attachment decrypted in memory after a single unlock.
      * Used only by the encrypted export; callers must wipe every returned byte
-     * array after writing the container.
+     * array after writing the container. When [visibleDocumentIds] is given,
+     * only attachments of those documents are returned, so export never ships
+     * an orphaned file another read already removed (F-03).
      */
-    suspend fun readAllForExport(): List<PaperStoredAttachment> {
+    suspend fun readAllForExport(visibleDocumentIds: Set<String>? = null): List<PaperStoredAttachment> {
         requireStorageAvailable()
         if (!metaFile.exists() && !legacyIndexFile.exists()) return emptyList()
         return crypto.withUnlockedKey { key ->
             val index = loadUnlockedIndex(key)
             val result = mutableListOf<PaperStoredAttachment>()
             try {
-                val ordered = index.attachments.sortedWith(
-                    compareBy<PaperAttachment>({ it.createdAt }, { it.attachmentId }),
-                )
+                val ordered = index.attachments
+                    .filter { visibleDocumentIds == null || it.documentId in visibleDocumentIds }
+                    .sortedWith(
+                        compareBy<PaperAttachment>({ it.createdAt }, { it.attachmentId }),
+                    )
                 for (attachment in ordered) {
                     val file = PaperAttachmentPaths.attachmentFile(
                         rootDir,

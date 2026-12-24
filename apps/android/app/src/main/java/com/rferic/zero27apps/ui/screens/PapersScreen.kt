@@ -158,6 +158,8 @@ fun PapersScreen(
     api: ApiClient,
     locale: String,
     eventsAvailable: Boolean,
+    instance: String?,
+    callerId: String?,
     moduleName: String = "Papers",
     moduleIconUrl: String? = null,
     moduleIconHeaders: Map<String, String> = emptyMap(),
@@ -194,12 +196,14 @@ fun PapersScreen(
         }
     }
 
-    val createdStore = remember(context, strings) {
+    val createdStore = remember(context, strings, instance, callerId) {
         context.findFragmentActivity()?.let { activity ->
             PaperLocalAttachments.createStore(
                 activity = activity,
                 title = { strings.paperAttachmentAuthTitle },
                 subtitle = { strings.paperAttachmentAuthSubtitle },
+                instance = instance,
+                userId = callerId,
             )
         }
     }

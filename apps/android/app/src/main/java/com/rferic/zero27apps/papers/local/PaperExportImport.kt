@@ -18,12 +18,13 @@ import kotlinx.coroutines.withContext
 class PaperExportImport(private val store: PaperAttachmentStore) {
     suspend fun export(
         passphrase: String,
+        visibleDocumentIds: Set<String>? = null,
         openOutput: () -> OutputStream?,
     ): Int {
         PaperExportRules.passphraseIssue(passphrase, passphrase)?.let {
             throw PaperExportImportException(it)
         }
-        val attachments = withContext(Dispatchers.IO) { store.readAllForExport() }
+        val attachments = withContext(Dispatchers.IO) { store.readAllForExport(visibleDocumentIds) }
         if (attachments.isEmpty()) {
             throw PaperExportImportException(PaperExportImportError.EMPTY_EXPORT)
         }

@@ -30,6 +30,24 @@ function fakeWindow(initial: Record<string, string> = {}) {
   };
 }
 
+function memoryStorage(initial: Record<string, string> = {}): Storage {
+  const values = new Map(Object.entries(initial));
+  return {
+    get length() {
+      return values.size;
+    },
+    clear: () => values.clear(),
+    getItem: (key: string) => values.get(key) ?? null,
+    key: (index: number) => [...values.keys()][index] ?? null,
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -78,5 +96,21 @@ describe("syncPwaSessionUser", () => {
 
     expect(stores.size).toBe(1);
     expect(cachesMock.delete).not.toHaveBeenCalled();
+  });
+
+  it("clears the previous user's financial drafts on account change (F-05)", async () => {
+    const { cachesMock } = fakeCaches(["027apps-app-shell-v3"]);
+    vi.stubGlobal("caches", cachesMock);
+    vi.stubGlobal("window", fakeWindow({ [PWA_SESSION_STORAGE_KEY]: "user-1" }));
+    const drafts = memoryStorage({
+      "027apps:finances-review-draft:user-1:account-1": "{}",
+      "027apps:finances-review-draft:user-2:account-1": "{}",
+    });
+    vi.stubGlobal("localStorage", drafts);
+
+    await syncPwaSessionUser("user-2");
+
+    expect(drafts.getItem("027apps:finances-review-draft:user-1:account-1")).toBeNull();
+    expect(drafts.getItem("027apps:finances-review-draft:user-2:account-1")).toBe("{}");
   });
 });
