@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,7 +98,9 @@ fun CategoriesScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { creating = true }) { Text(strings.adminCategoryNew) }
+            TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(strings.adminCategoryNew)
+            }
         }
 
         val current = open

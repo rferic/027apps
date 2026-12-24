@@ -20,6 +20,15 @@ object AdminAccess {
     /** `security` settings are the only section a plain `admin` cannot touch. */
     fun canEditSecurity(role: String?): Boolean = role == SUPER_ADMIN
 
+    /**
+     * Account lifecycle (deactivate, reactivate and purge) requires the
+     * `users:deactivate` scope, which the server grants to `super_admin` only
+     * (`packages/core/src/auth/guard.ts`, `packages/core/src/users/api.ts`).
+     * The panel already hides those actions from a plain `admin`; the app must
+     * not offer what the server would answer with `403`.
+     */
+    fun canDeactivateUsers(role: String?): Boolean = role == SUPER_ADMIN
+
     /** What the section renders: the list of blocks, or the honest denial. */
     sealed interface State {
         data object Loading : State
@@ -37,20 +46,20 @@ object AdminAccess {
 }
 
 /**
- * The blocks of the section, in the order the approved mockup fixes. The key is
- * stable: it is what the navigation and the future deep links carry.
+ * The blocks of the section, in the order the approved Centro de mando groups
+ * them: Personas y acceso · Plataforma · Ajustes. The key is stable: it is what
+ * the navigation carries.
  */
 enum class AdminSection(val key: String) {
-    HOME("home"),
     PEOPLE("people"),
     INVITATIONS("invitations"),
-    MODULES("modules"),
+    REQUESTS("requests"),
     ACCESS("access"),
-    KEYS("keys"),
+    MODULES("modules"),
     BACKUPS("backups"),
     AI("ai"),
+    KEYS("keys"),
     SETTINGS("settings"),
-    REQUESTS("requests"),
 }
 
 val ADMIN_SECTIONS: List<AdminSection> = AdminSection.entries.toList()

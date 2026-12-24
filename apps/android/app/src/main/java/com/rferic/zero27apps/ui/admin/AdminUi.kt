@@ -3,10 +3,12 @@ package com.rferic.zero27apps.ui.admin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,14 +17,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.ApiException
+import com.rferic.zero27apps.ui.ShellNavigation
+import com.rferic.zero27apps.ui.components.AppBottomBar
+import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
@@ -35,10 +42,19 @@ import com.rferic.zero27apps.ui.theme.LocalPalette
 internal const val AdminFrameTag = "admin-frame"
 
 /**
- * The frame of every Administration screen. The section mounts outside the shell
- * (it replaces it while open), so it gets Material3's [Scaffold] —the same one
- * the shell uses— instead of a hand-computed padding: its own header then sits
+ * Where a bottom-tab tap goes while an Administración screen is open. `AppRoot`
+ * provides it so the section keeps the app's bottom bar visible (selected on
+ * Ajustes) instead of hiding the shell; tests and captures leave it `null` and
+ * draw the frame alone.
+ */
+val LocalAdminTabSelect = staticCompositionLocalOf<((Int) -> Unit)?> { null }
+
+/**
+ * The frame of every Administration screen. The section opens over the shell
+ * content; each screen still carries its own [Scaffold] so its header sits
  * below the status bar and its actions stay tappable on edge-to-edge devices.
+ * When [LocalAdminTabSelect] is provided the shared bottom bar stays visible
+ * under the screen, with Ajustes selected, so the app context is never lost.
  */
 @Composable
 internal fun AdminFrame(
@@ -46,7 +62,25 @@ internal fun AdminFrame(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold(containerColor = Color.Transparent, contentWindowInsets = contentWindowInsets) { padding ->
+    val selectTab = LocalAdminTabSelect.current
+    val strings = LocalStrings.current
+    val palette = LocalPalette.current
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = contentWindowInsets,
+        bottomBar = {
+            if (selectTab != null) {
+                AppBottomBar(
+                    selected = ShellNavigation.SETTINGS,
+                    homeLabel = strings.home,
+                    modulesLabel = strings.modules,
+                    settingsLabel = strings.settings,
+                    palette = palette,
+                    onSelect = selectTab,
+                )
+            }
+        },
+    ) { padding ->
         Column(
             modifier = modifier
                 .fillMaxSize()
@@ -109,17 +143,24 @@ internal fun AdminSettingRow(
 @Composable
 internal fun AdminChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    Text(
-        label,
-        fontSize = 11.sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        color = if (selected) palette.accent else palette.mutedForeground,
+    val shape = RoundedCornerShape(999.dp)
+    Box(
         modifier = Modifier
+            .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+            .clip(shape)
             .clickable(onClick = onClick)
-            .background(if (selected) palette.successSubtle else palette.surface, RoundedCornerShape(999.dp))
-            .border(1.dp, if (selected) palette.accent else palette.border, RoundedCornerShape(999.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    )
+            .background(if (selected) palette.successSubtle else palette.surface, shape)
+            .border(1.dp, if (selected) palette.accent else palette.border, shape)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) palette.accent else palette.mutedForeground,
+        )
+    }
 }
 
 /** A row of chips that can wrap is a Row with scrolling in this app; see screens. */

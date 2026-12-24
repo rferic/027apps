@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -72,12 +73,12 @@ import com.rferic.zero27apps.ui.admin.AdminAccess
 import com.rferic.zero27apps.ui.admin.AdminScreen
 import com.rferic.zero27apps.ui.admin.AiAdminScreen
 import com.rferic.zero27apps.ui.admin.ApiKeysScreen
-import com.rferic.zero27apps.ui.admin.AdminHomeScreen
 import com.rferic.zero27apps.ui.admin.BackupsScreen
 import com.rferic.zero27apps.ui.admin.CategoriesScreen
 import com.rferic.zero27apps.ui.admin.InvitationRequestsScreen
 import com.rferic.zero27apps.ui.admin.InstanceSettingsScreen
 import com.rferic.zero27apps.ui.admin.AdminSection
+import com.rferic.zero27apps.ui.admin.LocalAdminTabSelect
 import com.rferic.zero27apps.ui.admin.InvitationsScreen
 import com.rferic.zero27apps.ui.admin.ModulesScreen
 import com.rferic.zero27apps.ui.admin.PeopleScreen
@@ -144,7 +145,6 @@ fun AppRoot(
     var showingCategories by rememberSaveable { mutableStateOf(false) }
     var showingApiKeys by rememberSaveable { mutableStateOf(false) }
     var showingInstanceSettings by rememberSaveable { mutableStateOf(false) }
-    var showingAdminHome by rememberSaveable { mutableStateOf(false) }
     var showingRequests by rememberSaveable { mutableStateOf(false) }
     var showingBackups by rememberSaveable { mutableStateOf(false) }
     var showingAdminAi by rememberSaveable { mutableStateOf(false) }
@@ -164,7 +164,6 @@ fun AppRoot(
             showingCategories = false
             showingApiKeys = false
             showingInstanceSettings = false
-            showingAdminHome = false
             showingRequests = false
             showingBackups = false
             showingAdminAi = false
@@ -219,12 +218,35 @@ fun AppRoot(
     val language = profileLocale ?: Locale.getDefault().language
     val strings = remember(language) { AppStrings.forLanguage(language) }
 
+    // The bottom bar stays visible while an Administración screen is open: a
+    // tab tap closes the admin surface and lands the shell on that tab.
+    val adminTabSelect: (Int) -> Unit = { index ->
+        showingAdmin = false
+        showingPeople = false
+        showingInvitations = false
+        showingModules = false
+        showingCategories = false
+        showingApiKeys = false
+        showingInstanceSettings = false
+        showingRequests = false
+        showingBackups = false
+        showingAdminAi = false
+        viewModel.rememberLocation(
+            when (index) {
+                ShellNavigation.HOME -> "home"
+                ShellNavigation.MODULES -> "modules"
+                else -> "settings"
+            },
+        )
+    }
+
     Zero27AppsTheme(preference = theme) {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             CompositionLocalProvider(
                 LocalStrings provides strings,
                 com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked provides privacyMasked,
                 com.rferic.zero27apps.ui.components.LocalTogglePrivacy provides viewModel::togglePrivacy,
+                LocalAdminTabSelect provides adminTabSelect,
             ) {
                 when (val current = state) {
                     AppState.Loading -> Splash(viewModel.currentInstance())
@@ -301,23 +323,6 @@ fun AppRoot(
                             api = viewModel.api()!!,
                             onBack = { showingRequests = false },
                         )
-                    } else if (showingAdminHome) {
-                        androidx.activity.compose.BackHandler { showingAdminHome = false }
-                        AdminHomeScreen(
-                            api = viewModel.api()!!,
-                            onOpenSection = { section ->
-                                showingAdminHome = false
-                                when (section) {
-                                    AdminSection.INVITATIONS -> showingInvitations = true
-                                    AdminSection.PEOPLE -> showingPeople = true
-                                    AdminSection.MODULES -> showingModules = true
-                                    AdminSection.REQUESTS -> showingRequests = true
-                                    AdminSection.AI -> showingAdminAi = true
-                                    else -> showingAdmin = true
-                                }
-                            },
-                            onBack = { showingAdminHome = false },
-                        )
                     } else if (showingInstanceSettings) {
                         androidx.activity.compose.BackHandler { showingInstanceSettings = false }
                         InstanceSettingsScreen(
@@ -381,19 +386,19 @@ fun AppRoot(
                         androidx.activity.compose.BackHandler { showingAdmin = false }
                         AdminScreen(
                             role = current.user.role,
+                            api = viewModel.api()!!,
                             onBack = { showingAdmin = false },
                             onOpenSection = { section ->
                                 when (section) {
+                                    AdminSection.PEOPLE -> showingPeople = true
                                     AdminSection.INVITATIONS -> showingInvitations = true
-                                    AdminSection.MODULES -> showingModules = true
-                                    AdminSection.ACCESS -> showingCategories = true
-                                    AdminSection.KEYS -> showingApiKeys = true
-                                    AdminSection.BACKUPS -> showingBackups = true
-                                    AdminSection.SETTINGS -> showingInstanceSettings = true
-                                    AdminSection.HOME -> showingAdminHome = true
-                                    AdminSection.AI -> showingAdminAi = true
                                     AdminSection.REQUESTS -> showingRequests = true
-                                    else -> showingPeople = true
+                                    AdminSection.ACCESS -> showingCategories = true
+                                    AdminSection.MODULES -> showingModules = true
+                                    AdminSection.BACKUPS -> showingBackups = true
+                                    AdminSection.AI -> showingAdminAi = true
+                                    AdminSection.KEYS -> showingApiKeys = true
+                                    AdminSection.SETTINGS -> showingInstanceSettings = true
                                 }
                             },
                         )
@@ -976,7 +981,10 @@ private fun Shell(
                     onSignOut = viewModel::signOut,
                     adminRow = {
                         if (AdminAccess.canOpen(state.user.role)) {
-                            AdminSettingsRow(onOpen = onOpenAdmin)
+                            AdminSettingsRow(
+                                adminPending = inviteMembers.adminRequests.size,
+                                onOpen = onOpenAdmin,
+                            )
                         }
                     },
                     clubRow = {
@@ -1219,13 +1227,13 @@ private fun InviteClubCard(
 
 /** Ajustes' Administración row: the only door to the admin section. */
 @Composable
-private fun AdminSettingsRow(onOpen: () -> Unit) {
+private fun AdminSettingsRow(adminPending: Int, onOpen: () -> Unit) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen)
+            .clickable(role = Role.Button, onClick = onOpen)
             .background(palette.surface, RoundedCornerShape(16.dp))
             .border(1.dp, palette.accent, RoundedCornerShape(16.dp))
             .padding(16.dp),
@@ -1238,9 +1246,25 @@ private fun AdminSettingsRow(onOpen: () -> Unit) {
                 fontSize = 14.sp,
             )
             Text(
-                strings.adminSubtitle,
+                if (adminPending > 0) {
+                    strings.inviteAdminPending.replace("{count}", "$adminPending")
+                } else {
+                    strings.adminSubtitle
+                },
                 fontSize = 11.sp,
                 color = palette.mutedForeground,
+            )
+        }
+        if (adminPending > 0) {
+            Text(
+                adminPending.toString(),
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .background(palette.warning.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.warning,
             )
         }
         Icon(
