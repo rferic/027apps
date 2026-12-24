@@ -217,3 +217,32 @@ export async function revokeStoredGoogleToken(
     // Best effort: the local connection is removed regardless.
   }
 }
+
+/**
+ * Deletes the user's Google sync rows (connection cascades credentials) and
+ * single-use OAuth states. DB-only: used inside a lifecycle transaction where a
+ * network revocation must not run, and after deactivation as best-effort
+ * cleanup (F-01/F-04). The row deletion is the reliable part; revoking at
+ * Google is `revokeStoredGoogleToken`'s best-effort concern.
+ */
+export async function deleteGoogleConnectionRows(
+  db: QueryClient,
+  userId: string,
+): Promise<void> {
+  await db.query("delete from module_dates.dates_google_oauth_states where user_id = $1", [userId]);
+  await db.query("delete from module_dates.dates_google_connections where user_id = $1", [userId]);
+}
+
+/**
+ * Deactivation cleanup (best-effort): revoke the refresh token at Google when
+ * possible, then delete the local connection, credentials and OAuth states.
+ * The tick gate is the real enforcement; this stops the credential lingering.
+ */
+export async function cleanupGoogleForDeactivatedUser(
+  db: QueryClient,
+  encryption: EncryptionKeyPort | null,
+  userId: string,
+): Promise<void> {
+  await revokeStoredGoogleToken(createPostgresGoogleStore({ db }), encryption, userId);
+  await deleteGoogleConnectionRows(db, userId);
+}

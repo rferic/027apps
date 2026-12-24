@@ -36,6 +36,13 @@ export interface McpAuthOptions {
    * discovers where to authorize (RFC 9728 §5).
    */
   resourceMetadata?: string;
+  /**
+   * Resolves whether an OAuth token's user still has an active profile. A
+   * deactivated or missing profile refuses the token uniformly, the same check
+   * REST performs, so revocation never leaves MCP open until `exp`. Omitted
+   * only where no profile store is wired (unit tests and scripts).
+   */
+  profiles?: { isActive(userId: string): Promise<boolean> };
 }
 
 export type McpCallerResult =
@@ -85,6 +92,13 @@ export async function mcpCaller(
           requestId,
         }),
       };
+    }
+    // The token proves identity and client; the profile check proves the user
+    // still exists and is not deactivated. A deactivated profile refuses the
+    // token uniformly — before grants are read and before any tool dispatches —
+    // so deactivation cuts MCP access at once, not when the JWT expires.
+    if (options.profiles && !(await options.profiles.isActive(verified.caller.userId))) {
+      return { ok: false, response: mcpUnauthorized(requestId, options.resourceMetadata) };
     }
     return { ok: true, caller: verified.caller };
   }

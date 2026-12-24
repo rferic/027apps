@@ -93,6 +93,59 @@ describe("Google OAuth", () => {
     expect(JSON.stringify(view)).not.toContain("token");
   });
 
+  it("refuses the callback when the re-check says the user may no longer sync", async () => {
+    const store = new MemoryGoogleStore();
+    const port = new FakeGooglePort();
+    const encryption = testEncryption();
+    const state = await createGoogleOAuthState({ store, now: () => NOW }, USER);
+    const result = await completeGoogleOAuthCallback(
+      {
+        store,
+        encryption,
+        port,
+        clientId: "client-123",
+        clientSecret: "secret-456",
+        now: () => NOW,
+        assertUserCanSync: async () => {
+          throw new Error("deactivated");
+        },
+      },
+      {
+        state,
+        code: "code-1",
+        redirectUri: "https://family.example.com/api/v1/dates/google/callback",
+      },
+    );
+    expect(result).toEqual({ ok: false, code: "not_authorized" });
+    // The code was never exchanged and no connection was stored.
+    expect(port.exchangeInput).toBeNull();
+    expect(await store.loadConnectionByUser(USER)).toBeNull();
+  });
+
+  it("exchanges the code when the re-check passes", async () => {
+    const store = new MemoryGoogleStore();
+    const port = new FakeGooglePort();
+    const encryption = testEncryption();
+    const state = await createGoogleOAuthState({ store, now: () => NOW }, USER);
+    const result = await completeGoogleOAuthCallback(
+      {
+        store,
+        encryption,
+        port,
+        clientId: "client-123",
+        clientSecret: "secret-456",
+        now: () => NOW,
+        assertUserCanSync: async () => undefined,
+      },
+      {
+        state,
+        code: "code-1",
+        redirectUri: "https://family.example.com/api/v1/dates/google/callback",
+      },
+    );
+    expect(result).toMatchObject({ ok: true, userId: USER });
+  });
+
   it("keeps the chosen calendar and connection id when reconnecting", async () => {
     const store = new MemoryGoogleStore();
     const port = new FakeGooglePort();

@@ -33,6 +33,14 @@ export interface UsersDeps {
    * for the mobile apps; a failure never reverts the deactivation.
    */
   onDeactivated?: (userId: string) => Promise<void>;
+  /**
+   * Module-owned cleanup that runs inside the purge transaction, before
+   * `auth.users` is deleted. It deletes rows a module cannot clean with an
+   * `on delete` action (Google credentials, OAuth states, sensitive module
+   * records), while the user id still resolves (F-04). A failure rolls the
+   * purge back rather than silently retaining third-party credentials.
+   */
+  prePurge?: (db: QueryClient, userId: string) => Promise<void>;
 }
 
 export type UserCategory = { id: string; name: string };
@@ -647,6 +655,13 @@ export async function purgeUser(
       `update public.user_category_modules set assigned_by_key = null where assigned_by_key in (${ownKeys})`,
       [id],
     );
+
+    // A module owns records Core cannot clean through `on delete` (Google
+    // credentials, OAuth states, sensitive rows): run its pre-purge hook inside
+    // this transaction, while the user id still resolves, before `auth.users`
+    // is deleted (F-04). A failure rolls the purge back instead of leaving
+    // third-party credentials behind.
+    await deps.prePurge?.(db, id);
 
     // `profiles`, `devices` and the user's own (delegated) keys cascade.
     await db.query("delete from auth.users where id = $1", [id]);
