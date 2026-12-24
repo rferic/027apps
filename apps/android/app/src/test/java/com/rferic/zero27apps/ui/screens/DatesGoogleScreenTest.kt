@@ -13,6 +13,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CompletableDeferred
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.DateEventDto
 import com.rferic.zero27apps.data.RefreshResult
@@ -103,6 +109,7 @@ class DatesGoogleScreenTest {
         var eventDeleteBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"primary","calendarSummary":"Ana","status":"connected","lastSyncAt":null,"lastError":null},"sync":{"selected":false,"calendarId":null,"calendarSummary":null,"googleEventId":null,"status":"not_selected","lastError":null,"lastSyncedAt":null}}"""
         var eventDetailBody: String? = null
         var postStatusBody: String? = null
+        var syncGate: CompletableDeferred<Unit>? = null
 
         fun client(): ApiClient {
             val engine = MockEngine { request ->
@@ -111,6 +118,9 @@ class DatesGoogleScreenTest {
                 val body = (raw as? TextContent)?.text
                 calls += "${request.method.value} $path"
                 bodies += body
+                if (request.method == HttpMethod.Post && path == "/api/v1/dates/google/sync") {
+                    syncGate?.await()
+                }
                 val responseBody = when {
                     request.method == HttpMethod.Get && path == "/api/v1/dates/google/status" -> statusBody
                     request.method == HttpMethod.Post && path == "/api/v1/dates/google/connect" -> connectBody
@@ -216,6 +226,12 @@ class DatesGoogleScreenTest {
         compose.waitForIdle()
     }
 
+    private fun isInDock(tag: String): Boolean =
+        compose.onAllNodes(
+            hasTestTag(tag) and hasAnyAncestor(hasTestTag("google-settings-dock")),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().isNotEmpty()
+
     private fun clickLastWithText(text: String) {
         val nodes = compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("expected at least one node with text $text", nodes.isNotEmpty())
@@ -277,6 +293,111 @@ class DatesGoogleScreenTest {
     }
 
     @Test
+    fun `header shows the google calendar logo`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"primary","calendarSummary":"Ana","status":"connected","lastSyncAt":null,"lastError":null}}"""
+        }
+        renderSettings(mock, mutableListOf())
+        awaitText("ana@example.com")
+        awaitTag("google-calendar-logo")
+        compose.onNodeWithTag("google-calendar-logo", useUnmergedTree = true)
+            .assertContentDescriptionEquals(strings.datesGoogleTitle)
+    }
+
+    @Test
+    fun `default calendar shows the friendly summary from calendars and never raw primary`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"primary","calendarSummary":null,"status":"connected","lastSyncAt":null,"lastError":null}}"""
+            calendarsBody = """{"calendars":[{"id":"primary","summary":"Personal","primary":true,"accessRole":"owner"}]}"""
+        }
+        renderSettings(mock, mutableListOf())
+        awaitText("Personal")
+        assertTrue(
+            compose.onAllNodesWithText("primary", useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    fun `default calendar falls back to the translated primary label`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"primary","calendarSummary":null,"status":"connected","lastSyncAt":null,"lastError":null}}"""
+            calendarsBody = """{"calendars":[]}"""
+        }
+        renderSettings(mock, mutableListOf())
+        awaitText(strings.datesGooglePrimary)
+        assertTrue(
+            compose.onAllNodesWithText("primary", useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    fun `footer keeps only disconnect and sync while the calendar selector lives in content`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"primary","calendarSummary":"Ana","status":"connected","lastSyncAt":null,"lastError":null}}"""
+        }
+        renderSettings(mock, mutableListOf())
+        awaitText("ana@example.com")
+        awaitTag("google-settings-sync")
+        assertTrue(isInDock("google-settings-sync"))
+        assertTrue(isInDock("google-settings-disconnect"))
+        assertTrue(!isInDock("google-settings-calendar"))
+        awaitTag("google-settings-calendar")
+    }
+
+    @Test
+    @Config(qualifiers = "es-rES-w360dp-h800dp-xxhdpi", sdk = [35], application = Application::class)
+    fun `connected footer fits disconnect and sync on one row at 360dp`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"family-1","calendarSummary":"Familia","status":"connected","lastSyncAt":null,"lastError":null}}"""
+        }
+        renderSettings(mock, mutableListOf())
+        awaitText("ana@example.com")
+        awaitTag("google-settings-sync")
+        val disconnect = compose.onNodeWithTag("google-settings-disconnect", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val sync = compose.onNodeWithTag("google-settings-sync", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals(disconnect.top.value, sync.top.value, 1.5f)
+        assertTrue("sync right ${sync.right} exceeds 360dp", sync.right.value <= 360f)
+        assertTrue("disconnect left ${disconnect.left} is off screen", disconnect.left.value >= 0f)
+    }
+
+    @Test
+    fun `not connected screen shows the hero logo and connect action in the dock`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":null}"""
+        }
+        renderSettings(mock, mutableListOf())
+        awaitText(strings.datesGoogleIntro)
+        awaitTag("google-calendar-logo-hero")
+        awaitTag("google-settings-connect")
+        assertTrue(isInDock("google-settings-connect"))
+    }
+
+    @Test
+    fun `syncing shows progress, disables the dock actions and clears it when done`() {
+        val mock = GoogleMock().apply {
+            statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"primary","calendarSummary":"Ana","status":"connected","lastSyncAt":null,"lastError":null}}"""
+        }
+        val gate = CompletableDeferred<Unit>()
+        mock.syncGate = gate
+        renderSettings(mock, mutableListOf())
+        awaitText("ana@example.com")
+        compose.onNodeWithTag("google-settings-sync").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            mock.calls.contains("POST /api/v1/dates/google/sync")
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText(strings.datesGoogleSyncing, useUnmergedTree = true)
+                .fetchSemanticsNodes().size >= 2
+        }
+        compose.onNodeWithTag("google-settings-sync").assertIsNotEnabled()
+        compose.onNodeWithTag("google-settings-disconnect").assertIsNotEnabled()
+        gate.complete(Unit)
+        awaitText(strings.datesGoogleSyncDone)
+    }
+
+    @Test
     fun `changing the default calendar posts the chosen calendar`() {
         val mock = GoogleMock().apply {
             statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"primary","calendarSummary":"Ana","status":"connected","lastSyncAt":null,"lastError":null}}"""
@@ -286,6 +407,7 @@ class DatesGoogleScreenTest {
         compose.onNodeWithTag("google-settings-calendar").performClick()
         compose.waitForIdle()
         awaitTag("google-calendar-option-family-1")
+        awaitText(strings.datesGoogleCalendarChangeHint)
         compose.onNodeWithTag("google-calendar-option-family-1").performClick()
         compose.waitForIdle()
         clickLastWithText(strings.datesGoogleSaveCalendar)
@@ -386,6 +508,7 @@ class DatesGoogleScreenTest {
         compose.onNodeWithTag("google-event-sync").performClick()
         compose.waitForIdle()
         awaitTag("google-calendar-option-family-1")
+        awaitText(strings.datesGoogleCalendarChangeHint)
         compose.onNodeWithTag("google-calendar-option-family-1").performClick()
         compose.waitForIdle()
         clickLastWithText(strings.datesGoogleSyncEventSubmit)

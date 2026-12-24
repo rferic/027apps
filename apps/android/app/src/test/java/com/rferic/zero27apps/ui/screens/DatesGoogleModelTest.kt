@@ -184,6 +184,31 @@ class DatesGoogleModelTest {
     }
 
     @Test
+    fun `default calendar display name uses summaries and translates primary`() {
+        val calendars = listOf(
+            DateGoogleCalendar("primary", "Personal"),
+            DateGoogleCalendar("family-1", "Familia"),
+        )
+        assertEquals("Ana", dateGoogleCalendarDisplayName(connection(calendarSummary = "Ana"), calendars, strings))
+        assertEquals(
+            "Personal",
+            dateGoogleCalendarDisplayName(connection(calendarId = "primary", calendarSummary = null), calendars, strings),
+        )
+        assertEquals(
+            "Principal",
+            dateGoogleCalendarDisplayName(connection(calendarId = "primary", calendarSummary = null), emptyList(), strings),
+        )
+        assertEquals(
+            "Familia",
+            dateGoogleCalendarDisplayName(connection(calendarId = "family-1", calendarSummary = null), calendars, strings),
+        )
+        assertEquals(
+            "family-9",
+            dateGoogleCalendarDisplayName(connection(calendarId = "family-9", calendarSummary = null), calendars, strings),
+        )
+    }
+
+    @Test
     fun `status label and error mapping translate the bounded codes`() {
         assertEquals("Conectado", dateGoogleStatusLabel(connection(), strings))
         assertEquals("Necesita reconexión", dateGoogleStatusLabel(connection(status = "needs_reauth"), strings))
@@ -263,6 +288,10 @@ class DatesGoogleModelTest {
                 locale.datesGoogleCalendarSaved,
                 locale.datesGoogleCalendarHint,
                 locale.datesGoogleCalendarChangeHint,
+                locale.datesGoogleChooseDefaultCalendar,
+                locale.datesGoogleDefaultCalendarHint,
+                locale.datesGoogleSyncSection,
+                locale.datesGoogleSyncHint,
                 locale.datesGooglePrimary,
                 locale.datesGoogleLastSync,
                 locale.datesGoogleNever,
