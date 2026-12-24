@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { categoryStyleFor } from "@027apps/dates/catalogue.js";
 import {
   CategoryChip,
@@ -20,6 +20,7 @@ import {
   ActionDockStart,
 } from "@/components/ui/action-dock";
 import type { SourceInfo } from "@/lib/app/dates-display";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 import {
   isAnnualKind,
   validateEventDraft,
@@ -72,6 +73,49 @@ const DRAFT_ERROR_LABELS: Record<EventDraftError, FormTextKey> = {
 
 function draftErrorText(error: EventDraftError, labels: DatesFormLabels): string {
   return labels[DRAFT_ERROR_LABELS[error]];
+}
+
+interface DraftFieldErrors {
+  kind: string | null;
+  title: string | null;
+  notes: string | null;
+  start: string | null;
+  end: string | null;
+  reminder: string | null;
+}
+
+const ERROR_FIELD: Record<EventDraftError, keyof DraftFieldErrors> = {
+  title_required: "title",
+  title_too_long: "title",
+  notes_too_long: "notes",
+  start_invalid: "start",
+  end_invalid: "end",
+  end_before_start: "end",
+  kind_requires_all_day: "kind",
+  reminder_too_many: "reminder",
+  reminder_value: "reminder",
+  reminder_unit: "reminder",
+  reminder_duplicate: "reminder",
+};
+
+const NO_FIELD_ERRORS: DraftFieldErrors = {
+  kind: null,
+  title: null,
+  notes: null,
+  start: null,
+  end: null,
+  reminder: null,
+};
+
+function fieldErrorsFor(
+  error: EventDraftError | null,
+  labels: DatesFormLabels,
+): DraftFieldErrors {
+  if (!error) return NO_FIELD_ERRORS;
+  return {
+    ...NO_FIELD_ERRORS,
+    [ERROR_FIELD[error]]: draftErrorText(error, labels),
+  };
 }
 
 function categoryOption(kind: string, labels: DatesFormLabels) {
@@ -151,11 +195,15 @@ function DateInput({
   label,
   value,
   onChange,
+  invalid = false,
+  describedBy,
 }: {
   name: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   return (
     <label className="app-field">
@@ -165,6 +213,8 @@ function DateInput({
         className="app-input"
         type="date"
         value={value}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
@@ -176,11 +226,15 @@ function TimeInput({
   label,
   value,
   onChange,
+  invalid = false,
+  describedBy,
 }: {
   name: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   return (
     <label className="app-field">
@@ -190,94 +244,177 @@ function TimeInput({
         className="app-input"
         type="time"
         value={value}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
   );
 }
 
-function StartFields({ draft, labels, update }: {
-  draft: EventDraft;
-  labels: DatesFormLabels;
-  update: UpdateDraft;
-}) {
+function FieldError({ id, message }: { id: string; message?: string | null }) {
+  if (!message) return null;
   return (
-    <div className="app-field-row">
-      <DateInput
-        name="startsDate"
-        label={labels.startDate}
-        value={draft.startsDate}
-        onChange={(value) => update("startsDate", value)}
-      />
-      <TimeInput
-        name="startsTime"
-        label={labels.startTime}
-        value={draft.startsTime}
-        onChange={(value) => update("startsTime", value)}
-      />
-    </div>
+    <p id={id} className="app-field-error text-[11px] font-medium text-destructive">
+      {message}
+    </p>
   );
 }
 
-function EndFields({ draft, labels, update }: {
-  draft: EventDraft;
-  labels: DatesFormLabels;
-  update: UpdateDraft;
-}) {
+function DockError({ message }: { message: string | null }) {
+  if (!message) return null;
   return (
-    <div className="app-field-row">
-      <DateInput
-        name="endsDate"
-        label={labels.endDate}
-        value={draft.endsDate}
-        onChange={(value) => update("endsDate", value)}
-      />
-      <TimeInput
-        name="endsTime"
-        label={labels.endTime}
-        value={draft.endsTime}
-        onChange={(value) => update("endsTime", value)}
-      />
-    </div>
+    <p
+      role="alert"
+      className="app-form-error app-form-error--dock"
+      data-form-error-dock="true"
+    >
+      {message}
+    </p>
   );
 }
 
-function AllDayFields({ draft, labels, update }: {
+function EventIdInput({ eventId }: { eventId?: string }) {
+  return eventId ? <input type="hidden" name="event" value={eventId} /> : null;
+}
+
+function boolAttr(value: boolean): true | undefined {
+  return value || undefined;
+}
+
+function describedBy(message: string | null | undefined, id: string): string | undefined {
+  return message ? id : undefined;
+}
+
+function datesSubmitLabel(
+  pending: boolean,
+  submitLabel: string,
+  labels: DatesFormLabels,
+): string {
+  if (pending) return labels.saving;
+  return submitLabel;
+}
+
+function StartFields({ draft, labels, update, error }: {
   draft: EventDraft;
   labels: DatesFormLabels;
   update: UpdateDraft;
+  error?: string | null;
 }) {
   return (
-    <div className="app-field-row">
-      <DateInput
-        name="startsOn"
-        label={labels.startsOn}
-        value={draft.startsOn}
-        onChange={(value) => update("startsOn", value)}
-      />
-      <DateInput
-        name="endsOn"
-        label={labels.endsOnOptional}
-        value={draft.endsOn}
-        onChange={(value) => update("endsOn", value)}
-      />
-    </div>
+    <>
+      <div className="app-field-row">
+        <DateInput
+          name="startsDate"
+          label={labels.startDate}
+          value={draft.startsDate}
+          onChange={(value) => update("startsDate", value)}
+          invalid={Boolean(error)}
+          describedBy={error ? "dates-start-error" : undefined}
+        />
+        <TimeInput
+          name="startsTime"
+          label={labels.startTime}
+          value={draft.startsTime}
+          onChange={(value) => update("startsTime", value)}
+          invalid={Boolean(error)}
+          describedBy={error ? "dates-start-error" : undefined}
+        />
+      </div>
+      <FieldError id="dates-start-error" message={error} />
+    </>
   );
 }
 
-function TimeFields({ draft, shape, labels, update }: {
+function EndFields({ draft, labels, update, error }: {
+  draft: EventDraft;
+  labels: DatesFormLabels;
+  update: UpdateDraft;
+  error?: string | null;
+}) {
+  return (
+    <>
+      <div className="app-field-row">
+        <DateInput
+          name="endsDate"
+          label={labels.endDate}
+          value={draft.endsDate}
+          onChange={(value) => update("endsDate", value)}
+          invalid={Boolean(error)}
+          describedBy={error ? "dates-end-error" : undefined}
+        />
+        <TimeInput
+          name="endsTime"
+          label={labels.endTime}
+          value={draft.endsTime}
+          onChange={(value) => update("endsTime", value)}
+          invalid={Boolean(error)}
+          describedBy={error ? "dates-end-error" : undefined}
+        />
+      </div>
+      <FieldError id="dates-end-error" message={error} />
+    </>
+  );
+}
+
+function AllDayFields({ draft, labels, update, startError, endError }: {
+  draft: EventDraft;
+  labels: DatesFormLabels;
+  update: UpdateDraft;
+  startError?: string | null;
+  endError?: string | null;
+}) {
+  return (
+    <>
+      <div className="app-field-row">
+        <DateInput
+          name="startsOn"
+          label={labels.startsOn}
+          value={draft.startsOn}
+          onChange={(value) => update("startsOn", value)}
+          invalid={Boolean(startError)}
+          describedBy={startError ? "dates-start-error" : undefined}
+        />
+        <DateInput
+          name="endsOn"
+          label={labels.endsOnOptional}
+          value={draft.endsOn}
+          onChange={(value) => update("endsOn", value)}
+          invalid={Boolean(endError)}
+          describedBy={endError ? "dates-end-error" : undefined}
+        />
+      </div>
+      <FieldError id="dates-start-error" message={startError} />
+      <FieldError id="dates-end-error" message={endError} />
+    </>
+  );
+}
+
+function TimeFields({ draft, shape, labels, update, startError, endError }: {
   draft: EventDraft;
   shape: EventTimeShape;
   labels: DatesFormLabels;
   update: UpdateDraft;
+  startError?: string | null;
+  endError?: string | null;
 }) {
   if (shape === "all_day") {
-    return <AllDayFields draft={draft} labels={labels} update={update} />;
+    return (
+      <AllDayFields
+        draft={draft}
+        labels={labels}
+        update={update}
+        startError={startError}
+        endError={endError}
+      />
+    );
   }
   return (
     <>
-      <StartFields draft={draft} labels={labels} update={update} />
-      {shape === "range" ? <EndFields draft={draft} labels={labels} update={update} /> : null}
+      <StartFields draft={draft} labels={labels} update={update} error={startError} />
+      {shape === "range" ? (
+        <EndFields draft={draft} labels={labels} update={update} error={endError} />
+      ) : null}
     </>
   );
 }
@@ -289,6 +426,8 @@ function ReminderFields({
   onUpdate,
   onAdd,
   onRemove,
+  errorId,
+  invalid = false,
 }: {
   reminders: readonly ReminderDraft[];
   maxReminders: number;
@@ -296,6 +435,8 @@ function ReminderFields({
   onUpdate: (index: number, patch: Partial<ReminderDraft>) => void;
   onAdd: () => void;
   onRemove: (index: number) => void;
+  errorId?: string;
+  invalid?: boolean;
 }) {
   return (
     <fieldset className="app-dates-reminders">
@@ -314,6 +455,8 @@ function ReminderFields({
               max={365}
               step={1}
               value={reminder.value}
+              aria-invalid={invalid || undefined}
+              aria-describedby={invalid ? errorId : undefined}
               onChange={(event) => onUpdate(index, { value: event.target.value })}
             />
           </label>
@@ -327,8 +470,12 @@ function ReminderFields({
                 onUpdate(index, { unit: event.target.value as ReminderUnit })
               }
             >
-              <option value="days">{labels.days}</option>
-              <option value="hours">{labels.hours}</option>
+              <option value="days">
+                {reminder.value === "1" ? labels.dayUnit : labels.days}
+              </option>
+              <option value="hours">
+                {reminder.value === "1" ? labels.hourUnit : labels.hours}
+              </option>
             </select>
           </label>
           <button
@@ -402,11 +549,13 @@ function KindField({
   kind,
   labels,
   onKind,
+  error,
 }: {
   source: boolean;
   kind: string;
   labels: DatesFormLabels;
   onKind: (kind: string) => void;
+  error?: string | null;
 }) {
   if (source || kind === "google") {
     const option = categoryOption(kind, labels);
@@ -418,14 +567,19 @@ function KindField({
     );
   }
   return (
-    <CategoryChoices
-      name="kind"
-      legend={labels.type}
-      groups={labels.groups}
-      categories={labels.categories}
-      value={kind}
-      onChange={onKind}
-    />
+    <>
+      <CategoryChoices
+        name="kind"
+        legend={labels.type}
+        groups={labels.groups}
+        categories={labels.categories}
+        value={kind}
+        onChange={onKind}
+        searchLabel={labels.searchCategories}
+        noResultsLabel={labels.noResults}
+      />
+      <FieldError id="dates-kind-error" message={error} />
+    </>
   );
 }
 
@@ -454,12 +608,20 @@ export function DatesEventForm({
   cancelHref,
 }: DatesEventFormProps) {
   const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
+  const [baseline] = useState<EventDraft>(initial);
   const [draft, setDraft] = useState<EventDraft>(initial);
   const [localError, setLocalError] = useState<EventDraftError | null>(null);
+  const submitting = useRef(false);
 
   const annual = isAnnualKind(draft.kind) || recurrence === "yearly";
   const shape: EventTimeShape = annual ? "all_day" : draft.shape;
   const reminderUnit: ReminderUnit = draft.reminders[0]?.unit ?? "days";
+  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+  const confirmLeave = useUnsavedChanges(dirty && !pending, labels.unsavedChanges);
+
+  useEffect(() => {
+    if (!pending) submitting.current = false;
+  }, [pending, state]);
 
   function update<K extends keyof EventDraft>(key: K, value: EventDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -498,25 +660,45 @@ export function DatesEventForm({
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (pending || submitting.current) {
+      event.preventDefault();
+      return;
+    }
     const error = validateEventDraft(
       { ...draft, shape },
       { tz, kind: draft.kind, recurrence, source, maxReminders },
     );
     if (error) {
       event.preventDefault();
+      submitting.current = false;
       setLocalError(error);
       return;
     }
+    submitting.current = true;
     setLocalError(null);
   }
 
   const failure = datesFailureText(state.failure, labels);
+  const fieldErrors = fieldErrorsFor(localError, labels);
+  const titleError = fieldErrors.title;
+  const notesError = fieldErrors.notes;
+  const kindError = fieldErrors.kind;
+  const startError = fieldErrors.start;
+  const endError = fieldErrors.end;
+  const reminderError = fieldErrors.reminder;
+  const summaryError = localError ? draftErrorText(localError, labels) : failure;
 
   return (
     <form action={formAction} onSubmit={handleSubmit} className="app-dates-form">
-      {eventId ? <input type="hidden" name="event" value={eventId} /> : null}
+      <EventIdInput eventId={eventId} />
 
-      <KindField source={source} kind={draft.kind} labels={labels} onKind={selectKind} />
+      <KindField
+        source={source}
+        kind={draft.kind}
+        labels={labels}
+        onKind={selectKind}
+        error={kindError}
+      />
 
       <label className="app-field">
         <span className="app-field-label">{labels.title}</span>
@@ -528,8 +710,11 @@ export function DatesEventForm({
           maxLength={120}
           autoComplete="off"
           value={draft.title}
+          aria-invalid={boolAttr(Boolean(titleError))}
+          aria-describedby={describedBy(titleError, "dates-title-error")}
           onChange={(event) => update("title", event.target.value)}
         />
+        <FieldError id="dates-title-error" message={titleError} />
       </label>
 
       {sourceInfo ? (
@@ -542,7 +727,14 @@ export function DatesEventForm({
             labels={labels}
             onSelect={(next) => update("shape", next)}
           />
-          <TimeFields draft={draft} shape={shape} labels={labels} update={update} />
+          <TimeFields
+            draft={draft}
+            shape={shape}
+            labels={labels}
+            update={update}
+            startError={startError}
+            endError={endError}
+          />
         </section>
       )}
 
@@ -554,8 +746,11 @@ export function DatesEventForm({
           rows={3}
           maxLength={2000}
           value={draft.notes}
+          aria-invalid={boolAttr(Boolean(notesError))}
+          aria-describedby={describedBy(notesError, "dates-notes-error")}
           onChange={(event) => update("notes", event.target.value)}
         />
+        <FieldError id="dates-notes-error" message={notesError} />
       </label>
 
       <ReminderFields
@@ -565,7 +760,10 @@ export function DatesEventForm({
         onUpdate={updateReminder}
         onAdd={addReminder}
         onRemove={removeReminder}
+        errorId="dates-reminder-error"
+        invalid={Boolean(reminderError)}
       />
+      <FieldError id="dates-reminder-error" message={reminderError} />
 
       <ParticipantFields
         canManage={canManageParticipants}
@@ -574,26 +772,29 @@ export function DatesEventForm({
         labels={labels}
       />
 
-      {localError ? (
-        <p role="alert" className="app-form-error">
-          {draftErrorText(localError, labels)}
-        </p>
-      ) : null}
-      {failure ? (
-        <p role="alert" className="app-form-error">
-          {failure}
-        </p>
-      ) : null}
+      <DockError message={summaryError} />
 
       <ActionDock>
         <ActionDockStart>
-          <Link className="app-btn app-btn--text" href={cancelHref}>
+          <Link
+            className="app-btn app-btn--text"
+            href={cancelHref}
+            aria-disabled={pending || undefined}
+            onClick={(event) => {
+              if (pending || !confirmLeave()) event.preventDefault();
+            }}
+          >
             {labels.cancel}
           </Link>
         </ActionDockStart>
         <ActionDockActions>
-          <button type="submit" className="app-btn app-btn--primary" disabled={pending}>
-            {submitLabel}
+          <button
+            type="submit"
+            className="app-btn app-btn--primary"
+            disabled={pending}
+            aria-busy={boolAttr(pending)}
+          >
+            {datesSubmitLabel(pending, submitLabel, labels)}
           </button>
         </ActionDockActions>
       </ActionDock>

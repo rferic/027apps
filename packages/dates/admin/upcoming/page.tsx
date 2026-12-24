@@ -15,6 +15,7 @@ import {
 } from "../shared";
 import { localizedCatalogue } from "../../src/catalogue";
 import { Select } from "../components/select";
+import { ConfirmForm } from "../components/confirm-form";
 
 function param(
   searchParams: Record<string, string | string[] | undefined>,
@@ -66,7 +67,7 @@ function UpcomingList({
           <div className="flex min-w-0 flex-col gap-0.5">
             <a
               href={`/panel/dates?event=${encodeURIComponent(event.id)}`}
-              className="truncate font-semibold text-accent hover:underline"
+              className="inline-flex min-h-11 items-center truncate font-semibold text-accent hover:underline"
             >
               {event.title}
             </a>
@@ -79,16 +80,15 @@ function UpcomingList({
             </span>
           </div>
           <div className="action-row">
-            <form action={actions.remove}>
-              <input type="hidden" name="event" value={event.id} />
-              <input type="hidden" name="returnTo" value="upcoming" />
-              <button
-                type="submit"
-                className="inline-flex min-h-11 items-center rounded-control border border-destructive/40 bg-background px-3 text-xs font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {tr("Delete event")}
-              </button>
-            </form>
+            <ConfirmForm
+              action={actions.remove}
+              fields={{ event: event.id, returnTo: "upcoming" }}
+              label={tr("Delete event")}
+              title={tr("Delete this event?")}
+              body={tr("This event will be deleted for everyone.")}
+              confirmLabel={tr("Delete event")}
+              cancelLabel={tr("Cancel")}
+            />
             <a
               href={`/panel/dates?edit=${encodeURIComponent(event.id)}`}
               className="inline-flex min-h-11 items-center rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -175,7 +175,16 @@ export default async function EventsUpcomingPage({ context, actions }: EventsUpc
           </a>
         </div>
       </header>
-      {events.length === 0 ? (
+      {loadFailed ? (
+        <p className="text-xs text-muted-foreground">
+          <a
+            href="/panel/dates/upcoming"
+            className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline"
+          >
+            {tr("Try again")}
+          </a>
+        </p>
+      ) : events.length === 0 ? (
         <p className="text-xs text-muted-foreground">{tr("No upcoming events.")}</p>
       ) : (
         <UpcomingList context={context} events={events} actions={actions} tr={tr} />

@@ -121,11 +121,18 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
   ]);
   const tab = resolveTab(query);
   const month = safeMonth(firstValue(query.month));
-  const [events, syncedIds] = await Promise.all([
-    loadEvents(user, tab, month),
-    loadDatesGoogleSyncedEventIds(user),
-  ]);
-  if (events === null) notFound();
+  let loadFailed = false;
+  let events: EventView[] | null = [];
+  let syncedIds: string[] = [];
+  try {
+    [events, syncedIds] = await Promise.all([
+      loadEvents(user, tab, month),
+      loadDatesGoogleSyncedEventIds(user),
+    ]);
+  } catch {
+    loadFailed = true;
+  }
+  if (!loadFailed && events === null) notFound();
   const googleSyncedIds = new Set(syncedIds);
 
   const tr = pwaTranslator(locale);
@@ -154,14 +161,26 @@ export default async function DatesPage({ searchParams }: DatesPageProps) {
           {tr("New event")}
         </Link>
       </ActionRow>
-      <DatesBody
-        tab={tab}
-        events={events}
-        googleSyncedIds={googleSyncedIds}
-        month={month}
-        locale={locale}
-        tr={tr}
-      />
+      {loadFailed ? (
+        <div role="alert" className="app-form-error app-form-error--dock">
+          <p>{tr("That did not work.")}</p>
+          <a
+            className="app-retry"
+            href={tab === "calendar" ? `/app/dates?tab=calendar&month=${month}` : "/app/dates"}
+          >
+            {tr("Try again")}
+          </a>
+        </div>
+      ) : (
+        <DatesBody
+          tab={tab}
+          events={events ?? []}
+          googleSyncedIds={googleSyncedIds}
+          month={month}
+          locale={locale}
+          tr={tr}
+        />
+      )}
     </div>
   );
 }

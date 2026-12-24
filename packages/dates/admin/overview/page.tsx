@@ -24,6 +24,7 @@ import {
 } from "../shared";
 import { CategoryChip, CategoryGlyph } from "../components/category-style";
 import { localizedCatalogue } from "../../src/catalogue";
+import { ConfirmForm } from "../components/confirm-form";
 
 export const MONTH = /^\d{4}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -211,7 +212,7 @@ function CalendarEventChip({
       href={`/panel/dates?event=${encodeURIComponent(event.id)}`}
       data-event-kind={event.kind}
       title={tooltip}
-      className={`dates-calendar-event dates-tone-${event.category.color} min-h-5 w-full min-w-0 text-[11px] leading-4 no-underline`}
+      className={`dates-calendar-event dates-tone-${event.category.color} min-h-11 w-full min-w-0 text-[11px] leading-4 no-underline`}
     >
       <span className="dates-calendar-event-glyph">
         <CategoryGlyph icon={event.category.icon} size={12} />
@@ -231,11 +232,13 @@ function CalendarView({
   context,
   events,
   month,
+  loadFailed,
   tr,
 }: {
   context: ModulePageContext;
   events: readonly EventView[];
   month: string;
+  loadFailed: boolean;
   tr: Translate;
 }) {
   const cells = monthGrid(month);
@@ -415,7 +418,7 @@ function CalendarView({
         })}
       </div>
 
-      {events.length === 0 ? (
+      {events.length === 0 && !loadFailed ? (
         <p className="text-xs text-muted-foreground">{tr("No events this month.")}</p>
       ) : null}
     </>
@@ -514,15 +517,15 @@ function DetailView({
 
       <div className="action-dock">
         <div className="action-dock__start">
-          <form action={actions.remove}>
-            <input type="hidden" name="event" value={event.id} />
-            <button
-              type="submit"
-              className="inline-flex min-h-11 items-center rounded-control border border-destructive/40 bg-surface px-3 text-xs font-semibold text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              {tr("Delete event")}
-            </button>
-          </form>
+          <ConfirmForm
+            action={actions.remove}
+            fields={{ event: event.id }}
+            label={tr("Delete event")}
+            title={tr("Delete this event?")}
+            body={tr("This event will be deleted for everyone.")}
+            confirmLabel={tr("Delete event")}
+            cancelLabel={tr("Cancel")}
+          />
         </div>
         <div className="action-dock__actions">
           {isCreator ? (
@@ -687,8 +690,22 @@ export default async function EventsOverviewPage({ context, actions }: EventsOve
       <ErrorBanner code={error ?? (loadFailed ? "failed" : undefined)} tr={tr} />
       <OkBanner code={ok} tr={tr} />
       <div id="events-calendar-title">
-        <CalendarView context={context} events={events} month={month} tr={tr} />
+        <CalendarView
+          context={context}
+          events={events}
+          month={month}
+          loadFailed={loadFailed}
+          tr={tr}
+        />
       </div>
+      {loadFailed ? (
+        <a
+          href={`/panel/dates?month=${month}`}
+          className="inline-flex min-h-11 w-fit items-center text-xs font-semibold text-accent hover:underline"
+        >
+          {tr("Try again")}
+        </a>
+      ) : null}
     </section>
   );
 }

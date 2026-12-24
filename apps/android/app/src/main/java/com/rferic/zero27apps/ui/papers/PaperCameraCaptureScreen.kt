@@ -2,8 +2,13 @@ package com.rferic.zero27apps.ui.papers
 
 import android.Manifest
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.app.ActivityCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -43,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -98,6 +104,7 @@ fun PaperCameraCaptureScreen(
         )
     }
     var saving by remember { mutableStateOf(false) }
+    var permanentlyDenied by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<PaperAttachmentError?>(null) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     val executor = remember { Executors.newSingleThreadExecutor() }
@@ -109,7 +116,13 @@ fun PaperCameraCaptureScreen(
     }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { granted = it }
+    ) { allowed ->
+        granted = allowed
+        val activity = context.findActivityOrNull()
+        permanentlyDenied = !allowed &&
+            activity != null &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+    }
 
     fun report(errorCode: PaperAttachmentError) {
         scope.launch {
@@ -217,8 +230,20 @@ fun PaperCameraCaptureScreen(
                     color = Color.White,
                     textAlign = TextAlign.Center,
                 )
-                Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                    Text(strings.tryAgain)
+                if (permanentlyDenied) {
+                    Button(onClick = {
+                        val intent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { context.startActivity(intent) }
+                    }) {
+                        Text(strings.paperAttachmentOpenSettings)
+                    }
+                } else {
+                    Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
+                        Text(strings.tryAgain)
+                    }
                 }
             }
         }
@@ -227,6 +252,11 @@ fun PaperCameraCaptureScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.68f), Color.Black.copy(alpha = 0.0f)),
+                    ),
+                )
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -339,6 +369,12 @@ private fun ImageProxy.jpegBytes(): ByteArray {
     val bytes = ByteArray(buffer.remaining())
     buffer.get(bytes)
     return bytes
+}
+
+private tailrec fun Context.findActivityOrNull(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is ContextWrapper -> baseContext.findActivityOrNull()
+    else -> null
 }
 
 private suspend fun Context.cameraProvider(): ProcessCameraProvider =

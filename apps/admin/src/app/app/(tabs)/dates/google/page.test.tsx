@@ -112,6 +112,11 @@ describe("/app/dates/google", () => {
     expect(html).toContain("Last error: google_error_500");
     expect(html).toContain('name="calendarId"');
     expect(html).toContain("Ana (Primary)");
+    expect(html).toContain("Change default calendar?");
+    expect(html.indexOf("data-google-calendar-warning")).toBeGreaterThan(-1);
+    expect(html.indexOf("data-google-calendar-warning")).toBeLessThan(
+      html.indexOf('name="calendarId"'),
+    );
     expect(html).toContain("Save calendar");
     expect(html).toContain("Sync now");
     expect(html).toContain("Disconnect Google Calendar");

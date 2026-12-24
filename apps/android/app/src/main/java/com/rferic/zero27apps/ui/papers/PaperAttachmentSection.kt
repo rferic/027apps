@@ -113,9 +113,10 @@ fun PaperAttachmentSection(
     var qrViewerId by remember(documentId) { mutableStateOf<String?>(null) }
     var deleteTarget by remember(documentId) { mutableStateOf<PaperAttachment?>(null) }
     var sharing by remember(documentId) { mutableStateOf(false) }
+    var localReload by remember(documentId) { mutableStateOf(0) }
     val available = store?.attachmentsAvailable() == true
 
-    LaunchedEffect(documentId, store, refreshKey) {
+    LaunchedEffect(documentId, store, refreshKey, localReload) {
         val currentStore = store
         needsMigration = currentStore?.needsMetadataMigration() == true
         if (currentStore == null) {
@@ -357,7 +358,7 @@ fun PaperAttachmentSection(
         }
         if (loading) {
             LoadingIndicator()
-        } else if (attachments.isEmpty() && !needsMigration) {
+        } else if (attachments.isEmpty() && !needsMigration && error == null) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -493,11 +494,24 @@ fun PaperAttachmentSection(
             }
         }
         error?.let { failure ->
-            Text(
-                failure.userMessage(strings),
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp,
-            )
+            Row(
+                Modifier.fillMaxWidth().testTag("paper-attachments-error"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    failure.userMessage(strings),
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                )
+                TextButton(
+                    onClick = { localReload++ },
+                    modifier = Modifier.testTag("paper-attachments-retry"),
+                ) {
+                    Text(strings.tryAgain, fontSize = 12.sp)
+                }
+            }
         }
         if (attachments.isNotEmpty() || needsMigration) {
             Box(

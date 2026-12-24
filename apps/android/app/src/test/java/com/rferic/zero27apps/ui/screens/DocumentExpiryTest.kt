@@ -18,7 +18,9 @@ class DocumentExpiryTest {
             "documentExpiryUpToDate" to "Up to date",
             "documentExpiryToday" to "Expires today",
             "documentExpiryExpiredDaysAgo" to "Expired {days} days ago",
+            "documentExpiryExpiredOneDayAgo" to "Expired 1 day ago",
             "documentExpiryInDays" to "Expires in {days} days",
+            "documentExpiryInOneDay" to "Expires in 1 day",
             "documentExpiryBand" to "≤ {days} days",
             "documentExpiringSoon" to "Expiring soon",
         ),
@@ -66,6 +68,8 @@ class DocumentExpiryTest {
         assertEquals("No expiry date", expiryLabel(projectExpiry(null, today), strings))
         assertEquals("Expires today", expiryLabel(projectExpiry("2026-12-20", today), strings))
         assertEquals("Expires in 5 days", expiryLabel(projectExpiry("2026-12-25", today), strings))
+        assertEquals("Expires in 1 day", expiryLabel(projectExpiry("2026-12-21", today), strings))
+        assertEquals("Expired 1 day ago", expiryLabel(projectExpiry("2026-12-19", today), strings))
         assertEquals("Expired 3 days ago", expiryLabel(projectExpiry("2026-12-17", today), strings))
         assertEquals("Up to date", expiryLabel(projectExpiry("2027-06-01", today), strings))
         assertEquals("≤ 7 days", bandLabel(projectExpiry("2026-12-25", today), strings))

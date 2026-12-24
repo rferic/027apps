@@ -347,12 +347,11 @@ internal fun paperRenewalRows(
 }
 
 /** Compact due copy matching the app's expiry wording, for every future day. */
-internal fun paperRenewalDueLabel(daysLeft: Int, strings: Strings): String =
-    if (daysLeft == 0) {
-        strings.documentExpiryToday
-    } else {
-        strings.documentExpiryInDays.replace("{days}", daysLeft.toString())
-    }
+internal fun paperRenewalDueLabel(daysLeft: Int, strings: Strings): String = when (daysLeft) {
+    0 -> strings.documentExpiryToday
+    1 -> strings.documentExpiryInOneDay
+    else -> strings.documentExpiryInDays.replace("{days}", daysLeft.toString())
+}
 
 internal fun paperStateLabel(state: String, strings: Strings): String = when (state) {
     "in_progress" -> strings.paperInProgress
@@ -429,7 +428,11 @@ internal fun paperNormalizeAlertDays(days: List<Int>): List<Int> {
 
 /** Read-only reminder chip text for one configured alert day. */
 internal fun paperReminderDayLabel(day: Int, strings: Strings): String =
-    strings.paperReminderDaysValue.replace("{days}", day.toString())
+    if (day == 1) {
+        strings.paperReminderDaysOne
+    } else {
+        strings.paperReminderDaysValue.replace("{days}", day.toString())
+    }
 
 /** Adds one offset, or null when it is out of range, repeated or the list is full. */
 internal fun paperAddAlertDay(current: List<Int>, day: Int): List<Int>? {

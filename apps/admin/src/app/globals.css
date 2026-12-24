@@ -270,6 +270,197 @@
   box-shadow: 0 0 0 1px var(--paper-tone);
 }
 
+/* Searchable category selector and 44 px choice/filter targets (panel + PWA). */
+.dates-choice,
+.paper-choice {
+  min-height: 44px;
+  align-items: center;
+}
+
+.dates-choice-input:checked + .dates-chip .dates-choice-check,
+.paper-choice-input:checked + .paper-chip .paper-choice-check {
+  display: inline;
+}
+
+.dates-choice-check,
+.paper-choice-check {
+  display: none;
+  margin-left: 2px;
+  font-weight: 700;
+}
+
+.catalogue-chip-link {
+  min-height: 44px;
+}
+
+.catalogue-chip-link .paper-chip,
+.catalogue-chip-link .dates-chip {
+  min-height: 36px;
+  align-items: center;
+}
+
+.admin-category-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.admin-category-select__details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.admin-category-select__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.25rem 0.625rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-category-select__summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-category-select__chevron {
+  margin-left: auto;
+  color: var(--muted-foreground);
+}
+
+.admin-category-select__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem 0.625rem;
+  border-top: 1px solid var(--border);
+}
+
+.admin-category-select__search {
+  min-height: 44px;
+}
+
+.admin-category-select__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+/* Collapsible PWA document filters: search always visible, advanced options
+   behind a 44 px disclosure on mobile and always open on wider screens. */
+.app-doc-filters__top {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+.app-doc-filters__top .app-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-doc-filters__submit {
+  flex: none;
+  min-height: 44px;
+}
+
+.app-doc-filters__advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.app-doc-filters__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-doc-filters__summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-doc-filters__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+@media (max-width: 639px) {
+  .app-doc-filters__panel[data-open="false"] {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .app-doc-filters__summary {
+    display: none;
+  }
+}
+
+.app-doc-filters__grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.app-doc-filters__grid .app-field {
+  flex: 1 1 150px;
+}
+
+.app-doc-filters__clear {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+/* Confirmation dialog shared by PWA destructive actions. */
+.app-confirm-dialog {
+  max-width: 28rem;
+}
+
+.app-confirm-dialog-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.app-confirm-dialog-body {
+  margin-top: 0.375rem;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+/* Form errors stay visible above the fixed action dock. */
+.app-form-error--dock {
+  position: sticky;
+  bottom: 76px;
+  z-index: 2;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 40%, var(--border));
+  border-radius: 10px;
+  background: var(--surface);
+}
+
 /*
  * Papers view tabs, folder navigation and breadcrumbs (panel and PWA). All
  * controls keep a 44 px touch target, wrap inside narrow screens and pair the

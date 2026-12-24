@@ -145,19 +145,25 @@ export function expiryLabel(
       return text("No expiry date");
     case "ok":
       return text("Up to date");
-    case "expired":
-      return fill(text("Expired {days} days ago"), { days: Math.abs(projection.days_left ?? 0) });
+    case "expired": {
+      const days = Math.abs(projection.days_left ?? 0);
+      if (days === 1) return text("Expired 1 day ago");
+      return fill(text("Expired {days} days ago"), { days });
+    }
     case "due_7":
     case "due_30":
     case "due_60": {
       const days = projection.days_left ?? 0;
       if (days === 0) return text("Expires today");
       if (options.document) {
-        return fill(text("{document} expires in {days} days"), {
-          document: options.document,
-          days,
-        });
+        return days === 1
+          ? fill(text("{document} expires in 1 day"), { document: options.document })
+          : fill(text("{document} expires in {days} days"), {
+              document: options.document,
+              days,
+            });
       }
+      if (days === 1) return text("Expires in 1 day");
       return fill(text("Expires in {days} days"), { days });
     }
   }

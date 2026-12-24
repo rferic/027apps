@@ -32,6 +32,8 @@ export interface DocumentListLabels {
   due60: string;
   upToDate: string;
   includeArchived: string;
+  filters: string;
+  clearFilters: string;
 }
 
 export interface DocumentFilterOption {
@@ -71,6 +73,8 @@ export function panelDocumentListLabels(messages: TranslationMap): DocumentListL
     due60: t("≤ {days} days", messages, { days: 60 }),
     upToDate: t("Up to date", messages),
     includeArchived: t("Include archived", messages),
+    filters: t("Filters", messages),
+    clearFilters: t("Clear filters", messages),
   };
 }
 
@@ -100,6 +104,8 @@ export function appDocumentListLabels(tr: Translator): DocumentListLabels {
     due60: tr("≤ {days} days", { days: 60 }),
     upToDate: tr("Up to date"),
     includeArchived: tr("Include archived"),
+    filters: tr("Filters"),
+    clearFilters: tr("Clear filters"),
   };
 }
 

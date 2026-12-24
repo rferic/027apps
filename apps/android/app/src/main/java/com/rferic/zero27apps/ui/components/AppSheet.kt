@@ -20,15 +20,25 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
 /**
@@ -177,11 +187,57 @@ fun AppFormSheet(
     leadingButton: (@Composable RowScope.() -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
     tall: Boolean = false,
+    busy: Boolean = false,
+    dirty: Boolean = false,
+    cancelLabel: String? = null,
+    cancelEnabled: Boolean = true,
+    errorBanner: (@Composable () -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val strings = LocalStrings.current
+    val scope = rememberCoroutineScope()
+    // The sheet content lambda is memoized across recompositions, so callbacks
+    // read the latest busy/dirty values through these states.
+    val latestBusy = rememberUpdatedState(busy)
+    val latestDirty = rememberUpdatedState(dirty)
+    val latestOnDismiss = rememberUpdatedState(onDismissRequest)
+    var showDiscardConfirm by remember { mutableStateOf(false) }
+    var allowHide by remember { mutableStateOf(false) }
+    val state = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { value ->
+            when {
+                value != SheetValue.Hidden -> true
+                latestBusy.value -> false
+                latestDirty.value && !allowHide -> {
+                    showDiscardConfirm = true
+                    false
+                }
+                else -> true
+            }
+        },
+    )
+    fun requestDismiss() {
+        if (latestBusy.value) return
+        if (latestDirty.value && !allowHide) {
+            showDiscardConfirm = true
+        } else {
+            allowHide = true
+            latestOnDismiss.value()
+        }
+    }
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = {
+            if (!latestBusy.value) {
+                if (latestDirty.value && !allowHide) {
+                    showDiscardConfirm = true
+                    scope.launch { state.show() }
+                } else {
+                    allowHide = true
+                    latestOnDismiss.value()
+                }
+            }
+        },
         sheetState = state,
         containerColor = palette.surface,
         contentColor = palette.foreground,
@@ -194,6 +250,9 @@ fun AppFormSheet(
             )
         },
     ) {
+        // Read the updated states in composition so the sheet content tracks them.
+        val contentBusy = latestBusy.value
+        val contentDirty = latestDirty.value
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -229,6 +288,16 @@ fun AppFormSheet(
                     ) { text() }
                 }
             }
+            // Inside the sheet's window so it takes precedence over the sheet's
+            // back handling: back asks before discarding and is inert while saving.
+            BackHandler(enabled = (contentBusy || contentDirty) && !showDiscardConfirm) {
+                if (!contentBusy) showDiscardConfirm = true
+            }
+            if (errorBanner != null) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    errorBanner()
+                }
+            }
             HorizontalDivider(thickness = 1.dp, color = palette.border)
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 if (footer != null) {
@@ -243,11 +312,46 @@ fun AppFormSheet(
                             leadingButton()
                             Spacer(Modifier.weight(1f))
                         }
-                        dismissButton?.invoke(this)
+                        if (dismissButton != null) {
+                            dismissButton()
+                        } else if (cancelLabel != null) {
+                            DialogDismissButton(
+                                label = cancelLabel,
+                                onClick = ::requestDismiss,
+                                enabled = cancelEnabled && !contentBusy,
+                                testTag = "sheet-cancel",
+                            )
+                        }
                         confirmButton(this)
                     }
                 }
             }
         }
+    }
+    if (showDiscardConfirm) {
+        AppAlertDialog(
+            onDismissRequest = { showDiscardConfirm = false },
+            title = { Text(strings.discardChangesTitle) },
+            text = { Text(strings.discardChangesBody) },
+            confirmButton = {
+                DialogConfirmButton(
+                    label = strings.paperAttachmentDiscard,
+                    onClick = {
+                        showDiscardConfirm = false
+                        allowHide = true
+                        onDismissRequest()
+                    },
+                    destructive = true,
+                    testTag = "sheet-discard-confirm",
+                )
+            },
+            dismissButton = {
+                DialogDismissButton(
+                    label = strings.keepEditing,
+                    onClick = { showDiscardConfirm = false },
+                    testTag = "sheet-discard-keep",
+                )
+            },
+        )
     }
 }

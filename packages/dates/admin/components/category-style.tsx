@@ -3,6 +3,7 @@ import type {
   EventCategoryColor,
   EventCategoryIcon,
 } from "../../src/catalogue.generated";
+import { CategorySelect } from "./category-select";
 
 /**
  * Minimal stroke icon set shared by the panel and the PWA (mirrored by the
@@ -221,69 +222,17 @@ export interface CategoryChoicesProps {
   value?: string;
   onChange?: (value: string) => void;
   required?: boolean;
+  searchLabel?: string;
+  noResultsLabel?: string;
 }
 
 /**
- * Accessible radio-chip selector for create/edit forms: every category shows
- * its colour and icon grouped under its group, and native radio inputs submit
- * `name` without client-side JavaScript. Pass `value`/`onChange` to control it
- * from a client form; omit them for a server-rendered default.
+ * Accessible searchable category selector for create/edit forms: the current
+ * choice stays visible in a summary and the grouped catalogue opens on demand
+ * with a search box and 44 px targets. Native radio inputs still submit `name`
+ * without client-side JavaScript. Pass `value`/`onChange` to control it from a
+ * client form; omit them for a server-rendered default.
  */
-export function CategoryChoices({
-  name,
-  legend,
-  groups,
-  categories,
-  defaultValue = "",
-  value,
-  onChange,
-  required = true,
-}: CategoryChoicesProps) {
-  const controlled = value !== undefined;
-  return (
-    <fieldset className="app-dates-choices flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-1 text-xs font-semibold">{legend}</legend>
-      {groups.map((group) => {
-        const own = categories.filter((category) => category.groupKey === group.value);
-        if (own.length === 0) return null;
-        return (
-          <div key={group.value} className="flex min-w-0 flex-col gap-1.5" data-category-group={group.value}>
-            <CategoryChip kind="group" label={group.label} color={group.color} icon={group.icon} />
-            <div className="flex flex-wrap gap-1.5">
-              {own.map((category) => {
-                const checked = controlled
-                  ? value === category.value
-                  : defaultValue === category.value;
-                return (
-                  <label key={category.value} className="dates-choice">
-                    <input
-                      type="radio"
-                      name={name}
-                      value={category.value}
-                      required={required}
-                      {...(controlled
-                        ? { checked, onChange: () => onChange?.(category.value) }
-                        : { defaultChecked: checked })}
-                      className="dates-choice-input"
-                    />
-                    <span
-                      className={`dates-chip dates-tone-${category.color ?? "slate"}`}
-                      data-category-chip="true"
-                      data-category-color={category.color ?? "slate"}
-                      data-category-icon={category.icon ?? "tag"}
-                    >
-                      <span className="dates-chip-icon">
-                        <CategoryGlyph icon={category.icon} />
-                      </span>
-                      <span className="dates-chip-label">{category.label}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </fieldset>
-  );
+export function CategoryChoices(props: CategoryChoicesProps) {
+  return <CategorySelect {...props} />;
 }

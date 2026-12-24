@@ -18,6 +18,8 @@ interface WidgetCopy {
   title: string;
   label: string | null;
   detail: string | null;
+  /** Overrides the raw server value when the presentation adds a unit or hides zero. */
+  value?: string | null;
 }
 
 function localizedDetail(widget: AppWidget, tr: Translator): string | null {
@@ -74,6 +76,44 @@ function moduleCopy(
   };
 }
 
+function translated(
+  raw: string | null | undefined,
+  moduleMessages: TranslationMap | undefined,
+  params: Record<string, string | number> | undefined,
+): string | null {
+  if (!raw) return null;
+  return t(raw, moduleMessages, params);
+}
+
+function papersUnitValue(value: string, tr: Translator): string | undefined {
+  if (value === "0" || value === "") return undefined;
+  const days = Number(value);
+  if (!(days > 0)) return value;
+  return `${value} ${days === 1 ? tr("day") : tr("days")}`;
+}
+
+function papersCopy(
+  widget: AppWidget,
+  title: string,
+  tr: Translator,
+  moduleMessages: TranslationMap | undefined,
+): WidgetCopy {
+  const value = widget.data?.value ?? "";
+  const params = widget.data?.params;
+  const label = translated(widget.data?.label, moduleMessages, params);
+  const detail = translated(widget.data?.detail, moduleMessages, params);
+  const valueLabel = papersUnitValue(value, tr);
+  if (valueLabel === undefined) {
+    return {
+      title,
+      label: label ?? tr("No expiry date"),
+      detail: null,
+      value: null,
+    };
+  }
+  return { title, label, detail, value: valueLabel };
+}
+
 function widgetCopy(
   widget: AppWidget,
   appModule: AppModule | undefined,
@@ -84,6 +124,9 @@ function widgetCopy(
   const title = appModule?.name ?? widget.title;
   if (widget.moduleKey === "owe-no") return oweNoCopy(title, value, tr);
   if (widget.moduleKey === "todo") return todoCopy(widget, title, value, tr);
+  if (widget.moduleKey === "papers") {
+    return papersCopy(widget, title, tr, moduleMessages);
+  }
   return moduleCopy(widget, appModule, moduleMessages);
 }
 
@@ -313,7 +356,11 @@ export function WidgetCards({
               </span>
               {widget.data ? (
                 <span className="app-widget-values">
-                  <span className="app-widget-value">{widget.data.value}</span>
+                  {copy.value !== null ? (
+                    <span className="app-widget-value">
+                      {copy.value ?? widget.data.value}
+                    </span>
+                  ) : null}
                   {copy.label ? <span className="app-widget-label">{copy.label}</span> : null}
                 </span>
               ) : (

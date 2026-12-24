@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -615,10 +616,11 @@ private fun PapersHomeCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 44.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .clickable { onOpenDocument(row.id) }
                             .testTag("papers-home-renewal-${row.id}")
-                            .padding(vertical = 3.dp),
+                            .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -641,20 +643,32 @@ private fun PapersHomeCard(
                 }
             }
         } else if (resolved != null) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // With no expiry the server sends value 0: hide the misleading zero
+            // and keep only the honest empty label.
+            val hideZero = resolved.value == "0" && copy.label != null
+            if (hideZero) {
                 Text(
-                    resolved.value,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.foreground,
+                    copy.label.orEmpty(),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.mutedForeground,
                 )
-                if (copy.label != null) {
+            } else {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        copy.label,
-                        fontSize = 12.sp,
-                        color = palette.mutedForeground,
-                        modifier = Modifier.padding(bottom = 5.dp),
+                        resolved.value,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.foreground,
                     )
+                    if (copy.label != null) {
+                        Text(
+                            copy.label,
+                            fontSize = 12.sp,
+                            color = palette.mutedForeground,
+                            modifier = Modifier.padding(bottom = 5.dp),
+                        )
+                    }
                 }
             }
             if (copy.detail != null) {

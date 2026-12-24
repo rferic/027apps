@@ -443,7 +443,7 @@ fun TodoScreen(
 
     val inDetail = detail != null
     val inAnyDialog = taskForm != null || groupForm || editingGroup != null || settingsOpen
-    BackHandler(enabled = pane != TodoPane.GROUPS || inDetail || inAnyDialog) {
+    BackHandler {
         when {
             taskForm != null -> taskForm = null
             groupForm -> groupForm = false
@@ -452,6 +452,7 @@ fun TodoScreen(
             inDetail -> detail = null
             pane == TodoPane.SEASON -> pane = TodoPane.POWER
             pane != TodoPane.GROUPS -> pane = TodoPane.GROUPS
+            else -> onBack()
         }
     }
 

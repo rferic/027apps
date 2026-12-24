@@ -50,6 +50,10 @@ describe("DatesEventForm (create)", () => {
     const html = render();
 
     expect(html).toContain('name="kind"');
+    expect(html).toContain('data-category-select="true"');
+    expect(html).toContain('data-category-select-summary="true"');
+    expect(html).toContain('data-category-select-search="true"');
+    expect(html).toContain("Search categories");
     expect(html).toContain('value="birthday"');
     expect(html).toContain('value="anniversary"');
     expect(html).toContain('value="reminder"');
