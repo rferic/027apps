@@ -8,12 +8,14 @@ import {
 } from "@027apps/dates/admin/components/category-style";
 import type { Locale } from "@027apps/i18n/types.js";
 import {
+  currentMonth,
   eventCategoryStyle,
   kindLabel,
   monthLabel,
   shiftMonth,
   weekdayLabels,
 } from "@/lib/app/dates-display";
+import { datesEventHref, type DatesContext } from "@/lib/app/dates-context";
 import type { Translator } from "@/lib/app/types";
 
 function presentKinds(events: readonly EventView[], locale: Locale): string[] {
@@ -94,12 +96,15 @@ export function DatesMonthCalendar({
   month,
   locale,
   tr,
+  context,
 }: {
   events: readonly EventView[];
   month: string;
   locale: Locale;
   tr: Translator;
+  context?: DatesContext;
 }) {
+  const linkContext = context ?? { tab: "calendar" as const, month };
   const cells = monthGrid(month);
   const byDate = new Map(
     calendarMonth(events, month).map((day) => [day.date, day.events] as const),
@@ -119,13 +124,21 @@ export function DatesMonthCalendar({
         >
           ‹
         </Link>
-        <span className="app-dates-month-label">{monthLabel(month, locale)}</span>
+        <span className="app-dates-month-label" aria-live="polite">
+          {monthLabel(month, locale)}
+        </span>
         <Link
           href={`/app/dates?tab=calendar&month=${shiftMonth(month, 1)}`}
           className="app-dates-month-link"
           aria-label={tr("Next month")}
         >
           ›
+        </Link>
+        <Link
+          href={`/app/dates?tab=calendar&month=${currentMonth()}`}
+          className="app-dates-today-link"
+        >
+          {tr("Today")}
         </Link>
       </nav>
 
@@ -155,7 +168,7 @@ export function DatesMonthCalendar({
                   return (
                     <li key={`${date}-${event.id}`}>
                       <Link
-                        href={`/app/dates/${event.id}`}
+                        href={datesEventHref(event.id, linkContext)}
                         className={`app-dates-day-event dates-calendar-event dates-tone-${style.color}`}
                         data-event-kind={event.kind}
                         aria-label={`${dayLabel(date, locale)} · ${kind} · ${event.title}`}
@@ -190,7 +203,7 @@ export function DatesMonthCalendar({
                   return (
                     <li key={`${date}-${event.id}`}>
                       <Link
-                        href={`/app/dates/${event.id}`}
+                        href={datesEventHref(event.id, linkContext)}
                         className={`app-dates-agenda-event dates-tone-${style.color}`}
                         data-event-kind={event.kind}
                         aria-label={`${dayLabel(date, locale)} · ${kind} · ${event.title}`}

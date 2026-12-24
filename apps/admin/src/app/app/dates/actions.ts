@@ -22,6 +22,11 @@ import { datesEventsContext, hasDatesAccess } from "@/lib/app/dates";
 import type { DatesActionFailure } from "@/lib/app/dates-labels";
 import { requireAppSession } from "@/lib/app/session";
 import { appWriteBlock } from "@/lib/app/write-guard";
+import {
+  datesContextFromFormData,
+  datesEventHref,
+  datesListHref,
+} from "@/lib/app/dates-context";
 
 /**
  * Server actions for the Dates screen of `/app`.
@@ -180,7 +185,7 @@ export async function createEventAction(
     return { status: "error", failure: failureOf(error) };
   }
   refresh();
-  redirect(`/app/dates/${created.event.id}`);
+  redirect(datesEventHref(created.event.id, datesContextFromFormData(formData)));
 }
 
 /** Edits any audience's event; a source keeps its date and edits title/reminders. */
@@ -216,7 +221,7 @@ export async function updateEventAction(
     return { status: "error", failure: failureOf(error) };
   }
   refresh();
-  redirect(`/app/dates/${eventId}`);
+  redirect(datesEventHref(eventId, datesContextFromFormData(formData)));
 }
 
 /** Archives a local event or dismisses a source projection, then returns to Dates. */
@@ -237,7 +242,7 @@ export async function deleteEventAction(
     return { status: "error", failure: failureOf(error) };
   }
   refresh();
-  redirect("/app/dates");
+  redirect(datesListHref(datesContextFromFormData(formData)));
 }
 
 /** A participant leaves the event; the domain refuses the creator's leave. */
@@ -258,5 +263,5 @@ export async function leaveEventAction(
     return { status: "error", failure: failureOf(error) };
   }
   refresh();
-  redirect("/app/dates");
+  redirect(datesListHref(datesContextFromFormData(formData)));
 }

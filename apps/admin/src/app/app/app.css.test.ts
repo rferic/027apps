@@ -233,3 +233,18 @@ describe("app shell CSS", () => {
     expect(papers).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
   });
 });
+
+describe("PWA Dates calendar", () => {
+  it("keeps the mobile agenda rows and the Today link on 44 px targets", () => {
+    expect(block(".app-dates-agenda-event")).toContain("min-height: 44px");
+    expect(block(".app-dates-agenda-event")).toContain("font-size: 14px");
+    expect(block(".app-dates-today-link")).toContain("min-height: 44px");
+    expect(block(".app-dates-month-link")).toContain("min-height: 44px");
+    expect(block(".app-dates-month-label")).toContain("text-transform: capitalize");
+  });
+
+  it("hides the dense grid below tablet width and shows the agenda", () => {
+    expect(CSS).toMatch(/@media \(max-width: 639px\)[\s\S]*\.app-dates-weekdays,[\s\S]*\.app-dates-grid\s*\{\s*display: none;/);
+    expect(CSS).toMatch(/@media \(max-width: 639px\)[\s\S]*\.app-dates-agenda\s*\{\s*display: flex;/);
+  });
+});

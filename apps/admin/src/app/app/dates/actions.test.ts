@@ -414,6 +414,65 @@ describe("updateEventAction", () => {
   });
 });
 
+describe("Dates list context in server actions", () => {
+  it("keeps the calendar month when creating and editing an event", async () => {
+    await expect(
+      createEventAction(
+        INITIAL,
+        form({
+          kind: "reminder",
+          title: "Dentist",
+          timeShape: "all_day",
+          startsOn: "2026-04-12",
+          return_tab: "calendar",
+          return_month: "2026-04",
+        }),
+      ),
+    ).rejects.toThrow(
+      "NEXT_REDIRECT:/app/dates/new-event-id?tab=calendar&month=2026-04",
+    );
+    await expect(
+      updateEventAction(
+        INITIAL,
+        form({
+          event: EVENT_ID,
+          title: "Dentist",
+          timeShape: "all_day",
+          startsOn: "2026-04-12",
+          return_tab: "calendar",
+          return_month: "2026-04",
+        }),
+      ),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/app/dates/${EVENT_ID}?tab=calendar&month=2026-04`,
+    );
+  });
+
+  it("returns to the same calendar month after deleting or leaving", async () => {
+    await expect(
+      deleteEventAction(
+        INITIAL,
+        form({ event: EVENT_ID, return_tab: "calendar", return_month: "2026-04" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/app/dates?tab=calendar&month=2026-04");
+    await expect(
+      leaveEventAction(
+        INITIAL,
+        form({ event: EVENT_ID, return_tab: "calendar", return_month: "2026-04" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/app/dates?tab=calendar&month=2026-04");
+  });
+
+  it("drops a forged month instead of redirecting to an arbitrary URL", async () => {
+    await expect(
+      deleteEventAction(
+        INITIAL,
+        form({ event: EVENT_ID, return_tab: "calendar", return_month: "//evil" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/app/dates?tab=calendar");
+  });
+});
+
 describe("deleteEventAction", () => {
   it("deletes any audience's event and returns to the upcoming screen", async () => {
     await expect(

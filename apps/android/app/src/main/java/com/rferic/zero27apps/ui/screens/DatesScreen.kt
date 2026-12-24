@@ -7,7 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -46,12 +49,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,6 +89,7 @@ import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -122,6 +128,9 @@ fun DatesScreen(
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
     val zone = remember(timezone) { runCatching { ZoneId.of(timezone) }.getOrElse { ZoneOffset.UTC } }
+    val today = remember(zone) { LocalDate.now(zone) }
+    val todayKey = today.toString()
+    val todayMonth = remember(today) { monthKeyOf(today) }
 
     var tab by remember { mutableStateOf(DatesTab.UPCOMING) }
     var detail by remember { mutableStateOf<DateEventDto?>(null) }
@@ -131,11 +140,13 @@ fun DatesScreen(
     var upcomingLoaded by remember { mutableStateOf(false) }
     var upcomingLoading by remember { mutableStateOf(false) }
     var upcomingError by remember { mutableStateOf<String?>(null) }
-    var month by remember { mutableStateOf(monthKeyOf(LocalDate.now(zone))) }
+    var month by remember { mutableStateOf(todayMonth) }
     var monthEvents by remember { mutableStateOf<List<DateEventDto>>(emptyList()) }
     var monthLoaded by remember { mutableStateOf(false) }
     var monthLoading by remember { mutableStateOf(false) }
     var monthError by remember { mutableStateOf<String?>(null) }
+    val monthJob = remember { arrayOfNulls<Job>(1) }
+    val monthRequest = remember { intArrayOf(0) }
     var formBusy by remember { mutableStateOf(false) }
     var selectedDay by remember { mutableStateOf<String?>(null) }
     var candidates by remember { mutableStateOf<List<DateParticipantCandidateDto>>(emptyList()) }
@@ -178,20 +189,43 @@ fun DatesScreen(
 
     fun loadMonth(target: String = month) {
         val range = monthRange(target) ?: return
+        val requestId = monthRequest[0] + 1
+        monthRequest[0] = requestId
+        monthJob[0]?.cancel()
         monthLoading = true
-        scope.launch {
+        monthJob[0] = scope.launch {
             try {
-                monthEvents = api.datesRange(range.first, range.second)
+                val loaded = api.datesRange(range.first, range.second)
+                if (monthRequest[0] != requestId) return@launch
+                monthEvents = loaded
                 monthError = null
+                monthLoaded = true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (cause: Throwable) {
-                monthError = failureMessage(cause)
-            } finally {
-                monthLoading = false
+                if (monthRequest[0] != requestId) return@launch
+                val message = failureMessage(cause)
+                monthError = message
                 monthLoaded = true
+                if (monthEvents.isNotEmpty()) errorText = message
+            } finally {
+                if (monthRequest[0] == requestId) monthLoading = false
             }
         }
+    }
+
+    /** Month arrows and Today update the label at once and cancel any older month load. */
+    fun showMonth(target: String, selected: String? = null) {
+        if (target == month) {
+            if (selected != null) selectedDay = selected
+            return
+        }
+        month = target
+        selectedDay = selected
+        monthEvents = emptyList()
+        monthLoaded = false
+        monthError = null
+        loadMonth(target)
     }
 
     fun refreshLists() {
@@ -422,6 +456,7 @@ fun DatesScreen(
                     } else {
                         DatesMonthPane(
                             month = month,
+                            todayKey = todayKey,
                             events = monthEvents,
                             loaded = monthLoaded,
                             loading = monthLoading,
@@ -433,22 +468,13 @@ fun DatesScreen(
                             onSelectDay = { selectedDay = it },
                             onPrevious = {
                                 val previous = YearMonth.parse(month).minusMonths(1)
-                                month = previous.toString()
-                                selectedDay = null
-                                monthEvents = emptyList()
-                                monthLoaded = false
-                                monthError = null
-                                loadMonth(previous.toString())
+                                showMonth(previous.toString())
                             },
                             onNext = {
                                 val next = YearMonth.parse(month).plusMonths(1)
-                                month = next.toString()
-                                selectedDay = null
-                                monthEvents = emptyList()
-                                monthLoaded = false
-                                monthError = null
-                                loadMonth(next.toString())
+                                showMonth(next.toString())
                             },
+                            onToday = { showMonth(todayMonth, todayKey) },
                             onRetry = { loadMonth(month) },
                             onOpen = { detail = it },
                         )
@@ -784,6 +810,7 @@ private fun DatesEventCard(
 @Composable
 private fun DatesMonthPane(
     month: String,
+    todayKey: String,
     events: List<DateEventDto>,
     loaded: Boolean,
     loading: Boolean,
@@ -795,16 +822,19 @@ private fun DatesMonthPane(
     onSelectDay: (String) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onToday: () -> Unit,
     onRetry: () -> Unit,
     onOpen: (DateEventDto) -> Unit,
 ) {
     val palette = LocalPalette.current
     val dark = LocalIsDark.current
     val localeTag = Locale.forLanguageTag(locale)
+    val compact = LocalConfiguration.current.screenWidthDp < 600
     val yearMonth = remember(month) { runCatching { YearMonth.parse(month) }.getOrNull() }
     val grouped = remember(events, month) { eventsByDay(events, month) }
     val legendKinds = remember(events, month, catalogue) { presentDateKinds(events, catalogue) }
-    val effectiveDay = selectedDay ?: grouped.keys.firstOrNull()
+    val effectiveDay = selectedDay?.takeIf { it.startsWith("$month-") }
+        ?: defaultMonthDay(month, grouped, todayKey)
     val monthLabel = remember(month, locale) {
         yearMonth?.let {
             runCatching { DateTimeFormatter.ofPattern("LLLL yyyy", localeTag).format(it) }.getOrDefault(month)
@@ -838,14 +868,19 @@ private fun DatesMonthPane(
                     .semantics { contentDescription = strings.datesPreviousMonth }
                     .testTag("dates-month-previous"),
             ) {
-                Text("‹", fontSize = 22.sp, color = palette.foreground)
+                Text("‹", fontSize = 24.sp, color = palette.foreground)
             }
             Text(
                 monthLabel.replaceFirstChar { it.uppercase() },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("dates-month-label"),
                 fontSize = 15.sp,
+                lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.foreground,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
             )
             IconButton(
                 onClick = onNext,
@@ -854,7 +889,21 @@ private fun DatesMonthPane(
                     .semantics { contentDescription = strings.datesNextMonth }
                     .testTag("dates-month-next"),
             ) {
-                Text("›", fontSize = 22.sp, color = palette.foreground)
+                Text("›", fontSize = 24.sp, color = palette.foreground)
+            }
+            TextButton(
+                onClick = onToday,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .testTag("dates-month-today"),
+            ) {
+                Text(
+                    strings.datesToday,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.accent,
+                )
             }
         }
         Row(Modifier.fillMaxWidth()) {
@@ -864,6 +913,7 @@ private fun DatesMonthPane(
                     modifier = Modifier.weight(1f),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -889,7 +939,6 @@ private fun DatesMonthPane(
                 )
                 DatesRetryButton(strings.tryAgain, onRetry, "dates-month-retry")
             }
-            loading && events.isEmpty() && !loaded -> Unit
             else -> {
                 if (error != null && events.isNotEmpty()) {
                     Row(
@@ -909,108 +958,220 @@ private fun DatesMonthPane(
                         TextButton(onClick = onRetry) { Text(strings.tryAgain, fontSize = 12.sp) }
                     }
                 }
-                monthGrid(month).chunked(7).forEach { week ->
-                    Row(Modifier.fillMaxWidth()) {
-                        for (day in week) {
-                            if (day == null) {
-                                Spacer(Modifier.weight(1f))
-                            } else {
-                                val dayEvents = grouped[day].orEmpty()
-                                val selected = day == effectiveDay
-                                val dayNumber = day.substring(8, 10).trimStart('0')
-                                val dateLabel = formatCalendarDate(day, locale)
-                                Column(
-                                    Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 50.dp)
-                                        .padding(2.dp)
-                                        .background(
-                                            if (selected) palette.accent.copy(alpha = 0.12f) else palette.surface,
-                                            RoundedCornerShape(8.dp),
-                                        )
-                                        .border(
-                                            1.dp,
-                                            if (selected) palette.accent else palette.border,
-                                            RoundedCornerShape(8.dp),
-                                        )
-                                        .selectable(
-                                            selected = selected,
-                                            role = Role.Button,
-                                            onClick = { onSelectDay(day) },
-                                        )
-                                        .semantics {
-                                            contentDescription = if (dayEvents.isEmpty()) {
-                                                dateLabel
-                                            } else {
-                                                "$dateLabel · ${dayEvents.size}"
-                                            }
-                                        }
-                                        .testTag("dates-day-$day")
-                                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(dayNumber, fontSize = 12.sp, color = palette.foreground)
-                                    for (event in dayEvents.take(2)) {
-                                        val style = dateCategoryStyle(event.kind, event.category, catalogue)
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                        ) {
-                                            DateCategoryGlyph(
-                                                icon = style.icon,
-                                                tint = dateCategoryTone(style.color, dark),
-                                                modifier = Modifier.size(10.dp),
-                                            )
-                                            Text(
-                                                event.title,
-                                                fontSize = 11.sp,
-                                                lineHeight = 13.sp,
-                                                color = palette.foreground,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-                                    if (dayEvents.size > 2) {
-                                        Text(
-                                            "+${dayEvents.size - 2}",
-                                            fontSize = 10.sp,
-                                            color = palette.mutedForeground,
-                                        )
-                                    }
-                                }
+                DatesMonthGrid(
+                    month = month,
+                    grouped = grouped,
+                    effectiveDay = effectiveDay,
+                    todayKey = todayKey,
+                    compact = compact,
+                    locale = locale,
+                    strings = strings,
+                    catalogue = catalogue,
+                    dark = dark,
+                    palette = palette,
+                    onSelectDay = onSelectDay,
+                )
+                Spacer(Modifier.size(4.dp))
+                if (!loading && error == null && legendKinds.isNotEmpty()) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        for (kind in legendKinds) {
+                            val first = events.firstOrNull { it.kind == kind }
+                            val style = dateCategoryStyle(kind, first?.category, catalogue)
+                            DateCategoryChip(
+                                label = dateCategoryLabel(kind, strings, catalogue),
+                                color = style.color,
+                                icon = style.icon,
+                            )
+                        }
+                    }
+                }
+                val monthEmpty = loaded && !loading && error == null && events.isEmpty()
+                when {
+                    monthEmpty -> Text(
+                        strings.datesNoMonthEvents,
+                        color = palette.mutedForeground,
+                        fontSize = 13.sp,
+                    )
+                    effectiveDay != null && (events.isNotEmpty() || (!loading && error == null)) -> {
+                        val selectedEvents = grouped[effectiveDay].orEmpty()
+                        Text(
+                            formatCalendarDateFull(effectiveDay, locale).replaceFirstChar { it.uppercase() },
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.foreground,
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .testTag("dates-agenda-day"),
+                        )
+                        if (selectedEvents.isEmpty()) {
+                            if (!loading) {
+                                Text(
+                                    strings.datesNoDayEvents,
+                                    color = palette.mutedForeground,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.testTag("dates-day-empty"),
+                                )
+                            }
+                        } else {
+                            for (event in selectedEvents) {
+                                DatesEventCard(event, locale, strings, catalogue) { onOpen(event) }
                             }
                         }
                     }
                 }
             }
         }
-        Spacer(Modifier.size(4.dp))
-        if (!loading && error == null && legendKinds.isNotEmpty()) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                for (kind in legendKinds) {
-                    val first = events.firstOrNull { it.kind == kind }
-                    val style = dateCategoryStyle(kind, first?.category, catalogue)
-                    DateCategoryChip(
-                        label = dateCategoryLabel(kind, strings, catalogue),
-                        color = style.color,
-                        icon = style.icon,
-                    )
+    }
+}
+
+@Composable
+private fun DatesMonthGrid(
+    month: String,
+    grouped: Map<String, List<DateEventDto>>,
+    effectiveDay: String?,
+    todayKey: String,
+    compact: Boolean,
+    locale: String,
+    strings: Strings,
+    catalogue: DateCatalogueOptions,
+    dark: Boolean,
+    palette: com.rferic.zero27apps.ui.theme.Palette,
+    onSelectDay: (String) -> Unit,
+) {
+    val cells = remember(month) { monthGrid(month) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(if (compact) "dates-month-grid-compact" else "dates-month-grid-wide"),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (day in week) {
+                    if (day == null) {
+                        Spacer(
+                            Modifier
+                                .weight(1f)
+                                .heightIn(min = if (compact) 48.dp else 64.dp),
+                        )
+                    } else {
+                        DatesDayCell(
+                            day = day,
+                            dayEvents = grouped[day].orEmpty(),
+                            selected = day == effectiveDay,
+                            isToday = day == todayKey,
+                            compact = compact,
+                            locale = locale,
+                            strings = strings,
+                            catalogue = catalogue,
+                            dark = dark,
+                            palette = palette,
+                            onSelect = { onSelectDay(day) },
+                        )
+                    }
                 }
             }
         }
-        val selectedEvents = effectiveDay?.let { grouped[it] }.orEmpty()
-        if (loaded && !loading && error == null && events.isEmpty()) {
-            Text(strings.datesNoMonthEvents, color = palette.mutedForeground, fontSize = 13.sp)
-        } else if (selectedEvents.isNotEmpty()) {
-            for (event in selectedEvents) {
-                DatesEventCard(event, locale, strings, catalogue) { onOpen(event) }
+    }
+}
+
+@Composable
+private fun RowScope.DatesDayCell(
+    day: String,
+    dayEvents: List<DateEventDto>,
+    selected: Boolean,
+    isToday: Boolean,
+    compact: Boolean,
+    locale: String,
+    strings: Strings,
+    catalogue: DateCatalogueOptions,
+    dark: Boolean,
+    palette: com.rferic.zero27apps.ui.theme.Palette,
+    onSelect: () -> Unit,
+) {
+    val dayNumber = day.substring(8, 10).trimStart('0')
+    val description = dateDayDescription(day, dayEvents.size, locale, strings)
+    val shape = RoundedCornerShape(10.dp)
+    val background = when {
+        selected -> palette.accent.copy(alpha = 0.16f)
+        isToday -> palette.accent.copy(alpha = 0.08f)
+        else -> palette.surface
+    }
+    val borderColor = when {
+        selected -> palette.accent
+        isToday -> palette.accent.copy(alpha = 0.5f)
+        else -> palette.border
+    }
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = if (compact) 48.dp else 64.dp)
+            .defaultMinSize(minWidth = 44.dp)
+            .background(background, shape)
+            .border(1.dp, borderColor, shape)
+            .selectable(selected = selected, role = Role.Button, onClick = onSelect)
+            .semantics(mergeDescendants = true) { contentDescription = description }
+            .testTag("dates-day-$day")
+            .padding(horizontal = if (compact) 2.dp else 4.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            dayNumber,
+            fontSize = if (compact) 13.sp else 12.sp,
+            fontWeight = if (selected || isToday) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) palette.accent else palette.foreground,
+        )
+        if (compact) {
+            if (dayEvents.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (event in dayEvents.take(3)) {
+                        val style = dateCategoryStyle(event.kind, event.category, catalogue)
+                        Box(
+                            Modifier
+                                .size(5.dp)
+                                .background(dateCategoryTone(style.color, dark), CircleShape),
+                        )
+                    }
+                }
+            }
+        } else {
+            for (event in dayEvents.take(2)) {
+                val style = dateCategoryStyle(event.kind, event.category, catalogue)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    DateCategoryGlyph(
+                        icon = style.icon,
+                        tint = dateCategoryTone(style.color, dark),
+                        modifier = Modifier.size(10.dp),
+                    )
+                    Text(
+                        event.title,
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        color = palette.foreground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (dayEvents.size > 2) {
+                Text(
+                    "+${dayEvents.size - 2}",
+                    fontSize = 11.sp,
+                    color = palette.mutedForeground,
+                )
             }
         }
     }

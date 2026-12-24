@@ -12,6 +12,7 @@ import {
   reminderText,
 } from "@/lib/app/dates-display";
 import type { Translator } from "@/lib/app/types";
+import { datesEventHref, type DatesContext } from "@/lib/app/dates-context";
 
 /**
  * Upcoming events of the caller: each card shows the start time (or «All day»),
@@ -25,14 +26,17 @@ export function DatesEventList({
   tr,
   emptyMessage,
   googleSyncedIds,
+  context,
 }: {
   events: readonly EventView[];
   locale: Locale;
   tr: Translator;
   emptyMessage: string;
   googleSyncedIds?: ReadonlySet<string>;
+  context?: DatesContext;
 }) {
   if (events.length === 0) return <EmptyState message={emptyMessage} />;
+  const linkContext = context ?? { tab: "upcoming" as const, month: null };
 
   return (
     <ul role="list" className="app-dates-list">
@@ -40,7 +44,7 @@ export function DatesEventList({
         const style = eventCategoryStyle(event);
         return (
         <li key={event.id}>
-          <Link href={`/app/dates/${event.id}`} className="app-dates-card">
+          <Link href={datesEventHref(event.id, linkContext)} className="app-dates-card">
             <span className="app-dates-card-top">
               <span className="app-dates-badge">{eventCardBadge(event, locale, tr)}</span>
               <span className="app-dates-card-date">{eventCardDate(event, locale)}</span>

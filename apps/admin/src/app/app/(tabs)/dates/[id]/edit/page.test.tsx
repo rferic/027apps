@@ -84,9 +84,15 @@ function context(overrides: {
   };
 }
 
-async function render(id = EVENT_ID): Promise<string> {
+async function render(
+  id = EVENT_ID,
+  query: { tab?: string; month?: string } | undefined = undefined,
+): Promise<string> {
   return renderToStaticMarkup(
-    await EditDatePage({ params: Promise.resolve({ id }) }),
+    await EditDatePage({
+      params: Promise.resolve({ id }),
+      ...(query ? { searchParams: Promise.resolve(query) } : {}),
+    }),
   );
 }
 
@@ -131,6 +137,15 @@ describe("/app/dates/[id]/edit", () => {
     expect(html).toContain('value="trip"');
     expect(html).toContain('value="paperwork"');
     expect(mocks.loadDatesEditContext).toHaveBeenCalledWith(USER, EVENT_ID);
+  });
+
+  it("preserves the list context in back, cancel and hidden context fields", async () => {
+    const html = await render(EVENT_ID, { tab: "calendar", month: "2026-04" });
+    expect(html).toContain(
+      `href="/app/dates/${EVENT_ID}?tab=calendar&amp;month=2026-04"`,
+    );
+    expect(html).toContain('name="return_tab" value="calendar"');
+    expect(html).toContain('name="return_month" value="2026-04"');
   });
 
   it("locks the date of a source and hides participant controls from a non-creator", async () => {

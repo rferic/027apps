@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EventView } from "@027apps/dates/service.js";
 import type { Locale } from "@027apps/i18n/types.js";
+import { currentMonth } from "@/lib/app/dates-display";
 import { DatesMonthCalendar } from "./month-calendar";
 import type { Translator } from "@/lib/app/types";
 
@@ -42,6 +43,10 @@ describe("DatesMonthCalendar", () => {
     expect(html).toContain('data-calendar-agenda="true"');
     expect(html).toContain('data-agenda-date="2026-12-15"');
     expect(html).toContain('class="app-dates-agenda-event');
+    expect(html).toContain('href="/app/dates/ev-1?tab=calendar&amp;month=2026-12"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain(`href="/app/dates?tab=calendar&amp;month=${currentMonth()}"`);
+    expect(html).toContain(">Today</a>");
     expect(html).not.toContain("No events this month.");
   });
 
