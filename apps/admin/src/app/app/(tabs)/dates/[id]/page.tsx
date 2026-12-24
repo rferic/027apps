@@ -152,6 +152,8 @@ export default async function DateDetailPage({ params, searchParams }: DateDetai
             calendars={google.calendars}
             calendarError={google.calendarError}
             sync={google.sync}
+            locale={locale}
+            timeZone={event.tz}
             tr={tr}
           />
         ) : null}

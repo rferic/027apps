@@ -233,6 +233,10 @@ describe("/app/dates/[id]", () => {
     );
     expect(html).toContain('href="/app/dates/google"');
     expect(html).toContain("Connect Google Calendar");
+    expect(html).toMatch(/<a(?=[^>]*app-dates-google-action)(?=[^>]*href="\/app\/dates\/google")[^>]*>[\s\S]*?Connect Google Calendar[\s\S]*?<\/a>/);
+    expect(html).toContain('data-google-calendar-logo="true"');
+    expect(html).toContain('fill="var(--brand-google-blue)"');
+    expect(html).not.toContain("app-btn app-btn--primary");
     expect(html).not.toContain("Sync with Google Calendar");
   });
 
@@ -248,6 +252,9 @@ describe("/app/dates/[id]", () => {
     );
     const html = await render();
     expect(html).toContain("Sync with Google Calendar");
+    expect(html).toMatch(/<summary class="app-dates-google-action">[\s\S]*?Sync with Google Calendar[\s\S]*?<\/summary>/);
+    expect(html).toContain('data-google-calendar-logo="true"');
+    expect(html).not.toContain('app-btn app-btn--primary">Sync with Google Calendar');
     expect(html).toContain('name="calendarId"');
     expect(html).toContain("Ana (Primary)");
     expect(html).toContain("Family");
@@ -278,10 +285,16 @@ describe("/app/dates/[id]", () => {
     const html = await render(USER, { google: "ok", code: "google_synced" });
     expect(html).toContain("In Google Calendar");
     expect(html).toContain("Family");
+    expect(html).toContain('data-google-event-card="true"');
+    expect(html).toContain('data-google-calendar-logo="true"');
+    expect(html).toContain("ana@example.com");
+    expect(html).toContain("Last sync");
+    expect(html).toContain("Dec 22, 2026");
+    expect(html).toContain("Event synced with Google Calendar.");
     expect(html).toContain("Change calendar");
     expect(html).toContain("Save calendar");
     expect(html).toContain("Stop syncing");
-    expect(html).toContain("Event synced with Google Calendar.");
+    expect(html).toContain('class="app-btn app-btn--danger-soft"');
     expect(html).toMatch(/<option value="family@group.calendar.google.com" selected="">/);
     expect(html).not.toContain("Sync with Google Calendar");
   });
@@ -302,6 +315,7 @@ describe("/app/dates/[id]", () => {
       }),
     );
     const pending = await render();
+    expect(pending).toContain('data-google-event-card="true"');
     expect(pending).toContain("Waiting for the next Google Calendar sync.");
 
     mocks.loadDatesEventGoogleContext.mockResolvedValue(
@@ -340,6 +354,8 @@ describe("/app/dates/[id]", () => {
       "Google access expired. Reconnect Google Calendar to keep syncing.",
     );
     expect(reauth).toContain("Reconnect Google Calendar");
+    expect(reauth).toMatch(/<a(?=[^>]*app-dates-google-action)(?=[^>]*href="\/app\/dates\/google")[^>]*>[\s\S]*?Reconnect Google Calendar[\s\S]*?<\/a>/);
+    expect(reauth).toContain('data-google-calendar-logo="true"');
     expect(reauth).toContain('role="alert"');
     expect(reauth).not.toContain("Change calendar");
   });

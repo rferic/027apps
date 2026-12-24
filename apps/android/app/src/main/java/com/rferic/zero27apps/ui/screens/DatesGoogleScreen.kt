@@ -117,7 +117,11 @@ private fun GoogleErrorBox(text: String) {
 }
 
 @Composable
-private fun GoogleInfoRow(label: String, value: String) {
+private fun GoogleInfoRow(
+    label: String,
+    value: String,
+    destructive: Boolean = false,
+) {
     val palette = LocalPalette.current
     Row(
         Modifier.fillMaxWidth(),
@@ -129,7 +133,7 @@ private fun GoogleInfoRow(label: String, value: String) {
             value,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            color = palette.foreground,
+            color = if (destructive) palette.destructive else palette.foreground,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1.2f),
         )
@@ -724,12 +728,143 @@ internal fun DatesGoogleSettingsPane(
 }
 
 /**
+ * Compact secondary action for the event's Google Calendar block: a tonal
+ * outlined row aligned to the section start with the official Google mark and
+ * a readable label. The screen's only primary stays in the bottom dock.
+ */
+@Composable
+private fun GoogleEventAction(
+    label: String,
+    onClick: () -> Unit,
+    testTag: String,
+    enabled: Boolean = true,
+) {
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(13.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .testTag(testTag)
+            .clip(shape)
+            .background(
+                if (enabled) palette.accent.copy(alpha = 0.10f) else palette.muted,
+                shape,
+            )
+            .border(1.dp, palette.accent.copy(alpha = 0.34f), shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GoogleCalendarLogo(
+            size = 22.dp,
+            testTag = "$testTag-logo",
+        )
+        Text(
+            label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (enabled) palette.foreground else palette.mutedForeground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = palette.mutedForeground,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+private fun googleEventStateText(
+    mode: DateGoogleEventMode,
+    sync: DateGoogleEventSync,
+    strings: Strings,
+): String = when (mode) {
+    DateGoogleEventMode.PENDING -> strings.datesGoogleWaitingSync
+    DateGoogleEventMode.ERROR -> sync.lastError?.let { dateGoogleLastErrorText(it, strings) }
+        ?: strings.datesGoogleErrorSyncFailed
+    DateGoogleEventMode.NEEDS_REAUTH -> strings.datesGoogleNeedsReconnect
+    DateGoogleEventMode.SYNCED -> strings.datesGoogleEventSynced
+    else -> strings.datesGoogleInCalendar
+}
+
+/**
+ * Tidy status card for a selected event, matching the Google Calendar
+ * settings screen: logo, calendar, account, state and last sync.
+ */
+@Composable
+private fun GoogleEventStatusCard(
+    connection: DateGoogleConnection?,
+    sync: DateGoogleEventSync,
+    mode: DateGoogleEventMode,
+    timezone: String,
+    locale: String,
+    strings: Strings,
+) {
+    val palette = LocalPalette.current
+    val problem = mode == DateGoogleEventMode.NEEDS_REAUTH || mode == DateGoogleEventMode.ERROR
+    GoogleCard {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GoogleCalendarLogo(
+                size = 28.dp,
+                contentDescription = strings.datesGoogleTitle,
+                testTag = "google-event-logo",
+            )
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    strings.datesGoogleInCalendar,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.foreground,
+                )
+                Text(
+                    sync.calendarLabel,
+                    fontSize = 12.sp,
+                    color = palette.mutedForeground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            GoogleStatusBadge(problem)
+        }
+        HorizontalDivider(thickness = 1.dp, color = palette.border)
+        GoogleInfoRow(
+            strings.datesGoogleAccount,
+            connection?.googleAccountEmail ?: strings.datesGoogleUnknownAccount,
+        )
+        GoogleInfoRow(
+            strings.datesGoogleStatus,
+            googleEventStateText(mode, sync, strings),
+            destructive = problem,
+        )
+        GoogleInfoRow(
+            strings.datesGoogleLastSync,
+            sync.lastSyncedAt?.let { formatInstantLabel(it, timezone, locale) }
+                ?: strings.datesGoogleNever,
+        )
+    }
+}
+
+/**
  * Per-event Google Calendar section in the event detail: not configured,
  * not connected (opens the settings/connect flow), connected and not selected
- * (chooser → sync), selected (In Google Calendar + change calendar + stop
- * syncing) and the pending/error/needs_reauth states. Events imported from
- * Google are already linked by the import flow: they show their status and
- * only offer stopping the caller's sync.
+ * (chooser → sync), selected (In Google Calendar status card + change
+ * calendar + stop syncing) and the pending/error/needs_reauth states. Events
+ * imported from Google are already linked by the import flow: they show their
+ * status and only offer stopping the caller's sync. Every action here is
+ * secondary/outlined so the bottom dock's Edit stays the screen's only
+ * primary action.
  */
 @Composable
 internal fun DatesGoogleEventSection(
@@ -874,7 +1009,14 @@ internal fun DatesGoogleEventSection(
                 val mode = dateGoogleEventMode(current)
                 if (mode == DateGoogleEventMode.NEEDS_REAUTH) {
                     if (current.sync.selected) {
-                        GoogleSelectedHeader(current.sync, strings, palette)
+                        GoogleEventStatusCard(
+                            connection = current.connection,
+                            sync = current.sync,
+                            mode = mode,
+                            timezone = timezone,
+                            locale = locale,
+                            strings = strings,
+                        )
                     }
                     Text(
                         strings.datesGoogleNeedsReauth,
@@ -882,27 +1024,23 @@ internal fun DatesGoogleEventSection(
                         fontWeight = FontWeight.SemiBold,
                         color = palette.destructive,
                     )
-                    ActionDockRow(
-                        leading = if (current.sync.selected) {
-                            listOf(
+                    GoogleEventAction(
+                        label = strings.datesGoogleReconnect,
+                        onClick = onOpenGoogleSettings,
+                        testTag = "google-event-reconnect",
+                    )
+                    if (current.sync.selected) {
+                        ActionDockRow(
+                            leading = listOf(
                                 destructiveDockAction(
                                     label = strings.datesGoogleStopSyncing,
                                     onClick = { confirmStop = true },
                                     enabled = !busy,
                                     testTag = "google-event-stop",
                                 ),
-                            )
-                        } else {
-                            emptyList()
-                        },
-                        actions = listOf(
-                            primaryDockAction(
-                                label = strings.datesGoogleReconnect,
-                                onClick = onOpenGoogleSettings,
-                                testTag = "google-event-reconnect",
                             ),
-                        ),
-                    )
+                        )
+                    }
                 } else {
                     when (mode) {
                         DateGoogleEventMode.NOT_CONFIGURED -> Text(
@@ -912,14 +1050,10 @@ internal fun DatesGoogleEventSection(
                         )
                         DateGoogleEventMode.NOT_CONNECTED -> {
                             Text(strings.datesGoogleEventIntro, fontSize = 13.sp, color = palette.foreground)
-                            ActionDockRow(
-                                actions = listOf(
-                                    primaryDockAction(
-                                        label = strings.datesGoogleConnect,
-                                        onClick = onOpenGoogleSettings,
-                                        testTag = "google-event-connect",
-                                    ),
-                                ),
+                            GoogleEventAction(
+                                label = strings.datesGoogleConnect,
+                                onClick = onOpenGoogleSettings,
+                                testTag = "google-event-connect",
                             )
                         }
                         DateGoogleEventMode.NOT_SELECTED -> {
@@ -931,38 +1065,25 @@ internal fun DatesGoogleEventSection(
                                     fontSize = 12.sp,
                                     color = palette.mutedForeground,
                                 )
-                                ActionDockRow(
-                                    actions = listOf(
-                                        primaryDockAction(
-                                            label = strings.datesGoogleSyncEvent,
-                                            onClick = { chooserOpen = true },
-                                            enabled = !busy,
-                                            testTag = "google-event-sync",
-                                        ),
-                                    ),
+                                GoogleEventAction(
+                                    label = strings.datesGoogleSyncEvent,
+                                    onClick = { chooserOpen = true },
+                                    enabled = !busy,
+                                    testTag = "google-event-sync",
                                 )
                             }
                         }
                         DateGoogleEventMode.PENDING,
                         DateGoogleEventMode.SYNCED,
                         DateGoogleEventMode.ERROR -> {
-                            GoogleSelectedHeader(current.sync, strings, palette)
-                            if (mode == DateGoogleEventMode.PENDING) {
-                                Text(
-                                    strings.datesGoogleWaitingSync,
-                                    fontSize = 12.sp,
-                                    color = palette.mutedForeground,
-                                )
-                            }
-                            if (mode == DateGoogleEventMode.ERROR) {
-                                Text(
-                                    current.sync.lastError?.let { dateGoogleLastErrorText(it, strings) }
-                                        ?: strings.datesGoogleErrorSyncFailed,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.destructive,
-                                )
-                            }
+                            GoogleEventStatusCard(
+                                connection = current.connection,
+                                sync = current.sync,
+                                mode = mode,
+                                timezone = timezone,
+                                locale = locale,
+                                strings = strings,
+                            )
                             ActionDockRow(
                                 leading = listOf(
                                     destructiveDockAction(
@@ -989,14 +1110,6 @@ internal fun DatesGoogleEventSection(
                     }
                 }
             }
-        }
-        val lastSynced = state?.sync?.lastSyncedAt
-        if (state?.sync?.selected == true && lastSynced != null) {
-            Text(
-                "${strings.datesGoogleLastSync}: ${formatInstantLabel(lastSynced, timezone, locale)}",
-                fontSize = 11.sp,
-                color = palette.mutedForeground,
-            )
         }
     }
 
@@ -1037,29 +1150,5 @@ internal fun DatesGoogleEventSection(
                 DialogDismissButton(strings.cancel, onClick = { confirmStop = false })
             },
         )
-    }
-}
-
-@Composable
-private fun GoogleSelectedHeader(
-    sync: DateGoogleEventSync,
-    strings: Strings,
-    palette: com.rferic.zero27apps.ui.theme.Palette,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(palette.surface, RoundedCornerShape(12.dp))
-            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            strings.datesGoogleInCalendar,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.foreground,
-        )
-        Text(sync.calendarLabel, fontSize = 12.sp, color = palette.mutedForeground)
     }
 }

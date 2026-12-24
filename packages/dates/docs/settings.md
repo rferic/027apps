@@ -98,12 +98,16 @@ Exact callback URLs to register for the managed deployments:
    calendar (used for Google→Dates import and as the default when selecting an
    event). No panel configuration is needed for regular users.
 7. Connecting does not upload every event. Open each event you want to sync,
-   in the **Google Calendar** section press **Sync with Google Calendar**,
-   choose one of your writable calendars and confirm (repeat per event; each
-   user selects independently, including participants of a shared event).
-   **Sync now** (or the next 5-minute module-jobs tick) pushes selected events
-   and pulls the default calendar. Use **Change calendar** to move one event's
-   Google copy or **Stop syncing** to remove only your copy.
+   in the **Google Calendar** section press the compact **Sync with Google
+   Calendar** action (a secondary row with the Google logo; it never replaces
+   the screen's primary action), choose one of your writable calendars and
+   confirm (repeat per event; each user selects independently, including
+   participants of a shared event). A synced event shows a status card with
+   the account, calendar, state and last sync, plus compact **Change calendar**
+   and **Stop syncing** actions. **Sync now** on the Google Calendar screen (or
+   the next 5-minute module-jobs tick) pushes selected events and pulls the
+   default calendar. Use **Change calendar** to move one event's Google copy or
+   **Stop syncing** to remove only your copy.
 
 ### Scopes and privacy
 

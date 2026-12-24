@@ -57,7 +57,8 @@ repartir botones a ancho completo.
 - **Papeles**: formulario de crear/editar, detalle (dock con eliminar al inicio; editar/archivar
   como secundarias; renovar/fin de renovación como primaria; en renovación en curso las acciones
   extra pasan por «Más») y panel del módulo (formulario y detalle).
-- **Fechas**: formulario de evento, detalle, calendario/listado de la PWA, Google Calendar,
+- **Fechas**: formulario de evento, detalle, calendario/listado de la PWA, Google Calendar
+  (ajustes y bloque del detalle de evento con acción secundaria compacta y tarjeta de estado),
   acciones del detalle y formulario del panel, y filas de próximos eventos.
 - **OweNo**: hojas de gasto, pago, nuevo grupo, miembros, enlace, salir y borrado; acciones del
   grupo y formularios del panel de grupos.
