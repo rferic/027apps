@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.30",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Dates and Papers now open their create and edit forms in a bottom sheet that slides up over the list or detail, matching the forms in the other modules; every field, validation rule, reminder, alert and attachment keeps working, and closing the sheet returns you where you were without saving."),
+                "es" to listOf("Fechas y Papeles abren ahora sus formularios de alta y edición en una hoja inferior que se desliza sobre la lista o la ficha, igual que los formularios del resto de módulos; todos los campos, la validación, los recordatorios, las alertas y los archivos siguen funcionando, y cerrar la hoja te devuelve donde estabas sin guardar."),
+                "ca" to listOf("Dates i Papers obren ara els formularis d'alta i edició en un full inferior que llisca sobre la llista o la fitxa, igual que els formularis de la resta de mòduls; tots els camps, la validació, els recordatoris, les alertes i els fitxers continuen funcionant, i tancar el full et torna on eres sense desar."),
+                "gl" to listOf("Datas e Papers abren agora os seus formularios de alta e edición nunha folla inferior que se desliza sobre a lista ou a ficha, igual que os formularios do resto de módulos; todos os campos, a validación, os recordatorios, as alertas e os ficheiros seguen funcionando, e pechar a folla devolveche onde estabas sen gardar."),
+                "eu" to listOf("Datek eta Paperek orain beren alta eta edizio inprimakiak beheko orri batean irekitzen dituzte, zerrendaren edo fitxaren gainean irristatuz, gainerako moduluen inprimakiek bezala; eremu guztiek, baliozkotzeak, gogorarazpenek, alertek eta fitxategiek lanean jarraitzen dute, eta orria ixteak gorde gabe zauden lekura itzularazten zaitu."),
+                "pt" to listOf("Datas e Papéis abrem agora os seus formulários de criação e edição numa folha inferior que desliza sobre a lista ou a ficha, tal como os formulários dos restantes módulos; todos os campos, a validação, os recordatórios, os alertas e os ficheiros continuam a funcionar, e fechar a folha devolve-o onde estava sem guardar."),
+                "fr" to listOf("Dates et Papiers ouvrent désormais leurs formulaires de création et de modification dans une feuille inférieure qui glisse sur la liste ou la fiche, comme les formulaires des autres modules ; tous les champs, la validation, les rappels, les alertes et les fichiers fonctionnent toujours, et fermer la feuille vous ramène là où vous étiez sans enregistrer."),
+                "it" to listOf("Date e Carte aprono ora i moduli di creazione e modifica in un foglio inferiore che scorre sulla lista o sulla scheda, come i moduli degli altri moduli; tutti i campi, la convalida, i promemoria, gli avvisi e i file continuano a funzionare, e chiudere il foglio ti riporta dove eri senza salvare."),
+                "de" to listOf("Termine und Papiere öffnen ihre Formulare zum Erstellen und Bearbeiten jetzt in einem unteren Sheet, das über die Liste oder die Detailansicht fährt, genau wie die Formulare der anderen Module; alle Felder, Validierungen, Erinnerungen, Warnungen und Dateien funktionieren weiterhin, und beim Schließen kehren Sie ohne Speichern dorthin zurück, wo Sie waren."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.29",
             date = "2026-12-23",
             notes = mapOf(

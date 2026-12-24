@@ -67,7 +67,7 @@ class DatesFormTest {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalStrings provides AppStrings.es) {
-                        DatesFormPane(
+                        DatesFormSheet(
                             editing = editing,
                             userId = "u1",
                             timezone = "Europe/Madrid",
@@ -77,7 +77,7 @@ class DatesFormTest {
                             catalogue = catalogue,
                             serverError = null,
                             onDismissError = {},
-                            onBack = {},
+                            onDismiss = {},
                             onOpenOrigin = {},
                             onSave = onSave,
                         )

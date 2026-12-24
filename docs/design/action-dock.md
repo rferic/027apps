@@ -48,7 +48,9 @@ fuera de este estándar.
   `dismissButton` de `AlertDialog`/`DatePickerDialog`.
 
 `AppSheet` y `AppFormSheet` usan la misma fila de acciones y aceptan `footer` para filas propias;
-`AppAlertDialog` sigue envolviendo `AlertDialog` con la superficie del producto.
+`AppAlertDialog` sigue envolviendo `AlertDialog` con la superficie del producto. Los formularios
+de alta y edición de toda la app se abren en una hoja inferior `AppFormSheet` sobre la lista o la
+ficha; ver [`bottom-sheet-forms.md`](bottom-sheet-forms.md).
 
 ## Qué se queda en línea
 

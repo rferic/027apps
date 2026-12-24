@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +54,7 @@ import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.DateEventDto
 import com.rferic.zero27apps.data.DateParticipantCandidateDto
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
@@ -74,7 +76,6 @@ import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
-import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -265,37 +266,15 @@ fun DatesScreen(
         }
     }
 
-    BackHandler(enabled = formOpen || detail != null || googleSettingsOpen) {
+    BackHandler(enabled = !formOpen && (detail != null || googleSettingsOpen)) {
         when {
-            formOpen -> {
-                formOpen = false
-                editing = null
-            }
             googleSettingsOpen -> googleSettingsOpen = false
             detail != null -> detail = null
         }
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (formOpen) {
-            DatesFormPane(
-                editing = editing,
-                userId = userId,
-                timezone = zone.id,
-                locale = locale,
-                strings = strings,
-                candidates = candidates,
-                catalogue = catalogue,
-                serverError = errorText,
-                onDismissError = { errorText = null },
-                onBack = {
-                    formOpen = false
-                    editing = null
-                },
-                onOpenOrigin = onOpenOrigin,
-                onSave = ::saveDraft,
-            )
-        } else if (googleSettingsOpen) {
+        if (googleSettingsOpen) {
             DatesGoogleSettingsPane(
                 api = api,
                 timezone = zone.id,
@@ -433,6 +412,26 @@ fun DatesScreen(
                     }
                 }
             }
+        }
+
+        if (formOpen) {
+            DatesFormSheet(
+                editing = editing,
+                userId = userId,
+                timezone = zone.id,
+                locale = locale,
+                strings = strings,
+                candidates = candidates,
+                catalogue = catalogue,
+                serverError = errorText,
+                onDismissError = { errorText = null },
+                onDismiss = {
+                    formOpen = false
+                    editing = null
+                },
+                onOpenOrigin = onOpenOrigin,
+                onSave = ::saveDraft,
+            )
         }
 
         confirmDelete?.let { target ->
@@ -965,8 +964,13 @@ internal fun DatesSectionTitle(text: String, palette: com.rferic.zero27apps.ui.t
     )
 }
 
+/**
+ * Create/edit form as a bottom sheet over the list or detail, matching the
+ * app-wide form pattern (TodoTaskSheet, OweNo, Finanzas): fixed title and
+ * action row, scrollable fields inside, dismiss/back closes without saving.
+ */
 @Composable
-internal fun DatesFormPane(
+internal fun DatesFormSheet(
     editing: DateEventDto?,
     userId: String?,
     timezone: String,
@@ -976,7 +980,7 @@ internal fun DatesFormPane(
     catalogue: DateCatalogueOptions,
     serverError: String?,
     onDismissError: () -> Unit,
-    onBack: () -> Unit,
+    onDismiss: () -> Unit,
     onOpenOrigin: (String) -> Unit,
     onSave: (DateEventDraft) -> Unit,
 ) {
@@ -1000,25 +1004,59 @@ internal fun DatesFormPane(
         onSave(draft)
     }
 
-    Column(Modifier.fillMaxSize()) {
-        DatesHeader(
-            title = if (editing == null) strings.datesNewEvent else strings.datesEditEvent,
-            onBack = onBack,
-            logoUrl = null,
-            logoHeaders = emptyMap(),
-            strings = strings,
-        )
-        DatesBanner(serverError, onDismissError, palette, strings, destructive = true)
-        localError?.let { DatesBanner(it, { localError = null }, palette, strings, destructive = true) }
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            DatesSectionTitle(strings.datesType, palette)
+    AppFormSheet(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(if (editing == null) strings.datesNewEvent else strings.datesEditEvent)
+        },
+        tall = true,
+        text = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .testTag("dates-form"),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                serverError?.let { message ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.destructive.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .testTag("dates-form-error"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            message,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.destructive,
+                        )
+                        TextButton(onClick = onDismissError) { Text(strings.close, fontSize = 12.sp) }
+                    }
+                }
+                localError?.let { message ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.destructive.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .testTag("dates-form-error"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            message,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.destructive,
+                        )
+                        TextButton(onClick = { localError = null }) { Text(strings.close, fontSize = 12.sp) }
+                    }
+                }
+                DatesSectionTitle(strings.datesType, palette)
             if (sourceEvent != null) {
                 val sourceStyle = dateCategoryStyle("source", sourceEvent.category, catalogue)
                 DateCategoryChip(
@@ -1063,7 +1101,7 @@ internal fun DatesFormPane(
                 label = { Text(strings.datesTitle) },
                 singleLine = true,
                 keyboardOptions = SentencesKeyboardOptions,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("dates-title"),
             )
 
             if (sourceEvent != null) {
@@ -1294,17 +1332,17 @@ internal fun DatesFormPane(
             }
 
         }
-        BottomActionDock(
-            navigationBarsPadding = false,
-            leading = listOf(textDockAction(strings.cancel, onBack)),
-            actions = listOf(
-                primaryDockAction(
-                    label = if (editing == null) strings.datesCreateEvent else strings.datesSaveEvent,
-                    onClick = ::save,
-                ),
-            ),
-        )
-    }
+        },
+        confirmButton = {
+            DialogConfirmButton(
+                label = if (editing == null) strings.datesCreateEvent else strings.datesSaveEvent,
+                onClick = ::save,
+            )
+        },
+        dismissButton = {
+            DialogDismissButton(strings.cancel, onClick = onDismiss)
+        },
+    )
     if (typePickerOpen) {
         DatesCategoryPickerSheet(
             catalogue = catalogue,
