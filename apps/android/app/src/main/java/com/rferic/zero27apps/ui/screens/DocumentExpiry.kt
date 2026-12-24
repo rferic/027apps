@@ -105,15 +105,18 @@ internal fun expiryLabel(projection: ExpiryProjection, strings: Strings): String
     when (projection.status) {
         ExpiryStatus.NONE -> strings.documentExpiryNoDate
         ExpiryStatus.OK -> strings.documentExpiryUpToDate
-        ExpiryStatus.EXPIRED ->
-            strings.documentExpiryExpiredDaysAgo.replace(
-                "{days}",
-                kotlin.math.abs(projection.daysLeft ?: 0).toString(),
-            )
+        ExpiryStatus.EXPIRED -> {
+            val days = kotlin.math.abs(projection.daysLeft ?: 0)
+            if (days == 1) strings.documentExpiryExpiredOneDayAgo
+            else strings.documentExpiryExpiredDaysAgo.replace("{days}", days.toString())
+        }
         ExpiryStatus.DUE_7, ExpiryStatus.DUE_30, ExpiryStatus.DUE_60 -> {
             val days = projection.daysLeft ?: 0
-            if (days == 0) strings.documentExpiryToday
-            else strings.documentExpiryInDays.replace("{days}", days.toString())
+            when (days) {
+                0 -> strings.documentExpiryToday
+                1 -> strings.documentExpiryInOneDay
+                else -> strings.documentExpiryInDays.replace("{days}", days.toString())
+            }
         }
     }
 

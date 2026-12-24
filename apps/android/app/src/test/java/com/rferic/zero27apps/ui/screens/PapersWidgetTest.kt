@@ -230,9 +230,11 @@ class PapersWidgetTest {
     @Test
     fun `renewal due copy follows the app expiry wording in every locale`() {
         assertEquals("Caduca hoy", paperRenewalDueLabel(0, AppStrings.es))
+        assertEquals("Caduca en 1 día", paperRenewalDueLabel(1, AppStrings.es))
         assertEquals("Caduca en 5 días", paperRenewalDueLabel(5, AppStrings.es))
         assertEquals("Caduca en 162 días", paperRenewalDueLabel(162, AppStrings.es))
         assertEquals("Expires today", paperRenewalDueLabel(0, AppStrings.en))
+        assertEquals("Expires in 1 day", paperRenewalDueLabel(1, AppStrings.en))
         assertEquals("Expires in 5 days", paperRenewalDueLabel(5, AppStrings.en))
         for ((locale, strings) in locales) {
             val label = paperRenewalDueLabel(7, strings)

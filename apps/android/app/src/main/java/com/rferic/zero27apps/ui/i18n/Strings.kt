@@ -117,6 +117,9 @@ class Strings(private val values: Map<String, String>) {
     val edit: String get() = values.getValue("edit")
     val invalidUrl: String get() = values.getValue("invalidUrl")
     val tryAgain: String get() = values.getValue("tryAgain")
+    val discardChangesTitle: String get() = values.getValue("discardChangesTitle")
+    val discardChangesBody: String get() = values.getValue("discardChangesBody")
+    val keepEditing: String get() = values.getValue("keepEditing")
     val failureNetwork: String get() = values.getValue("failureNetwork")
     val failureAuthUnavailable: String get() = values.getValue("failureAuthUnavailable")
     val loginWrong: String get() = values.getValue("loginWrong")
@@ -175,6 +178,7 @@ class Strings(private val values: Map<String, String>) {
     val inviteRole: String get() = values.getValue("inviteRole")
     val inviteMember: String get() = values.getValue("inviteMember")
     val inviteAdmin: String get() = values.getValue("inviteAdmin")
+    val roleSuperAdmin: String get() = values.getValue("roleSuperAdmin")
     val inviteCurrentRole: String get() = values.getValue("inviteCurrentRole")
     val inviteExpires: String get() = values.getValue("inviteExpires")
     val inviteCurrentPassword: String get() = values.getValue("inviteCurrentPassword")
@@ -1333,6 +1337,8 @@ class Strings(private val values: Map<String, String>) {
     val documentExpiryToday: String get() = values.getValue("documentExpiryToday")
     val documentExpiryExpiredDaysAgo: String get() = values.getValue("documentExpiryExpiredDaysAgo")
     val documentExpiryInDays: String get() = values.getValue("documentExpiryInDays")
+    val documentExpiryInOneDay: String get() = values.getValue("documentExpiryInOneDay")
+    val documentExpiryExpiredOneDayAgo: String get() = values.getValue("documentExpiryExpiredOneDayAgo")
     val documentExpiryBand: String get() = values.getValue("documentExpiryBand")
     val documentExpiringSoon: String get() = values.getValue("documentExpiringSoon")
     val documentSortBy: String get() = values.getValue("documentSortBy")
@@ -1366,6 +1372,7 @@ class Strings(private val values: Map<String, String>) {
     val paperAttachmentSaving: String get() = values.getValue("paperAttachmentSaving")
     val paperAttachmentClose: String get() = values.getValue("paperAttachmentClose")
     val paperAttachmentCameraDenied: String get() = values.getValue("paperAttachmentCameraDenied")
+    val paperAttachmentOpenSettings: String get() = values.getValue("paperAttachmentOpenSettings")
     val paperAttachmentCapture: String get() = values.getValue("paperAttachmentCapture")
     val paperAttachmentLoading: String get() = values.getValue("paperAttachmentLoading")
     val paperQrDetected: String get() = values.getValue("paperQrDetected")
@@ -1444,6 +1451,7 @@ class Strings(private val values: Map<String, String>) {
     val paperAlertsOff: String get() = values.getValue("paperAlertsOff")
     val paperReminders: String get() = values.getValue("paperReminders")
     val paperReminderDaysValue: String get() = values.getValue("paperReminderDaysValue")
+    val paperReminderDaysOne: String get() = values.getValue("paperReminderDaysOne")
     val paperAlertDays: String get() = values.getValue("paperAlertDays")
     val paperAlertDaysHelp: String get() = values.getValue("paperAlertDaysHelp")
     val paperAlertDaysPresets: String get() = values.getValue("paperAlertDaysPresets")
@@ -1617,6 +1625,9 @@ object AppStrings {
         "add" to "Add",
         "use" to "Use",
         "cancel" to "Cancel",
+        "discardChangesTitle" to "Discard changes?",
+        "discardChangesBody" to "Your changes will not be saved.",
+        "keepEditing" to "Keep editing",
         "more" to "More",
         "edit" to "Edit",
         "invalidUrl" to "That is not a valid URL for this build.",
@@ -1679,6 +1690,7 @@ object AppStrings {
         "inviteRole" to "Role",
         "inviteMember" to "Member",
         "inviteAdmin" to "Administrator",
+        "roleSuperAdmin" to "Super administrator",
         "inviteCurrentRole" to "Your current role",
         "inviteExpires" to "Expires",
         "inviteCurrentPassword" to "Current password",
@@ -2022,6 +2034,8 @@ object AppStrings {
         "documentExpiryToday" to "Expires today",
         "documentExpiryExpiredDaysAgo" to "Expired {days} days ago",
         "documentExpiryInDays" to "Expires in {days} days",
+        "documentExpiryInOneDay" to "Expires in 1 day",
+        "documentExpiryExpiredOneDayAgo" to "Expired 1 day ago",
         "documentExpiryBand" to "≤ {days} days",
         "documentExpiringSoon" to "Expiring soon",
         "documentSortBy" to "Sort by",
@@ -2055,6 +2069,7 @@ object AppStrings {
         "paperAttachmentSaving" to "Saving…",
         "paperAttachmentClose" to "Close",
         "paperAttachmentCameraDenied" to "Camera access is needed to take photos",
+        "paperAttachmentOpenSettings" to "Open settings",
         "paperAttachmentCapture" to "Capture",
         "paperAttachmentLoading" to "Loading…",
         "paperQrDetected" to "QR code detected",
@@ -2127,6 +2142,7 @@ object AppStrings {
         "paperAlertsOff" to "Alerts are off",
         "paperReminders" to "Reminders",
         "paperReminderDaysValue" to "{days} days before expiry",
+        "paperReminderDaysOne" to "1 day before expiry",
         "paperAlertDays" to "Days before expiry",
         "paperAlertDaysHelp" to "Choose the days before expiry for reminders. Dates sends one reminder for each day in the list.",
         "paperAlertDaysPresets" to "Quick presets",
@@ -2689,6 +2705,9 @@ object AppStrings {
         "add" to "Añadir",
         "use" to "Usar",
         "cancel" to "Cancelar",
+        "discardChangesTitle" to "¿Descartar cambios?",
+        "discardChangesBody" to "Los cambios no se guardarán.",
+        "keepEditing" to "Seguir editando",
         "more" to "Más",
         "edit" to "Editar",
         "invalidUrl" to "Esa URL no es válida para esta versión.",
@@ -2751,6 +2770,7 @@ object AppStrings {
         "inviteRole" to "Rol",
         "inviteMember" to "Miembro",
         "inviteAdmin" to "Administrador",
+        "roleSuperAdmin" to "Superadministrador",
         "inviteCurrentRole" to "Tu rol actual",
         "inviteExpires" to "Caduca",
         "inviteCurrentPassword" to "Contraseña actual",
@@ -3094,6 +3114,8 @@ object AppStrings {
         "documentExpiryToday" to "Caduca hoy",
         "documentExpiryExpiredDaysAgo" to "Caducado hace {days} días",
         "documentExpiryInDays" to "Caduca en {days} días",
+        "documentExpiryInOneDay" to "Caduca en 1 día",
+        "documentExpiryExpiredOneDayAgo" to "Caducado hace 1 día",
         "documentExpiryBand" to "≤ {days} días",
         "documentExpiringSoon" to "Por vencer",
         "documentSortBy" to "Ordenar por",
@@ -3127,6 +3149,7 @@ object AppStrings {
         "paperAttachmentSaving" to "Guardando…",
         "paperAttachmentClose" to "Cerrar",
         "paperAttachmentCameraDenied" to "Hace falta acceso a la cámara para hacer fotos",
+        "paperAttachmentOpenSettings" to "Abrir ajustes",
         "paperAttachmentCapture" to "Capturar",
         "paperAttachmentLoading" to "Cargando…",
         "paperQrDetected" to "QR detectado",
@@ -3199,6 +3222,7 @@ object AppStrings {
         "paperAlertsOff" to "Alertas desactivadas",
         "paperReminders" to "Recordatorios",
         "paperReminderDaysValue" to "{days} días antes de caducar",
+        "paperReminderDaysOne" to "1 día antes de caducar",
         "paperAlertDays" to "Días antes de caducar",
         "paperAlertDaysHelp" to "Elige los días antes de la caducidad de los recordatorios. Fechas envía un recordatorio por cada día de la lista.",
         "paperAlertDaysPresets" to "Ajustes rápidos",
@@ -3761,6 +3785,9 @@ object AppStrings {
         "add" to "Afegeix",
         "use" to "Fes servir",
         "cancel" to "Cancel·la",
+        "discardChangesTitle" to "¿Descartar els canvis?",
+        "discardChangesBody" to "Els canvis no es desaran.",
+        "keepEditing" to "Seguir editant",
         "more" to "Més",
         "edit" to "Edita",
         "invalidUrl" to "Aquesta URL no és vàlida per a aquesta versió.",
@@ -3823,6 +3850,7 @@ object AppStrings {
         "inviteRole" to "Rol",
         "inviteMember" to "Membre",
         "inviteAdmin" to "Administrador",
+        "roleSuperAdmin" to "Superadministrador",
         "inviteCurrentRole" to "El teu rol actual",
         "inviteExpires" to "Caduca",
         "inviteCurrentPassword" to "Contrasenya actual",
@@ -4166,6 +4194,8 @@ object AppStrings {
         "documentExpiryToday" to "Caduca avui",
         "documentExpiryExpiredDaysAgo" to "Caducat fa {days} dies",
         "documentExpiryInDays" to "Caduca en {days} dies",
+        "documentExpiryInOneDay" to "Caduca en 1 dia",
+        "documentExpiryExpiredOneDayAgo" to "Caducat fa 1 dia",
         "documentExpiryBand" to "≤ {days} dies",
         "documentExpiringSoon" to "Per vèncer",
         "documentSortBy" to "Ordenar per",
@@ -4199,6 +4229,7 @@ object AppStrings {
         "paperAttachmentSaving" to "Desant…",
         "paperAttachmentClose" to "Tanca",
         "paperAttachmentCameraDenied" to "Cal accés a la càmera per fer fotos",
+        "paperAttachmentOpenSettings" to "Obre els ajustos",
         "paperAttachmentCapture" to "Captura",
         "paperAttachmentLoading" to "Carregant…",
         "paperQrDetected" to "QR detectat",
@@ -4271,6 +4302,7 @@ object AppStrings {
         "paperAlertsOff" to "Alertes desactivades",
         "paperReminders" to "Recordatoris",
         "paperReminderDaysValue" to "{days} dies abans de caducar",
+        "paperReminderDaysOne" to "1 dia abans de caducar",
         "paperAlertDays" to "Dies abans de caducar",
         "paperAlertDaysHelp" to "Tria els dies abans de la caducitat dels recordatoris. Dates envia un recordatori per cada dia de la llista.",
         "paperAlertDaysPresets" to "Predefinits ràpids",
@@ -4833,6 +4865,9 @@ object AppStrings {
         "add" to "Engadir",
         "use" to "Usar",
         "cancel" to "Cancelar",
+        "discardChangesTitle" to "¿Descartar os cambios?",
+        "discardChangesBody" to "Os cambios non se gardarán.",
+        "keepEditing" to "Seguir editando",
         "more" to "Máis",
         "edit" to "Editar",
         "invalidUrl" to "Ese URL non é válido para esta versión.",
@@ -4895,6 +4930,7 @@ object AppStrings {
         "inviteRole" to "Rol",
         "inviteMember" to "Membro",
         "inviteAdmin" to "Administrador",
+        "roleSuperAdmin" to "Superadministrador",
         "inviteCurrentRole" to "O teu rol actual",
         "inviteExpires" to "Caduca",
         "inviteCurrentPassword" to "Contrasinal actual",
@@ -5238,6 +5274,8 @@ object AppStrings {
         "documentExpiryToday" to "Caduca hoxe",
         "documentExpiryExpiredDaysAgo" to "Caducado hai {days} días",
         "documentExpiryInDays" to "Caduca en {days} días",
+        "documentExpiryInOneDay" to "Caduca en 1 día",
+        "documentExpiryExpiredOneDayAgo" to "Caducado hai 1 día",
         "documentExpiryBand" to "≤ {days} días",
         "documentExpiringSoon" to "Por vencer",
         "documentSortBy" to "Ordenar por",
@@ -5271,6 +5309,7 @@ object AppStrings {
         "paperAttachmentSaving" to "Gardando…",
         "paperAttachmentClose" to "Pechar",
         "paperAttachmentCameraDenied" to "Fai falta acceso á cámara para facer fotos",
+        "paperAttachmentOpenSettings" to "Abrir axustes",
         "paperAttachmentCapture" to "Capturar",
         "paperAttachmentLoading" to "Cargando…",
         "paperQrDetected" to "QR detectado",
@@ -5343,6 +5382,7 @@ object AppStrings {
         "paperAlertsOff" to "Alertas desactivadas",
         "paperReminders" to "Recordatorios",
         "paperReminderDaysValue" to "{days} días antes de caducar",
+        "paperReminderDaysOne" to "1 día antes de caducar",
         "paperAlertDays" to "Días antes de caducar",
         "paperAlertDaysHelp" to "Escolle os días antes da caducidade dos recordatorios. Datas envía un recordatorio por cada día da lista.",
         "paperAlertDaysPresets" to "Axustes rápidos",
@@ -5905,6 +5945,9 @@ object AppStrings {
         "add" to "Gehitu",
         "use" to "Erabili",
         "cancel" to "Utzi",
+        "discardChangesTitle" to "Aldaketak baztertu?",
+        "discardChangesBody" to "Aldaketak ez dira gordeko.",
+        "keepEditing" to "Editatzen jarraitu",
         "more" to "Gehiago",
         "edit" to "Editatu",
         "invalidUrl" to "URL hori ez da baliozkoa bertsio honetarako.",
@@ -5967,6 +6010,7 @@ object AppStrings {
         "inviteRole" to "Rola",
         "inviteMember" to "Kidea",
         "inviteAdmin" to "Administratzailea",
+        "roleSuperAdmin" to "Superadministratzaile",
         "inviteCurrentRole" to "Zure oraingo rola",
         "inviteExpires" to "Iraungitzen da",
         "inviteCurrentPassword" to "Oraingo pasahitza",
@@ -6310,6 +6354,8 @@ object AppStrings {
         "documentExpiryToday" to "Gaur iraungitzen da",
         "documentExpiryExpiredDaysAgo" to "Duela {days} egun iraungita",
         "documentExpiryInDays" to "{days} egun barru iraungiko da",
+        "documentExpiryInOneDay" to "1 egun barru iraungiko da",
+        "documentExpiryExpiredOneDayAgo" to "Duela 1 egun iraungita",
         "documentExpiryBand" to "≤ {days} egun",
         "documentExpiringSoon" to "Laster iraungitzen",
         "documentSortBy" to "Ordenatu honela:",
@@ -6343,6 +6389,7 @@ object AppStrings {
         "paperAttachmentSaving" to "Gordetzen…",
         "paperAttachmentClose" to "Itxi",
         "paperAttachmentCameraDenied" to "Argazkiak egiteko kamerarako sarbidea behar da",
+        "paperAttachmentOpenSettings" to "Ezarpenak ireki",
         "paperAttachmentCapture" to "Argazkia",
         "paperAttachmentLoading" to "Kargatzen…",
         "paperQrDetected" to "QR detektatua",
@@ -6415,6 +6462,7 @@ object AppStrings {
         "paperAlertsOff" to "Alertaak desaktibatuta",
         "paperReminders" to "Gogorarazpenak",
         "paperReminderDaysValue" to "Iraungitze-data baino {days} egun lehenago",
+        "paperReminderDaysOne" to "Iraungitze-data baino 1 egun lehenago",
         "paperAlertDays" to "Egunak iraungitze-data baino lehen",
         "paperAlertDaysHelp" to "Aukeratu gogorarazpenak bidaltzeko egunak iraungitze-data baino lehen. Datak ataleak zerrendako egun bakoitzeko gogorarazpen bat bidaltzen du.",
         "paperAlertDaysPresets" to "Aurrezarpen azkarrak",
@@ -6977,6 +7025,9 @@ object AppStrings {
         "add" to "Ajouter",
         "use" to "Utiliser",
         "cancel" to "Annuler",
+        "discardChangesTitle" to "Ignorer les modifications ?",
+        "discardChangesBody" to "Les modifications ne seront pas enregistrées.",
+        "keepEditing" to "Continuer la modification",
         "more" to "Plus",
         "edit" to "Modifier",
         "invalidUrl" to "Cette URL n'est pas valide pour cette version.",
@@ -7039,6 +7090,7 @@ object AppStrings {
         "inviteRole" to "Rôle",
         "inviteMember" to "Membre",
         "inviteAdmin" to "Administrateur",
+        "roleSuperAdmin" to "Superadministrateur",
         "inviteCurrentRole" to "Votre rôle actuel",
         "inviteExpires" to "Expire",
         "inviteCurrentPassword" to "Mot de passe actuel",
@@ -7382,6 +7434,8 @@ object AppStrings {
         "documentExpiryToday" to "Expire aujourd'hui",
         "documentExpiryExpiredDaysAgo" to "Expiré depuis {days} jours",
         "documentExpiryInDays" to "Expire dans {days} jours",
+        "documentExpiryInOneDay" to "Expire dans 1 jour",
+        "documentExpiryExpiredOneDayAgo" to "Expiré depuis 1 jour",
         "documentExpiryBand" to "≤ {days} jours",
         "documentExpiringSoon" to "Bientôt expiré",
         "documentSortBy" to "Trier par",
@@ -7415,6 +7469,7 @@ object AppStrings {
         "paperAttachmentSaving" to "Enregistrement…",
         "paperAttachmentClose" to "Fermer",
         "paperAttachmentCameraDenied" to "L'accès à la caméra est nécessaire pour prendre des photos",
+        "paperAttachmentOpenSettings" to "Ouvrir les paramètres",
         "paperAttachmentCapture" to "Capturer",
         "paperAttachmentLoading" to "Chargement…",
         "paperQrDetected" to "QR code détecté",
@@ -7487,6 +7542,7 @@ object AppStrings {
         "paperAlertsOff" to "Alertes désactivées",
         "paperReminders" to "Rappels",
         "paperReminderDaysValue" to "{days} jours avant l'expiration",
+        "paperReminderDaysOne" to "1 jour avant l'expiration",
         "paperAlertDays" to "Jours avant l'expiration",
         "paperAlertDaysHelp" to "Choisissez les jours avant l'expiration pour les rappels. Dates envoie un rappel pour chaque jour de la liste.",
         "paperAlertDaysPresets" to "Préréglages rapides",
@@ -8049,6 +8105,9 @@ object AppStrings {
         "add" to "Hinzufügen",
         "use" to "Verwenden",
         "cancel" to "Abbrechen",
+        "discardChangesTitle" to "Änderungen verwerfen?",
+        "discardChangesBody" to "Die Änderungen werden nicht gespeichert.",
+        "keepEditing" to "Weiter bearbeiten",
         "more" to "Mehr",
         "edit" to "Bearbeiten",
         "invalidUrl" to "Diese URL ist für diese Version ungültig.",
@@ -8111,6 +8170,7 @@ object AppStrings {
         "inviteRole" to "Rolle",
         "inviteMember" to "Mitglied",
         "inviteAdmin" to "Administrator",
+        "roleSuperAdmin" to "Superadministrator",
         "inviteCurrentRole" to "Deine aktuelle Rolle",
         "inviteExpires" to "Läuft ab",
         "inviteCurrentPassword" to "Aktuelles Passwort",
@@ -8454,6 +8514,8 @@ object AppStrings {
         "documentExpiryToday" to "Läuft heute ab",
         "documentExpiryExpiredDaysAgo" to "Seit {days} Tagen abgelaufen",
         "documentExpiryInDays" to "Läuft in {days} Tagen ab",
+        "documentExpiryInOneDay" to "Läuft in 1 Tag ab",
+        "documentExpiryExpiredOneDayAgo" to "Seit 1 Tag abgelaufen",
         "documentExpiryBand" to "≤ {days} Tagen",
         "documentExpiringSoon" to "Bald ablaufend",
         "documentSortBy" to "Sortieren nach",
@@ -8487,6 +8549,7 @@ object AppStrings {
         "paperAttachmentSaving" to "Speichern…",
         "paperAttachmentClose" to "Schließen",
         "paperAttachmentCameraDenied" to "Für Fotos ist Kamerazugriff erforderlich",
+        "paperAttachmentOpenSettings" to "Einstellungen öffnen",
         "paperAttachmentCapture" to "Aufnehmen",
         "paperAttachmentLoading" to "Wird geladen…",
         "paperQrDetected" to "QR-Code erkannt",
@@ -8559,6 +8622,7 @@ object AppStrings {
         "paperAlertsOff" to "Warnungen sind aus",
         "paperReminders" to "Erinnerungen",
         "paperReminderDaysValue" to "{days} Tage vor Ablauf",
+        "paperReminderDaysOne" to "1 Tag vor Ablauf",
         "paperAlertDays" to "Tage vor Ablauf",
         "paperAlertDaysHelp" to "Wählen Sie die Tage vor Ablauf für die Erinnerungen. Termine sendet eine Erinnerung für jeden Tag in der Liste.",
         "paperAlertDaysPresets" to "Schnellvorlagen",
@@ -9121,6 +9185,9 @@ object AppStrings {
         "add" to "Aggiungi",
         "use" to "Usa",
         "cancel" to "Annulla",
+        "discardChangesTitle" to "Ignorare le modifiche?",
+        "discardChangesBody" to "Le modifiche non verranno salvate.",
+        "keepEditing" to "Continua a modificare",
         "more" to "Altro",
         "edit" to "Modifica",
         "invalidUrl" to "Questo URL non è valido per questa versione.",
@@ -9183,6 +9250,7 @@ object AppStrings {
         "inviteRole" to "Ruolo",
         "inviteMember" to "Membro",
         "inviteAdmin" to "Amministratore",
+        "roleSuperAdmin" to "Superamministratore",
         "inviteCurrentRole" to "Il tuo ruolo attuale",
         "inviteExpires" to "Scade",
         "inviteCurrentPassword" to "Password attuale",
@@ -9526,6 +9594,8 @@ object AppStrings {
         "documentExpiryToday" to "Scade oggi",
         "documentExpiryExpiredDaysAgo" to "Scaduto da {days} giorni",
         "documentExpiryInDays" to "Scade tra {days} giorni",
+        "documentExpiryInOneDay" to "Scade tra 1 giorno",
+        "documentExpiryExpiredOneDayAgo" to "Scaduto da 1 giorno",
         "documentExpiryBand" to "≤ {days} giorni",
         "documentExpiringSoon" to "In scadenza",
         "documentSortBy" to "Ordina per",
@@ -9559,6 +9629,7 @@ object AppStrings {
         "paperAttachmentSaving" to "Salvataggio…",
         "paperAttachmentClose" to "Chiudi",
         "paperAttachmentCameraDenied" to "Serve l'accesso alla fotocamera per scattare foto",
+        "paperAttachmentOpenSettings" to "Apri impostazioni",
         "paperAttachmentCapture" to "Scatta",
         "paperAttachmentLoading" to "Caricamento…",
         "paperQrDetected" to "Codice QR rilevato",
@@ -9631,6 +9702,7 @@ object AppStrings {
         "paperAlertsOff" to "Avvisi disattivati",
         "paperReminders" to "Promemoria",
         "paperReminderDaysValue" to "{days} giorni prima della scadenza",
+        "paperReminderDaysOne" to "1 giorno prima della scadenza",
         "paperAlertDays" to "Giorni prima della scadenza",
         "paperAlertDaysHelp" to "Scegli i giorni prima della scadenza per i promemoria. Date invia un promemoria per ogni giorno dell'elenco.",
         "paperAlertDaysPresets" to "Preimpostazioni rapide",
@@ -10193,6 +10265,9 @@ object AppStrings {
         "add" to "Adicionar",
         "use" to "Usar",
         "cancel" to "Cancelar",
+        "discardChangesTitle" to "Descartar alterações?",
+        "discardChangesBody" to "As alterações não serão guardadas.",
+        "keepEditing" to "Continuar a editar",
         "more" to "Mais",
         "edit" to "Editar",
         "invalidUrl" to "Este URL não é válido para esta versão.",
@@ -10255,6 +10330,7 @@ object AppStrings {
         "inviteRole" to "Função",
         "inviteMember" to "Membro",
         "inviteAdmin" to "Administrador",
+        "roleSuperAdmin" to "Superadministrador",
         "inviteCurrentRole" to "O teu papel atual",
         "inviteExpires" to "Expira",
         "inviteCurrentPassword" to "Palavra-passe atual",
@@ -10598,6 +10674,8 @@ object AppStrings {
         "documentExpiryToday" to "Expira hoje",
         "documentExpiryExpiredDaysAgo" to "Expirado há {days} dias",
         "documentExpiryInDays" to "Expira em {days} dias",
+        "documentExpiryInOneDay" to "Expira em 1 dia",
+        "documentExpiryExpiredOneDayAgo" to "Expirado há 1 dia",
         "documentExpiryBand" to "≤ {days} dias",
         "documentExpiringSoon" to "A vencer",
         "documentSortBy" to "Ordenar por",
@@ -10631,6 +10709,7 @@ object AppStrings {
         "paperAttachmentSaving" to "A guardar…",
         "paperAttachmentClose" to "Fechar",
         "paperAttachmentCameraDenied" to "É preciso acesso à câmara para tirar fotos",
+        "paperAttachmentOpenSettings" to "Abrir definições",
         "paperAttachmentCapture" to "Capturar",
         "paperAttachmentLoading" to "A carregar…",
         "paperQrDetected" to "QR detetado",
@@ -10703,6 +10782,7 @@ object AppStrings {
         "paperAlertsOff" to "Alertas desativados",
         "paperReminders" to "Lembretes",
         "paperReminderDaysValue" to "{days} dias antes da validade",
+        "paperReminderDaysOne" to "1 dia antes da validade",
         "paperAlertDays" to "Dias antes de caducar",
         "paperAlertDaysHelp" to "Escolhe os dias antes da validade para os recordatórios. Datas envia um recordatório por cada dia da lista.",
         "paperAlertDaysPresets" to "Predefinições rápidas",

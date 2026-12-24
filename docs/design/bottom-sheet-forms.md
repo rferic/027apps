@@ -21,14 +21,20 @@ que se abre como **hoja inferior modal** (`AppFormSheet`, la misma familia que
    evento»; «Crear documento» / «Guardar cambios»), reutilizando
    `DialogDismissButton` / `DialogConfirmButton` dentro de `AppFormSheet` para
    no duplicar estilos ni tamaños táctiles.
-4. **Cierre sin efectos.** Descartar la hoja (arrastrar, tocar el fondo, atrás
-   del sistema o «Cancelar») cierra el formulario sin enviar la petición ni
-   perder el estado de la pantalla subyacente; los borradores pendientes se
-   descartan al cerrar.
+4. **Cierre sin efectos y con cambios protegidos.** Sin cambios, descartar la
+   hoja (arrastrar, tocar el fondo, atrás del sistema o «Cancelar») cierra el
+   formulario sin enviar la petición ni perder el estado de la pantalla
+   subyacente; los borradores pendientes se descartan al cerrar. Si el borrador
+   difiere del inicial, arrastrar, tocar el fondo, atrás o «Cancelar» pide
+   confirmación («Descartar cambios» / «Seguir editando») antes de cerrar. Con
+   el guardado en curso la hoja no se puede cerrar y «Cancelar» se muestra
+   deshabilitado; el botón primario queda inerte y muestra «Guardando…».
 5. **Validación y errores dentro de la hoja.** Los errores de validación
    local (falta de título o categoría, fechas inválidas) y los errores del
-   servidor se muestran en la propia hoja; la hoja permanece abierta con los
-   valores y archivos introducidos para corregir y reintentar.
+   servidor se muestran en una banda fija encima del pie de acciones además de
+   la asociación de campo en web; la hoja permanece abierta con los valores y
+   archivos introducidos para corregir y reintentar, y nunca se limpia un valor
+   inválido del editor de días de alerta.
 6. **Guardado con éxito.** Cierra la hoja, aterriza en la ficha del evento o
    documento guardado con los datos persistidos y recarga las listas en
    segundo plano.
@@ -62,6 +68,10 @@ que se abre como **hoja inferior modal** (`AppFormSheet`, la misma familia que
 - `ui/screens/DatesScreenFormSheetTest.kt`: apertura sobre lista o ficha,
   cierre por «Cancelar» y por atrás sin peticiones, error de validación dentro
   de la hoja y guardado que aterriza en la ficha.
+- `ui/screens/UxBatchAndroidTest.kt`: confirmación de descarte con borrador
+  sucio (atrás y «Cancelar»), error de carga con «Reintentar» en próximos y en
+  el mes, flechas del calendario con nombre y día seleccionado anunciado, y
+  etiquetas de rol traducidas.
 - `ui/screens/PapersScreenTest.kt`: apertura sobre lista o ficha, «Cancelar» y
   atrás sin peticiones, error de servidor dentro de la hoja y guardado que
   aterriza en la ficha con la lista recargada.

@@ -49,6 +49,7 @@ export interface PaperLabels extends DocumentListLabels {
   createEventForExpiry: string;
   reminders: string;
   reminderDayTemplate: string;
+  reminderDaySingle: string;
   dismissedHint: string;
   alertDaysLegend: string;
   alertDaysHelp: string;
@@ -87,6 +88,9 @@ export interface PaperLabels extends DocumentListLabels {
   archive: string;
   unarchive: string;
   areYouSure: string;
+  searchCategories: string;
+  unsavedChanges: string;
+  saving: string;
   errors: PaperErrorLabels;
 }
 
@@ -184,6 +188,7 @@ function eventLinkPaperLabels(tr: Translator, includeEventLinks: boolean) {
       createEventForExpiry: "",
       reminders: "",
       reminderDayTemplate: "",
+      reminderDaySingle: "",
       dismissedHint: "",
       alertDaysLegend: "",
       alertDaysHelp: "",
@@ -208,6 +213,7 @@ function eventLinkPaperLabels(tr: Translator, includeEventLinks: boolean) {
     ),
     reminders: tr("Reminders"),
     reminderDayTemplate: tr("{days} days before expiry"),
+    reminderDaySingle: tr("1 day before expiry"),
     dismissedHint: tr("Edit the document to generate it again."),
     alertDaysLegend: tr("Days before expiry"),
     alertDaysHelp: tr(
@@ -294,6 +300,9 @@ export function paperLabels(tr: Translator, includeEventLinks = true): PaperLabe
     archive: tr("Archive"),
     unarchive: tr("Unarchive"),
     areYouSure: tr("Are you sure?"),
+    searchCategories: tr("Search categories"),
+    unsavedChanges: tr("Discard unsaved changes?"),
+    saving: tr("Saving…"),
     errors: paperErrorLabels(tr, includeEventLinks),
   };
 }

@@ -26,6 +26,17 @@ function presentKinds(events: readonly EventView[], locale: Locale): string[] {
   return ordered;
 }
 
+function dayLabel(date: string, locale: string): string {
+  const parsed = new Date(`${date}T12:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(parsed);
+}
+
 function DatesCalendarLegend({
   events,
   locale,
@@ -74,7 +85,9 @@ function DatesCalendarLegend({
  * The month grid of the Dates screen. It uses the module's shared calendar
  * projection: an all-day event occupies every day of `startsOn..endsOn`, a
  * timed range paints every local day it crosses, and a yearly event projects
- * its `(month, day)` into the displayed year.
+ * its `(month, day)` into the displayed year. At phone widths the dense grid
+ * gives way to a readable agenda whose event rows keep 44 px targets and name
+ * the full date in their accessible label.
  */
 export function DatesMonthCalendar({
   events,
@@ -92,6 +105,9 @@ export function DatesMonthCalendar({
     calendarMonth(events, month).map((day) => [day.date, day.events] as const),
   );
   const weekdays = weekdayLabels(locale);
+  const agendaDays = cells.filter(
+    (date): date is string => date !== null && (byDate.get(date)?.length ?? 0) > 0,
+  );
 
   return (
     <div className="app-dates-month">
@@ -135,19 +151,18 @@ export function DatesMonthCalendar({
               <ul className="app-dates-day-events">
                 {(byDate.get(date) ?? []).map((event) => {
                   const style = eventCategoryStyle(event);
+                  const kind = kindLabel(event.kind, locale);
                   return (
                     <li key={`${date}-${event.id}`}>
                       <Link
                         href={`/app/dates/${event.id}`}
                         className={`app-dates-day-event dates-calendar-event dates-tone-${style.color}`}
                         data-event-kind={event.kind}
-                        title={`${kindLabel(event.kind, locale)} · ${event.title}`}
+                        aria-label={`${dayLabel(date, locale)} · ${kind} · ${event.title}`}
+                        title={`${kind} · ${event.title}`}
                       >
                         <span className="dates-calendar-event-glyph">
                           <CategoryGlyph icon={style.icon} size={10} />
-                        </span>
-                        <span className="dates-calendar-event-label">
-                          {kindLabel(event.kind, locale)}
                         </span>
                         <span className="dates-calendar-event-title">{event.title}</span>
                       </Link>
@@ -158,6 +173,41 @@ export function DatesMonthCalendar({
             </div>
           ),
         )}
+      </div>
+
+      <div className="app-dates-agenda" data-calendar-agenda="true">
+        {agendaDays.map((date) => {
+          const dayEvents = byDate.get(date) ?? [];
+          return (
+            <article key={date} className="app-dates-agenda-day" data-agenda-date={date}>
+              <h3 className="app-dates-agenda-date">
+                <time dateTime={date}>{dayLabel(date, locale)}</time>
+              </h3>
+              <ul className="app-dates-agenda-events">
+                {dayEvents.map((event) => {
+                  const style = eventCategoryStyle(event);
+                  const kind = kindLabel(event.kind, locale);
+                  return (
+                    <li key={`${date}-${event.id}`}>
+                      <Link
+                        href={`/app/dates/${event.id}`}
+                        className={`app-dates-agenda-event dates-tone-${style.color}`}
+                        data-event-kind={event.kind}
+                        aria-label={`${dayLabel(date, locale)} · ${kind} · ${event.title}`}
+                      >
+                        <span className="dates-calendar-event-glyph">
+                          <CategoryGlyph icon={style.icon} size={14} />
+                        </span>
+                        <span className="app-dates-agenda-title">{event.title}</span>
+                        <span className="app-dates-agenda-kind">{kind}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </article>
+          );
+        })}
       </div>
 
       <DatesCalendarLegend events={events} locale={locale} tr={tr} />

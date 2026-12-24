@@ -55,21 +55,22 @@ export function AlertDaysField({
   const [raw, setRaw] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  function addDay(day: number): void {
+  function addDay(day: number): boolean {
     if (!Number.isInteger(day) || day < 1 || day > MAX_ALERT_DAY) {
       setError(labels.errors.range);
-      return;
+      return false;
     }
     if (days.includes(day)) {
       setError(labels.errors.duplicate);
-      return;
+      return false;
     }
     if (days.length >= MAX_ALERT_DAYS) {
       setError(labels.errors.max);
-      return;
+      return false;
     }
     setError(null);
     setDays(normalize([...days, day]));
+    return true;
   }
 
   function removeDay(day: number): void {
@@ -88,8 +89,8 @@ export function AlertDaysField({
       setError(labels.errors.range);
       return;
     }
-    addDay(Number(value));
-    setRaw("");
+    // Keep the typed value when it cannot be added so the person can fix it.
+    if (addDay(Number(value))) setRaw("");
   }
 
   return (
@@ -112,7 +113,7 @@ export function AlertDaysField({
               type="button"
               data-alert-day-remove={day}
               aria-label={fillDays(labels.removeTemplate, day)}
-              className="min-h-8 min-w-8 rounded-full px-1 text-muted-foreground"
+              className="min-h-11 min-w-11 rounded-full px-1 text-muted-foreground"
               onClick={() => removeDay(day)}
             >
               ×

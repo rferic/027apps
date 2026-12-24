@@ -15,8 +15,8 @@ import {
   ActionDockActions,
   ActionDockStart,
   ActionOverflowMenu,
-  DialogActions,
 } from "@/components/ui/action-dock";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const INITIAL_STATE: PaperActionState = { status: "idle" };
 
@@ -159,12 +159,14 @@ function PaperEditLink({
 }
 
 function PaperDeleteConfirm({
+  open,
   documentId,
   action,
   pending,
   labels,
   onCancel,
 }: {
+  open: boolean;
   documentId: string;
   action: FormAction;
   pending: boolean;
@@ -172,25 +174,16 @@ function PaperDeleteConfirm({
   onCancel: () => void;
 }) {
   return (
-    <div role="alertdialog" aria-label={labels.areYouSure} className="app-todo-confirm">
-      <p className="app-todo-confirm-text">{labels.areYouSure}</p>
-      <DialogActions>
-        <button
-          type="button"
-          className="app-btn app-btn--text"
-          onClick={onCancel}
-          disabled={pending}
-        >
-          {labels.cancel}
-        </button>
-        <form action={action}>
-          <input type="hidden" name="document" value={documentId} />
-          <button type="submit" className="app-btn app-btn--danger" disabled={pending}>
-            {labels.delete}
-          </button>
-        </form>
-      </DialogActions>
-    </div>
+    <ConfirmDialog
+      open={open}
+      title={labels.areYouSure}
+      confirmLabel={labels.delete}
+      cancelLabel={labels.cancel}
+      pending={pending}
+      onCancel={onCancel}
+      action={action}
+      fields={{ document: documentId }}
+    />
   );
 }
 
@@ -479,15 +472,14 @@ export function PaperDetailActions({
         />
       ) : null}
 
-      {confirmDelete ? (
-        <PaperDeleteConfirm
-          documentId={documentId}
-          action={deleteAction}
-          pending={deletePending}
-          labels={labels}
-          onCancel={() => setConfirmDelete(false)}
-        />
-      ) : null}
+      <PaperDeleteConfirm
+        open={confirmDelete}
+        documentId={documentId}
+        action={deleteAction}
+        pending={deletePending}
+        labels={labels}
+        onCancel={() => setConfirmDelete(false)}
+      />
 
       <ActionDock>
         <ActionDockStart>
