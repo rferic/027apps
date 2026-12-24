@@ -485,6 +485,7 @@ internal fun DatesHeader(
     logoHeaders: Map<String, String>,
     strings: Strings,
     trailing: @Composable () -> Unit = {},
+    logo: (@Composable () -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     Row(
@@ -500,7 +501,7 @@ internal fun DatesHeader(
                 tint = palette.foreground,
             )
         }
-        ModuleLogo(logoUrl, logoHeaders, 28.dp, title)
+        if (logo != null) logo() else ModuleLogo(logoUrl, logoHeaders, 28.dp, title)
         Spacer(Modifier.width(8.dp))
         Text(
             title,

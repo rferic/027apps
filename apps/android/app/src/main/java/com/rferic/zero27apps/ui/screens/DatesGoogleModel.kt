@@ -164,6 +164,21 @@ internal fun dateGoogleCalendarOptions(
 internal fun dateGoogleCalendarLabel(calendar: DateGoogleCalendar, strings: Strings): String =
     if (calendar.primary) "${calendar.summary} (${strings.datesGooglePrimary})" else calendar.summary
 
+/**
+ * Friendly name of the connection's default calendar: the stored summary,
+ * else the summary from `/calendars` for that id, else the localized "Primary"
+ * for Google's `primary` id. Never the raw `primary` id.
+ */
+internal fun dateGoogleCalendarDisplayName(
+    connection: DateGoogleConnection,
+    calendars: List<DateGoogleCalendar>,
+    strings: Strings,
+): String {
+    connection.calendarSummary?.takeIf { it.isNotBlank() }?.let { return it }
+    calendars.firstOrNull { it.id == connection.calendarId }?.summary?.takeIf { it.isNotBlank() }?.let { return it }
+    return if (connection.calendarId == "primary") strings.datesGooglePrimary else connection.calendarId
+}
+
 /** Pre-selected calendar in the chooser: the event's own calendar, else the connection default. */
 internal fun dateGoogleChooserDefault(
     connection: DateGoogleConnection?,

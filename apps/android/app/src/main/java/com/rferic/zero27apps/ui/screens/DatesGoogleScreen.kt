@@ -4,9 +4,11 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +19,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,10 +41,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -47,6 +61,7 @@ import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.BottomActionDock
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.GoogleCalendarLogo
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
@@ -72,6 +87,36 @@ private fun googleErrorFrom(cause: Throwable, strings: Strings): String = when (
 }
 
 @Composable
+private fun GoogleCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val palette = LocalPalette.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun GoogleErrorBox(text: String) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(palette.destructive.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = palette.destructive)
+    }
+}
+
+@Composable
 private fun GoogleInfoRow(label: String, value: String) {
     val palette = LocalPalette.current
     Row(
@@ -85,9 +130,40 @@ private fun GoogleInfoRow(label: String, value: String) {
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             color = palette.foreground,
-            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.2f),
         )
     }
+}
+
+@Composable
+private fun GoogleStatusBadge(needsReauth: Boolean) {
+    val palette = LocalPalette.current
+    val tint = if (needsReauth) palette.destructive else palette.success
+    Box(
+        Modifier
+            .size(38.dp)
+            .background(tint.copy(alpha = 0.14f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (needsReauth) Icons.Filled.Refresh else Icons.Filled.Check,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun GoogleSectionHeading(text: String) {
+    val palette = LocalPalette.current
+    Text(
+        text,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = palette.foreground,
+    )
 }
 
 @Composable
@@ -118,6 +194,8 @@ private fun GoogleCalendarChooserSheet(
     ) {
         if (options.isEmpty()) {
             Text(strings.datesGoogleChooseCalendar, fontSize = 13.sp, color = palette.mutedForeground)
+        } else {
+            Text(strings.datesGoogleCalendarChangeHint, fontSize = 12.sp, color = palette.mutedForeground)
         }
         for (option in options) {
             val selected = option.id == picked
@@ -151,9 +229,10 @@ private fun GoogleCalendarChooserSheet(
 }
 
 /**
- * Google Calendar settings/status screen: not configured, connect, connected
- * (account, default calendar, status, last sync/error, sync now, disconnect)
- * and needs_reauth (reconnect / disconnect).
+ * Google Calendar settings/status screen: branding header, status card with
+ * the account/state/default calendar/last sync/error, the default-calendar
+ * selector in content and the sync section. The dock keeps only the isolated
+ * destructive disconnect and one primary action (sync/reconnect/connect).
  */
 @Composable
 internal fun DatesGoogleSettingsPane(
@@ -331,6 +410,13 @@ internal fun DatesGoogleSettingsPane(
             logoUrl = null,
             logoHeaders = emptyMap(),
             strings = strings,
+            logo = {
+                GoogleCalendarLogo(
+                    size = 28.dp,
+                    contentDescription = strings.datesGoogleTitle,
+                    testTag = "google-calendar-logo",
+                )
+            },
         )
         DatesBanner(banner, { banner = null }, palette, strings, destructive = bannerError)
         Column(
@@ -338,9 +424,12 @@ internal fun DatesGoogleSettingsPane(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            if (loadError != null && current != null) {
+                GoogleErrorBox(loadError.orEmpty())
+            }
             when {
                 current == null && !loaded && loadError == null -> Box(
                     Modifier.fillMaxWidth().padding(24.dp),
@@ -348,73 +437,193 @@ internal fun DatesGoogleSettingsPane(
                 ) {
                     LoadingIndicator(size = 28.dp)
                 }
-                current == null && loadError != null -> {
+                current == null && loadError != null -> GoogleCard {
                     Text(loadError.orEmpty(), fontSize = 13.sp, color = palette.destructive)
                 }
                 current != null -> when (dateGoogleSettingsMode(current)) {
-                    DateGoogleSettingsMode.NOT_CONFIGURED -> Text(
-                        strings.datesGoogleUnavailable,
-                        fontSize = 13.sp,
-                        color = palette.mutedForeground,
-                    )
-                    DateGoogleSettingsMode.NOT_CONNECTED -> {
-                        Text(strings.datesGoogleIntro, fontSize = 13.sp, color = palette.foreground)
-                        Text(strings.datesGoogleOnlySelected, fontSize = 11.sp, color = palette.mutedForeground)
+                    DateGoogleSettingsMode.NOT_CONFIGURED -> GoogleCard {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            GoogleCalendarLogo(
+                                size = 56.dp,
+                                contentDescription = strings.datesGoogleTitle,
+                                testTag = "google-calendar-logo-hero",
+                            )
+                            Text(
+                                strings.datesGoogleUnavailable,
+                                fontSize = 14.sp,
+                                color = palette.mutedForeground,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    DateGoogleSettingsMode.NOT_CONNECTED -> GoogleCard {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            GoogleCalendarLogo(
+                                size = 64.dp,
+                                contentDescription = strings.datesGoogleTitle,
+                                testTag = "google-calendar-logo-hero",
+                            )
+                            Text(
+                                strings.datesGoogleIntro,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.foreground,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                strings.datesGoogleSyncHint,
+                                fontSize = 12.sp,
+                                color = palette.mutedForeground,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                     DateGoogleSettingsMode.CONNECTED, DateGoogleSettingsMode.NEEDS_REAUTH -> {
                         val connection = current.connection
                         if (connection != null) {
-                            if (connection.needsReauth) {
-                                Text(
-                                    strings.datesGoogleNeedsReauth,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.destructive,
+                            GoogleCard {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    GoogleStatusBadge(connection.needsReauth)
+                                    Text(
+                                        dateGoogleStatusLabel(connection, strings),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.foreground,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                HorizontalDivider(thickness = 1.dp, color = palette.border)
+                                GoogleInfoRow(
+                                    strings.datesGoogleAccount,
+                                    connection.googleAccountEmail ?: strings.datesGoogleUnknownAccount,
                                 )
-                            }
-                            GoogleInfoRow(
-                                strings.datesGoogleAccount,
-                                connection.googleAccountEmail ?: strings.datesGoogleUnknownAccount,
-                            )
-                            GoogleInfoRow(strings.datesGoogleStatus, dateGoogleStatusLabel(connection, strings))
-                            GoogleInfoRow(strings.datesGoogleDefaultCalendar, connection.calendarLabel)
-                            GoogleInfoRow(
-                                strings.datesGoogleLastSync,
-                                connection.lastSyncAt?.let { formatInstantLabel(it, timezone, locale) }
-                                    ?: strings.datesGoogleNever,
-                            )
-                            connection.lastError?.let { lastError ->
-                                Text(
-                                    strings.datesGoogleLastError.replace(
-                                        "{error}",
-                                        dateGoogleLastErrorText(lastError, strings),
-                                    ),
-                                    fontSize = 12.sp,
-                                    color = palette.destructive,
+                                GoogleInfoRow(strings.datesGoogleStatus, dateGoogleStatusLabel(connection, strings))
+                                GoogleInfoRow(
+                                    strings.datesGoogleDefaultCalendar,
+                                    dateGoogleCalendarDisplayName(connection, calendars, strings),
                                 )
-                            }
-                            if (!connection.needsReauth) {
-                                DatesSectionTitle(strings.datesGoogleDefaultCalendar, palette)
-                                Text(strings.datesGoogleCalendarHint, fontSize = 11.sp, color = palette.mutedForeground)
-                                Text(strings.datesGoogleCalendarChangeHint, fontSize = 11.sp, color = palette.mutedForeground)
-                                calendarError?.let { error ->
-                                    Text(error, fontSize = 12.sp, color = palette.destructive)
+                                GoogleInfoRow(
+                                    strings.datesGoogleLastSync,
+                                    connection.lastSyncAt?.let { formatInstantLabel(it, timezone, locale) }
+                                        ?: strings.datesGoogleNever,
+                                )
+                                if (connection.needsReauth) {
+                                    Text(
+                                        strings.datesGoogleNeedsReauth,
+                                        fontSize = 12.sp,
+                                        color = palette.destructive,
+                                    )
+                                }
+                                connection.lastError?.let { lastError ->
+                                    GoogleErrorBox(
+                                        strings.datesGoogleLastError.replace(
+                                            "{error}",
+                                            dateGoogleLastErrorText(lastError, strings),
+                                        ),
+                                    )
                                 }
                             }
-                            DatesSectionTitle(strings.datesGoogleSyncNow, palette)
-                            Text(strings.datesGoogleOnlySelected, fontSize = 11.sp, color = palette.mutedForeground)
+                            if (!connection.needsReauth) {
+                                GoogleCard {
+                                    GoogleSectionHeading(strings.datesGoogleDefaultCalendar)
+                                    Text(
+                                        strings.datesGoogleDefaultCalendarHint,
+                                        fontSize = 12.sp,
+                                        color = palette.mutedForeground,
+                                    )
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .testTag("google-settings-calendar")
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(palette.muted, RoundedCornerShape(12.dp))
+                                            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                                            .clickable(enabled = busy == null, role = Role.Button) {
+                                                chooserOpen = true
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.DateRange,
+                                            contentDescription = null,
+                                            tint = palette.accent,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                dateGoogleCalendarDisplayName(connection, calendars, strings),
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = palette.foreground,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                strings.datesGoogleChangeCalendar,
+                                                fontSize = 12.sp,
+                                                color = palette.mutedForeground,
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = strings.datesGoogleChooseDefaultCalendar,
+                                            tint = palette.mutedForeground,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                    calendarError?.let { error ->
+                                        Text(error, fontSize = 12.sp, color = palette.destructive)
+                                    }
+                                }
+                                GoogleCard {
+                                    GoogleSectionHeading(strings.datesGoogleSyncSection)
+                                    Text(
+                                        strings.datesGoogleSyncHint,
+                                        fontSize = 12.sp,
+                                        color = palette.mutedForeground,
+                                    )
+                                    if (busy == "sync") {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            LoadingIndicator(size = 16.dp)
+                                            Text(
+                                                strings.datesGoogleSyncing,
+                                                fontSize = 12.sp,
+                                                color = palette.mutedForeground,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-                loadError != null -> Text(loadError.orEmpty(), fontSize = 13.sp, color = palette.destructive)
+                else -> Unit
             }
             Spacer(Modifier.size(12.dp))
         }
         val connection = current?.connection
         val mode = current?.let { dateGoogleSettingsMode(it) }
-        if (current == null && loadError != null) {
-            BottomActionDock(
+        when {
+            current == null && loadError != null -> BottomActionDock(
                 navigationBarsPadding = false,
+                testTag = "google-settings-dock",
                 actions = listOf(
                     primaryDockAction(
                         label = strings.tryAgain,
@@ -423,12 +632,13 @@ internal fun DatesGoogleSettingsPane(
                             loaded = false
                             scope.launch { loadStatus(announceConnect = false) }
                         },
+                        testTag = "google-settings-retry",
                     ),
                 ),
             )
-        } else if (mode == DateGoogleSettingsMode.NOT_CONNECTED) {
-            BottomActionDock(
+            mode == DateGoogleSettingsMode.NOT_CONNECTED -> BottomActionDock(
                 navigationBarsPadding = false,
+                testTag = "google-settings-dock",
                 actions = listOf(
                     primaryDockAction(
                         label = strings.datesGoogleConnect,
@@ -438,43 +648,42 @@ internal fun DatesGoogleSettingsPane(
                     ),
                 ),
             )
-        } else if (connection != null && (mode == DateGoogleSettingsMode.CONNECTED || mode == DateGoogleSettingsMode.NEEDS_REAUTH)) {
-            BottomActionDock(
-                navigationBarsPadding = false,
-                leading = listOf(
-                    destructiveDockAction(
-                        label = strings.datesGoogleDisconnect,
-                        onClick = { confirmDisconnect = true },
-                        enabled = busy == null,
-                        testTag = "google-settings-disconnect",
+            connection != null && (mode == DateGoogleSettingsMode.CONNECTED || mode == DateGoogleSettingsMode.NEEDS_REAUTH) -> {
+                BottomActionDock(
+                    navigationBarsPadding = false,
+                    testTag = "google-settings-dock",
+                    leading = listOf(
+                        destructiveDockAction(
+                            label = strings.datesGoogleDisconnect,
+                            onClick = { confirmDisconnect = true },
+                            enabled = busy == null,
+                            icon = Icons.AutoMirrored.Filled.ExitToApp,
+                            iconOnly = true,
+                            testTag = "google-settings-disconnect",
+                        ),
                     ),
-                ),
-                actions = if (connection.needsReauth) {
-                    listOf(
-                        primaryDockAction(
-                            label = strings.datesGoogleReconnect,
-                            onClick = ::startConnect,
-                            enabled = busy == null,
-                            testTag = "google-settings-reconnect",
-                        ),
-                    )
-                } else {
-                    listOf(
-                        secondaryDockAction(
-                            label = strings.datesGoogleDefaultCalendar,
-                            onClick = { chooserOpen = true },
-                            enabled = busy == null,
-                            testTag = "google-settings-calendar",
-                        ),
-                        primaryDockAction(
-                            label = if (busy == "sync") strings.datesGoogleSyncing else strings.datesGoogleSyncNow,
-                            onClick = ::syncNow,
-                            enabled = busy == null,
-                            testTag = "google-settings-sync",
-                        ),
-                    )
-                },
-            )
+                    actions = if (connection.needsReauth) {
+                        listOf(
+                            primaryDockAction(
+                                label = strings.datesGoogleReconnect,
+                                onClick = ::startConnect,
+                                enabled = busy == null,
+                                testTag = "google-settings-reconnect",
+                            ),
+                        )
+                    } else {
+                        listOf(
+                            primaryDockAction(
+                                label = if (busy == "sync") strings.datesGoogleSyncing else strings.datesGoogleSyncNow,
+                                onClick = ::syncNow,
+                                enabled = busy == null,
+                                icon = Icons.Filled.Refresh,
+                                testTag = "google-settings-sync",
+                            ),
+                        )
+                    },
+                )
+            }
         }
     }
 
