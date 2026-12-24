@@ -44,4 +44,27 @@ describe("hero tabs", () => {
     expect(html).toContain("hero-tab-logo");
     expect(html).toContain("<circle");
   });
+
+  it("keeps the first of seven tabs selected and the other six hidden", () => {
+    const tabs = [
+      { id: "overview", label: "Overview", light: "/showcase/home-light.png", dark: "/showcase/home-dark.png", alt: "Overview" },
+      { id: "owe-no", label: "OweNo", light: "/showcase/owe-no-activity-light.png", dark: "/showcase/owe-no-activity-dark.png", alt: "OweNo" },
+      { id: "notnow", label: "NotNow", light: "/showcase/todo-tasks-light.png", dark: "/showcase/todo-tasks-dark.png", alt: "NotNow" },
+      { id: "finances", label: "Finances", light: "/showcase/finances-overview-light.png", dark: "/showcase/finances-overview-dark.png", alt: "Finances" },
+      { id: "dates", label: "Dates", light: "/showcase/dates-upcoming-light.png", dark: "/showcase/dates-upcoming-dark.png", alt: "Dates" },
+      { id: "papers", label: "Papers", light: "/showcase/papers-list-light.png", dark: "/showcase/papers-list-dark.png", alt: "Papers" },
+      { id: "members", label: "Members", light: "/showcase/admin-people-light.png", dark: "/showcase/admin-people-dark.png", alt: "Members" },
+    ];
+    const html = renderToStaticMarkup(<HeroTabs label="App screens" tabs={tabs} />);
+
+    expect(html.match(/role="tab"/g)).toHaveLength(7);
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(7);
+    expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
+    expect(html.match(/aria-selected="false"/g)).toHaveLength(6);
+    expect(html.match(/hidden=""/g)).toHaveLength(6);
+    for (const tab of tabs) {
+      expect(html).toContain(`src="${tab.light}"`);
+      expect(html).toContain(`src="${tab.dark}"`);
+    }
+  });
 });

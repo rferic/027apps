@@ -63,7 +63,7 @@ test.describe("public landing on a phone", () => {
 
     const tabs = page.locator('[role="tab"]');
     await expect(tabs).toHaveCount(7);
-    const labels = ["Overview", "OweNo", "NotNow", "Finances", "Categories", "Members", "Modules"];
+    const labels = ["Overview", "OweNo", "NotNow", "Finances", "Dates", "Papers", "Members"];
     await expect(tabs).toHaveText(labels.map((label) => new RegExp(label)));
 
     // The strip itself is not a horizontal scroller, and every tab is inside it.
@@ -97,7 +97,7 @@ test.describe("public landing on a phone", () => {
     await expect(tabs.first()).toBeFocused();
 
     // The module tabs keep their package logo.
-    await expect(page.locator(".hero-tab-logo svg")).toHaveCount(3);
+    await expect(page.locator(".hero-tab-logo svg")).toHaveCount(5);
   });
 });
 

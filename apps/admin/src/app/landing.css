@@ -613,9 +613,9 @@
 }
 @media (max-width: 560px) {
   /* Four columns on a narrow phone: the first row holds Overview, OweNo,
-     NotNow and Finances; the second row spreads Categories, Members and
-     Modules evenly. A long label (French "Vue d'ensemble") wraps inside its
-     cell instead of spilling over the neighbour. */
+     NotNow and Finances; the second row spreads Dates, Papers and Members
+     evenly. A long label (French "Vue d'ensemble") wraps inside its cell
+     instead of spilling over the neighbour. */
   .lp .hero-tab {
     flex: 1 1 calc((100% - 6px) / 4);
     justify-content: center;

@@ -2616,5 +2616,10 @@
   "{used} used + {reserved} reserved": "{used} genutzt + {reserved} reserviert",
   "{value} days before": "{value} Tage vorher",
   "{value} hours before": "{value} Stunden vorher",
-  "≤ {days} days": "≤ {days} Tagen"
+  "≤ {days} days": "≤ {days} Tagen",
+  "Categories with their own members and permissions": "Kategorien mit eigenen Mitgliedern und Berechtigungen",
+  "Event details": "Termindetails",
+  "Expiry and alerts": "Ablauf und Warnungen",
+  "Linked events": "Verknüpfte Ereignisse",
+  "Modules on and off, with only active ones in the app": "Module ein- und ausschalten, und nur aktive in der App"
 }
