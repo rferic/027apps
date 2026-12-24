@@ -50,6 +50,8 @@ function mix(from: string, to: string, percent: number): string {
 const rule = (selector: string): RegExp =>
   new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{[\\s\\S]*?\\}`);
 
+const block = (selector: string): string => CSS.match(rule(selector))?.[0] ?? "";
+
 describe("app shell CSS", () => {
   it("fills the dynamic viewport and pads every safe area", () => {
     expect(CSS).toContain("100dvh");
@@ -107,6 +109,21 @@ describe("app shell CSS", () => {
       expect(tile).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     }
     expect(CSS.match(rule(".app-mod-grid"))?.[0]).toContain("minmax(0, 1fr)");
+  });
+
+  it("keeps the live Modules list on 44 px targets with compact rows from eight modules", () => {
+    expect(block(".app-modlist-row")).toContain("min-height: 76px");
+    expect(block(".app-modlist-row")).toContain("border-radius: 18px");
+    expect(block(".app-modlist--compact .app-modlist-row")).toContain("min-height: 62px");
+    expect(block(".app-modlist--compact .app-modlist-row")).toContain("border-radius: 16px");
+    expect(block(".app-modlist--compact .app-modlist-tile")).toContain("width: 40px");
+    expect(block(".app-modlist-tools")).toContain("position: sticky");
+    expect(block(".app-modlist-search input")).toContain("min-height: 44px");
+    expect(block(".app-modlist-chip")).toContain("min-height: 44px");
+    expect(block(".app-modlist-search-clear")).toContain("width: 44px");
+    expect(block(".app-modlist-tile")).toContain("var(--tile-tone, var(--accent))");
+    expect(CSS).toContain("app-modlist-status--urgent");
+    expect(CSS).not.toMatch(/app-modlist[^{}]*\{[^}]*(left|right):/);
   });
 
   it("keeps the module card and the FAB metrics from the mockup", () => {
