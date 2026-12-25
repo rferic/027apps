@@ -1,9 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routeOf, withDoor } from './door';
 import { DomainError, type ErrorEnvelope } from '../errors';
 import type { Caller, DoorDeps, DoorOptions, LogEntry } from './types';
 import type { RateLimitStorage } from './rate-limit-storage';
 import { z } from 'zod';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const URL_BASE = 'https://api.test/api/v1/resource';
@@ -394,6 +398,41 @@ describe('withDoor — rate limiting', () => {
       async () => ({ ok: true }),
     );
     expect(storage.calls[0]).toBe('ip:GET /api/v1/resource:unknown');
+  });
+
+  it('prefers the platform-owned x-vercel-forwarded-for on Vercel over spoofed headers (F-11)', async () => {
+    vi.stubEnv('VERCEL', '1');
+    const storage = makeStorage(1);
+    await withDoor(
+      new Request(URL_BASE, {
+        headers: {
+          'x-vercel-forwarded-for': '198.51.100.9, 10.0.0.1',
+          'x-real-ip': '203.0.113.7',
+          'x-forwarded-for': '192.0.2.5, 10.0.0.1',
+        },
+      }),
+      makeOptions({ rateLimit: { identity: 'ip', limit: 5 } }),
+      makeDeps({ rateLimitStorage: storage }),
+      async () => ({ ok: true }),
+    );
+    expect(storage.calls[0]).toBe('ip:GET /api/v1/resource:198.51.100.9');
+  });
+
+  it('keeps the reverse-proxy x-real-ip first off Vercel, ignoring a spoofed Vercel header (F-11)', async () => {
+    const storage = makeStorage(1);
+    await withDoor(
+      new Request(URL_BASE, {
+        headers: {
+          'x-real-ip': '203.0.113.7',
+          'x-vercel-forwarded-for': '198.51.100.9',
+          'x-forwarded-for': '192.0.2.5',
+        },
+      }),
+      makeOptions({ rateLimit: { identity: 'ip', limit: 5 } }),
+      makeDeps({ rateLimitStorage: storage }),
+      async () => ({ ok: true }),
+    );
+    expect(storage.calls[0]).toBe('ip:GET /api/v1/resource:203.0.113.7');
   });
 });
 

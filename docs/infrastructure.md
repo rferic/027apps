@@ -55,6 +55,9 @@ y [`docs/superpowers/specs/2026-10-26-backups.md`](superpowers/specs/2026-10-26-
   `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publicas por diseño),
   `SUPABASE_SERVICE_ROLE_KEY`, `SETTINGS_ENCRYPTION_KEY` y `SUPABASE_DB_URL` (tipo *sensitive*/*Secret*;
   las tres últimas se guardan como sensitive, nunca como variables públicas).
+  `SETUP_BOOTSTRAP_TOKEN` es opcional (también *sensitive*): si se define, el
+  primer arranque exige ese valor en el asistente/API; sin él el flujo
+  autoalojado sigue abierto hasta crear el primer `super_admin`.
   Scope Production cuando exista `027apps-prod`. Además, Dates Google Calendar usa
   `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (el secret como *sensitive*; scope Preview
   para staging y Production para producción, cuando el propietario cree el cliente OAuth

@@ -79,7 +79,10 @@ async function creationStep(
   return screen(
     <div className="flex w-full max-w-md flex-col gap-3">
       <EnvironmentChecklist report={report} messages={messages} />
-      <SetupForm messages={messages} />
+      <SetupForm
+        messages={messages}
+        requiresBootstrapToken={Boolean(process.env.SETUP_BOOTSTRAP_TOKEN?.trim())}
+      />
     </div>,
     locale,
     messages,

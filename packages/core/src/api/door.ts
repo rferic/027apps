@@ -87,6 +87,43 @@ function baseHeaders(requestId: string, cors: CorsContext): Record<string, strin
   };
 }
 
+export interface RequestHeaders {
+  get(name: string): string | null;
+}
+
+export type RequestPlatform = 'vercel' | 'self-hosted';
+
+/** Vercel sets `VERCEL=1` in its Functions and Routing Middleware runtime. */
+export function requestPlatform(): RequestPlatform {
+  return process.env.VERCEL === '1' ? 'vercel' : 'self-hosted';
+}
+
+/**
+ * Client address used for rate-limit and abuse buckets.
+ *
+ * Vercel overwrites `x-forwarded-for` from the connection and derives
+ * `x-real-ip` and `x-vercel-forwarded-for` from the same address (Vercel docs:
+ * Request headers), so on Vercel the platform-owned `x-vercel-forwarded-for`
+ * wins first: a client-supplied `x-real-ip`/`x-forwarded-for` cannot rotate
+ * the bucket. Self-hosted deployments keep `x-real-ip` first because their
+ * reverse proxy owns it and must strip incoming forwarding headers before
+ * reaching the app; `x-forwarded-for` remains the last-resort fallback.
+ */
+export function clientIpFromHeaders(
+  headers: RequestHeaders,
+  platform: RequestPlatform = requestPlatform(),
+): string {
+  const order: readonly string[] =
+    platform === 'vercel'
+      ? ['x-vercel-forwarded-for', 'x-real-ip', 'x-forwarded-for']
+      : ['x-real-ip', 'x-vercel-forwarded-for', 'x-forwarded-for'];
+  for (const name of order) {
+    const value = headers.get(name)?.split(',')[0]?.trim();
+    if (value) return value;
+  }
+  return 'unknown';
+}
+
 function identityFor(caller: Caller, req: Request, kind: 'user' | 'key' | 'ip'): string {
   switch (kind) {
     case 'user':
@@ -97,17 +134,8 @@ function identityFor(caller: Caller, req: Request, kind: 'user' | 'key' | 'ip'):
     case 'key':
       if (caller.kind === 'service' || caller.kind === 'delegated') return caller.keyId;
       return 'anonymous';
-    case 'ip': {
-      // Self-hosted deployments MUST set x-real-ip (or strip incoming XFF) at the
-      // reverse proxy. x-forwarded-for is only a last-resort fallback because a
-      // client can spoof it when no proxy rewrites the header.
-      const realIp = req.headers.get('x-real-ip')?.split(',')[0]?.trim();
-      if (realIp) return realIp;
-      const vercelIp = req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
-      if (vercelIp) return vercelIp;
-      const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-      return forwarded && forwarded.length > 0 ? forwarded : 'unknown';
-    }
+    case 'ip':
+      return clientIpFromHeaders(req.headers);
   }
 }
 

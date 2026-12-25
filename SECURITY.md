@@ -84,6 +84,24 @@ code changes; a full description of each is in the PR that carries them.
 - **Invite switch confirmation** names the destination host before the
   destructive sign-out.
 - **Dev fixture** `job_log` now has row-level security enabled.
+- **Function privileges** (F-11): migration `0055_function_execute_privileges.sql`
+  revokes `PUBLIC` `EXECUTE` from existing functions in `public` and module
+  schemas, revokes client execution from the optional Supabase dashboard helper
+  `public.rls_auto_enable()`, and removes `PUBLIC` from the global default
+  privileges of `postgres` and `module_installer` so future functions cannot
+  inherit it.
+- **First-run setup** (F-11): once an active `super_admin` exists, the public
+  `POST /setup/super-admin` answers `already_setup` before touching Supabase
+  Auth (no user churn or email oracle). Deployments may set
+  `SETUP_BOOTSTRAP_TOKEN`: while open, the wizard and API then require the same
+  value in the `x-setup-token` header; leaving it unset keeps the open
+  self-hosted first-run flow.
+- **Proxy IP identity** (F-11): rate-limit buckets share one helper that
+  prefers the platform-owned `x-vercel-forwarded-for` when `VERCEL=1`, while
+  self-hosted deployments keep `x-real-ip` first and treat `x-forwarded-for`
+  as the last resort.
+- **Retention decision**: the D16 Papers retention trade-off is prepared for
+  the owner in `docs/security/papers-retention-d16.md` (no behavior change).
 
 The Papers owner-only retention decision (F-04) is unchanged: purging a user
 leaves `papers`, renewal and `paper_numbers` rows orphaned by design (D16), with
@@ -93,21 +111,34 @@ the operator should reflect in any backup-retention policy.
 
 ### Deployment follow-ups (F-11)
 
-These are not code vulnerabilities; the named fact must be verified on each
-deployment and corrected there if needed:
+Read-only checks against staging (`wrigkwhrihawvwiciouy`) and production
+(`pmsxqwcvsvtiipgfgwdt`) on 2026-12-25 found no exploitable default function
+`EXECUTE` and no self-signup path to a profile. None of these is a vulnerability
+on its own; re-run them after promotion:
 
-1. **Function `EXECUTE` ACLs** — confirm `pg_default_acl`/`pg_proc.proacl` do not
-   leave `EXECUTE` granted to `PUBLIC` for future public functions; migration
-   `0019` revokes it only from `anon, authenticated`.
-2. **Bootstrap/signup** — verify production Auth settings so the first-run
-   `/setup/super-admin` is protected until owner setup completes, and confirm
-   self-signup does not create usable profiles.
-3. **Proxy IP identity** — rate limiting trusts `x-real-ip` first; verify the
-   edge strips client-supplied forwarded headers, or use the platform-owned
-   header first.
-4. **Content-Security-Policy** — production still allows `script-src 'unsafe-inline'`;
-   the nonce policy is report-only. Move prerendered shells to a nonce-compatible
-   design before removing `unsafe-inline`.
-
-None of these requires a code change to the repository, and none is a
-vulnerability on its own; they are operational checks.
+1. **Function `EXECUTE` ACLs** — staging and production have no application
+   function in `public` executable by `PUBLIC` except `core_current_user_id()`
+   (security invoker, reads JWT claims only; not exploitable). Staging also
+   carries the Supabase dashboard helper `rls_auto_enable()` (security definer
+   event-trigger function; it only enables RLS on new `public` tables and has
+   no caller-controlled input), which is executable by `PUBLIC`. Migration
+   `0055` closes both; production receives it only when the change is promoted
+   from staging to `main`.
+2. **Bootstrap and signup** — production has `disable_signup=true`; both
+   environments allow only email/password, require email confirmation and have
+   `security.jwt_expiry=900`. Staging has signup enabled and one auth user
+   without a profile, which cannot open the panel or `/api/v1`. The first-run
+   wizard is closed on both (`requires_setup=false`); set
+   `SETUP_BOOTSTRAP_TOKEN` on fresh internet-facing deployments. Redirect URL
+   allow-list and refresh-token rotation were not readable from the available
+   read-only channel: check them in Supabase Auth settings.
+3. **Proxy IP identity** — Vercel documents that it overwrites
+   `x-forwarded-for` and derives `x-real-ip`/`x-vercel-forwarded-for` from the
+   connection. The code now prefers `x-vercel-forwarded-for` on Vercel; a
+   self-hosted reverse proxy must still own `x-real-ip` and strip incoming
+   forwarding headers. No live header-echo test was performed.
+4. **Content-Security-Policy** — production responses still enforce
+   `script-src 'self' 'unsafe-inline'` and send the nonce policy as
+   `Content-Security-Policy-Report-Only`. Moving to enforcement requires
+   removing the prerendered shells' inline scripts (which cannot carry a
+   per-request nonce); keep report-only telemetry until then, then enforce.

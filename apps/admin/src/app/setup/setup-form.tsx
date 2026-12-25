@@ -7,16 +7,60 @@ import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
 import { submitSuperAdmin, type FieldErrors } from "./submit";
 
+function BootstrapTokenField({
+  show,
+  value,
+  onChange,
+  error,
+  messages,
+}: {
+  show: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  messages: TranslationMap;
+}) {
+  if (!show) return null;
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-medium">{t("Setup token", messages)}</span>
+      <input
+        type="password"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        autoComplete="off"
+        aria-invalid={Boolean(error)}
+        aria-describedby="setup-token-help"
+        required
+        className="rounded-control border border-border bg-background px-2.5 py-1.5 text-xs"
+      />
+      <span
+        id="setup-token-help"
+        className={`text-xs ${error ? "text-destructive" : "text-muted-foreground"}`}
+      >
+        {error ?? t("Enter the bootstrap token configured on the server.", messages)}
+      </span>
+    </label>
+  );
+}
+
 /**
  * Setup wizard form (step 2). Step 1 is the environment checklist rendered by
  * the page. On 201 the user is already signed in (the route signs in with the
  * SSR client) and the form sends the browser to the next step of the wizard.
  */
-export function SetupForm({ messages }: { messages: TranslationMap }) {
+export function SetupForm({
+  messages,
+  requiresBootstrapToken,
+}: {
+  messages: TranslationMap;
+  requiresBootstrapToken?: boolean;
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
+  const [bootstrapToken, setBootstrapToken] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -27,7 +71,10 @@ export function SetupForm({ messages }: { messages: TranslationMap }) {
     setError(null);
     setFieldErrors({});
 
-    const result = await submitSuperAdmin({ email, password, displayName }, messages);
+    const result = await submitSuperAdmin(
+      { email, password, displayName, bootstrapToken },
+      messages,
+    );
     if (result.ok) {
       setStatus("done");
       router.push("/setup");
@@ -108,6 +155,13 @@ export function SetupForm({ messages }: { messages: TranslationMap }) {
             {fieldErrors.password ?? t("At least 12 characters.", messages)}
           </span>
         </label>
+        <BootstrapTokenField
+          show={Boolean(requiresBootstrapToken)}
+          value={bootstrapToken}
+          onChange={setBootstrapToken}
+          error={fieldErrors.bootstrapToken}
+          messages={messages}
+        />
         {error && (
           <p role="alert" className="text-xs text-destructive">
             {error}

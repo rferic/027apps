@@ -6,6 +6,8 @@ export interface SuperAdminInput {
   email: string;
   password: string;
   displayName: string;
+  /** Only sent when the deployment configures SETUP_BOOTSTRAP_TOKEN. */
+  bootstrapToken?: string;
 }
 
 type ErrorEnvelope = {
@@ -16,7 +18,9 @@ type ErrorEnvelope = {
 };
 
 /** Field-level messages shown under each input. */
-export type FieldErrors = Partial<Record<"email" | "password" | "displayName", string>>;
+export type FieldErrors = Partial<
+  Record<"email" | "password" | "displayName" | "bootstrapToken", string>
+>;
 
 export type SubmitResult = { ok: true } | { ok: false; message: string; fieldErrors: FieldErrors };
 
@@ -39,6 +43,11 @@ function fieldMessage(key: string, messages: TranslationMap): { field: keyof Fie
       return {
         field: "displayName",
         message: t("Add a display name between 1 and 80 characters.", messages),
+      };
+    case "setup_token":
+      return {
+        field: "bootstrapToken",
+        message: t("That setup token is not valid.", messages),
       };
     default:
       return null;
@@ -88,11 +97,15 @@ export async function submitSuperAdmin(
   input: SuperAdminInput,
   messages: TranslationMap,
 ): Promise<SubmitResult> {
+  // The token travels in a header, never in the JSON body: logs and validation
+  // details stay free of it.
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (input.bootstrapToken) headers["x-setup-token"] = input.bootstrapToken;
   let res: Response;
   try {
     res = await fetch("/api/v1/setup/super-admin", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers,
       body: JSON.stringify({
         email: input.email,
         password: input.password,
