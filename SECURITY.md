@@ -128,13 +128,20 @@ on its own; re-run them after promotion:
    `0055` closes both; production receives it only when the change is promoted
    from staging to `main`.
 2. **Bootstrap and signup** — production has `disable_signup=true`; both
-   environments allow only email/password, require email confirmation and have
-   `security.jwt_expiry=900`. Staging has signup enabled and one auth user
-   without a profile, which cannot open the panel or `/api/v1`. The first-run
-   wizard is closed on both (`requires_setup=false`); set
-   `SETUP_BOOTSTRAP_TOKEN` on fresh internet-facing deployments. Redirect URL
-   allow-list and refresh-token rotation were not readable from the available
-   read-only channel: check them in Supabase Auth settings.
+   environments allow only email/password (no phone or SAML providers), require
+   email confirmation and have `security.jwt_expiry=900`. Staging has signup
+   enabled and one auth user without a profile, which cannot open the panel or
+   `/api/v1`. The first-run wizard is closed on both
+   (`requires_setup=false`); set `SETUP_BOOTSTRAP_TOKEN` on fresh
+   internet-facing deployments. Redirect URL allow-list and refresh-token
+   rotation were verified on 2026-12-25: rotation is enabled on both
+   environments (reuse interval 30 s on staging, 60 s on production); the
+   allow-list holds only the project's own origins — staging:
+   `staging.027apps.ericrf.com`, `localhost:3003`, `127.0.0.1:3003`,
+   `027apps.local` and `https://027apps-git-staging-eric-rf.vercel.app/**`
+   (matching its `site_url`); production: `https://027apps.ericrf.com`,
+   `https://027apps.ericrf.com/login` and `https://027apps.ericrf.com/**`
+   (matching its `site_url`), with no foreign origin or wildcard host.
 3. **Proxy IP identity** — Vercel documents that it overwrites
    `x-forwarded-for` and derives `x-real-ip`/`x-vercel-forwarded-for` from the
    connection. The code now prefers `x-vercel-forwarded-for` on Vercel; a
