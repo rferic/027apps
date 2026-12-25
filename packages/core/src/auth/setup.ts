@@ -10,6 +10,7 @@
  * super_admin is deactivated, setup is allowed again as a recovery path.
  */
 
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { DomainError } from '../errors';
 
 export interface SetupDeps {
@@ -28,10 +29,38 @@ export interface SetupInput {
   displayName: string;
 }
 
+/**
+ * Optional first-run bootstrap token (F-11): when `SETUP_BOOTSTRAP_TOKEN` is
+ * configured, POST /setup/super-admin requires `x-setup-token` to match it.
+ * Unset/blank keeps the open self-hosted first-run flow. Both values are hashed
+ * before the constant-time comparison so length and prefix do not leak.
+ */
+export function setupBootstrapTokenMatches(
+  provided: string | null | undefined,
+  expected: string | null | undefined,
+): boolean {
+  const configured = expected?.trim() ?? '';
+  if (!configured) return true;
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(provided ?? ''), digest(configured));
+}
+
 export async function createFirstSuperAdmin(
   deps: SetupDeps,
   input: SetupInput,
 ): Promise<{ userId: string; email: string }> {
+  // Fast fail before touching Supabase Auth: once an active super_admin exists,
+  // the closed endpoint must not create (and immediately delete) Auth users or
+  // distinguish an existing email from a new one. The transaction below still
+  // re-checks under the advisory lock, so a concurrent installer is safe.
+  const installed = await deps.db.query(
+    'SELECT id FROM public.profiles WHERE role = $1 AND deactivated_at IS NULL LIMIT 1',
+    ['super_admin'],
+  );
+  if (installed.rows.length > 0) {
+    throw new DomainError('already_setup');
+  }
+
   const { userId } = await deps.auth.createUser(input.email, input.password);
 
   await deps.db.query('BEGIN');

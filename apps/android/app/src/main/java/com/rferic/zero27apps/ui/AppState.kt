@@ -1,6 +1,7 @@
 package com.rferic.zero27apps.ui
 
 import com.rferic.zero27apps.auth.InvitationLink
+import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.InvitationPreviewDto
 import com.rferic.zero27apps.data.ModuleDto
 import com.rferic.zero27apps.data.WidgetDto
@@ -26,6 +27,8 @@ sealed interface AppState {
         val modules: List<ModuleDto>,
         /** Widgets the modules contribute to the app's home, already ordered. */
         val widgets: List<WidgetDto> = emptyList(),
+        /** Papers documents the home widget may list as next to renew. */
+        val paperRenewals: List<DocumentDto> = emptyList(),
     ) : AppState
 
     data class Failure(val reason: FailureReason) : AppState
@@ -68,6 +71,8 @@ data class InviteState(
     val error: InviteError? = null,
     /** Signed in as this account: accepting needs a sign-out the person confirms. */
     val confirmSwitch: String? = null,
+    /** The normalized destination host of the invitation, shown in the switch confirmation. */
+    val switchInstance: String? = null,
     /**
      * The email typed on an anonymous invitation already has an account (D11).
      * The form switches to asking for that account's current password instead

@@ -21,10 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoGroupDto
 import com.rferic.zero27apps.ui.components.AppFormSheet
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.components.EmojiPicker
 import com.rferic.zero27apps.ui.components.insertAtSelection
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -71,10 +76,11 @@ fun TodoModulePane(
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
+    Column(Modifier.fillMaxSize()) {
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = 8.dp),
     ) {
         // Above the groups, always: what is mine is the reason most people open
         // the module. The count appears once the list has answered.
@@ -184,18 +190,21 @@ fun TodoModulePane(
                 }
             }
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = onNewGroup,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Text(strings.todoNewGroup) }
-                TextButton(onClick = onToggleOrder) {
-                    Text(if (ordering) strings.todoReorderDone else strings.todoReorder)
-                }
-            }
-        }
+    }
+    BottomActionDock(
+        navigationBarsPadding = false,
+        actions = listOf(
+            ghostDockAction(
+                label = if (ordering) strings.todoReorderDone else strings.todoReorder,
+                onClick = onToggleOrder,
+            ),
+            primaryDockAction(
+                label = strings.todoNewGroup,
+                onClick = onNewGroup,
+                icon = Icons.Filled.Add,
+            ),
+        ),
+    )
     }
 }
 
@@ -277,8 +286,8 @@ fun TodoGroupFormDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = name.text.isNotBlank(),
+            DialogConfirmButton(
+                label = strings.save,
                 onClick = {
                     onSave(
                         name.text.trim(),
@@ -286,8 +295,9 @@ fun TodoGroupFormDialog(
                         if (power) period else "infinite",
                     )
                 },
-            ) { Text(strings.save) }
+                enabled = name.text.isNotBlank(),
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }

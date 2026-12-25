@@ -6,6 +6,8 @@ import type { Translator } from "@/lib/app/types";
  * scan indexes every one and no notice is left in English. The switch is the
  * same list the Android app shows in its notifications screen.
  */
+// One case per notification kind: the catalogue grows by adding branches.
+// eslint-disable-next-line complexity
 export function notificationLabel(key: NotificationKind, tr: Translator): string {
   switch (key) {
     case "invitation.requested":
@@ -26,6 +28,8 @@ export function notificationLabel(key: NotificationKind, tr: Translator): string
       return tr("Season closed");
     case "finances.statement_missing":
       return tr("Missing statement reminder");
+    case "dates.reminder":
+      return tr("Date reminders");
     default:
       return key;
   }

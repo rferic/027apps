@@ -33,6 +33,7 @@ import {
   type FinancesClassificationPatch,
 } from "./classification-fields";
 import { FinancesBulkSheet } from "./bulk-sheet";
+import { DialogActions } from "@/components/ui/action-dock";
 
 function correctionPayload(movement: MovementView): MovementCorrectionPayload {
   return {
@@ -177,10 +178,10 @@ function CorrectionSheet({
             <span className="app-fin-alert-code">{failure.reason ?? failure.code}</span>
           </div>
         ) : null}
-        <div className="app-fin-filter-actions">
+        <DialogActions className="app-fin-filter-actions">
           <button
             type="button"
-            className="app-btn app-btn--ghost"
+            className="app-btn app-btn--text"
             onClick={onCancel}
             disabled={saving}
           >
@@ -195,7 +196,7 @@ function CorrectionSheet({
           >
             {saving ? labels.saving : labels.saveChanges}
           </button>
-        </div>
+        </DialogActions>
       </div>
     </div>
   );

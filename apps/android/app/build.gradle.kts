@@ -28,8 +28,8 @@ android {
         targetSdk = 37
         // major*10000 + minor*100 + patch; the Core derives the same number from
         // the release tag, so the updater compares plain integers.
-        versionCode = 2652
-        versionName = "0.26.52"
+        versionCode = 2738
+        versionName = "0.27.38"
         resValue("string", "app_name", "027Apps")
 
         // The shell opens against one instance without asking for a URL; a
@@ -40,16 +40,10 @@ android {
             .get()
         buildConfigField("String", "DEFAULT_INSTANCE_URL", "\"$defaultInstance\"")
 
-        // Debug-only convenience: the Vercel "Protection Bypass for Automation"
-        // token that lets the develop build reach the protected staging
-        // deployment. Never committed; pass it per build:
-        //   ./gradlew :app:assembleDebug -PvercelProtectionBypass=<token>
-        // or as VERCEL_PROTECTION_BYPASS in the environment.
-        val vercelBypass = providers.gradleProperty("vercelProtectionBypass")
-            .orElse(providers.environmentVariable("VERCEL_PROTECTION_BYPASS"))
-            .orElse("")
-            .get()
-        buildConfigField("String", "VERCEL_PROTECTION_BYPASS", "\"$vercelBypass\"")
+        // Always empty here; the debug build type replaces this field with the
+        // per-build override below. Release and any other variant therefore
+        // never compile the Vercel protection-bypass token (F-08).
+        buildConfigField("String", "VERCEL_PROTECTION_BYPASS", "\"\"")
     }
 
     if (releaseSigningEnabled) {
@@ -86,6 +80,23 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "027Apps Dev")
+
+            // Debug-only convenience: the Vercel "Protection Bypass for
+            // Automation" token that lets the develop build reach the protected
+            // staging deployment. Never committed; pass it per build:
+            //   ./gradlew :app:assembleDebug -PvercelProtectionBypass=<token>
+            // or as VERCEL_PROTECTION_BYPASS in the environment. Only the debug
+            // variant carries it — release stays at the empty default (F-08).
+            val vercelBypass = providers.gradleProperty("vercelProtectionBypass")
+                .orElse(providers.environmentVariable("VERCEL_PROTECTION_BYPASS"))
+                .orElse("")
+                .get()
+            buildConfigField("String", "VERCEL_PROTECTION_BYPASS", "\"$vercelBypass\"")
+        }
+        getByName("release") {
+            // Belt and braces: release never carries the token, whatever the
+            // environment says (F-08).
+            buildConfigField("String", "VERCEL_PROTECTION_BYPASS", "\"\"")
         }
     }
 
@@ -105,6 +116,7 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.mlkit.document.scanner)
     implementation(libs.supabase.auth)
     implementation(libs.supabase.realtime)
     implementation(libs.ktor.client.okhttp)
@@ -123,6 +135,7 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.biometric)
     implementation(libs.zxing.core)
 
     testImplementation(libs.junit)

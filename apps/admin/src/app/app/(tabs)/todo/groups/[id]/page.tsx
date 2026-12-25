@@ -23,6 +23,7 @@ import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
 import type { Locale } from "@027apps/i18n/types.js";
 import type { TaskView } from "@027apps/todo/domain/tasks.js";
+import { ActionDock, ActionDockActions } from "@/components/ui/action-dock";
 
 /** Reads the session, the locale and one list per request. */
 export const instant = false;
@@ -212,11 +213,13 @@ export default async function TodoGroupPage({ params, searchParams }: GroupPageP
         </ul>
       )}
 
-      <div className="app-todo-list-actions">
-        <Link className="app-btn app-btn--primary" href={`/app/todo/new?group=${group.id}`}>
-          {tr("New task")}
-        </Link>
-      </div>
+      <ActionDock>
+        <ActionDockActions>
+          <Link className="app-btn app-btn--primary" href={`/app/todo/new?group=${group.id}`}>
+            {tr("New task")}
+          </Link>
+        </ActionDockActions>
+      </ActionDock>
     </div>
   );
 }

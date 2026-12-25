@@ -37,6 +37,14 @@ vi.mock("@/lib/module-messages", () => ({
     Groups: "Grupos",
     groups: "grupos",
     "{members} members": "{members} miembros",
+    "Upcoming events": "Próximos eventos",
+    "Next: {title}": "Próximo: {title}",
+    "Next renewal": "Próxima renovación",
+    "Renewals in window": "Renovaciones en ventana",
+    "No expiry date": "Sin caducidad",
+    "In progress {in_progress} · Expired {expired}":
+      "En trámite {in_progress} · Caducados {expired}",
+    Passport: "Pasaporte",
   }),
 }));
 
@@ -142,6 +150,21 @@ describe("DashboardPage", () => {
     expect(html).toContain("The service is degraded.");
     expect(html).toContain("The database is unreachable.");
     expect(html).not.toContain("database_unreachable");
+  });
+
+  it("maps a partially configured Google Calendar client to a readable reason", async () => {
+    loadDashboardMock.mockResolvedValue({
+      ...READY,
+      health: { status: "degraded", reasons: ["google_oauth_client_partial"] },
+    });
+
+    const html = renderToStaticMarkup(await DashboardPage());
+
+    expect(html).toContain("The service is degraded.");
+    expect(html).toContain(
+      "Google Calendar is only partially configured: the OAuth client ID or secret is missing.",
+    );
+    expect(html).not.toContain("google_oauth_client_partial");
   });
 
   it("shows the error state with the request id and a retry link", async () => {
@@ -284,5 +307,78 @@ describe("DashboardPage", () => {
     expect(html).toContain("7 miembros");
     expect(html).toContain('href="/panel/owe-no"');
     expect(html).toContain("url(/panel/modules/owe-no/icon)");
+  });
+
+  it("translates the dates widget with its module locales and params", async () => {
+    loadModuleWidgetsMock.mockResolvedValueOnce({
+      ok: true,
+      widgets: [
+        {
+          key: "dates.upcoming",
+          type: "summary",
+          surface: "panel",
+          title: "Upcoming events",
+          icon: "calendar",
+          order: 20,
+          module_key: "dates",
+          data: {
+            value: 2,
+            label: "Upcoming events",
+            detail: "Next: {title}",
+            params: { title: "Dentist" },
+          },
+        },
+      ],
+    } as never);
+
+    const html = renderToStaticMarkup(await DashboardPage());
+
+    expect(html).toContain("Próximos eventos");
+    expect(html).toContain("Próximo: Dentist");
+    expect(html).not.toContain("Next: {title}");
+    expect(html).toContain('href="/panel/dates"');
+  });
+
+  it("translates the papers widgets and their category labels with the module locales", async () => {
+    loadModuleWidgetsMock.mockResolvedValueOnce({
+      ok: true,
+      widgets: [
+        {
+          key: "papers.summary",
+          type: "summary",
+          surface: "app",
+          title: "Next renewal",
+          icon: "file",
+          order: 40,
+          module_key: "papers",
+          data: { value: 4, label: "Next renewal", detail: "Passport" },
+        },
+        {
+          key: "papers.metric",
+          type: "metric",
+          surface: "panel",
+          title: "Renewals in window",
+          icon: "file",
+          order: 95,
+          module_key: "papers",
+          data: {
+            value: 2,
+            label: "Renewals in window",
+            detail: "In progress {in_progress} · Expired {expired}",
+            params: { in_progress: 1, expired: 1 },
+          },
+        },
+      ],
+    } as never);
+
+    const html = renderToStaticMarkup(await DashboardPage());
+
+    expect(html).toContain("Próxima renovación");
+    expect(html).toContain("Pasaporte");
+    expect(html).toContain("Renovaciones en ventana");
+    expect(html).toContain("En trámite 1 · Caducados 1");
+    expect(html).not.toContain("Next renewal");
+    expect(html).not.toContain("Passport");
+    expect(html).not.toContain("Renewals in window");
   });
 });

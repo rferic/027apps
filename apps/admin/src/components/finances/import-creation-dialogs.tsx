@@ -16,6 +16,7 @@ import {
   requestCreateAccount,
   type FinancesFailure,
 } from "@/lib/finances-client";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -132,10 +133,10 @@ function CreateAccountDialogContent({
           </Select>
         </FormField>
         {failure ? <DialogFailure failure={failure} messages={messages} /> : null}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <DialogActions>
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => onOpenChange(false)}
             disabled={busy}
@@ -145,7 +146,7 @@ function CreateAccountDialogContent({
           <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
             {busy ? tr("Saving…") : tr("Create group")}
           </Button>
-        </div>
+        </DialogActions>
       </form>
     </Dialog>
   );
@@ -265,10 +266,10 @@ function AddBankAccountDialogContent({
           />
         </FormField>
         {failure ? <DialogFailure failure={failure} messages={messages} /> : null}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <DialogActions>
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => onOpenChange(false)}
             disabled={busy}
@@ -278,7 +279,7 @@ function AddBankAccountDialogContent({
           <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
             {busy ? tr("Saving…") : tr("Add bank account")}
           </Button>
-        </div>
+        </DialogActions>
       </form>
     </Dialog>
   );

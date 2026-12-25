@@ -39,6 +39,9 @@ import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.FinancesAccountDto
 import com.rferic.zero27apps.data.FinancesBudgetProgressDto
+import com.rferic.zero27apps.ui.components.ActionDockRow
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.YearMonth
@@ -429,23 +432,27 @@ internal fun FinancesBudgetsSection(
                         modifier = Modifier.testTag("finances-budget-form-error"),
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { save() },
-                        enabled = !busy,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("finances-budget-save"),
-                    ) { Text(strings.financesBudgetsSave, fontSize = 13.sp) }
-                    TextButton(
-                        onClick = {
-                            showForm = false
-                            formError = null
-                            editingGroup = null
-                        },
-                        modifier = Modifier.testTag("finances-budget-cancel"),
-                    ) { Text(strings.cancel) }
-                }
+                ActionDockRow(
+                    leading = listOf(
+                        textDockAction(
+                            label = strings.cancel,
+                            onClick = {
+                                showForm = false
+                                formError = null
+                                editingGroup = null
+                            },
+                            testTag = "finances-budget-cancel",
+                        ),
+                    ),
+                    actions = listOf(
+                        primaryDockAction(
+                            label = strings.financesBudgetsSave,
+                            onClick = { save() },
+                            enabled = !busy,
+                            testTag = "finances-budget-save",
+                        ),
+                    ),
+                )
             }
         }
 

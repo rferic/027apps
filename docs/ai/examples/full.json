@@ -45,6 +45,22 @@
           "is_secret": false,
           "mcp_access": "none",
           "sort_order": 20
+        },
+        {
+          "key": "default_mode",
+          "type": "string",
+          "control": "select",
+          "options": [
+            { "value": "compact", "label": "Compact" },
+            { "value": "full", "label": "Full" }
+          ],
+          "default": "compact",
+          "label": "Default mode",
+          "help": "Mode a new item starts with.",
+          "is_public": false,
+          "is_secret": false,
+          "mcp_access": "none",
+          "sort_order": 30
         }
       ]
     }

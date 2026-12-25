@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { BrandLogo } from "@/components/brand-logo";
@@ -33,6 +34,61 @@ function AppInstallHint({
         dismiss: t("Got it", messages),
       }}
     />
+  );
+}
+
+/** Password field with a 44 px reveal toggle that keeps input focus and updates its label. */
+function PasswordField({ messages }: { messages: TranslationMap }) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-medium">{t("Password", messages)}</span>
+      <span className="relative flex items-center">
+        <input
+          ref={passwordRef}
+          id="login-password"
+          type={passwordVisible ? "text" : "password"}
+          name="password"
+          placeholder={t("Your password", messages)}
+          required
+          autoComplete="current-password"
+          className={`${inputClass} w-full pe-12`}
+        />
+        <button
+          type="button"
+          aria-label={
+            passwordVisible ? t("Hide password", messages) : t("Show password", messages)
+          }
+          aria-pressed={passwordVisible}
+          aria-controls="login-password"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            setPasswordVisible((visible) => !visible);
+            passwordRef.current?.focus();
+          }}
+          className="absolute end-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
+            <circle cx="12" cy="12" r="2.8" />
+            {passwordVisible ? null : <path d="m4 4 16 16" />}
+          </svg>
+        </button>
+      </span>
+    </label>
   );
 }
 
@@ -70,35 +126,25 @@ export function LoginForm({ messages = {}, instanceName = "027Apps" }: LoginForm
           className={inputClass}
         />
       </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">{t("Password", messages)}</span>
-        <input
-          type="password"
-          name="password"
-          placeholder={t("Your password", messages)}
-          required
-          autoComplete="current-password"
-          className={inputClass}
-        />
-      </label>
+      <PasswordField messages={messages} />
 
       {notice === "password-reset" && (
-        <p className="text-xs text-muted-foreground">
+        <p role="status" className="text-xs text-muted-foreground">
           {t("Your password has been changed. Sign in with the new one.", messages)}
         </p>
       )}
       {notice === "session-expired" && (
-        <p className="text-xs text-muted-foreground">
+        <p role="status" className="text-xs text-muted-foreground">
           {t("Your session has ended. Sign in again.", messages)}
         </p>
       )}
       {accessRevoked && (
-        <p className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive">
           {t("Your access has been revoked. Ask an administrator.", messages)}
         </p>
       )}
       {notice === "invitation-redeemed" && (
-        <p className="text-xs text-muted-foreground">
+        <p role="status" className="text-xs text-muted-foreground">
           {t(
             "Invitation accepted. Sign in with your email and password. If you already had an account, use your existing password.",
             messages,
@@ -106,7 +152,9 @@ export function LoginForm({ messages = {}, instanceName = "027Apps" }: LoginForm
         </p>
       )}
       {error === "invalid_credentials" && (
-        <p className="text-xs text-destructive">{t("Wrong email or password", messages)}</p>
+        <p role="alert" className="text-xs text-destructive">
+          {t("Wrong email or password", messages)}
+        </p>
       )}
 
       {/* Sent here by the app area: the install steps are why the visitor came. */}

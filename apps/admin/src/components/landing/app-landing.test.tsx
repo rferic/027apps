@@ -8,6 +8,7 @@ vi.mock("@/components/landing/language-menu", () => ({ LanguageMenu: () => null 
 
 import { ANDROID_APP_DEEP_LINK } from "./android-app-link";
 import { AppLanding } from "./app-landing";
+import { SelfHostLanding } from "./self-host-landing";
 
 function render(platform: "android" | "ios" | "desktop"): string {
   return renderToStaticMarkup(<AppLanding locale="en" platform={platform} version={null} />);
@@ -89,7 +90,7 @@ describe("landing platform entry", () => {
   it("presents Finances with real captures and the capabilities that are delivered", () => {
     const html = render("desktop");
 
-    expect(html).toContain("Three modules today: OweNo, NotNow and Finances.");
+    expect(html).toContain("Five modules today: OweNo, NotNow, Finances, Dates and Papers.");
     expect(html).toContain("Know where the money goes.");
     expect(html).toContain(
       "Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.",
@@ -128,5 +129,113 @@ describe("landing platform entry", () => {
       "Connect Claude, ChatGPT, Gemini, OpenCode or Cursor to your instance with OAuth, no keys.",
     );
     expect(html).toContain("Connect an assistant →");
+  });
+
+  it("presents Dates with only the delivered capabilities and its real captures", () => {
+    const html = render("desktop");
+
+    expect(html).toContain("Five modules today: OweNo, NotNow, Finances, Dates and Papers.");
+    expect(html).toContain("Never forget a family date.");
+    expect(html).toContain("All-day, timed or ranged events with optional yearly recurrence");
+    expect(html).toContain("Push reminders hours or days before, once per reminder");
+    expect(html).toContain(
+      "Any audience member edits, deletes and leaves; the creator manages participants",
+    );
+    expect(html).toContain("Panel, PWA, Android app, dashboard widgets and MCP tools");
+    for (const file of [
+      "dates-upcoming-light.png",
+      "dates-upcoming-dark.png",
+      "dates-calendar-light.png",
+      "dates-calendar-dark.png",
+      "dates-january-light.png",
+      "dates-january-dark.png",
+      "dates-detail-light.png",
+      "dates-detail-dark.png",
+    ]) {
+      expect(html).toContain(`/showcase/${file}`);
+    }
+    expect(html).toContain('id="hero-tab-dates"');
+    expect(html).toContain("Birthdays, anniversaries and push reminders.");
+    expect(html).toContain("Linked events");
+    expect(html).toContain("Event details");
+    expect(html).toContain("var(--module-fuchsia)");
+    // The landing names Papers, never the old Documents key.
+    expect(html).not.toContain("Documents");
+  });
+
+  it("lists Dates as the third included module on the self-host landing", () => {
+    const html = renderToStaticMarkup(<SelfHostLanding locale="en" />);
+
+    expect(html).toContain("01–14 / INCLUDED");
+    expect(html).toContain("Birthdays, anniversaries and events with push reminders and shared access.");
+  });
+
+  it("presents Papers with only the delivered capabilities and its real captures", () => {
+    const html = render("desktop");
+
+    expect(html).toContain("Five modules today: OweNo, NotNow, Finances, Dates and Papers.");
+    expect(html).toContain("Every paper, and when it expires.");
+    expect(html).toContain("Closed catalogue of 10 groups and 39 categories and owner-only access");
+    expect(html).toContain(
+      "Optional expiry date with 60/30/7-day bands, due-soon list and renewal history",
+    );
+    expect(html).toContain("Opt-in alerts through Dates; reminders belong to the linked event");
+    expect(html).toContain(
+      "Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata",
+    );
+    expect(html).toContain("01–06 / WHAT&#x27;S INSIDE");
+    for (const file of [
+      "papers-list-light.png",
+      "papers-list-dark.png",
+      "papers-categories-light.png",
+      "papers-categories-dark.png",
+      "papers-detail-light.png",
+      "papers-detail-dark.png",
+      "papers-expiry-light.png",
+      "papers-expiry-dark.png",
+    ]) {
+      expect(html).toContain(`/showcase/${file}`);
+    }
+    expect(html).toContain('id="hero-tab-papers"');
+    expect(html).toContain("By category");
+    expect(html).toContain("Renewal history");
+    expect(html).toContain("Expiry and alerts");
+    expect(html).toContain("var(--module-cyan)");
+  });
+
+  it("drops the Categories and Modules hero tabs and folds both into Members", () => {
+    const html = render("desktop");
+
+    // The initial switch lists the five modules in order, then Members.
+    for (const id of [
+      "hero-tab-overview",
+      "hero-tab-owe-no",
+      "hero-tab-notnow",
+      "hero-tab-finances",
+      "hero-tab-dates",
+      "hero-tab-papers",
+      "hero-tab-members",
+    ]) {
+      expect(html, id).toContain(`id="${id}"`);
+    }
+    expect(html.match(/role="tab"/g)).toHaveLength(7);
+    expect(html).not.toContain('id="hero-tab-categories"');
+    expect(html).not.toContain('id="hero-tab-modules"');
+    // The old standalone capture rows are gone; the admin-people capture stays.
+    expect(html).not.toContain("admin-categories-");
+    expect(html).not.toContain("admin-modules-");
+    expect(html).toContain("admin-people-light.png");
+    expect(html).toContain("Categories with their own members and permissions");
+    expect(html).toContain("Modules on and off, with only active ones in the app");
+  });
+
+  it("lists Papers as an included module on the self-host landing", () => {
+    const html = renderToStaticMarkup(<SelfHostLanding locale="en" />);
+
+    expect(html).toContain("01–14 / INCLUDED");
+    expect(html).toContain(
+      "Personal papers with closed categories, expiry dates, opt-in alerts and files encrypted only on Android.",
+    );
+    expect(html).toContain("var(--module-cyan)");
   });
 });

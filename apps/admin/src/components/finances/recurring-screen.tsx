@@ -180,12 +180,12 @@ function RecurringRow({
       </dl>
 
       {canEdit ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {muted ? (
             <Button
               type="button"
               variant="secondary"
-              className="min-h-9"
+              className="min-h-11"
               data-testid={`finances-recurring-restore-${series.series_key}`}
               aria-label={tr("Restore {label}", { label: series.label })}
               disabled={busy}
@@ -199,7 +199,7 @@ function RecurringRow({
                 <Button
                   type="button"
                   variant="secondary"
-                  className="min-h-9"
+                  className="min-h-11"
                   data-testid={`finances-recurring-confirm-${series.series_key}`}
                   aria-label={tr("Confirm {label}", { label: series.label })}
                   disabled={busy}
@@ -210,8 +210,8 @@ function RecurringRow({
               ) : null}
               <Button
                 type="button"
-                variant="ghost"
-                className="min-h-9 text-destructive"
+                variant="destructive"
+                className="min-h-11"
                 data-testid={`finances-recurring-mute-${series.series_key}`}
                 aria-label={tr("Silence {label}", { label: series.label })}
                 disabled={busy}

@@ -45,3 +45,17 @@ describe("Button", () => {
     expect(html).toContain(">Añadir gasto</button>");
   });
 });
+
+describe("Button action standard", () => {
+  it("offers a filled danger variant for destructive confirmations", () => {
+    const html = renderToStaticMarkup(<Button variant="danger">Eliminar</Button>);
+    expect(html).toContain("bg-destructive");
+    expect(html).toContain("text-destructive-foreground");
+    expect(html).toContain("min-h-11");
+  });
+
+  it("keeps a 44 px touch target in every button", () => {
+    const html = renderToStaticMarkup(<Button>Guardar</Button>);
+    expect(html).toContain("min-h-11");
+  });
+});

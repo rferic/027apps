@@ -16,6 +16,7 @@ import {
   requestCreateAccount,
   type FinancesFailure,
 } from "@/lib/finances-client";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -95,7 +96,7 @@ function AccountCard({
           {activeBanks.map((bank) => bank.name).join(" · ")}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="action-row">
         <a
           href={`/panel/finances/movements?account=${encodeURIComponent(account.id)}`}
           data-testid={`finances-enter-group-${account.id}`}
@@ -282,10 +283,10 @@ export function FinancesAccountsPanel({
             </p>
           )}
           {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               className="min-h-11"
               onClick={() => createRef.current?.close()}
               disabled={busy}
@@ -295,7 +296,7 @@ export function FinancesAccountsPanel({
             <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
               {busy ? tr("Saving…") : tr("Create group")}
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </Dialog>
     </section>

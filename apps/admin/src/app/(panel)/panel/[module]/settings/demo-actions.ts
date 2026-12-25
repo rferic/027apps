@@ -38,7 +38,7 @@ export async function seedDemoAction(): Promise<DemoActionState> {
     const { demo } = await demoRouteDeps();
     // No revalidation: the card renders the returned status and keeps the
     // outcome on screen. The next page load reads the same values from the DB.
-    return { ok: true, demo: await seedDemo(demo) };
+    return { ok: true, demo: await seedDemo(demo, { operatorId: gate.user.id }) };
   } catch (error) {
     return failureReason(error);
   }

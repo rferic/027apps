@@ -184,6 +184,7 @@ function toSettingItem(
         max?: number;
         step?: number;
         control?: string;
+        options?: { value: string; label: string }[];
       }
     | undefined,
 ): ModuleSettingItem {
@@ -200,6 +201,7 @@ function toSettingItem(
     max: def?.max,
     step: def?.step,
     control: def?.control,
+    options: def?.options,
     value: serializeSettingValue(setting.value, type),
   };
 }
@@ -442,7 +444,7 @@ export default async function ModuleSettingsPage({ params }: { params: Promise<{
         {(manifest?.admin_pages?.length ?? 0) > 0 && installedModule.state === "active" ? (
           <Link
             href={`/panel/${encodeURIComponent(installedModule.key)}`}
-            className="inline-flex min-h-9 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-11 items-center rounded-control border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {t("Open module", messages)}
           </Link>

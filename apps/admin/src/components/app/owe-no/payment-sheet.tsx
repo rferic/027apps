@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { parseAmountToMinor } from "@/lib/app/format";
 import type { PaymentState } from "@/app/app/owe-no/actions";
+import { DialogActions } from "@/components/ui/action-dock";
 
 export interface PaymentMember {
   id: string;
@@ -226,14 +227,14 @@ export function PaymentSheet({
             </p>
           ) : null}
 
-          <div className="app-form-actions">
-            <button type="button" className="app-btn app-btn--ghost" onClick={onClose}>
+          <DialogActions>
+            <button type="button" className="app-btn app-btn--text" onClick={onClose}>
               {labels.cancel}
             </button>
             <button type="submit" className="app-btn app-btn--primary" disabled={pending || !valid}>
               {labels.save}
             </button>
-          </div>
+          </DialogActions>
         </form>
 
         {deleteControl}

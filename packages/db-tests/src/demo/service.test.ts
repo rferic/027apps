@@ -22,6 +22,7 @@ import {
   seedDemo,
   type DemoDeps,
 } from "@027apps/core/demo/service.js";
+import { demoSeedRoute, type DemoRouteDeps } from "@027apps/core/demo/api.js";
 import type { Caller } from "@027apps/core/api/types.js";
 
 const email = (name: string) => `demo-${name}-${Date.now()}-${Math.random()}@test.local`;
@@ -101,6 +102,48 @@ async function installFinances(c: ClientBase): Promise<void> {
   await activateModule(deps, admin, "finances");
 }
 
+const DATES_ROOT = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "../../../dates",
+);
+
+async function installDates(c: ClientBase): Promise<void> {
+  const manifest = JSON.parse(
+    await readFile(resolve(DATES_ROOT, "manifest.json"), "utf8"),
+  ) as Record<string, unknown>;
+  const deps = packageModulesDeps(c, DATES_ROOT);
+  const admin = await session(c, "admin");
+  const superAdmin = await session(c, "super_admin");
+  const { rows: installed } = await query(
+    c,
+    "select 1 from public.module_registry where key = 'dates'",
+  );
+  if (installed[0]) await uninstallModule(deps, superAdmin, "dates", manifest, true);
+  await installModule(deps, admin, manifest);
+  await activateModule(deps, admin, "dates");
+}
+
+const PAPERS_ROOT = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "../../../papers",
+);
+
+async function installPapers(c: ClientBase): Promise<void> {
+  const manifest = JSON.parse(
+    await readFile(resolve(PAPERS_ROOT, "manifest.json"), "utf8"),
+  ) as Record<string, unknown>;
+  const deps = packageModulesDeps(c, PAPERS_ROOT);
+  const admin = await session(c, "admin");
+  const superAdmin = await session(c, "super_admin");
+  const { rows: installed } = await query(
+    c,
+    "select 1 from public.module_registry where key = 'papers'",
+  );
+  if (installed[0]) await uninstallModule(deps, superAdmin, "papers", manifest, true);
+  await installModule(deps, admin, manifest);
+  await activateModule(deps, admin, "papers");
+}
+
 function demoDeps(
   c: ClientBase,
   env: { nodeEnv?: string; allowDemo?: string } = {},
@@ -156,6 +199,38 @@ async function session(
 ): Promise<Caller & { kind: "session" }> {
   const { id } = await createTestUser(c, { email: email(role), role });
   return { kind: "session", userId: id, role };
+}
+
+function demoRouteDeps(c: ClientBase, caller: Caller): DemoRouteDeps {
+  return {
+    door: {
+      rateLimitStorage: { increment: async () => ({ count: 1 }) },
+      logger: () => undefined,
+    },
+    auth: async () => caller,
+    demo: demoDeps(c),
+  };
+}
+
+function probeManifest() {
+  const up = `
+    create function seed_demo(ids jsonb) returns jsonb
+    language sql as $$ select jsonb_build_object(
+      'keys', (select jsonb_agg(k order by k) from (select jsonb_object_keys(ids) as k) as keys),
+      'operator_id', ids ->> 'operator_id',
+      'users', jsonb_array_length(ids -> 'users')
+    ) $$;
+    create function clear_demo() returns jsonb
+    language sql as $$ select jsonb_build_object('ok', true) $$;
+  `;
+  const down = "drop function if exists clear_demo(); drop function if exists seed_demo(jsonb);";
+  return manifest({
+    key: "demo-probe",
+    name: "Probe",
+    migrations: [{ version: "1.0.0", up, down, digest: sha256(up), down_digest: sha256(down) }],
+    i18n: ["en"],
+    docs: { readme: "README.md" },
+  });
 }
 
 function manifest(overrides: Record<string, unknown> = {}) {
@@ -334,6 +409,156 @@ describe("demo data", () => {
       expect(cleared.seeded).toBe(false);
       const { rows: left } = await query(c, counts);
       expect(left[0]).toMatchObject({ accounts: 0, members: 0, movements: 0, spanish: 0 });
+    });
+  });
+
+  it("seeds and clears the shipped Dates module through its demo hooks", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      // The real package: current manifest, digests, migrations and `seed_demo`.
+      await installDates(c);
+      const deps = demoDeps(c);
+      const counts = `select
+          (select count(*)::int from module_dates.dates_events e
+            where e.title like 'Demo · %') as events,
+          (select count(*)::int from module_dates.dates_event_reminders r
+             join module_dates.dates_events e on e.id = r.event_id
+            where e.title like 'Demo · %') as reminders,
+          (select count(*)::int from module_dates.dates_event_participants p
+             join module_dates.dates_events e on e.id = p.event_id
+            where e.title like 'Demo · %') as participants`;
+
+      const seeded = await seedDemo(deps);
+      expect(seeded.seeded).toBe(true);
+      expect(seeded.modules.find((entry) => entry.module_key === "dates")?.result).toEqual({
+        events: 4,
+        reminders: 4,
+        participants: 5,
+      });
+      const { rows: after } = await query(c, counts);
+      expect(after[0]).toMatchObject({ events: 4, reminders: 4, participants: 5 });
+
+      // A second seed leaves the demo calendar alone and reports zero created.
+      const again = await seedDemo(deps);
+      expect(again.modules.find((entry) => entry.module_key === "dates")?.result).toEqual({
+        events: 0,
+        reminders: 0,
+        participants: 0,
+      });
+      const { rows: still } = await query(c, counts);
+      expect(still[0]).toMatchObject({ events: 4, reminders: 4, participants: 5 });
+
+      const cleared = await clearDemo(deps);
+      expect(cleared.seeded).toBe(false);
+      const { rows: left } = await query(c, counts);
+      expect(left[0]).toMatchObject({ events: 0, reminders: 0, participants: 0 });
+    });
+  });
+
+  it("seeds and clears the shipped Papers module through its demo hooks", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      // The real package: current manifest, digests, migrations and `seed_demo`.
+      await installPapers(c);
+      const deps = demoDeps(c);
+      const counts = `select
+          (select count(*)::int from module_papers.papers d
+            where d.title like 'Demo · %') as documents,
+          (select count(*)::int from module_papers.paper_renewals r
+             join module_papers.papers d on d.id = r.document_id
+            where d.title like 'Demo · %') as renewals,
+          (select count(*)::int from module_papers.paper_numbers n
+             join module_papers.papers d on d.id = n.document_id
+            where d.title like 'Demo · %') as numbers`;
+
+      const seeded = await seedDemo(deps);
+      expect(seeded.seeded).toBe(true);
+      expect(seeded.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
+        documents: 3,
+        renewals: 1,
+      });
+      const { rows: after } = await query(c, counts);
+      expect(after[0]).toMatchObject({ documents: 3, renewals: 1, numbers: 0 });
+
+      // A second seed leaves the demo papers alone and reports zero created.
+      const again = await seedDemo(deps);
+      expect(again.modules.find((entry) => entry.module_key === "papers")?.result).toEqual({
+        documents: 0,
+        renewals: 0,
+      });
+      const { rows: still } = await query(c, counts);
+      expect(still[0]).toMatchObject({ documents: 3, renewals: 1, numbers: 0 });
+
+      const cleared = await clearDemo(deps);
+      expect(cleared.seeded).toBe(false);
+      const { rows: left } = await query(c, counts);
+      expect(left[0]).toMatchObject({ documents: 0, renewals: 0, numbers: 0 });
+    });
+  });
+
+  it("passes operator_id to module seed hooks and keeps the existing ids keys", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      const admin = await session(c);
+      await installModule(modulesDeps(c), admin, probeManifest());
+      await activateModule(modulesDeps(c), admin, "demo-probe");
+      const deps = demoDeps(c);
+
+      const withOperator = await seedDemo(deps, { operatorId: admin.userId });
+      expect(
+        withOperator.modules.find((entry) => entry.module_key === "demo-probe")?.result,
+      ).toEqual({
+        keys: ["category_id", "invitation_id", "operator_id", "users"],
+        operator_id: admin.userId,
+        users: 3,
+      });
+
+      const withoutOperator = await seedDemo(deps);
+      expect(
+        withoutOperator.modules.find((entry) => entry.module_key === "demo-probe")?.result,
+      ).toEqual({
+        keys: ["category_id", "invitation_id", "operator_id", "users"],
+        operator_id: null,
+        users: 3,
+      });
+    });
+  });
+
+  it("forwards the session caller id from POST /api/v1/demo and uses no operator for a service key", async () => {
+    await inRollback(async (c) => {
+      await enableDemo(c);
+      const admin = await session(c);
+      await installModule(modulesDeps(c), admin, probeManifest());
+      await activateModule(modulesDeps(c), admin, "demo-probe");
+
+      const withSession = await demoSeedRoute(demoRouteDeps(c, admin))(
+        new Request("http://local/api/v1/demo", { method: "POST" }),
+      );
+      expect(withSession.status).toBe(200);
+      const sessionBody = (await withSession.json()) as {
+        demo: { modules: { module_key: string; result: Record<string, unknown> | null }[] };
+      };
+      expect(
+        sessionBody.demo.modules.find((entry) => entry.module_key === "demo-probe")?.result,
+      ).toMatchObject({ operator_id: admin.userId });
+
+      await clearDemo(demoDeps(c));
+      const serviceCaller: Caller = {
+        kind: "service",
+        keyId: "key-1",
+        scopes: ["settings:write"],
+        roleCap: "admin",
+      };
+      const withService = await demoSeedRoute(demoRouteDeps(c, serviceCaller))(
+        new Request("http://local/api/v1/demo", { method: "POST" }),
+      );
+      expect(withService.status).toBe(200);
+      const serviceBody = (await withService.json()) as {
+        demo: { modules: { module_key: string; result: Record<string, unknown> | null }[] };
+      };
+      expect(
+        serviceBody.demo.modules.find((entry) => entry.module_key === "demo-probe")?.result,
+      ).toMatchObject({ operator_id: null });
     });
   });
 

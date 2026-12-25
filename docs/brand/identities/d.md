@@ -44,7 +44,7 @@ Los neutros oscuros son la escala zinc de Orca (`#08090A → #1A1B1E`); los clar
 | Tinte de acento | `#ACE4D6` | 14 % de `#1CC29F` sobre `surface` (`#102825`) | Chips, ítem activo, glifos de KPI |
 | Texto sobre tinte | `#0C3C32` | `#1CC29F` | Texto/glyph dentro del tinte (pareja original de Splitwise) |
 
-En claro el teal baja a `#09795F` para cumplir AA como texto (enlaces sobre blanco y `muted`); el teal puro `#1CC29F` se reserva en claro para superficies rellenas (botones de la app) con su texto verde oscuro `#0C3C32` — exactamente el emparejamiento de Splitwise.
+En claro el teal baja a `#09795F` para cumplir AA como texto (enlaces sobre blanco y `muted`); el teal puro `#1CC29F` se reserva en claro para superficies rellenas (botones de la app) con su texto verde oscuro `#0C3C32` — exactamente el emparejamiento de Splitwise. El lavado del gradiente de la app mezcla un 6 % del acento sobre el fondo (`Theme.kt` y `.app-frame`), de modo que el acento y el texto secundario también cumplen AA en el punto más oscuro del degradado claro.
 
 ### Estado y datos
 
@@ -77,6 +77,8 @@ Calculado sobre los hex de arriba. Todas las parejas de texto cumplen AA (≥ 4,
 | `accent` / `surface` (enlaces) | 5,37 (`#09795F`) | 8,46 (`#1CC29F`) |
 | `accent` / `background` | 5,00 | 8,79 |
 | `accent` / `muted` | 4,62 | 7,60 |
+| `accent` / lavado del gradiente claro (6 %) | 4,61 | — |
+| `muted-foreground` / lavado del gradiente claro (6 %) | 5,13 | — |
 | `accent-foreground` / `accent` (teal relleno) | — (app usa texto oscuro) | 7,33 |
 | Texto sobre tinte de acento | 8,68 (`#0C3C32` sobre `#ACE4D6`) | 6,85 (`#1CC29F` sobre tinte 14 %) |
 | `destructive-foreground` / `destructive` (relleno) | 6,29 | — (oscuro usa outline) |

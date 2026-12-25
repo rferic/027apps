@@ -1,6 +1,7 @@
 package com.rferic.zero27apps.ui.admin
 
 import com.rferic.zero27apps.data.AdminModuleSettingDto
+import com.rferic.zero27apps.data.AdminModuleSettingOptionDto
 import com.rferic.zero27apps.data.ModuleBrandingDto
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -60,6 +61,36 @@ class ModulesStateTest {
     }
 
     @Test
+    fun `a select setting shows the option label and keeps an unknown value visible`() {
+        val options = listOf(
+            AdminModuleSettingOptionDto(value = "compact", label = "Compacta"),
+            AdminModuleSettingOptionDto(value = "full", label = "Completa"),
+        )
+        val select = setting(key = "sample.view_mode", value = JsonPrimitive("full"))
+            .copy(options = options)
+        assertEquals(Modules.SettingKind.SELECT, Modules.settingKind("sample", select))
+        assertEquals("Completa", Modules.settingText(select))
+        assertEquals("Completa", Modules.selectLabel(select))
+
+        // A stored value the manifest no longer offers stays visible instead of
+        // pretending to be another option.
+        val legacy = select.copy(value = JsonPrimitive("shared"))
+        assertEquals(Modules.SettingKind.SELECT, Modules.settingKind("sample", legacy))
+        assertEquals("shared", Modules.settingText(legacy))
+
+        // No stored value shows a dash, never an empty option.
+        val unset = select.copy(value = JsonNull)
+        assertEquals("—", Modules.settingText(unset))
+        assertEquals("", Modules.selectLabel(unset))
+
+        // The write stays a JSON string with the option's stored value.
+        assertEquals(
+            JsonPrimitive("full"),
+            Modules.settingValue(Modules.SettingKind.SELECT, "full", false),
+        )
+    }
+
+    @Test
     fun `arrays and objects are read only, never edited from the phone`() {
         assertEquals(
             Modules.SettingKind.READ_ONLY,
@@ -109,6 +140,13 @@ class ModulesStateTest {
         assertEquals(Modules.SettingKind.FINANCES_AI, Modules.settingKind("finances", ai))
         assertEquals(Modules.SettingKind.READ_ONLY, Modules.settingKind("finances", ai.copy(key = "finances.other")))
         assertEquals(Modules.SettingKind.READ_ONLY, Modules.settingKind("owe-no", ai))
+    }
+
+    @Test
+    fun `free text module settings capitalize while currency and unit codes stay as typed`() {
+        assertTrue(Modules.capitalizesTextSetting("display_name"))
+        assertFalse(Modules.capitalizesTextSetting("default_currency"))
+        assertFalse(Modules.capitalizesTextSetting("default_reminder_unit"))
     }
 
     @Test

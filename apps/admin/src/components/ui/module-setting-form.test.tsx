@@ -109,6 +109,87 @@ describe("module settings form", () => {
     );
   });
 
+  it("renders a manifest select setting through the shared select and translates its options", () => {
+    const html = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="inventory"
+        items={[
+          {
+            key: "inventory.default_mode",
+            label: "Default mode",
+            help: "compact or full.",
+            isSecret: false,
+            type: "string",
+            control: "select",
+            options: [
+              { value: "compact", label: "Compact" },
+              { value: "full", label: "Full" },
+            ],
+            value: "compact",
+          },
+        ]}
+        messages={{
+          "Default mode": "Modo por defecto",
+          "compact or full.": "Compacto o completo.",
+          Compact: "Compacto",
+          Full: "Completo",
+        }}
+        labels={LABELS}
+      />,
+    );
+
+    expect(html).toContain("<select");
+    expect(html).toContain('name="value"');
+    expect(html).toContain("appearance-none");
+    expect(html).toContain("min-h-11");
+    expect(html).toContain('value="compact" selected=""');
+    expect(html).toContain(">Compacto</option>");
+    expect(html).toContain(">Completo</option>");
+    expect(html).toContain("Modo por defecto");
+    expect(html).toContain("Compacto o completo.");
+    expect(html).not.toContain(">Compact<");
+    expect(html).not.toContain(">Full<");
+    expect(html).not.toContain('type="text"');
+  });
+
+  it("keeps an unknown stored select value visible instead of showing another option", () => {
+    const item = {
+      key: "inventory.default_mode",
+      label: "Default mode",
+      help: null,
+      isSecret: false,
+      type: "string",
+      control: "select",
+      options: [
+        { value: "compact", label: "Compact" },
+        { value: "full", label: "Full" },
+      ],
+      value: "legacy",
+    };
+    const html = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="inventory"
+        items={[item]}
+        messages={{ "Not configured": "Sin configurar" }}
+        labels={LABELS}
+      />,
+    );
+
+    expect(html).toContain('value="legacy" selected=""');
+    expect(html).toContain(">legacy</option>");
+
+    const empty = renderToStaticMarkup(
+      <ModuleSettingsForm
+        moduleKey="inventory"
+        items={[{ ...item, value: "" }]}
+        messages={{ "Not configured": "Sin configurar" }}
+        labels={LABELS}
+      />,
+    );
+    expect(empty).toContain('value="" selected=""');
+    expect(empty).toContain(">Sin configurar</option>");
+  });
+
   it("keeps a JSON textarea inside its column without fixed minimums", () => {
     const html = renderToStaticMarkup(
       <ModuleSettingsForm

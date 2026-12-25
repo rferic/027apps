@@ -57,9 +57,17 @@ import com.rferic.zero27apps.data.FinancesBankAccountDto
 import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesImportDto
 import com.rferic.zero27apps.data.FinancesMemberDto
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -144,6 +152,10 @@ fun FinancesScreen(
 
     BackHandler(enabled = importOpen && !vm.extracting) {
         attemptCloseImport()
+    }
+    // Finanzas root returns to Modules; inner list handlers are composed later and win first.
+    BackHandler(enabled = !importOpen) {
+        onBack()
     }
 
     LaunchedEffect(loadAttempt) {
@@ -541,12 +553,13 @@ private fun FinancesLoadErrorContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         FinancesErrorBanner(message, Modifier.testTag("finances-load-error"))
-        Button(
-            onClick = onRetry,
-            modifier = Modifier.testTag("finances-load-retry"),
-        ) {
-            Text(strings.tryAgain, fontSize = 13.sp)
-        }
+        DockActionButton(
+            primaryDockAction(
+                label = strings.tryAgain,
+                onClick = onRetry,
+                testTag = "finances-load-retry",
+            ),
+        )
     }
 }
 
@@ -587,9 +600,11 @@ private fun FinancesGroupsContent(
         if (vm.accounts.isEmpty()) {
             FinancesCard {
                 Text(strings.financesNoAccounts, fontSize = 13.sp, color = palette.mutedForeground)
-                Button(onClick = onNewAccount, modifier = Modifier.fillMaxWidth()) {
-                    Text(strings.financesCreateAccount, fontSize = 13.sp)
-                }
+                ActionDockRow(
+                    actions = listOf(
+                        primaryDockAction(strings.financesCreateAccount, onNewAccount),
+                    ),
+                )
             }
             return@Column
         }
@@ -735,28 +750,31 @@ private fun FinancesBankAccountsContent(
                 }
             }
             if (financesCanAddBankAccount(selected)) {
-                TextButton(
-                    onClick = { onAddBankAccount(selected) },
-                    modifier = Modifier.fillMaxWidth().testTag("finances-add-bank"),
-                ) {
-                    Text(strings.financesAddBankAccount, fontSize = 12.sp)
-                }
+                ActionDockRow(
+                    actions = listOf(
+                        secondaryDockAction(
+                            label = strings.financesAddBankAccount,
+                            onClick = { onAddBankAccount(selected) },
+                            testTag = "finances-add-bank",
+                        ),
+                    ),
+                )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            TextButton(
-                onClick = onMovements,
-                modifier = Modifier.weight(1f).testTag("finances-bank-goto-movements"),
-            ) {
-                Text(strings.financesTabMovements, fontSize = 13.sp)
-            }
-            TextButton(
-                onClick = onReport,
-                modifier = Modifier.weight(1f).testTag("finances-bank-goto-report"),
-            ) {
-                Text(strings.financesTabReport, fontSize = 13.sp)
-            }
-        }
+        ActionDockRow(
+            actions = listOf(
+                ghostDockAction(
+                    label = strings.financesTabMovements,
+                    onClick = onMovements,
+                    testTag = "finances-bank-goto-movements",
+                ),
+                ghostDockAction(
+                    label = strings.financesTabReport,
+                    onClick = onReport,
+                    testTag = "finances-bank-goto-report",
+                ),
+            ),
+        )
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -883,27 +901,32 @@ private fun FinancesMembersContent(
                         ) { role = value }
                     }
                 }
-                Button(
-                    onClick = {
-                        val trimmed = email.trim()
-                        if (trimmed.isEmpty() || busy) return@Button
-                        busy = true
-                        error = null
-                        notice = null
-                        scope.launch {
-                            runCatching { api.financesInviteMember(account.id, trimmed, role) }
-                                .onSuccess {
-                                    notice = strings.financesInviteGeneric
-                                    email = ""
-                                    loadMembers(account.id)
+                ActionDockRow(
+                    actions = listOf(
+                        primaryDockAction(
+                            label = strings.financesAddMember,
+                            onClick = {
+                                val trimmed = email.trim()
+                                if (trimmed.isNotEmpty() && !busy) {
+                                    busy = true
+                                    error = null
+                                    notice = null
+                                    scope.launch {
+                                        runCatching { api.financesInviteMember(account.id, trimmed, role) }
+                                            .onSuccess {
+                                                notice = strings.financesInviteGeneric
+                                                email = ""
+                                                loadMembers(account.id)
+                                            }
+                                            .onFailure { error = financesErrorText(it, strings) }
+                                        busy = false
+                                    }
                                 }
-                                .onFailure { error = financesErrorText(it, strings) }
-                            busy = false
-                        }
-                    },
-                    enabled = email.isNotBlank() && !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(strings.financesAddMember) }
+                            },
+                            enabled = email.isNotBlank() && !busy,
+                        ),
+                    ),
+                )
             }
         }
 
@@ -946,22 +969,27 @@ private fun FinancesMembersContent(
             }
         }
 
-        if (isOwner) {
-            TextButton(
-                onClick = { showReset = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(strings.financesClearImportedData, color = palette.destructive)
-            }
-        }
-
-        if (account.effectiveRole != "viewer") {
-            TextButton(
-                onClick = { confirmLeave = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(strings.financesLeaveAccount, color = palette.destructive)
-            }
+        if (isOwner || account.effectiveRole != "viewer") {
+            ActionDockRow(
+                actions = buildList {
+                    if (isOwner) {
+                        add(
+                            destructiveDockAction(
+                                label = strings.financesClearImportedData,
+                                onClick = { showReset = true },
+                            ),
+                        )
+                    }
+                    if (account.effectiveRole != "viewer") {
+                        add(
+                            destructiveDockAction(
+                                label = strings.financesLeaveAccount,
+                                onClick = { confirmLeave = true },
+                            ),
+                        )
+                    }
+                },
+            )
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -1010,7 +1038,8 @@ private fun FinancesMembersContent(
             title = { Text(strings.financesMembersTitle) },
             text = { Text(strings.financesRemoveConfirm) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = strings.remove,
                     onClick = {
                         removeCandidate = null
                         error = null
@@ -1020,10 +1049,11 @@ private fun FinancesMembersContent(
                                 .onFailure { error = financesErrorText(it, strings) }
                         }
                     },
-                ) { Text(strings.remove, color = palette.destructive) }
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { removeCandidate = null }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { removeCandidate = null })
             },
         )
     }
@@ -1034,7 +1064,8 @@ private fun FinancesMembersContent(
             title = { Text(strings.financesLeaveAccount) },
             text = { Text(strings.financesLeaveConfirm) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = strings.financesLeaveAccount,
                     onClick = {
                         confirmLeave = false
                         error = null
@@ -1048,10 +1079,11 @@ private fun FinancesMembersContent(
                                 .onFailure { error = financesErrorText(it, strings) }
                         }
                     },
-                ) { Text(strings.financesLeaveAccount, color = palette.destructive) }
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmLeave = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmLeave = false })
             },
         )
     }

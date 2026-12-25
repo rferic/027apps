@@ -36,6 +36,16 @@ describe("SetupForm — render", () => {
     expect(html).toContain("How you will appear in the app.");
     expect(html).toContain("At least 12 characters.");
     expect(html).toContain('minLength="12"');
+    expect(html).not.toContain("Setup token");
+  });
+
+  it("renders the bootstrap token field only when the server requires it", () => {
+    const html = renderToStaticMarkup(
+      <SetupForm messages={{}} requiresBootstrapToken />,
+    );
+    expect(html).toContain("Setup token");
+    expect(html).toContain("Enter the bootstrap token configured on the server.");
+    expect(html).toContain('autoComplete="off"');
   });
 });
 
@@ -54,6 +64,51 @@ describe("submitSuperAdmin", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: input.email, password: input.password, display_name: input.displayName }),
+    });
+  });
+
+  it("sends the optional bootstrap token as a header, never in the JSON body", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await submitSuperAdmin(
+      { ...input, bootstrapToken: "open-sesame" },
+      {},
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/setup/super-admin", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-setup-token": "open-sesame" },
+      body: JSON.stringify({
+        email: input.email,
+        password: input.password,
+        display_name: input.displayName,
+      }),
+    });
+  });
+
+  it("explains a rejected setup token under the token field", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: "validation_failed",
+            message: "Validation failed",
+            details: { fieldErrors: { setup_token: ["Required or invalid"] } },
+          },
+        }),
+        { status: 400 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await submitSuperAdmin(input, {});
+
+    expect(result).toEqual({
+      ok: false,
+      message: "Please check the highlighted fields and try again.",
+      fieldErrors: { bootstrapToken: "That setup token is not valid." },
     });
   });
 

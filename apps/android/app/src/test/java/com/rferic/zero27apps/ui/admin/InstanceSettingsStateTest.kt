@@ -52,6 +52,14 @@ class InstanceSettingsStateTest {
     }
 
     @Test
+    fun `only free text instance settings request word capitalization`() {
+        assertTrue(InstanceSettings.capitalizesText("instance.name"))
+        assertFalse(InstanceSettings.capitalizesText("instance.public_url"))
+        assertFalse(InstanceSettings.capitalizesText("localization.timezone"))
+        assertFalse(InstanceSettings.capitalizesText("notifications.push.fcm_api_key"))
+    }
+
+    @Test
     fun `the patch path uses the setting's own category and the key suffix`() {
         // The DTO key already carries the category prefix; repeating it produced
         // `instance.instance.name` and the server answered 404.

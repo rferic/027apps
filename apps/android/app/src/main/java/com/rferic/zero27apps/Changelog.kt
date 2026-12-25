@@ -21,6 +21,591 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.38",
+            date = "2026-12-25",
+            notes = mapOf(
+                "en" to listOf("Dates has a readable mobile calendar: the cramped month grid becomes a compact month with 44 dp day cells, event dots and a selected-day agenda with full event cards below; tablets keep the titled month grid. The month header adds a Today action, day cells announce their full date, event count and selection, and returning from an event keeps the month and selected day. Changing months updates the label at once, cancels an older month load and never shows stale events."),
+                "es" to listOf("Fechas estrena un calendario móvil legible: la cuadrícula apretada pasa a un mes compacto con celdas de 44 dp, puntos de eventos y una agenda del día seleccionado con tarjetas completas debajo; en tabletas se mantiene la cuadrícula con títulos. La cabecera del mes añade Hoy, las celdas anuncian la fecha completa, el número de eventos y la selección, y volver de un evento conserva el mes y el día seleccionado. Cambiar de mes actualiza el título al momento, cancela la carga anterior y nunca muestra eventos obsoletos."),
+                "ca" to listOf("Dates estrena un calendari mòbil llegible: la graella atapeïda passa a un mes compacte amb cel·les de 44 dp, punts d'esdeveniments i una agenda del dia seleccionat amb targetes completes a sota; a tauletes es manté la graella amb títols. La capçalera del mes afegeix Avui, les cel·les anuncien la data completa, el nombre d'esdeveniments i la selecció, i tornar d'un esdeveniment conserva el mes i el dia seleccionat. Canviar de mes actualitza el títol a l'instant, cancel·la la càrrega anterior i no mostra mai esdeveniments obsolets."),
+                "gl" to listOf("Datas estrea un calendario móbil lexible: a grella apertada pasa a un mes compacto con celas de 44 dp, puntos de eventos e unha axenda do día seleccionado con tarxetas completas debaixo; nas tabletas mantense a grella con títulos. A cabeceira do mes engade Hoxe, as celas anuncian a data completa, o número de eventos e a selección, e volver dun evento conserva o mes e o día seleccionado. Cambiar de mes actualiza o título ao instante, cancela a carga anterior e nunca mostra eventos obsoletos."),
+                "eu" to listOf("Datek egutegi mugikor irakurgarri bat estreinatzen du: sareta estua hilabete trinko bihurtzen da 44 dp-ko gelaxkekin, gertaeren puntuekin eta behean hautatutako egunaren agendarekin, gertaera-txartel osoekin; tabletetan tituluak dituen sareta mantentzen da. Hilabetearen goiburuan Gaur ekintza gehitzen da, gelaxkek data osoa, gertaera-kopurua eta hautapena iragartzen dituzte, eta gertaera batetik itzultzean hilabetea eta hautatutako eguna gordetzen dira. Hilabetez aldatzeak izenburua berehala eguneratzen du, aurreko karga bertan behera uzten du eta ez du inoiz gertaera zaharkiturik erakusten."),
+                "pt" to listOf("Datas estreia um calendário móvel legível: a grelha apertada dá lugar a um mês compacto com células de 44 dp, pontos de eventos e uma agenda do dia selecionado com cartões completos por baixo; nos tablets mantém-se a grelha com títulos. O cabeçalho do mês acrescenta Hoje, as células anunciam a data completa, o número de eventos e a seleção, e voltar de um evento mantém o mês e o dia selecionado. Mudar de mês atualiza o título de imediato, cancela o carregamento anterior e nunca mostra eventos desatualizados."),
+                "fr" to listOf("Dates gagne un calendrier mobile lisible : la grille serrée devient un mois compact avec des cases de 44 dp, des points d'événements et une agenda du jour sélectionné avec des cartes complètes en dessous ; sur tablette, la grille avec titres est conservée. L'en-tête du mois ajoute Aujourd'hui, les cases annoncent la date complète, le nombre d'événements et la sélection, et revenir d'un événement conserve le mois et le jour sélectionné. Changer de mois met le titre à jour aussitôt, annule le chargement précédent et n'affiche jamais d'événements obsolètes."),
+                "it" to listOf("Date ha un calendario mobile leggibile: la griglia compressa diventa un mese compatto con celle da 44 dp, pallini degli eventi e un'agenda del giorno selezionato con schede complete sotto; sui tablet resta la griglia con i titoli. L'intestazione del mese aggiunge Oggi, le celle annunciano la data completa, il numero di eventi e la selezione, e tornare da un evento conserva mese e giorno selezionato. Cambiare mese aggiorna subito il titolo, annulla il caricamento precedente e non mostra mai eventi obsoleti."),
+                "de" to listOf("Termine erhält einen lesbaren mobilen Kalender: Das enge Raster wird zu einem kompakten Monat mit 44-dp-Tageszellen, Ereignispunkten und einer Agenda des ausgewählten Tages mit vollständigen Ereigniskarten darunter; auf Tablets bleibt das Raster mit Titeln. Die Monatskopfzeile ergänzt Heute, die Tageszellen nennen das volle Datum, die Ereigniszahl und die Auswahl, und die Rückkehr aus einem Ereignis behält Monat und ausgewählten Tag. Ein Monatswechsel aktualisiert die Überschrift sofort, bricht den vorherigen Ladevorgang ab und zeigt nie veraltete Ereignisse."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.37",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Administration is now a control center: a status hero, the things that need your attention (invitation requests, stale backups, AI connectors) and three groups — People & access, Platform, Settings — with real counts. The bottom bar stays visible while you administer. Account actions (deactivate, reactivate, delete) are only offered to a superadmin, matching the server, and instance settings categories and API key rows are translated in every language."),
+                "es" to listOf("La Administración es ahora un centro de mando: un estado destacado, lo que requiere tu atención (peticiones de invitación, copias caducadas, conectores de IA) y tres grupos —Personas y acceso, Plataforma, Ajustes— con cifras reales. La barra inferior sigue visible mientras administras. Las acciones de cuenta (desactivar, reactivar, eliminar) solo se ofrecen a un superadmin, igual que en el servidor, y las categorías de Ajustes y las filas de claves API están traducidas en todos los idiomas."),
+                "ca" to listOf("L'Administració és ara un centre de comandament: un estat destacat, el que requereix la teva atenció (peticions d'invitació, còpies caducades, connectors d'IA) i tres grups —Persones i accés, Plataforma, Ajustos— amb xifres reals. La barra inferior continua visible mentre administres. Les accions de compte (desactivar, reactivar, eliminar) només s'ofereixen a un superadmin, igual que al servidor, i les categories d'Ajustos i les files de claus API estan traduïdes en tots els idiomes."),
+                "gl" to listOf("A Administración é agora un centro de mando: un estado destacado, o que require a túa atención (peticións de invitación, copias caducadas, conectores de IA) e tres grupos —Persoas e acceso, Plataforma, Axustes— con cifras reais. A barra inferior segue visible mentres administras. As accións de conta (desactivar, reactivar, eliminar) só se ofrecen a un superadmin, igual que no servidor, e as categorías de Axustes e as filas de claves API están traducidas en todos os idiomas."),
+                "eu" to listOf("Administrazioa orain aginte-zentroa da: egoera nabarmena, zure arreta behar duena (gonbidapen-eskaerak, zaharkitutako babeskopiak, IA-konektoreak) eta hiru talde —Pertsonak eta sarbidea, Plataforma, Ezarpenak— benetako zenbakiekin. Beheko barrak ikusgai jarraitzen du administratzen duzun bitartean. Kontu-ekintzak (desaktibatu, berraktibatu, ezabatu) superadmin bati bakarrik eskaintzen zaizkio, zerbitzarian bezala, eta Ezarpenen kategoriak eta API gakoen ilarak hizkuntza guztietan itzulita daude."),
+                "pt" to listOf("A Administração é agora um centro de comando: um estado em destaque, o que precisa da sua atenção (pedidos de convite, cópias caducadas, conectores de IA) e três grupos —Pessoas e acesso, Plataforma, Definições— com números reais. A barra inferior mantém-se visível enquanto administra. As ações de conta (desativar, reativar, eliminar) só são oferecidas a um superadmin, tal como no servidor, e as categorias de Definições e as linhas de chaves API estão traduzidas em todos os idiomas."),
+                "fr" to listOf("L'Administration devient un centre de contrôle : un état mis en avant, ce qui demande votre attention (demandes d'invitation, sauvegardes obsolètes, connecteurs IA) et trois groupes — Personnes et accès, Plateforme, Paramètres — avec des chiffres réels. La barre inférieure reste visible pendant l'administration. Les actions de compte (désactiver, réactiver, supprimer) ne sont proposées qu'à un superadmin, comme sur le serveur, et les catégories de Paramètres et les lignes de clés API sont traduites dans toutes les langues."),
+                "it" to listOf("L'Amministrazione è ora un centro di controllo: uno stato in evidenza, ciò che richiede la tua attenzione (richieste di invito, backup scaduti, connettori IA) e tre gruppi — Persone e accessi, Piattaforma, Impostazioni — con numeri reali. La barra inferiore resta visibile mentre amministri. Le azioni sull'account (disattivare, riattivare, eliminare) sono offerte solo a un superadmin, come sul server, e le categorie di Impostazioni e le righe delle chiavi API sono tradotte in tutte le lingue."),
+                "de" to listOf("Die Verwaltung ist jetzt ein Kontrollzentrum: ein Status-Banner, was Ihre Aufmerksamkeit braucht (Einladungsanfragen, veraltete Backups, KI-Konnektoren) und drei Gruppen — Personen und Zugriff, Plattform, Einstellungen — mit echten Zahlen. Die untere Leiste bleibt beim Verwalten sichtbar. Kontoaktionen (deaktivieren, reaktivieren, löschen) werden nur einem Superadmin angeboten, wie auf dem Server, und die Einstellungsbereiche sowie API-Schlüsselzeilen sind in allen Sprachen übersetzt."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.36",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Módulos is now a live list: one row per active module in the panel's order with its own icon and colour, a summary from its widget (groups, open tasks, month spending, next event, next renewal) and a dock «Add» that opens the active modules' actions. From eight active modules the rows compact, search filters by name or status without reordering, and a «With news» chip shows modules with pending counters or renewals due soon; the empty and no-results states keep the product's copy in light/dark, RTL and all nine languages."),
+                "es" to listOf("Módulos pasa a ser una lista viva: una fila por módulo activo en el orden del panel, con su icono y su color, un resumen de su widget (grupos, tareas abiertas, gasto del mes, próximo evento, próxima renovación) y un pie «Añadir» que abre las acciones de los módulos activos. Desde ocho módulos activos las filas se compactan, el buscador filtra por nombre o estado sin reordenar y un filtro «Con novedades» muestra los módulos con contadores pendientes o renovaciones próximas; los estados vacío y sin resultados mantienen el copy del producto en claro/oscuro, RTL y los nueve idiomas."),
+                "ca" to listOf("Mòduls passa a ser una llista viva: una fila per mòdul actiu en l'ordre del panell, amb la seva icona i el seu color, un resum del seu widget (grups, tasques obertes, despesa del mes, proper esdeveniment, propera renovació) i un peu «Afegeix» que obre les accions dels mòduls actius. Des de vuit mòduls actius les files es compacten, la cerca filtra per nom o estat sense reordenar i un filtre «Amb novetats» mostra els mòduls amb comptadors pendents o renovacions properes; els estats buit i sense resultats mantenen el copy del producte en clar/fosc, RTL i els nou idiomes."),
+                "gl" to listOf("Módulos pasa a ser unha lista viva: unha fila por módulo activo na orde do panel, coa súa icona e a súa cor, un resumo do seu widget (grupos, tarefas abertas, gasto do mes, próximo evento, próxima renovación) e un pé «Engadir» que abre as accións dos módulos activos. Desde oito módulos activos as filas compáctanse, a busca filtra por nome ou estado sen reordenar e un filtro «Con novidades» mostra os módulos con contadores pendentes ou renovacións próximas; os estados baleiro e sen resultados manteñen o copy do produto en claro/escuro, RTL e os nove idiomas."),
+                "eu" to listOf("Moduluak zerrenda bizia da orain: modulu aktibo bakoitzeko ilara bat panelaren ordenan, bere ikonoa eta kolorea, widgetaren laburpena (taldeak, zeregin irekiak, hilabeteko gastua, hurrengo gertaera, hurrengo berritzea) eta «Gehitu» oina, modulu aktiboen ekintzak irekitzen dituena. Zortzi modulu aktibotik aurrera ilarak trinkotzen dira, bilaketak izenaren edo egoeraren arabera iragazten du ordena aldatu gabe, eta «Berritasunekin» iragazkiak kontagailu zain dauden edo laster berritu behar diren moduluak erakusten ditu; hutsik eta emaitzarik ez egoerek produktuaren copya mantentzen dute argi/ilun, RTL eta bederatzi hizkuntzetan."),
+                "pt" to listOf("Módulos é agora uma lista viva: uma linha por módulo ativo na ordem do painel, com o seu ícone e a sua cor, um resumo do seu widget (grupos, tarefas abertas, gasto do mês, próximo evento, próxima renovação) e um rodapé «Adicionar» que abre as ações dos módulos ativos. A partir de oito módulos ativos as linhas compactam-se, a pesquisa filtra por nome ou estado sem reordenar e um filtro «Com novidades» mostra os módulos com contadores pendentes ou renovações próximas; os estados vazio e sem resultados mantêm o copy do produto em claro/escuro, RTL e os nove idiomas."),
+                "fr" to listOf("Modules devient une liste vivante : une ligne par module actif dans l'ordre du panneau, avec son icône et sa couleur, un résumé de son widget (groupes, tâches ouvertes, dépenses du mois, prochain événement, prochain renouvellement) et un pied « Ajouter » qui ouvre les actions des modules actifs. À partir de huit modules actifs, les lignes se compactent, la recherche filtre par nom ou statut sans réordonner et un filtre « Avec des nouveautés » affiche les modules ayant des compteurs en attente ou des renouvellements proches ; les états vide et sans résultat gardent le texte du produit en clair/sombre, RTL et dans les neuf langues."),
+                "it" to listOf("Moduli diventa un elenco vivo: una riga per modulo attivo nell'ordine del pannello, con la propria icona e il proprio colore, un riepilogo dal suo widget (gruppi, attività aperte, spesa del mese, prossimo evento, prossimo rinnovo) e un piede «Aggiungi» che apre le azioni dei moduli attivi. Da otto moduli attivi le righe si compattano, la ricerca filtra per nome o stato senza riordinare e un filtro «Con novità» mostra i moduli con contatori in sospeso o rinnovi vicini; gli stati vuoto e senza risultati mantengono il testo del prodotto in chiaro/scuro, RTL e nelle nove lingue."),
+                "de" to listOf("Module ist jetzt eine lebendige Liste: eine Zeile pro aktivem Modul in der Reihenfolge des Panels, mit eigenem Symbol und eigener Farbe, einer Zusammenfassung aus seinem Widget (Gruppen, offene Aufgaben, Monatsausgaben, nächstes Ereignis, nächste Verlängerung) und einer Fußleiste „Hinzufügen“, die die Aktionen der aktiven Module öffnet. Ab acht aktiven Modulen werden die Zeilen kompakter, die Suche filtert nach Name oder Status ohne umzusortieren, und ein Filter „Mit Neuem“ zeigt Module mit ausstehenden Zählern oder bald fälligen Verlängerungen; Leer- und Keine-Treffer-Zustände behalten den Produkttext in Hell/Dunkel, RTL und allen neun Sprachen."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.35",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Clearer forms and backup results: passphrase prompts are real modals with show/hide, restoring a backup shows a success, partial or failure card with retry, renewal options are radio groups with a visible mark, and reminder rows stay usable at narrow widths. Alert-day presets announce their full day, an invalid day stays in the field, participant fields keep visible labels, and Google Calendar tells apart a waiting, completed or failed browser return without repeating the status."),
+                "es" to listOf("Formularios y resultados de copia más claros: las frases de paso se piden en un diálogo modal con mostrar/ocultar, la restauración de una copia muestra una tarjeta de éxito, parcial o fallo con reintento, las opciones de renovación son grupos de radios con marca visible y la fila de recordatorios sigue siendo usable en anchos estrechos. Los ajustes de días de alerta anuncian el día completo, un valor inválido permanece en el campo, los campos de participantes mantienen etiquetas visibles y Google Calendar distingue la vuelta del navegador en espera, completada o fallida sin repetir el estado."),
+                "ca" to listOf("Formularis i resultats de còpia més clars: les frases de pas es demanen en un diàleg modal amb mostrar/amagar, la restauració d'una còpia mostra una targeta d'èxit, parcial o fallada amb reintent, les opcions de renovació són grups de radios amb marca visible i la fila de recordatoris continua sent usable en amplades estretes. Els ajustos de dies d'alerta anuncien el dia complet, un valor invàlid roman al camp, els camps de participants mantenen etiquetes visibles i Google Calendar distingeix el retorn del navegador pendent, completat o fallit sense repetir l'estat."),
+                "gl" to listOf("Formularios e resultados de copia máis claros: as frases de paso píldense nun diálogo modal con amosar/ocultar, a restauración dunha copia mostra unha tarxeta de éxito, parcial ou fallo con reintento, as opcións de renovación son grupos de radios con marca visible e a fila de recordatorios segue sendo usable en anchos estreitos. Os axustes de días de alerta anuncian o día completo, un valor non válido permanece no campo, os campos de participantes manteñen etiquetas visibles e Google Calendar distingue a volta do navegador pendente, completada ou fallida sen repetir o estado."),
+                "eu" to listOf("Inprimaki eta kopia-emaitza argiagoak: pasaesaldiak benetako modal batean eskatzen dira, erakutsi/ezkutatu aukerarekin, kopia bat berreskuratzeak arrakasta, partziala edo hutsegite-txartela erakusten du berriro saiatzeko aukerarekin, berritze-aukerak marka ikusgarria duten radio-taldeak dira eta gogorarazpen-ilarak erabilgarri jarraitzen du zabalera estuan. Alerta-egunen ezarpenek egun osoa iragartzen dute, balio baliogabea eremuan geratzen da, parte-hartzaileen eremuek etiketa ikusgarriak mantentzen dituzte eta Google Calendar-ek nabigatzailetik itzultzean zain, osatuta edo huts eginda bereizten du egoera errepikatu gabe."),
+                "pt" to listOf("Formulários e resultados de cópia mais claros: as frases de passo são pedidas num diálogo modal com mostrar/ocultar, restaurar uma cópia mostra um cartão de sucesso, parcial ou falha com nova tentativa, as opções de renovação são grupos de radios com marca visível e a linha de recordatórios continua utilizável em larguras estreitas. As definições de dias de alerta anunciam o dia completo, um valor inválido fica no campo, os campos de participantes mantêm etiquetas visíveis e o Google Calendar distingue o regresso do navegador em espera, concluído ou falhado sem repetir o estado."),
+                "fr" to listOf("Formulaires et résultats de sauvegarde plus clairs : les phrases de passe sont demandées dans une vraie boîte de dialogue modale avec afficher/masquer, la restauration d'une sauvegarde affiche une carte de succès, partielle ou d'échec avec réessai, les options de renouvellement sont des groupes de boutons radio avec une marque visible et la ligne de rappels reste utilisable sur les largeurs étroites. Les réglages des jours d'alerte annoncent le jour complet, une valeur invalide reste dans le champ, les champs de participants gardent des libellés visibles et Google Agenda distingue le retour du navigateur en attente, terminé ou échoué sans répéter l'état."),
+                "it" to listOf("Moduli e risultati del backup più chiari: le frasi d'accesso si chiedono in un vero dialogo modale con mostra/nascondi, il ripristino di un backup mostra una scheda di successo, parziale o errore con nuovo tentativo, le opzioni di rinnovo sono gruppi di radio con segno visibile e la riga dei promemoria resta usabile su larghezze strette. Le impostazioni dei giorni di avviso annunciano il giorno completo, un valore non valido resta nel campo, i campi dei partecipanti mantengono etichette visibili e Google Calendar distingue il ritorno dal browser in attesa, completato o non riuscito senza ripetere lo stato."),
+                "de" to listOf("Klarere Formulare und Sicherungsergebnisse: Passphrasen werden in einem echten modalen Dialog mit Anzeigen/Verbergen abgefragt, die Wiederherstellung einer Sicherung zeigt eine Erfolgs-, Teil- oder Fehlerkarte mit erneutem Versuch, Verlängerungsoptionen sind Radio-Gruppen mit sichtbarer Markierung und Erinnerungszeilen bleiben auf schmalen Breiten nutzbar. Die Einstellungen für Warntage nennen den ganzen Tag, ein ungültiger Wert bleibt im Feld, Teilnehmerfelder behalten sichtbare Beschriftungen und Google Kalender unterscheidet die Rückkehr aus dem Browser als wartend, abgeschlossen oder fehlgeschlagen, ohne den Status zu wiederholen."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.34",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Dates: the Google Calendar block in an event's detail now uses a compact secondary action with the Google logo instead of a full-width primary button; synced events show a tidy status card with the account, calendar, state and last sync, while change calendar and stop syncing stay as quiet actions."),
+                "es" to listOf("Fechas: el bloque de Google Calendar en la ficha de un evento usa ahora una acción secundaria compacta con el logotipo de Google en lugar de un botón primario a ancho completo; los eventos sincronizados muestran una tarjeta de estado clara con la cuenta, el calendario, el estado y la última sincronización, mientras que cambiar calendario y dejar de sincronizar siguen como acciones discretas."),
+                "ca" to listOf("Dates: el bloc de Google Calendar a la fitxa d'un esdeveniment fa servir ara una acció secundària compacta amb el logotip de Google en lloc d'un botó primari a amplada completa; els esdeveniments sincronitzats mostren una targeta d'estat clara amb el compte, el calendari, l'estat i la darrera sincronització, mentre que canviar el calendari i deixar de sincronitzar continuen com a accions discretes."),
+                "gl" to listOf("Datas: o bloque de Google Calendar na ficha dun evento usa agora unha acción secundaria compacta co logotipo de Google en lugar dun botón primario a ancho completo; os eventos sincronizados mostran unha tarxeta de estado clara coa conta, o calendario, o estado e a última sincronización, mentres que cambiar o calendario e deixar de sincronizar seguen como accións discretas."),
+                "eu" to listOf("Datak: gertaera baten fitxako Google Calendar blokeak Google-eko logotipoa duen bigarren mailako ekintza trinko bat erabiltzen du orain, zabalera osoko botoi primario baten ordez; sinkronizatutako gertaerek egoera-txartel argia erakusten dute kontuarekin, egutegiarekin, egoerarekin eta azken sinkronizazioarekin, eta egutegia aldatu eta sinkronizatzeari utzi ekintza diskretu gisa jarraitzen dute."),
+                "pt" to listOf("Datas: o bloco do Google Calendar na ficha de um evento usa agora uma ação secundária compacta com o logótipo da Google em vez de um botão primário de largura total; os eventos sincronizados mostram um cartão de estado claro com a conta, o calendário, o estado e a última sincronização, enquanto alterar o calendário e parar de sincronizar continuam como ações discretas."),
+                "fr" to listOf("Dates : le bloc Google Agenda de la fiche d'un événement utilise désormais une action secondaire compacte avec le logo Google au lieu d'un bouton principal pleine largeur ; les événements synchronisés affichent une carte d'état claire avec le compte, le calendrier, l'état et la dernière synchronisation, tandis que changer de calendrier et arrêter la synchronisation restent des actions discrètes."),
+                "it" to listOf("Date: il blocco di Google Calendar nella scheda di un evento usa ora un'azione secondaria compatta con il logo di Google invece di un pulsante primario a tutta larghezza; gli eventi sincronizzati mostrano una scheda di stato chiara con account, calendario, stato e ultima sincronizzazione, mentre cambiare calendario e smettere di sincronizzare restano azioni discrete."),
+                "de" to listOf("Termine: Der Google Kalender-Block in der Detailansicht eines Ereignisses nutzt jetzt eine kompakte sekundäre Aktion mit dem Google-Logo statt einer primären Schaltfläche über die volle Breite; synchronisierte Ereignisse zeigen eine übersichtliche Statuskarte mit Konto, Kalender, Zustand und letzter Synchronisierung, während Kalender ändern und Synchronisierung beenden leise Aktionen bleiben."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.33",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Security and privacy: the invitation confirmation now names the destination instance before signing you out; Papers attachments stay separate per account on a shared phone; and financial import data is cleared when you sign out."),
+                "es" to listOf("Seguridad y privacidad: la confirmación de una invitación indica ahora la instancia de destino antes de cerrar tu sesión; los archivos de Papeles se mantienen separados por cuenta en un teléfono compartido y los datos de importación de Finanzas se borran al cerrar sesión."),
+                "ca" to listOf("Seguretat i privadesa: la confirmació d'una invitació indica ara la instància de destinació abans de tancar la sessió; els fitxers de Papers es mantenen separats per compte en un telèfon compartit i les dades d'importació de Finances s'esborren en tancar la sessió."),
+                "gl" to listOf("Seguridade e privacidade: a confirmación dunha invitación indica agora a instancia de destino antes de pechar a sesión; os ficheiros de Papeis mantéñense separados por conta nun teléfono compartido e os datos de importación de Finanzas bórranse ao pechar a sesión."),
+                "eu" to listOf("Segurtasuna eta pribatutasuna: gonbidapen baten berrespenak orain helmugako instantzia adierazten du saioa itxi aurretik; Paperak ataleko fitxategiak kontuaren arabera bereizita mantentzen dira partekatutako telefono batean eta Finantzen inportazio-datuak ezabatzen dira saioa ixtean."),
+                "pt" to listOf("Segurança e privacidade: a confirmação de um convite indica agora a instância de destino antes de terminar a sessão; os ficheiros de Papéis mantêm-se separados por conta num telemóvel partilhado e os dados de importação de Finanças são apagados ao terminar sessão."),
+                "fr" to listOf("Sécurité et confidentialité : la confirmation d'une invitation indique désormais l'instance de destination avant de vous déconnecter ; les fichiers de Papiers restent séparés par compte sur un téléphone partagé et les données d'importation de Finances sont effacées à la déconnexion."),
+                "it" to listOf("Sicurezza e privacy: la conferma di un invito indica ora l'istanza di destinazione prima di disconnetterti; i file di Carte restano separati per account su un telefono condiviso e i dati di importazione di Finanze vengono cancellati al logout."),
+                "de" to listOf("Sicherheit und Datenschutz: Die Einladungsbestätigung nennt jetzt die Zielinstanz, bevor Sie abgemeldet werden; Papier-Anhänge bleiben pro Konto getrennt, auch auf einem gemeinsam genutzten Telefon, und Finanz-Importdaten werden beim Abmelden gelöscht."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.32",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Forms guard your work and feedback is clearer: dirty Dates and Papers sheets ask before discarding changes, stay open while saving, keep the entered values after an error and show errors in a fixed band above the action dock; Dates now disables its confirm while saving and blocks double submits. System Back from a module root returns to Modules and full-screen screens close back to where you came from. Lists separate load errors from empty with Retry, month loading shows a spinner, calendar arrows are labelled and days announce their date, event titles are readable, and Papers rows open from anywhere. Camera controls stay legible over a scrim with a Settings shortcut when permission is blocked, Settings translates role names, singular day labels are fixed in all languages, and the empty Papers widget no longer shows 0."),
+                "es" to listOf("Los formularios protegen tu trabajo y la respuesta es más clara: las hojas de Fechas y Papeles con cambios sin guardar preguntan antes de descartarlos, siguen abiertas mientras se guarda, conservan lo escrito tras un error y muestran los errores en una banda fija sobre el pie de acciones; Fechas desactiva su botón de confirmar al guardar y evita envíos dobles. Atrás desde la raíz de un módulo vuelve a Módulos y las pantallas completas cierran a donde estabas. Las listas separan error de vacío con Reintentar, la carga del mes muestra un indicador, las flechas del calendario tienen nombre y los días anuncian su fecha, los títulos se leen mejor y las filas de Papeles abren desde cualquier punto. Los controles de cámara se leen sobre un degradado y ofrecen Ajustes si el permiso está bloqueado, Ajustes traduce los roles, los singulares de días están corregidos en todos los idiomas y el widget vacío de Papeles ya no muestra 0."),
+                "ca" to listOf("Els formularis protegeixen la teva feina i la resposta és més clara: els fulls de Dates i Papers amb canvis sense desar pregunten abans de descartar-los, continuen oberts mentre es desa, conserven el que has escrit després d'un error i mostren els errors en una banda fixa sobre el peu d'accions; Dates desactiva el botó de confirmar en desar i evita enviaments dobles. Enrere des de l'arrel d'un mòdul torna a Mòduls i les pantalles completes tanquen cap a on eres. Les llistes separen error de buit amb Torna-ho a provar, la càrrega del mes mostra un indicador, les fletxes del calendari tenen nom i els dies anuncien la seva data, els títols es llegeixen millor i les files de Papers s'obren des de qualsevol punt. Els controls de càmera es llegeixen sobre un degradat i ofereixen Ajustos si el permís està bloquejat, Ajustos tradueix els rols, els singulars de dies estan corregits en tots els idiomes i el giny buit de Papers ja no mostra 0."),
+                "gl" to listOf("Os formularios protexen o teu traballo e a resposta é máis clara: as follas de Datas e Papeis con cambios sen gardar preguntan antes de descartalos, seguen abertas mentres se garda, conservan o escrito tras un erro e mostran os erros nunha banda fixa sobre o pé de accións; Datas desactiva o botón de confirmar ao gardar e evita envíos dobres. Atrás desde a raíz dun módulo volve a Módulos e as pantallas completas pechan cara a onde estabas. As listas separan erro de baleiro con Tentar de novo, a carga do mes mostra un indicador, as frechas do calendario teñen nome e os días anuncian a súa data, os títulos léense mellor e as filas de Papeis abren desde calquera punto. Os controis da cámara léense sobre un degradado e ofrecen Axustes se o permiso está bloqueado, Axustes traduce os roles, os singulares de días están corrixidos en todos os idiomas e o widget baleiro de Papeis xa non mostra 0."),
+                "eu" to listOf("Inprimakiek zure lana babesten dute eta erantzuna argiagoa da: gorde gabeko aldaketak dituzten Datek eta Paperek osriek baztertu aurretik galdetzen dute, gordetzen ari den bitartean irekita jarraitzen dute, idatzitakoa gorde oker baten ondoren eta erroreak ekintzen oinaren gaineko banda finko batean erakusten dituzte; Datek baieztatzeko botoia desaktibatzen du gordetzean eta bidalketa bikoitzak eragozten ditu. Modulu baten sustraitik Atzera egiteak Moduluetara itzultzen da eta pantaila osoek itxi egiten dute zauden lekura. Zerrendek errorea hutsunea bereizten dute Saiatu berrirorekin, hilabetearen kargak adierazlea erakusten du, egutegiko geziek izena dute eta egunek data iragartzen dute, izenburuak hobeto irakurtzen dira eta Paperen ilarak edozein puntutik irekitzen dira. Kameraren kontrolak degradatu baten gainean irakurtzen dira eta Ezarpenak eskaintzen ditu baimena blokeatuta badago, Ezarpenek rolak itzultzen dituzte, egunen singularrak hizkuntza guztietan zuzenduta daude eta Paperen widget hutsak ez du jada 0 erakusten."),
+                "pt" to listOf("Os formulários protegem o seu trabalho e o retorno é mais claro: as folhas de Datas e Papéis com alterações por guardar perguntam antes de as descartar, continuam abertas enquanto guarda, mantêm o que escreveu depois de um erro e mostram os erros numa faixa fixa sobre o rodapé de ações; Datas desativa o botão de confirmar ao guardar e evita envios duplos. Voltar a partir da raiz de um módulo regressa a Módulos e os ecrãs completos fecham para onde estava. As listas separam erro de vazio com Tentar de novo, o carregamento do mês mostra um indicador, as setas do calendário têm nome e os dias anunciam a data, os títulos leem-se melhor e as linhas de Papéis abrem de qualquer ponto. Os controlos da câmara leem-se sobre um degradê e oferecem Definições se a permissão estiver bloqueada, Definições traduz os perfis, os singulares de dias estão corrigidos em todos os idiomas e o widget vazio de Papéis já não mostra 0."),
+                "fr" to listOf("Les formulaires protègent votre travail et les retours sont plus clairs : les feuilles Dates et Papiers avec des modifications non enregistrées demandent avant de les ignorer, restent ouvertes pendant l'enregistrement, conservent la saisie après une erreur et affichent les erreurs dans une bande fixe au-dessus du pied d'actions ; Dates désactive la confirmation pendant l'enregistrement et empêche les doubles envois. Retour depuis la racine d'un module revient à Modules et les écrans plein écran se ferment vers l'écran d'origine. Les listes distinguent erreur et vide avec Réessayer, le chargement du mois affiche un indicateur, les flèches du calendrier sont nommées et les jours annoncent leur date, les titres sont lisibles et les lignes de Papiers s'ouvrent partout. Les contrôles de l'appareil photo restent lisibles sur un dégradé et proposent Paramètres si l'autorisation est bloquée, Paramètres traduit les rôles, les singuliers de jours sont corrigés dans toutes les langues et le widget Papiers vide n'affiche plus 0."),
+                "it" to listOf("I moduli proteggono il tuo lavoro e il riscontro è più chiaro: i fogli di Date e Carte con modifiche non salvate chiedono prima di scartarle, restano aperti durante il salvataggio, conservano quanto inserito dopo un errore e mostrano gli errori in una fascia fissa sopra il piede delle azioni; Date disabilita la conferma durante il salvataggio ed evita invii doppi. Indietro dalla radice di un modulo torna a Moduli e le schermate a tutto schermo si chiudono verso dove eri. Le liste separano errore e vuoto con Riprova, il caricamento del mese mostra un indicatore, le frecce del calendario hanno un nome e i giorni annunciano la data, i titoli sono leggibili e le righe di Carte si aprono da qualsiasi punto. I controlli della fotocamera restano leggibili su una sfumatura e offrono Impostazioni se il permesso è bloccato, Impostazioni traduce i ruoli, i singolari dei giorni sono corretti in tutte le lingue e il widget Carte vuoto non mostra più 0."),
+                "de" to listOf("Formulare schützen Ihre Arbeit und die Rückmeldung ist klarer: Blätter in Termine und Papiere mit ungespeicherten Änderungen fragen vor dem Verwerfen, bleiben beim Speichern offen, behalten Eingaben nach einem Fehler und zeigen Fehler in einer festen Leiste über der Aktionsleiste; Termine deaktiviert die Bestätigung beim Speichern und verhindert doppeltes Absenden. Zurück an der Wurzel eines Moduls führt zu Module und Vollbildschirme schließen zurück zum Ausgangspunkt. Listen trennen Fehler und Leerzustand mit Erneut versuchen, der Monatsladevorgang zeigt einen Indikator, Kalenderpfeile sind benannt und Tage nennen ihr Datum, Titel sind lesbar und Papieren-Zeilen öffnen von überall. Kamera-Bedienelemente bleiben über einem Verlauf lesbar und bieten Einstellungen bei blockierter Berechtigung, Einstellungen übersetzt Rollen, Einzahlformen für Tage sind in allen Sprachen korrigiert und das leere Papier-Widget zeigt kein 0 mehr."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.31",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Google Calendar settings on Android has a new look: the Google Calendar logo in the header, a clear status card with your account, state, default calendar and last sync, a friendly calendar name instead of raw ids, and a single-row footer with Disconnect and Sync now that no longer wraps or truncates. The default calendar selector now lives in the content, and the connect and reconnect screens show the logo and a short explanation."),
+                "es" to listOf("Los ajustes de Google Calendar en Android estrenan diseño: el logotipo de Google Calendar en la cabecera, una tarjeta de estado clara con tu cuenta, el estado, el calendario predeterminado y la última sincronización, un nombre de calendario legible en lugar de identificadores sin tratar y un pie de una sola fila con Desconectar y Sincronizar ahora que ya no se parte ni trunca. El selector de calendario predeterminado pasa al contenido, y las pantallas de conexión y reconexión muestran el logotipo y una explicación breve."),
+                "ca" to listOf("Els ajustos de Google Calendar a Android estrenen disseny: el logotip de Google Calendar a la capçalera, una targeta d'estat clara amb el teu compte, l'estat, el calendari predeterminat i la darrera sincronització, un nom de calendari llegible en lloc d'identificadors sense tractar i un peu d'una sola fila amb Desconnecta i Sincronitza ara que ja no es parteix ni es trunca. El selector de calendari predeterminat passa al contingut, i les pantalles de connexió i reconnexió mostren el logotip i una explicació breu."),
+                "gl" to listOf("Os axustes de Google Calendar en Android estrenan deseño: o logotipo de Google Calendar na cabeceira, unha tarxeta de estado clara coa túa conta, o estado, o calendario predeterminado e a última sincronización, un nome de calendario lexible en lugar de identificadores sen tratar e un pé dunha soa fila con Desconectar e Sincronizar agora que xa non se parte nin trunca. O selector de calendario predeterminado pasa ao contido, e as pantallas de conexión e reconexión mostran o logotipo e unha explicación breve."),
+                "eu" to listOf("Androideko Google Calendar ezarpenek diseinu berria dute: Google Calendar-eko logotipoa goiburuan, zure kontua, egoera, egutegi lehenetsia eta azken sinkronizazioa erakusten dituen egoera-txartel argia, identifikadore gordinak ordez irakurgarriak diren egutegi-izenak, eta Deskonektatu eta Sinkronizatu orain botoiekin lerro bakarreko oina, jada ez baita zatitzen edo mozten. Egutegi lehenetsiaren hautatzailea edukira pasatu da, eta konektatu eta berrikonektatu pantailak logotipoa eta azalpen laburra erakusten dituzte."),
+                "pt" to listOf("As definições do Google Calendar no Android têm um novo visual: o logótipo do Google Calendar no cabeçalho, um cartão de estado claro com a sua conta, o estado, o calendário predefinido e a última sincronização, um nome de calendário legível em vez de identificadores em bruto e um rodapé numa só linha com Desligar e Sincronizar agora que já não quebra nem trunca. O seletor de calendário predefinido passa para o conteúdo, e os ecrãs de ligação e religação mostram o logótipo e uma explicação curta."),
+                "fr" to listOf("Les réglages Google Agenda sur Android ont une nouvelle apparence : le logo Google Agenda dans l'en-tête, une carte d'état claire avec votre compte, l'état, le calendrier par défaut et la dernière synchronisation, un nom de calendrier lisible au lieu d'identifiants bruts et un pied de page sur une seule ligne avec Déconnecter et Synchroniser maintenant qui ne se coupe plus ni ne tronque. Le sélecteur de calendrier par défaut passe dans le contenu, et les écrans de connexion et de reconnexion affichent le logo et une courte explication."),
+                "it" to listOf("Le impostazioni di Google Calendar su Android hanno un nuovo aspetto: il logo di Google Calendar nell'intestazione, una scheda di stato chiara con account, stato, calendario predefinito e ultima sincronizzazione, un nome di calendario leggibile al posto degli identificatori grezzi e un piede su una sola riga con Scollega e Sincronizza ora che non va più a capo né si tronca. Il selettore del calendario predefinito passa nel contenuto, e le schermate di connessione e riconnessione mostrano il logo e una breve spiegazione."),
+                "de" to listOf("Die Google Kalender-Einstellungen unter Android haben ein neues Design: das Google Kalender-Logo in der Kopfzeile, eine klare Statuskarte mit Konto, Zustand, Standardkalender und letzter Synchronisierung, lesbare Kalendernamen statt roher IDs und eine einzeilige Fußleiste mit Trennen und Jetzt synchronisieren, die nicht mehr umbricht oder abschneidet. Die Auswahl des Standardkalenders liegt jetzt im Inhalt, und die Verbindungs- und Wiederverbindungsansichten zeigen das Logo und eine kurze Erklärung."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.30",
+            date = "2026-12-24",
+            notes = mapOf(
+                "en" to listOf("Dates and Papers now open their create and edit forms in a bottom sheet that slides up over the list or detail, matching the forms in the other modules; every field, validation rule, reminder, alert and attachment keeps working, and closing the sheet returns you where you were without saving."),
+                "es" to listOf("Fechas y Papeles abren ahora sus formularios de alta y edición en una hoja inferior que se desliza sobre la lista o la ficha, igual que los formularios del resto de módulos; todos los campos, la validación, los recordatorios, las alertas y los archivos siguen funcionando, y cerrar la hoja te devuelve donde estabas sin guardar."),
+                "ca" to listOf("Dates i Papers obren ara els formularis d'alta i edició en un full inferior que llisca sobre la llista o la fitxa, igual que els formularis de la resta de mòduls; tots els camps, la validació, els recordatoris, les alertes i els fitxers continuen funcionant, i tancar el full et torna on eres sense desar."),
+                "gl" to listOf("Datas e Papers abren agora os seus formularios de alta e edición nunha folla inferior que se desliza sobre a lista ou a ficha, igual que os formularios do resto de módulos; todos os campos, a validación, os recordatorios, as alertas e os ficheiros seguen funcionando, e pechar a folla devolveche onde estabas sen gardar."),
+                "eu" to listOf("Datek eta Paperek orain beren alta eta edizio inprimakiak beheko orri batean irekitzen dituzte, zerrendaren edo fitxaren gainean irristatuz, gainerako moduluen inprimakiek bezala; eremu guztiek, baliozkotzeak, gogorarazpenek, alertek eta fitxategiek lanean jarraitzen dute, eta orria ixteak gorde gabe zauden lekura itzularazten zaitu."),
+                "pt" to listOf("Datas e Papéis abrem agora os seus formulários de criação e edição numa folha inferior que desliza sobre a lista ou a ficha, tal como os formulários dos restantes módulos; todos os campos, a validação, os recordatórios, os alertas e os ficheiros continuam a funcionar, e fechar a folha devolve-o onde estava sem guardar."),
+                "fr" to listOf("Dates et Papiers ouvrent désormais leurs formulaires de création et de modification dans une feuille inférieure qui glisse sur la liste ou la fiche, comme les formulaires des autres modules ; tous les champs, la validation, les rappels, les alertes et les fichiers fonctionnent toujours, et fermer la feuille vous ramène là où vous étiez sans enregistrer."),
+                "it" to listOf("Date e Carte aprono ora i moduli di creazione e modifica in un foglio inferiore che scorre sulla lista o sulla scheda, come i moduli degli altri moduli; tutti i campi, la convalida, i promemoria, gli avvisi e i file continuano a funzionare, e chiudere il foglio ti riporta dove eri senza salvare."),
+                "de" to listOf("Termine und Papiere öffnen ihre Formulare zum Erstellen und Bearbeiten jetzt in einem unteren Sheet, das über die Liste oder die Detailansicht fährt, genau wie die Formulare der anderen Module; alle Felder, Validierungen, Erinnerungen, Warnungen und Dateien funktionieren weiterhin, und beim Schließen kehren Sie ohne Speichern dorthin zurück, wo Sie waren."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.29",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Android: bottom action buttons across Papers, Dates, OweNo, Finances, NotNow and the shared sheets and dialogs now follow one standard dock: actions grouped on the right with a single primary at the far right, destructive actions isolated on the left, and extra actions in a More menu, with consistent spacing, safe-area padding and right-aligned dialog buttons."),
+                "es" to listOf("Android: los botones de acción al pie de Papeles, Fechas, OweNo, Finanzas, NotNow y de las hojas y diálogos compartidos siguen ahora un mismo estándar: acciones agrupadas a la derecha con una sola primaria en el extremo derecho, lo destructivo aislado a la izquierda y las acciones extra en un menú «Más», con espaciado coherente, respeto por el área segura y botones de diálogo alineados a la derecha."),
+                "ca" to listOf("Android: els botons d'acció al peu de Papers, Dates, OweNo, Finances, NotNow i de les fulles i diàlegs compartits segueixen ara un mateix estàndard: accions agrupades a la dreta amb una sola primària a l'extrem dret, el destructiu aïllat a l'esquerra i les accions extra en un menú «Més», amb espaiat coherent, respecte per l'àrea segura i botons de diàleg alineats a la dreta."),
+                "gl" to listOf("Android: os botóns de acción ao pé de Papers, Datas, OweNo, Finanzas, NotNow e das follas e diálogos compartidos seguen agora un mesmo estándar: accións agrupadas á dereita cunha soa primaria no extremo dereito, o destructivo illado á esquerda e as accións extra nun menú «Máis», con espazado coherente, respecto pola área segura e botóns de diálogo aliñados á dereita."),
+                "eu" to listOf("Android: Paperak, Datak, OweNo, Finantzak, NotNow eta partekatutako orri eta elkarrizketen beheko ekintza-botoiek estandar bera darabilte orain: ekintzak eskuinean multzokatuta, primario bakarra eskuin muturrean, suntsitzailea ezkerrean bakartuta eta gainerako ekintzak «Gehiago» menu batean, tarte koherenteekin, eremu segurua errespetatuz eta elkarrizketetako botoiak eskuinera lerrokatuta."),
+                "pt" to listOf("Android: os botões de ação no rodapé de Papers, Datas, OweNo, Finanças, NotNow e das folhas e diálogos partilhados seguem agora um único padrão: ações agrupadas à direita com uma só primária no extremo direito, o destrutivo isolado à esquerda e as ações extra num menu «Mais», com espaçamento coerente, respeito pela área segura e botões de diálogo alinhados à direita."),
+                "fr" to listOf("Android : les boutons d'action en bas de Papiers, Dates, OweNo, Finances, NotNow et des feuilles et boîtes de dialogue partagées suivent désormais un même standard : actions regroupées à droite avec une seule action principale tout à droite, le destructif isolé à gauche et les actions supplémentaires dans un menu « Plus », avec un espacement cohérent, le respect de la zone sûre et des boutons de dialogue alignés à droite."),
+                "it" to listOf("Android: i pulsanti di azione in fondo a Carte, Date, OweNo, Finanze, NotNow e ai fogli e dialoghi condivisi seguono ora un unico standard: azioni raggruppate a destra con una sola primaria all'estremità destra, il distruttivo isolato a sinistra e le azioni extra in un menu «Altro», con spaziatura coerente, rispetto della safe area e pulsanti dei dialoghi allineati a destra."),
+                "de" to listOf("Android: Die Aktionsschaltflächen am unteren Rand von Papiere, Termine, OweNo, Finanzen, NotNow sowie der gemeinsamen Sheets und Dialoge folgen jetzt einem einheitlichen Standard: Aktionen rechts gruppiert mit genau einer primären Aktion ganz rechts, Destruktives isoliert links und weitere Aktionen im Menü „Mehr“, mit einheitlichen Abständen, sicherer Bildschirmzone und rechtsbündigen Dialogschaltflächen."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.28",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Dates: the Upcoming list now shows your next events even when they are more than 30 days away, ordered by start date, so a February event appears in December."),
+                "es" to listOf("Fechas: la lista de Próximos muestra ahora tus próximos eventos aunque estén a más de 30 días, ordenados por fecha de inicio, así que un evento de febrero aparece en diciembre."),
+                "ca" to listOf("Dates: la llista de Propers mostra ara els teus propers esdeveniments encara que siguin a més de 30 dies, ordenats per data d'inici, així que un esdeveniment de febrer apareix al desembre."),
+                "gl" to listOf("Datas: a lista de Próximos mostra agora os teus próximos eventos aínda que estean a máis de 30 días, ordenados pola data de inicio, así que un evento de febreiro aparece en decembro."),
+                "eu" to listOf("Datak: Datozen zerrendak orain zure hurrengo gertaerak erakusten ditu, 30 egun baino gehiago badaude ere, hasiera-dataz ordenatuta; beraz, otsaileko gertaera bat abenduan agertzen da."),
+                "pt" to listOf("Datas: a lista de Próximos mostra agora os teus próximos eventos mesmo que estejam a mais de 30 dias, ordenados pela data de início, por isso um evento de fevereiro aparece em dezembro."),
+                "fr" to listOf("Dates : la liste À venir affiche désormais vos prochains événements même s'ils sont à plus de 30 jours, triés par date de début ; un événement de février apparaît donc en décembre."),
+                "it" to listOf("Date: l'elenco In arrivo mostra ora i tuoi prossimi eventi anche se sono a più di 30 giorni, ordinati per data di inizio, così un evento di febbraio compare a dicembre."),
+                "de" to listOf("Termine: Die Liste „Anstehend“ zeigt jetzt Ihre nächsten Ereignisse auch dann, wenn sie mehr als 30 Tage entfernt sind, sortiert nach Startdatum; ein Ereignis im Februar erscheint also im Dezember."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.27",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: alerts and reminders on the document detail are now read-only, so the alerts switch and reminder days can only be changed from the Edit document form; the helper text explains that alerts turn on the expiry notice and each configured day is a reminder sent by Dates before expiry. Saving the edit form with alerts on regenerates a dismissed event."),
+                "es" to listOf("Papeles: las alertas y los recordatorios de la ficha del documento ahora son de solo lectura, así que el interruptor de alertas y los días de recordatorio solo se cambian desde el formulario de edición; el texto de ayuda explica que las alertas activan el aviso de caducidad y que cada día configurado es un recordatorio que envía Fechas antes de la caducidad. Guardar el formulario de edición con las alertas activas vuelve a generar un evento descartado."),
+                "ca" to listOf("Papers: les alertes i els recordatoris de la fitxa del document ara són de només lectura, així que l'interruptor d'alertes i els dies de recordatori només es canvien des del formulari d'edició; el text d'ajuda explica que les alertes activen l'avís de caducitat i que cada dia configurat és un recordatori que envia Dates abans de la caducitat. Desar el formulari d'edició amb les alertes activades torna a generar un esdeveniment descartat."),
+                "gl" to listOf("Papeis: as alertas e os recordatorios da ficha do documento agora son de só lectura, así que o interruptor de alertas e os días de recordatorio só se cambian desde o formulario de edición; o texto de axuda explica que as alertas activan o aviso de caducidade e que cada día configurado é un recordatorio que envía Datas antes da caducidade. Gardar o formulario de edición coas alertas activas volve xerar un evento descartado."),
+                "eu" to listOf("Paperak: dokumentuaren fitxako alertak eta gogorarazpenak orain bakarrik irakurtzeko dira, beraz alerten etengailua eta gogorarazpen-egunak edizio-inprimakitik bakarrik aldatzen dira; laguntza-testuak azaltzen du alertek iraungitze-abisua aktibatzen dutela eta konfiguratutako egun bakoitza Datak ataleak iraungitze-data baino lehen bidaltzen duen gogorarazpena dela. Edizio-inprimakia alertak aktibatuta gordetzean baztertutako gertaera bat berriro sortzen da."),
+                "pt" to listOf("Papéis: os alertas e os recordatórios da ficha do documento agora são só de leitura, por isso o interruptor de alertas e os dias de recordatório só se alteram no formulário de edição; o texto de ajuda explica que os alertas ativam o aviso de validade e que cada dia configurado é um recordatório enviado pelo Datas antes da validade. Guardar o formulário de edição com os alertas ativos volta a gerar um evento descartado."),
+                "fr" to listOf("Papiers : les alertes et les rappels de la fiche du document sont désormais en lecture seule ; l'interrupteur d'alertes et les jours de rappel ne se modifient que dans le formulaire de modification. Le texte d'aide explique que les alertes activent l'avis d'expiration et que chaque jour configuré est un rappel envoyé par Dates avant l'expiration. Enregistrer le formulaire de modification avec les alertes activées régénère un événement écarté."),
+                "it" to listOf("Carte: gli avvisi e i promemoria della scheda del documento ora sono di sola lettura, quindi l'interruttore degli avvisi e i giorni di promemoria si cambiano solo dal modulo di modifica; il testo di aiuto spiega che gli avvisi attivano l'avviso di scadenza e che ogni giorno configurato è un promemoria inviato da Date prima della scadenza. Salvare il modulo di modifica con gli avvisi attivi rigenera un evento scartato."),
+                "de" to listOf("Papiere: Warnungen und Erinnerungen in den Dokumentdetails sind jetzt schreibgeschützt; Schalter und Erinnerungstage lassen sich nur noch im Bearbeiten-Formular ändern. Der Hilfetext erklärt, dass Warnungen den Ablaufhinweis aktivieren und jeder eingestellte Tag eine Erinnerung ist, die Termine vor Ablauf sendet. Speichern des Bearbeiten-Formulars mit aktivierten Warnungen erzeugt einen verworfenen Termin neu."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.26",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: photos and image attachments now open reliably in your phone's gallery and photo apps, with the right file type and file name, and a clear message appears when no app can open them instead of failing; if an external app fails and you retry with another right away it no longer asks you to unlock again, while going to the background normally or two minutes without use still locks your files."),
+                "es" to listOf("Papeles: las fotos y archivos de imagen se abren ahora de forma fiable en las apps de galería y fotos del móvil, con el tipo y el nombre de archivo correctos, y si ninguna app puede abrirlos se muestra un aviso claro en lugar de fallar; si una app externa falla y vuelves a intentarlo con otra al momento, ya no te pide desbloquear de nuevo, aunque pasar a segundo plano o dos minutos sin usarlos siguen bloqueando tus archivos."),
+                "ca" to listOf("Papers: les fotos i els fitxers d'imatge s'obren ara de manera fiable a les apps de galeria i fotos del mòbil, amb el tipus i el nom de fitxer correctes, i si cap app no els pot obrir es mostra un avís clar en lloc de fallar; si una app externa falla i ho tornes a provar amb una altra al moment, ja no et demana desbloquejar de nou, tot i que passar a segon pla o dos minuts sense fer-los servir continuen bloquejant els teus fitxers."),
+                "gl" to listOf("Papeis: as fotos e os ficheiros de imaxe ábrense agora de forma fiable nas apps de galería e fotos do móbil, co tipo e o nome de ficheiro correctos, e se ningunha app pode abrilo amósase un aviso claro en lugar de fallar; se unha app externa falla e volves intentalo con outra ao momento, xa non che pide desbloquear de novo, aínda que pasar a segundo plano ou dous minutos sen usalos seguen bloqueando os teus ficheiros."),
+                "eu" to listOf("Paperak: argazkiak eta irudi-fitxategiak modu fidagarrian irekitzen dira orain telefonoaren galeria eta argazki aplikazioetan, fitxategi mota eta izen egokiekin, eta aplikazio ezein ez bada gai irekitzeko mezu argia erakusten da hutsegitearen ordez; kanpoko aplikazio batek huts egiten badu eta berehala beste batekin berriro saiatzen bazara, jada ez dizu berriro desblokeatzea eskatzen; hala ere, bigarren planora pasatzeak edo bi minutuz erabili gabe egoteak zure fitxategiak blokeatzen jarraitzen dute."),
+                "pt" to listOf("Papéis: as fotos e os ficheiros de imagem abrem-se agora de forma fiável nas apps de galeria e fotos do telemóvel, com o tipo e o nome de ficheiro certos, e quando nenhuma app consegue abri-los aparece uma mensagem clara em vez de falhar; se uma app externa falhar e tentares novamente com outra de imediato, já não te pede para desbloquear outra vez, embora ir para segundo plano ou dois minutos sem uso continuem a bloquear os teus ficheiros."),
+                "fr" to listOf("Papiers : les photos et les fichiers image s'ouvrent désormais de manière fiable dans les applications de galerie et de photos du téléphone, avec le bon type et le bon nom de fichier, et si aucune application ne peut les ouvrir un message clair s'affiche au lieu d'échouer ; si une application externe échoue et que vous réessayez aussitôt avec une autre, elle ne vous demande plus de déverrouiller de nouveau, même si passer en arrière-plan ou deux minutes sans utilisation verrouillent toujours vos fichiers."),
+                "it" to listOf("Carte: le foto e i file immagine ora si aprono in modo affidabile nelle app di galleria e foto del telefono, con il tipo e il nome file corretti, e se nessuna app può aprirli compare un messaggio chiaro invece di fallire; se un'app esterna fallisce e riprovi subito con un'altra, non ti chiede più di sbloccare di nuovo, mentre passare in background o due minuti senza utilizzo continuano a bloccare i tuoi file."),
+                "de" to listOf("Papiere: Fotos und Bilddateien öffnen sich jetzt zuverlässig in den Galerie- und Foto-Apps Ihres Telefons, mit dem richtigen Dateityp und Dateinamen, und wenn keine App sie öffnen kann, erscheint ein klarer Hinweis statt eines Fehlers; schlägt eine externe App fehl und Sie versuchen es sofort mit einer anderen, werden Sie nicht erneut zum Entsperren aufgefordert, während der normale Wechsel in den Hintergrund oder zwei Minuten ohne Nutzung Ihre Dateien weiterhin sperren."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.25",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: alerts can now be configured per document. Choose the days before expiry when Dates reminds you, with quick presets or a custom number of days from 1 to 365, in the document form and detail; the default 60, 30 and 7 days are kept unless you change them."),
+                "es" to listOf("Papeles: las alertas ahora se configuran por documento. Elige los días antes de la caducidad en que Fechas te recuerda, con ajustes rápidos o un número de días personalizado del 1 al 365, en el formulario y la ficha del documento; se mantienen los 60, 30 y 7 días por defecto salvo que los cambies."),
+                "ca" to listOf("Papers: les alertes ara es configuren per document. Tria els dies abans de la caducitat en què Dates et recorda, amb predefinits ràpids o un nombre de dies personalitzat de l'1 al 365, al formulari i a la fitxa del document; es mantenen els 60, 30 i 7 dies per defecte si no els canvies."),
+                "gl" to listOf("Papeis: as alertas agora configúranse por documento. Escolle os días antes da caducidade en que Datas te recorda, con axustes rápidos ou un número de días personalizado do 1 ao 365, no formulario e na ficha do documento; mantéñense os 60, 30 e 7 días por defecto salvo que os cambies."),
+                "eu" to listOf("Paperak: alertak orain dokumentu bakoitzeko konfiguratzen dira. Aukeratu iraungitze-data baino zenbat egun lehenago gogorarazten dizun Datak atalak, aurrezarpen azkarrekin edo 1etik 365era bitarteko egun kopuru pertsonalizatu batekin, dokumentuaren inprimakian eta fitxan; lehenespenez 60, 30 eta 7 egunak mantentzen dira aldatu ezean."),
+                "pt" to listOf("Papéis: os alertas agora são configurados por documento. Escolhe os dias antes da validade em que o Datas te avisa, com predefinições rápidas ou um número de dias personalizado de 1 a 365, no formulário e na ficha do documento; os 60, 30 e 7 dias por omissão mantêm-se se não os alterares."),
+                "fr" to listOf("Papiers : les alertes se configurent désormais par document. Choisissez les jours avant l'expiration où Dates vous rappelle, avec des préréglages rapides ou un nombre de jours personnalisé de 1 à 365, dans le formulaire et la fiche du document ; les 60, 30 et 7 jours par défaut restent tant que vous ne les changez pas."),
+                "it" to listOf("Carte: gli avvisi ora si configurano per documento. Scegli i giorni prima della scadenza in cui Date ti ricorda, con preimpostazioni rapide o un numero di giorni personalizzato da 1 a 365, nel modulo e nella scheda del documento; i 60, 30 e 7 giorni predefiniti restano finché non li cambi."),
+                "de" to listOf("Papiere: Warnungen lassen sich jetzt pro Dokument einstellen. Wählen Sie im Formular und in den Details die Tage vor Ablauf, an denen Termine Sie erinnert, mit Schnellvorlagen oder einer eigenen Anzahl Tage von 1 bis 365; die Standardwerte 60, 30 und 7 Tage bleiben erhalten, solange Sie sie nicht ändern."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.24",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: “View enlarged QR” now shows the actual code from the image zoomed in with a small margin around it instead of regenerating it, so custom colors, logos and layout look the same; older attachments detect and save the area the first time you open them, and a regenerated code is still used when no image crop is available."),
+                "es" to listOf("Papeles: «Ver QR ampliado» muestra ahora el código real de la imagen ampliado con un pequeño margen alrededor en lugar de regenerarlo, así que los colores, logotipos y diseño personalizados se ven igual; los adjuntos antiguos detectan y guardan la zona la primera vez que los abres, y se sigue usando un código regenerado cuando no hay recorte de imagen disponible."),
+                "ca" to listOf("Papers: «Veure QR ampliat» mostra ara el codi real de la imatge ampliat amb un petit marge al voltant en lloc de regenerar-lo, de manera que els colors, logotips i disseny personalitzats es veuen igual; els adjunts antics detecten i desen la zona el primer cop que els obres, i es continua fent servir un codi regenerat quan no hi ha retall d'imatge disponible."),
+                "gl" to listOf("Papeis: «Ver QR ampliado» mostra agora o código real da imaxe ampliado cun pequeno marxe arredor en lugar de rexeralo, así que as cores, logotipos e deseño personalizados vense igual; os anexos antigos detectan e gardan a zona a primeira vez que os abres, e séguise usando un código rexerado cando non hai recorte de imaxe dispoñible."),
+                "eu" to listOf("Paperak: «Ikusi QR handituta» orain irudiko benetako kodea erakusten du handituta, inguruan marjin txiki batekin, berriro sortu beharrean, beraz kolore, logo eta diseinu pertsonalizatuek itxura bera dute; eranskin zaharrek zona detektatu eta gordetzen dute lehen aldiz irekitzean, eta kode birsortua erabiltzen jarraitzen da irudiko mozketa eskuragarri ez dagoenean."),
+                "pt" to listOf("Papéis: «Ver QR ampliado» mostra agora o código real da imagem ampliado com uma pequena margem à volta em vez de o regenerar, por isso cores, logótipos e design personalizados ficam iguais; os anexos antigos detetam e guardam a zona na primeira vez que os abres, e continua a ser usado um código regenerado quando não há recorte da imagem disponível."),
+                "fr" to listOf("Papiers : « Voir le QR agrandi » affiche désormais le vrai code de l'image agrandi avec une petite marge autour au lieu de le régénérer, afin que les couleurs, logos et mises en page personnalisés restent identiques ; les pièces jointes plus anciennes détectent et enregistrent la zone à la première ouverture, et un code régénéré reste utilisé lorsqu'aucun recadrage de l'image n'est disponible."),
+                "it" to listOf("Carte: «Visualizza QR ingrandito» mostra ora il codice reale dell'immagine ingrandito con un piccolo margine attorno invece di rigenerarlo, così colori, loghi e layout personalizzati restano uguali; gli allegati più vecchi rilevano e salvano l'area alla prima apertura, e viene ancora usato un codice rigenerato quando non è disponibile un ritaglio dell'immagine."),
+                "de" to listOf("Papiere: „QR vergrößert ansehen“ zeigt jetzt den tatsächlichen Code aus dem Bild vergrößert mit einem kleinen Rand darum, statt ihn neu zu erzeugen; eigene Farben, Logos und Layout bleiben dadurch gleich. Ältere Anhänge erkennen und speichern den Bereich beim ersten Öffnen, und wenn kein Bildausschnitt verfügbar ist, wird weiterhin ein neu erzeugter Code verwendet."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.23",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: unlocking your files once now lasts for the app session, so opening a QR code and then viewing, opening or sharing a file no longer asks for your screen lock again; the unlock is cleared when the app goes to the background or after two minutes without use, and never survives an app restart."),
+                "es" to listOf("Papeles: desbloquear tus archivos una vez dura ahora toda la sesión de la app, así que abrir un código QR y luego ver, abrir o compartir un archivo ya no vuelve a pedir el bloqueo de pantalla; el desbloqueo se borra cuando la app pasa a segundo plano o tras dos minutos sin usarlo, y nunca sobrevive a reiniciar la app."),
+                "ca" to listOf("Papers: desbloquejar els fitxers una vegada dura ara tota la sessió de l'app, així que obrir un codi QR i després veure, obrir o compartir un fitxer ja no torna a demanar el bloqueig de pantalla; el desbloqueig s'esborra quan l'app passa a segon pla o després de dos minuts sense fer-lo servir, i mai sobreviu a reiniciar l'app."),
+                "gl" to listOf("Papeis: desbloquear os ficheiros unha vez dura agora toda a sesión da app, así que abrir un código QR e logo ver, abrir ou compartir un ficheiro xa non volve pedir o bloqueo de pantalla; o desbloqueo bórrase cando a app pasa a segundo plano ou tras dous minutos sen usalo, e nunca sobrevive a reiniciar a app."),
+                "eu" to listOf("Paperak: fitxategiak behin desblokeatzeak orain aplikazioaren saio osoa irauten du, beraz QR kode bat ireki eta gero fitxategi bat ikusi, ireki edo partekatzeak ez du berriro pantaila-blokeoa eskatuko; desblokeoa aplikazioa bigarren planora pasatzean edo bi minutuz erabili gabe egotean ezabatzen da, eta ez da inoiz aplikazioa berrabiaraztean mantentzen."),
+                "pt" to listOf("Papéis: desbloquear os ficheiros uma vez dura agora toda a sessão da app, por isso abrir um código QR e depois ver, abrir ou partilhar um ficheiro já não pede novamente o bloqueio de ecrã; o desbloqueio é limpo quando a app passa para segundo plano ou após dois minutos sem uso, e nunca sobrevive a reiniciar a app."),
+                "fr" to listOf("Papiers : déverrouiller vos fichiers une fois dure désormais toute la session de l'application ; ouvrir un code QR puis consulter, ouvrir ou partager un fichier ne redemande donc plus le verrouillage de l'écran. Le déverrouillage est effacé lorsque l'application passe en arrière-plan ou après deux minutes sans utilisation, et ne survit jamais à un redémarrage de l'application."),
+                "it" to listOf("Carte: sbloccare i file una volta dura ora tutta la sessione dell'app, quindi aprire un codice QR e poi vedere, aprire o condividere un file non richiede più di nuovo il blocco schermo; lo sblocco viene cancellato quando l'app va in background o dopo due minuti senza utilizzo, e non sopravvive mai al riavvio dell'app."),
+                "de" to listOf("Papiere: Das einmalige Entsperren Ihrer Dateien gilt jetzt für die gesamte App-Sitzung; wer zuerst einen QR-Code öffnet und danach eine Datei ansieht, öffnet oder teilt, wird nicht erneut nach der Bildschirmsperre gefragt. Die Entsperrung wird gelöscht, wenn die App in den Hintergrund wechselt oder nach zwei Minuten ohne Nutzung, und übersteht niemals einen Neustart der App."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.22",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: the alerts switch now explains that it creates an event in Dates with reminders 60, 30 and 7 days before expiry; turning alerts on asks for notification permission when needed and warns if notifications are blocked, and date reminders arrive even when the server tick runs late."),
+                "es" to listOf("Papeles: el interruptor de alertas explica ahora que crea un evento en Fechas con recordatorios 60, 30 y 7 días antes de la caducidad; al activarlo pide permiso de notificaciones si hace falta y avisa si están bloqueadas, y los recordatorios de fechas llegan aunque el tick del servidor se retrase."),
+                "ca" to listOf("Papers: l'interruptor d'alertes explica ara que crea un esdeveniment a Dates amb recordatoris 60, 30 i 7 dies abans de la caducitat; en activar-lo demana permís de notificacions si cal i avisa si estan bloquejades, i els recordatoris de dates arriben encara que el tick del servidor es retardi."),
+                "gl" to listOf("Papeis: o interruptor de alertas explica agora que crea un evento en Datas con recordatorios 60, 30 e 7 días antes da caducidade; ao activalo pide permiso de notificacións se fai falta e avisa se están bloqueadas, e os recordatorios de datas chegan aínda que o tick do servidor se atrase."),
+                "eu" to listOf("Paperak: alerten etengailuak orain azaltzen du Datak atalean gertaera bat sortzen duela, iraungitze-data baino 60, 30 eta 7 egun lehenago gogorarazpenekin; piztean, behar izanez gero jakinarazpen-baimena eskatzen du eta blokeatuta badaude ohartarazten du, eta datei buruzko gogorarazpenak iristen dira zerbitzariaren tick-a berandutu arren."),
+                "pt" to listOf("Papéis: o interruptor de alertas explica agora que cria um evento em Datas com recordatórios 60, 30 e 7 dias antes da validade; ao ativá-lo pede permissão de notificações se necessário e avisa se estiverem bloqueadas, e os recordatórios de datas chegam mesmo quando o tick do servidor se atrasa."),
+                "fr" to listOf("Papiers : l'interrupteur d'alertes explique désormais qu'il crée un événement dans Dates avec des rappels 60, 30 et 7 jours avant l'expiration ; l'activer demande l'autorisation des notifications si nécessaire et avertit si elles sont bloquées, et les rappels de dates arrivent même si le tick du serveur est retardé."),
+                "it" to listOf("Carte: l'interruttore degli avvisi spiega ora che crea un evento in Date con promemoria 60, 30 e 7 giorni prima della scadenza; attivarlo chiede il permesso delle notifiche se necessario e avvisa se sono bloccate, e i promemoria delle date arrivano anche se il tick del server è in ritardo."),
+                "de" to listOf("Papiere: Der Warnungsschalter erklärt jetzt, dass er einen Termin in Termine mit Erinnerungen 60, 30 und 7 Tage vor Ablauf erstellt; beim Einschalten wird bei Bedarf die Benachrichtigungsberechtigung abgefragt und gewarnt, wenn Benachrichtigungen blockiert sind, und Datumserinnerungen kommen auch dann an, wenn sich der Server-Tick verzögert."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.21",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: saving a new or edited document on Android now opens that document's detail with the saved data and its files; if saving fails, the form stays open with the error so you can retry."),
+                "es" to listOf("Papeles: al guardar un documento nuevo o editado en Android se abre ahora la ficha de ese documento con los datos guardados y sus archivos; si el guardado falla, el formulario permanece abierto con el error para reintentarlo."),
+                "ca" to listOf("Papers: en desar un document nou o editat a Android s'obre ara la fitxa d'aquest document amb les dades desades i els seus fitxers; si el desat falla, el formulari roman obert amb l'error per tornar-ho a provar."),
+                "gl" to listOf("Papeis: ao gardar un documento novo ou editado en Android ábrese agora a ficha dese documento cos datos gardados e os seus ficheiros; se o gardado falla, o formulario permanece aberto co erro para volver intentalo."),
+                "eu" to listOf("Paperak: Android-en dokumentu berri edo editatua gordetzean, dokumentu horren fitxa irekitzen da orain gordetako datuekin eta bere fitxategiekin; gordetzeak huts egiten badu, inprimakia irekita geratzen da errorearekin berriro saiatzeko."),
+                "pt" to listOf("Papéis: ao guardar um documento novo ou editado no Android abre-se agora a ficha desse documento com os dados guardados e os seus ficheiros; se o guardar falhar, o formulário permanece aberto com o erro para tentar novamente."),
+                "fr" to listOf("Papiers : enregistrer un document nouveau ou modifié sur Android ouvre désormais la fiche de ce document avec les données enregistrées et ses fichiers ; si l'enregistrement échoue, le formulaire reste ouvert avec l'erreur pour réessayer."),
+                "it" to listOf("Carte: salvando un documento nuovo o modificato su Android si apre ora la scheda di quel documento con i dati salvati e i suoi file; se il salvataggio fallisce, il modulo resta aperto con l'errore per riprovare."),
+                "de" to listOf("Papiere: Das Speichern eines neuen oder bearbeiteten Dokuments auf Android öffnet jetzt die Details dieses Dokuments mit den gespeicherten Daten und seinen Dateien; schlägt das Speichern fehl, bleibt das Formular mit der Fehlermeldung zum erneuten Versuch geöffnet."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.20",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: the home widget now lists the next 3 documents to renew with their name and expiry, opens any of them directly, and keeps its compact empty state when there is nothing to renew."),
+                "es" to listOf("Papeles: el widget de inicio muestra ahora los próximos 3 documentos a renovar con su nombre y caducidad, abre cualquiera de ellos directamente y mantiene su estado vacío compacto cuando no hay nada que renovar."),
+                "ca" to listOf("Papers: el widget d'inici mostra ara els pròxims 3 documents a renovar amb el seu nom i caducitat, n'obre qualsevol directament i manté el seu estat buit compacte quan no hi ha res a renovar."),
+                "gl" to listOf("Papeis: o widget de inicio mostra agora os próximos 3 documentos a renovar co seu nome e caducidade, abre calquera deles directamente e mantén o seu estado baleiro compacto cando non hai nada que renovar."),
+                "eu" to listOf("Paperak: hasierako widgetak orain berritzeko hurrengo 3 dokumentuak erakusten ditu, izenarekin eta iraungitze-datekin, edozein zuzenean irekitzen du eta bere egoera huts trinkoa mantentzen du berritzeko ezer ez dagoenean."),
+                "pt" to listOf("Papéis: o widget de início mostra agora os próximos 3 documentos a renovar com o seu nome e validade, abre qualquer um deles diretamente e mantém o seu estado vazio compacto quando não há nada para renovar."),
+                "fr" to listOf("Papiers : le widget d'accueil affiche désormais les 3 prochains documents à renouveler avec leur nom et leur expiration, ouvre chacun d'eux directement et conserve son état vide compact lorsqu'il n'y a rien à renouveler."),
+                "it" to listOf("Carte: il widget della schermata iniziale mostra ora i prossimi 3 documenti da rinnovare con nome e scadenza, apre direttamente ciascuno di essi e mantiene il proprio stato vuoto compatto quando non c'è nulla da rinnovare."),
+                "de" to listOf("Papiere: Das Start-Widget listet jetzt die nächsten 3 zu verlängernden Dokumente mit Name und Ablaufdatum auf, öffnet jedes davon direkt und behält seinen kompakten Leerzustand, wenn nichts zu verlängern ist."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.19",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: the QR viewer actions now show icons in a compact aligned layout, the new Open file button opens the current attachment in the external viewer, and the same actions appear when a file has no QR."),
+                "es" to listOf("Papeles: las acciones del visor QR muestran ahora iconos en una disposición compacta y alineada, el nuevo botón Abrir archivo abre el adjunto actual en el visor externo y las mismas acciones aparecen cuando un archivo no tiene QR."),
+                "ca" to listOf("Papers: les accions del visor QR mostren ara icones en una disposició compacta i alineada, el nou botó Obrir fitxer obre l'adjunt actual al visor extern i les mateixes accions apareixen quan un fitxer no té QR."),
+                "gl" to listOf("Papeis: as accións do visor QR amosan agora iconas nunha disposición compacta e aliñada, o novo botón Abrir ficheiro abre o adxunto actual no visor externo e as mesmas accións aparecen cando un ficheiro non ten QR."),
+                "eu" to listOf("Paperak: QR ikuslearen ekintzek ikonoak dituzte orain, diseinu trinko eta lerrokatuan, Ireki fitxategia botoi berriak uneko eranskina kanpo-ikusle batean irekitzen du, eta ekintza berak agertzen dira fitxategi batek QR-rik ez duenean."),
+                "pt" to listOf("Papéis: as ações do visualizador QR mostram agora ícones numa disposição compacta e alinhada, o novo botão Abrir ficheiro abre o anexo atual no visualizador externo e as mesmas ações aparecem quando um ficheiro não tem QR."),
+                "fr" to listOf("Papiers : les actions de la visionneuse QR affichent désormais des icônes dans une disposition compacte et alignée, le nouveau bouton Ouvrir le fichier ouvre la pièce jointe actuelle dans la visionneuse externe et les mêmes actions apparaissent lorsqu'un fichier n'a pas de QR."),
+                "it" to listOf("Carte: le azioni del visualizzatore QR mostrano ora icone in una disposizione compatta e allineata, il nuovo pulsante Apri file apre l'allegato corrente nel visualizzatore esterno e le stesse azioni compaiono quando un file non ha QR."),
+                "de" to listOf("Papiere: Die QR-Ansicht zeigt ihre Aktionen jetzt mit Symbolen in einem kompakten, ausgerichteten Layout, die neue Schaltfläche Datei öffnen öffnet den aktuellen Anhang in der externen Ansicht, und dieselben Aktionen erscheinen auch bei Dateien ohne QR."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.18",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Dates: Google Calendar settings let you connect your account, choose the default calendar, see the connection status and sync on demand; from an event's detail you can sync that event to the calendar you choose, change its calendar or stop syncing it, and only events you select are synced."),
+                "es" to listOf("Fechas: los ajustes de Google Calendar permiten conectar tu cuenta, elegir el calendario predeterminado, ver el estado de la conexión y sincronizar cuando quieras; desde la ficha de un evento puedes sincronizarlo con el calendario que elijas, cambiar su calendario o dejar de sincronizarlo, y solo se sincronizan los eventos que seleccionas."),
+                "ca" to listOf("Dates: els ajustos de Google Calendar permeten connectar el teu compte, triar el calendari predeterminat, veure l'estat de la connexió i sincronitzar quan vulguis; des de la fitxa d'un esdeveniment pots sincronitzar-lo amb el calendari que triïs, canviar-li el calendari o deixar de sincronitzar-lo, i només se sincronitzen els esdeveniments que selecciones."),
+                "gl" to listOf("Datas: os axustes de Google Calendar permiten conectar a túa conta, escoller o calendario predeterminado, ver o estado da conexión e sincronizar cando queiras; desde a ficha dun evento podes sincronizalo co calendario que escolleas, cambiar o seu calendario ou deixar de sincronizalo, e só se sincronizan os eventos que seleccionas."),
+                "eu" to listOf("Datak: Google Calendar-eko ezarpenek zure kontua konektatzeko, egutegi lehenetsia aukeratzeko, konexioaren egoera ikusteko eta nahi duzunean sinkronizatzeko aukera ematen dute; gertaera baten fitxatik gertaera hori aukeratzen duzun egutegiarekin sinkroniza dezakezu, bere egutegia aldatu edo sinkronizatzeari utzi, eta hautatzen dituzun gertaerak baino ez dira sinkronizatzen."),
+                "pt" to listOf("Datas: as definições do Google Calendar permitem ligar a tua conta, escolher o calendário predefinido, ver o estado da ligação e sincronizar quando quiseres; na ficha de um evento podes sincronizá-lo com o calendário que escolheres, alterar o seu calendário ou parar de o sincronizar, e só são sincronizados os eventos que selecionas."),
+                "fr" to listOf("Dates : les réglages de Google Agenda permettent de connecter votre compte, de choisir le calendrier par défaut, de voir l'état de la connexion et de synchroniser à la demande ; depuis la fiche d'un événement, vous pouvez le synchroniser avec le calendrier de votre choix, changer son calendrier ou arrêter sa synchronisation, et seuls les événements que vous sélectionnez sont synchronisés."),
+                "it" to listOf("Date: le impostazioni di Google Calendar permettono di collegare il tuo account, scegliere il calendario predefinito, vedere lo stato della connessione e sincronizzare quando vuoi; dalla scheda di un evento puoi sincronizzarlo con il calendario che scegli, cambiarne il calendario o smettere di sincronizzarlo, e vengono sincronizzati solo gli eventi che selezioni."),
+                "de" to listOf("Termine: In den Google Kalender-Einstellungen kannst du dein Konto verbinden, den Standardkalender wählen, den Verbindungsstatus sehen und auf Wunsch synchronisieren; in der Terminansicht kannst du einen Termin mit dem gewählten Kalender synchronisieren, seinen Kalender ändern oder die Synchronisierung beenden, und nur ausgewählte Termine werden synchronisiert."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.17",
+            date = "2026-12-23",
+            notes = mapOf(
+                "en" to listOf("Papers: the Android detail now renews a document in two steps with a new expiry, keeping or changing the number and choosing the renewal files; each renewal cycle keeps its own files in the history (or deletes the old files if you prefer), with its masked number and dates, and current files stay separate from the history."),
+                "es" to listOf("Papeles: la ficha Android renueva ahora en dos pasos con una caducidad nueva, manteniendo o cambiando el número y eligiendo los archivos de la renovación; cada ciclo guarda sus propios archivos en el historial (o elimina los antiguos si lo prefieres), con su número enmascarado y sus fechas, y los archivos actuales quedan separados del historial."),
+                "ca" to listOf("Papers: la fitxa Android renova ara en dos passos amb una caducitat nova, mantenint o canviant el número i triant els fitxers de la renovació; cada cicle guarda els seus propis fitxers a l'historial (o elimina els antics si ho prefereixes), amb el seu número emmascarat i les seves dates, i els fitxers actuals queden separats de l'historial."),
+                "gl" to listOf("Papeis: a ficha Android renova agora en dous pasos cunha caducidade nova, mantendo ou cambiando o número e elixindo os ficheiros da renovación; cada ciclo garda os seus propios ficheiros no historial (ou elimina os antigos se o prefires), co seu número enmascarado e as súas datas, e os ficheiros actuais quedan separados do historial."),
+                "eu" to listOf("Paperak: Android fitxak orain bi urratsetan berritzen du, iraungitze berri batekin, zenbakia mantendu edo aldatu eta berritze-fitxategiak aukeratuz; ziklo bakoitzak bere fitxategiak gordetzen ditu historian (edo fitxategi zaharrak ezabatu nahi badituzu), zenbaki maskaratuarekin eta datekin, eta uneko fitxategiak historiatik bereizita geratzen dira."),
+                "pt" to listOf("Papéis: a ficha Android renova agora em dois passos com uma nova validade, mantendo ou alterando o número e escolhendo os ficheiros da renovação; cada ciclo guarda os seus próprios ficheiros no histórico (ou elimina os antigos se preferires), com o seu número mascarado e as suas datas, e os ficheiros atuais ficam separados do histórico."),
+                "fr" to listOf("Papiers : la fiche Android renouvelle désormais en deux étapes avec une nouvelle expiration, en gardant ou en changeant le numéro et en choisissant les fichiers du renouvellement ; chaque cycle conserve ses propres fichiers dans l'historique (ou supprime les anciens si vous préférez), avec son numéro masqué et ses dates, et les fichiers actuels restent séparés de l'historique."),
+                "it" to listOf("Carte: la scheda Android ora rinnova in due passaggi con una nuova scadenza, mantenendo o cambiando il numero e scegliendo i file del rinnovo; ogni ciclo conserva i propri file nello storico (o elimina i vecchi se preferisci), con il numero mascherato e le date, e i file attuali restano separati dallo storico."),
+                "de" to listOf("Papiere: Die Android-Fiche verlängert jetzt in zwei Schritten mit neuem Ablaufdatum, behält oder ändert die Nummer und wählt die Dateien der Verlängerung; jeder Zyklus behält seine eigenen Dateien im Verlauf (oder löscht die alten, wenn gewünscht), mit seiner maskierten Nummer und seinen Daten, und aktuelle Dateien bleiben vom Verlauf getrennt."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.16",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: the detail and files list are redesigned, images detect their QR code automatically (the manual switch is gone), rows with a QR open a new viewer straight from the list, the form now asks for the document name, subject, issuer and number or reference, and there is a new Card category."),
+                "es" to listOf("Papeles: se rediseñan la ficha y la lista de archivos, las imágenes detectan su código QR automáticamente (desaparece el interruptor manual), las filas con QR abren un visor nuevo desde la lista, el formulario pide ahora nombre del documento, de quién o de qué es, quién lo emite y número o referencia, y hay una nueva categoría Tarjeta."),
+                "ca" to listOf("Papers: es redissenya la fitxa i la llista de fitxers, les imatges detecten el codi QR automàticament (desapareix l'interruptor manual), les files amb QR obren un visor nou des de la llista, el formulari demana ara nom del document, de qui o de què és, qui l'emet i número o referència, i hi ha una nova categoria Targeta."),
+                "gl" to listOf("Papeis: rediséñanse a ficha e a lista de ficheiros, as imaxes detectan o código QR automaticamente (desaparece o interruptor manual), as filas con QR abren un visor novo desde a lista, o formulario pide agora nome do documento, de quen ou de que é, quen o emite e número ou referencia, e hai unha nova categoría Tarxeta."),
+                "eu" to listOf("Paperak: fitxa eta fitxategien zerrenda berregin dira, irudiek QR kodea automatikoki detektatzen dute (etengailu eskuzkoa desagertu da), QR-a duten ilarak ikusle berri bat irekitzen dute zerrendatik, inprimakiak dokumentuaren izena, norena edo zeren da, nork ematen du eta zenbakia edo erreferentzia eskatzen ditu orain, eta Txartela kategoria berria dago."),
+                "pt" to listOf("Papéis: a ficha e a lista de ficheiros foram redesenhadas, as imagens detectam o código QR automaticamente (o interruptor manual desapareceu), as linhas com QR abrem um novo visualizador a partir da lista, o formulário pede agora nome do documento, de quem ou de que é, quem o emite e número ou referência, e há uma nova categoria Cartão."),
+                "fr" to listOf("Papiers : la fiche et la liste des fichiers sont repensées, les images détectent automatiquement leur code QR (l'interrupteur manuel disparaît), les lignes avec QR ouvrent une nouvelle visionneuse depuis la liste, le formulaire demande désormais le nom du document, à qui ou à quoi il appartient, qui l'a délivré et le numéro ou la référence, et une nouvelle catégorie Carte apparaît."),
+                "it" to listOf("Carte: la scheda e l'elenco file sono stati ridisegnati, le immagini rilevano automaticamente il codice QR (l'interruttore manuale non c'è più), le righe con QR aprono un nuovo visualizzatore dall'elenco, il modulo chiede ora nome del documento, di chi o di cosa è, chi lo rilascia e numero o riferimento, e c'è una nuova categoria Carta."),
+                "de" to listOf("Papiere: Fiche und Dateiliste sind neu gestaltet, Bilder erkennen ihren QR-Code automatisch (der manuelle Schalter entfällt), Zeilen mit QR öffnen direkt aus der Liste eine neue Ansicht, das Formular fragt jetzt nach Dokumentname, wem oder was es gehört, wer es ausgestellt hat und Nummer oder Referenz, und es gibt eine neue Kategorie Karte."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.15",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Dates: sharing an event now uses a searchable multi-select with autocomplete and removable chips, plus a clear guest-without-account flow."),
+                "es" to listOf("Fechas: compartir un evento ahora usa un selector múltiple con buscador y autocompletado, con chips que se pueden quitar, y un flujo claro de invitados sin cuenta."),
+                "ca" to listOf("Dates: compartir un esdeveniment ara fa servir un selector múltiple amb cerca i autocompletat, amb xips que es poden treure, i un flux clar de convidats sense compte."),
+                "gl" to listOf("Datas: compartir un evento agora usa un selector múltiple con busca e autocompletado, con chips que se poden quitar, e un fluxo claro de convidados sen conta."),
+                "eu" to listOf("Datak: gertaera bat partekatzeak orain bilaketa eta autobetetzea duen hautatzaile anizkoitza erabiltzen du, kentzeko moduko txipak eta konturik gabeko gonbidatuen fluxu argia."),
+                "pt" to listOf("Datas: partilhar um evento agora usa um seletor múltiplo com pesquisa e autocompletar, com chips que se podem remover, e um fluxo claro de convidados sem conta."),
+                "fr" to listOf("Dates : partager un événement utilise désormais une sélection multiple avec recherche et autocomplétion, des puces amovibles et un parcours clair pour les invités sans compte."),
+                "it" to listOf("Date: condividere un evento ora usa una selezione multipla con ricerca e autocompletamento, chip rimovibili e un flusso chiaro per gli ospiti senza account."),
+                "de" to listOf("Termine: Das Teilen eines Ereignisses nutzt jetzt eine durchsuchbare Mehrfachauswahl mit Autovervollständigung und entfernbaren Chips sowie einen klaren Ablauf für Gäste ohne Konto."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.14",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: the holder concept is gone. Every paper belongs directly to you, and creating, editing, listing, searching and opening a document no longer asks for or shows a holder."),
+                "es" to listOf("Papeles: desaparece el concepto de titular. Cada documento te pertenece directamente, y crear, editar, listar, buscar o abrir un documento ya no pide ni muestra un titular."),
+                "ca" to listOf("Papers: desapareix el concepte de titular. Cada document et pertany directament, i crear, editar, llistar, cercar o obrir un document ja no demana ni mostra un titular."),
+                "gl" to listOf("Papeis: desaparece o concepto de titular. Cada documento perténcete directamente, e crear, editar, listar, buscar ou abrir un documento xa non pide nin mostra un titular."),
+                "eu" to listOf("Paperak: titularraren kontzeptua desagertu da. Dokumentu bakoitza zure zuzenean da, eta dokumentu bat sortzeak, editatzeak, zerrendatzeak, bilatzeak edo irekitzeak ez du titularrik eskatzen edo erakusten."),
+                "pt" to listOf("Papéis: o conceito de titular desapareceu. Cada documento pertence-te diretamente, e criar, editar, listar, pesquisar ou abrir um documento já não pede nem mostra um titular."),
+                "fr" to listOf("Papiers : la notion de titulaire disparaît. Chaque document vous appartient directement, et créer, modifier, lister, rechercher ou ouvrir un document ne demande plus ni n'affiche de titulaire."),
+                "it" to listOf("Carte: il concetto di intestatario non esiste più. Ogni documento appartiene direttamente a te, e creare, modificare, elencare, cercare o aprire un documento non chiede né mostra più un intestatario."),
+                "de" to listOf("Papiere: Das Konzept des Inhabers entfällt. Jedes Dokument gehört direkt Ihnen, und Erstellen, Bearbeiten, Auflisten, Suchen oder Öffnen eines Dokuments fragt nicht mehr nach einem Inhaber und zeigt keinen an."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.13",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: boarding passes and tickets that use Aztec codes (such as Vueling) are now detected and decoded in screenshots, and their QR actions show the content to preview or copy."),
+                "es" to listOf("Papeles: las tarjetas de embarque y billetes que usan códigos Aztec (como Vueling) ahora se detectan y se decodifican en capturas, y sus acciones QR muestran el contenido para verlo o copiarlo."),
+                "ca" to listOf("Papers: les targetes d'embarcament i bitllets que fan servir codis Aztec (com Vueling) ara es detecten i es descodifiquen en captures, i les seves accions QR mostren el contingut per veure'l o copiar-lo."),
+                "gl" to listOf("Papeis: as tarxetas de embarque e billetes que usan códigos Aztec (como Vueling) agora detéctanse e descodifícanse en capturas, e as súas accións QR mostran o contido para velo ou copialo."),
+                "eu" to listOf("Paperak: Aztec kodeak erabiltzen dituzten ontzi-txartelak eta txartelak (adibidez Vueling) orain detektatu eta deskodetzen dira pantaila-kapturetan, eta haien QR ekintzek edukia erakusten dute ikusteko edo kopiatzeko."),
+                "pt" to listOf("Papéis: os cartões de embarque e bilhetes que usam códigos Aztec (como a Vueling) agora são detetados e descodificados em capturas, e as suas ações QR mostram o conteúdo para ver ou copiar."),
+                "fr" to listOf("Papiers : les cartes d'embarquement et billets qui utilisent des codes Aztec (comme Vueling) sont désormais détectés et décodés dans les captures, et leurs actions QR affichent le contenu pour le voir ou le copier."),
+                "it" to listOf("Carte: le carte d'imbarco e i biglietti che usano codici Aztec (come Vueling) ora vengono rilevati e decodificati negli screenshot, e le loro azioni QR mostrano il contenuto per visualizzarlo o copiarlo."),
+                "de" to listOf("Papiere: Bordkarten und Tickets mit Aztec-Codes (etwa Vueling) werden jetzt in Screenshots erkannt und decodiert, und ihre QR-Aktionen zeigen den Inhalt zum Ansehen oder Kopieren."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.12",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Android: free-text fields in instance and module settings now also start capitalized, so no prose input is left without capitalization."),
+                "es" to listOf("Android: los campos de texto libre de los ajustes de instancia y módulos también empiezan en mayúscula, para que ningún campo de texto quede sin capitalizar."),
+                "ca" to listOf("Android: els camps de text lliure dels ajustos d'instància i mòduls també comencen en majúscula, perquè cap camp de text quedi sense capitalitzar."),
+                "gl" to listOf("Android: os campos de texto libre dos axustes de instancia e módulos tamén comezan en maiúscula, para que ningún campo de texto quede sen capitalizar."),
+                "eu" to listOf("Android: instantzia eta moduluen ezarpenetako testu libreko eremuek ere maiuskularekin hasten dira, testu-eremu bat bera ere maiuskularik gabe ez geratzeko."),
+                "pt" to listOf("Android: os campos de texto livre das definições de instância e módulos também começam em maiúscula, para que nenhum campo de texto fique sem capitalizar."),
+                "fr" to listOf("Android : les champs de texte libre des paramètres d'instance et de modules commencent aussi par une majuscule, afin qu'aucun champ de texte ne reste sans capitalisation."),
+                "it" to listOf("Android: anche i campi di testo libero delle impostazioni di istanza e moduli iniziano con la maiuscola, così nessun campo di testo resta senza capitalizzazione."),
+                "de" to listOf("Android: Freitextfelder in Instanz- und Moduleinstellungen beginnen jetzt ebenfalls mit einem Großbuchstaben, damit kein Textfeld ohne Großschreibung bleibt."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.11",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Dates: the event form now has a searchable type picker, date and time pickers instead of typed dates, and time-shape options that fit on phones; text inputs across the app start capitalized."),
+                "es" to listOf("Fechas: el formulario de evento ahora tiene un selector de tipo con buscador, selectores de fecha y hora en lugar de escribir fechas, y opciones de forma de tiempo que caben en el móvil; los campos de texto de toda la app empiezan en mayúscula."),
+                "ca" to listOf("Dates: el formulari d'esdeveniment ara té un selector de tipus amb cerca, selectors de data i hora en lloc d'escriure dates, i opcions de forma de temps que caben al mòbil; els camps de text de tota l'app comencen en majúscula."),
+                "gl" to listOf("Datas: o formulario de evento agora ten un selector de tipo con busca, selectores de data e hora en lugar de escribir datas, e opcións de forma de tempo que caben no móbil; os campos de texto de toda a app comezan en maiúscula."),
+                "eu" to listOf("Datak: gertaeraren inprimakiak orain mota-hautatzaile bilaketarekin du, data- eta ordu-hautatzaileak datak idatzi beharrean, eta mugikorrean sartzen diren denbora-forma aukerak; app osoko testu-eremuek maiuskularekin hasten dira."),
+                "pt" to listOf("Datas: o formulário de evento agora tem um seletor de tipo com pesquisa, seletores de data e hora em vez de escrever datas, e opções de forma de tempo que cabem no telemóvel; os campos de texto de toda a app começam em maiúscula."),
+                "fr" to listOf("Dates : le formulaire d'événement propose désormais un sélecteur de type avec recherche, des sélecteurs de date et d'heure à la place de la saisie, et des options de forme horaire qui tiennent sur mobile ; les champs de texte de toute l'app commencent par une majuscule."),
+                "it" to listOf("Date: il modulo evento ora ha un selettore di tipo con ricerca, selettori di data e ora invece di digitare le date e opzioni di forma oraria che stanno sullo schermo del telefono; i campi di testo di tutta l'app iniziano con la maiuscola."),
+                "de" to listOf("Termine: Das Ereignisformular hat jetzt eine durchsuchbare Typauswahl, Datums- und Uhrzeitauswahl statt getippter Daten und Zeitform-Optionen, die aufs Smartphone passen; Texteingaben in der ganzen App beginnen mit einem Großbuchstaben."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.10",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: files are more visible and prettier: the document list shows a paperclip badge with the file count, the files card sits at the top of the detail with icon cards, size, date and a QR chip, and opening a document no longer asks for the screen lock just to list its files; files saved with an older version update the list with one unlock."),
+                "es" to listOf("Papeles: los archivos se ven más y son más bonitos: la lista de documentos muestra un clip con el número de archivos, la tarjeta de archivos está arriba del detalle con iconos, tamaño, fecha y chip QR, y abrir un documento ya no pide el bloqueo solo para mostrar sus archivos; los archivos guardados con una versión anterior actualizan la lista con un solo desbloqueo."),
+                "ca" to listOf("Papers: els fitxers es veuen més i són més bonics: la llista de documents mostra un clip amb el nombre de fitxers, la targeta de fitxers és a dalt del detall amb icones, mida, data i xip QR, i obrir un document ja no demana el bloqueig només per mostrar els fitxers; els fitxers desats amb una versió anterior actualitzen la llista amb un sol desbloqueig."),
+                "gl" to listOf("Papeis: os ficheiros vense máis e son máis bonitos: a lista de documentos mostra un clip co número de ficheiros, a tarxeta de ficheiros está arriba do detalle con iconas, tamaño, data e chip QR, e abrir un documento xa non pide o bloqueo só para mostrar os ficheiros; os ficheiros gardados cunha versión anterior actualizan a lista cun só desbloqueo."),
+                "eu" to listOf("Paperak: fitxategiak gehiago ikusten dira eta politagoak dira: dokumentuen zerrendak klip bat erakusten du fitxategi-kopuruarekin, fitxategi-txartela xehetasunaren goialdean dago ikonoekin, tamainarekin, datarekin eta QR txiparekin, eta dokumentu bat irekitzeak ez du blokeoa eskatzen fitxategiak erakusteko bakarrik; bertsio zahar batean gordetako fitxategiek zerrenda desblokeo bakarrekin eguneratzen dute."),
+                "pt" to listOf("Papéis: os ficheiros ficam mais visíveis e mais bonitos: a lista de documentos mostra um clipe com o número de ficheiros, o cartão de ficheiros está no topo do detalhe com ícones, tamanho, data e chip QR, e abrir um documento já não pede o bloqueio só para mostrar os ficheiros; os ficheiros guardados numa versão anterior atualizam a lista com um único desbloqueio."),
+                "fr" to listOf("Papiers : les fichiers sont plus visibles et plus jolis : la liste des documents affiche un trombone avec le nombre de fichiers, la carte des fichiers est en haut du détail avec des icônes, la taille, la date et une puce QR, et ouvrir un document ne demande plus le déverrouillage juste pour lister ses fichiers ; les fichiers enregistrés avec une ancienne version mettent la liste à jour en un seul déverrouillage."),
+                "it" to listOf("Carte: i file sono più visibili e più belli: l'elenco dei documenti mostra una graffetta con il numero di file, la scheda dei file è in cima al dettaglio con icone, dimensione, data e chip QR, e aprire un documento non chiede più lo sblocco solo per elencare i file; i file salvati con una versione precedente aggiornano l'elenco con un solo sblocco."),
+                "de" to listOf("Papiere: Dateien sind sichtbarer und schöner: Die Dokumentliste zeigt eine Büroklammer mit der Dateianzahl, die Dateikarte steht oben im Detail mit Symbolen, Größe, Datum und QR-Chip, und beim Öffnen eines Dokuments wird das Entsperren nicht mehr nur für die Dateiliste verlangt; mit einer älteren Version gespeicherte Dateien aktualisieren die Liste mit einmaligem Entsperren."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.9",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: clearer document creation and backup flows: prominent new-document button, attach files before saving, searchable category picker, holder help, date pickers, and clearer passphrase and backup restore copy."),
+                "es" to listOf("Papeles: creación de documentos y copias más claras: botón destacado de nuevo documento, adjuntar archivos antes de guardar, selector de categorías con búsqueda, ayuda del titular, selectores de fecha y textos más claros para la frase de paso y la restauración de copias."),
+                "ca" to listOf("Papers: creació de documents i còpies més clares: botó destacat de nou document, adjuntar fitxers abans de desar, selector de categories amb cerca, ajuda del titular, selectors de data i textos més clars per a la frase de pas i la restauració de còpies."),
+                "gl" to listOf("Papeis: creación de documentos e copias máis claras: botón destacado de novo documento, adxuntar ficheiros antes de gardar, selector de categorías con busca, axuda do titular, selectores de data e textos máis claros para a frase de paso e a restauración de copias."),
+                "eu" to listOf("Paperak: dokumentuen sorrera eta kopien fluxuak argiagoak: dokumentu berriaren botoi nabarmena, fitxategiak gorde aurretik erantsi, bilaketa duen kategoria-hautatzailea, titularraren laguntza, data-hautatzaileak eta pasaesaldi eta kopia berrezartzeko testu argiagoak."),
+                "pt" to listOf("Papéis: criação de documentos e cópias mais claras: botão destacado de novo documento, anexar ficheiros antes de guardar, seletor de categorias com pesquisa, ajuda do titular, seletores de data e textos mais claros para a frase-passe e o restauro de cópias."),
+                "fr" to listOf("Papiers : création de documents et sauvegardes plus claires : bouton Nouveau document mis en avant, ajout de fichiers avant l'enregistrement, sélecteur de catégories avec recherche, aide sur le titulaire, sélecteurs de date et textes plus clairs pour la phrase de passe et la restauration des copies."),
+                "it" to listOf("Carte: creazione di documenti e copie più chiare: pulsante Nuovo documento in evidenza, aggiunta di file prima del salvataggio, selettore di categorie con ricerca, aiuto sull'assegnatario, selettori di data e testi più chiari per la frase d'accesso e il ripristino delle copie."),
+                "de" to listOf("Papiere: klarere Dokumenterstellung und Sicherungen: hervorgehobene Schaltfläche Neues Dokument, Dateien vor dem Speichern anhängen, durchsuchbare Kategorieauswahl, Inhaber-Hilfe, Datumsauswahl und klarere Texte für Passphrase und Wiederherstellung von Sicherungen."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.8",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: QR codes in screenshots (such as boarding passes and tickets) are now detected and can be opened, and the QR type switch has a clearer, accessible design."),
+                "es" to listOf("Papeles: los códigos QR en capturas (como tarjetas de embarque y billetes) ahora se detectan y se pueden abrir, y el interruptor de tipo QR tiene un diseño más claro y accesible."),
+                "ca" to listOf("Papers: els codis QR en captures (com targetes d'embarcament i bitllets) ara es detecten i es poden obrir, i l'interruptor de tipus QR té un disseny més clar i accessible."),
+                "gl" to listOf("Papeis: os códigos QR en capturas (como tarxetas de embarque e billetes) agora detéctanse e pódense abrir, e o interruptor de tipo QR ten un deseño máis claro e accesible."),
+                "eu" to listOf("Paperak: pantaila-kapturetako QR kodeak (hala nola ontzi-txartelak eta txartelak) orain detektatu eta ireki daitezke, eta QR motako etengailuak diseinu argiagoa eta eskuragarriagoa du."),
+                "pt" to listOf("Papéis: os códigos QR em capturas (como cartões de embarque e bilhetes) agora são detetados e podem ser abertos, e o interruptor de tipo QR tem um design mais claro e acessível."),
+                "fr" to listOf("Papiers : les codes QR dans les captures d'écran (comme les cartes d'embarquement et les billets) sont désormais détectés et peuvent être ouverts, et l'interrupteur de type QR a un design plus clair et accessible."),
+                "it" to listOf("Carte: i codici QR negli screenshot (come carte d'imbarco e biglietti) ora vengono rilevati e possono essere aperti, e l'interruttore del tipo QR ha un design più chiaro e accessibile."),
+                "de" to listOf("Papiere: QR-Codes in Screenshots (etwa Bordkarten und Tickets) werden jetzt erkannt und können geöffnet werden, und der QR-Typ-Schalter hat ein klareres, barrierefreies Design."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.7",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: you can now send a document's files (PDF and photos) from its detail through the system share sheet."),
+                "es" to listOf("Papeles: ahora puedes enviar los archivos de un documento (PDF y fotos) desde su detalle a través del menú de compartir del sistema."),
+                "ca" to listOf("Papers: ara pots enviar els fitxers d'un document (PDF i fotos) des del seu detall a través del menú de compartir del sistema."),
+                "gl" to listOf("Papeis: agora podes enviar os ficheiros dun documento (PDF e fotos) desde o seu detalle a través do menú de compartir do sistema."),
+                "eu" to listOf("Paperak: orain dokumentu baten fitxategiak (PDFak eta argazkiak) bidal ditzakezu bere xehetasunetik sistemako partekatze-menuan bidez."),
+                "pt" to listOf("Papéis: agora podes enviar os ficheiros de um documento (PDF e fotos) a partir do seu detalhe através do menu de partilha do sistema."),
+                "fr" to listOf("Papiers : vous pouvez désormais envoyer les fichiers d'un document (PDF et photos) depuis son détail via le menu de partage du système."),
+                "it" to listOf("Carte: ora puoi inviare i file di un documento (PDF e foto) dal suo dettaglio tramite il menu di condivisione del sistema."),
+                "de" to listOf("Papiere: Du kannst die Dateien eines Dokuments (PDF und Fotos) jetzt über das System-Teilen-Menü aus der Detailansicht senden."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.6",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: fixed attaching photos and files, which failed with a save error on first use."),
+                "es" to listOf("Papeles: corregido el adjuntado de fotos y archivos, que fallaba con un error al guardar en el primer uso."),
+                "ca" to listOf("Papers: corregit l'adjuntat de fotos i fitxers, que fallava amb un error en desar el primer cop."),
+                "gl" to listOf("Papeis: corrixido o adxuntado de fotos e ficheiros, que fallaba cun erro ao gardar no primeiro uso."),
+                "eu" to listOf("Paperak: argazkiak eta fitxategiak eransteko akatsa konpondu da; lehen erabileran gordetzeko errorearekin huts egiten zuen."),
+                "pt" to listOf("Papéis: corrigido o anexo de fotos e ficheiros, que falhava com um erro ao guardar no primeiro uso."),
+                "fr" to listOf("Papiers : correction de l'ajout de photos et de fichiers, qui échouait avec une erreur d'enregistrement à la première utilisation."),
+                "it" to listOf("Carte: corretto l'aggiunta di foto e file, che al primo utilizzo falliva con un errore di salvataggio."),
+                "de" to listOf("Papiere: Das Anhängen von Fotos und Dateien wurde behoben; beim ersten Verwenden schlug das Speichern mit einem Fehler fehl."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.5",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: documents and holders are now strictly private to your account; shared household visibility is gone."),
+                "es" to listOf("Papeles: los documentos y titulares ahora son estrictamente privados de tu cuenta; desaparece la visibilidad compartida de hogar."),
+                "ca" to listOf("Papers: els documents i titulars ara són estrictament privats del teu compte; desapareix la visibilitat compartida de llar."),
+                "gl" to listOf("Papeis: os documentos e titulares agora son estritamente privados da túa conta; desaparece a visibilidade compartida de fogar."),
+                "eu" to listOf("Paperak: dokumentuak eta titularrak orain zure konturako pribatu hutsak dira; etxeko ikusgarritasun partekatua desagertu da."),
+                "pt" to listOf("Papéis: os documentos e titulares são agora estritamente privados da sua conta; desaparece a visibilidade partilhada de casa."),
+                "fr" to listOf("Papiers : les documents et titulaires sont désormais strictement privés à votre compte ; la visibilité partagée du foyer disparaît."),
+                "it" to listOf("Carte: documenti e intestatari sono ora strettamente privati del tuo account; la visibilità condivisa di famiglia non esiste più."),
+                "de" to listOf("Papiere: Dokumente und Inhaber sind jetzt streng privat für Ihr Konto; die gemeinsame Haushalts-Sichtbarkeit entfällt."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.4",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Home: dates and papers widgets now show translated labels and categories, and the + button adds New event and New document actions."),
+                "es" to listOf("Inicio: los widgets de fechas y papeles muestran ahora etiquetas y categorías traducidas, y el botón + añade las acciones Nuevo evento y Nuevo documento."),
+                "ca" to listOf("Inici: els widgets de dates i papers mostren ara etiquetes i categories traduïdes, i el botó + afegeix les accions Nou esdeveniment i Nou document."),
+                "gl" to listOf("Inicio: os widgets de datas e papeis amosan agora etiquetas e categorías traducidas, e o botón + engade as accións Novo evento e Novo documento."),
+                "eu" to listOf("Hasiera: daten eta paperen widgetek etiketak eta kategoriak itzulita erakusten dituzte orain, eta + botoiak Gertaera berria eta Dokumentu berria ekintzak gehitzen ditu."),
+                "pt" to listOf("Início: os widgets de datas e papéis mostram agora etiquetas e categorias traduzidas, e o botão + adiciona as ações Novo evento e Novo documento."),
+                "fr" to listOf("Accueil : les widgets Dates et Papiers affichent désormais des libellés et des catégories traduits, et le bouton + ajoute les actions Nouvel événement et Nouveau document."),
+                "it" to listOf("Home: i widget Date e Carte mostrano ora etichette e categorie tradotte, e il pulsante + aggiunge le azioni Nuovo evento e Nuovo documento."),
+                "de" to listOf("Start: Die Termine- und Papiere-Widgets zeigen jetzt übersetzte Bezeichnungen und Kategorien, und die Schaltfläche + ergänzt die Aktionen Neues Ereignis und Neues Dokument."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.3",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: the list now has a search box to filter by category, subject or holder, and tapping a document in the Expiring soon block opens it."),
+                "es" to listOf("Papeles: la lista tiene ahora un buscador para filtrar por categoría, asunto o titular, y pulsar un documento del bloque «Por vencer» lo abre."),
+                "ca" to listOf("Papers: la llista té ara un cercador per filtrar per categoria, assumpte o titular, i prémer un document del bloc «Per vèncer» l'obre."),
+                "gl" to listOf("Papeis: a lista ten agora un buscador para filtrar por categoría, asunto ou titular, e premer un documento do bloque «Por vencer» ábreo."),
+                "eu" to listOf("Paperak: zerrendak bilaketa-koadro bat du orain kategoria, gaia edo titularraren arabera iragazteko, eta «Laster iraungitzen» blokeko dokumentu bat sakatzeak ireki egiten du."),
+                "pt" to listOf("Papéis: a lista tem agora uma caixa de pesquisa para filtrar por categoria, assunto ou titular, e tocar num documento do bloco «A vencer» abre-o."),
+                "fr" to listOf("Papiers : la liste dispose désormais d'une barre de recherche pour filtrer par catégorie, objet ou titulaire, et toucher un document du bloc « Bientôt expiré » l'ouvre."),
+                "it" to listOf("Carte: l'elenco ha ora un campo di ricerca per filtrare per categoria, oggetto o titolare, e toccare un documento del blocco «In scadenza» lo apre."),
+                "de" to listOf("Papiere: Die Liste hat jetzt ein Suchfeld, um nach Kategorie, Betreff oder Inhaber zu filtern, und ein Tippen auf ein Dokument im Block „Bald ablaufend“ öffnet es."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.2",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Papers: taking a photo or importing an image now opens the document scanner, which crops and enhances each page automatically; multiple pages become separate encrypted photos and PDFs still upload unchanged."),
+                "es" to listOf("Papeles: hacer una foto o importar una imagen abre ahora el escáner de documentos, que recorta y mejora cada página automáticamente; las páginas múltiples se guardan como fotos cifradas independientes y los PDF siguen subiéndose sin cambios."),
+                "ca" to listOf("Papers: fer una foto o importar una imatge obre ara l'escàner de documents, que retalla i millora cada pàgina automàticament; les pàgines múltiples es guarden com a fotos xifrades independents i els PDF continuen pujant-se sense canvis."),
+                "gl" to listOf("Papeis: facer unha foto ou importar unha imaxe abre agora o escáner de documentos, que recorta e mellora cada páxina automaticamente; as páxinas múltiples gárdanse como fotos cifradas independentes e os PDF seguen subíndose sen cambios."),
+                "eu" to listOf("Paperak: argazki bat egin edo irudi bat inportatzeak dokumentu-eskanerra irekitzen du orain; honek orri bakoitza automatikoki moztu eta hobetzen du, orri anitzak argazki zifratu independente gisa gordetzen dira eta PDFak aldaketarik gabe igotzen jarraitzen dute."),
+                "pt" to listOf("Papéis: tirar uma foto ou importar uma imagem abre agora o digitalizador de documentos, que recorta e melhora cada página automaticamente; as páginas múltiplas guardam-se como fotos cifradas independentes e os PDF continuam a ser carregados sem alterações."),
+                "fr" to listOf("Papiers : prendre une photo ou importer une image ouvre désormais le scanner de documents, qui recadre et améliore chaque page automatiquement ; les pages multiples deviennent des photos chiffrées distinctes et les PDF sont toujours ajoutés tels quels."),
+                "it" to listOf("Carte: scattare una foto o importare un'immagine apre ora lo scanner di documenti, che ritaglia e migliora automaticamente ogni pagina; le pagine multiple diventano foto cifrate separate e i PDF continuano a essere caricati senza modifiche."),
+                "de" to listOf("Papiere: Beim Aufnehmen eines Fotos oder Importieren eines Bildes öffnet sich jetzt der Dokumentenscanner, der jede Seite automatisch zuschneidet und verbessert; mehrere Seiten werden zu separaten verschlüsselten Fotos und PDFs bleiben unverändert."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.1",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Administration: module settings declared as a select, such as Papers default visibility, now use a dropdown with translated options instead of a free-text field."),
+                "es" to listOf("Administración: los ajustes de módulo declarados como selector, como la visibilidad por defecto de Papeles, usan ahora un desplegable con las opciones traducidas en lugar de un campo de texto libre."),
+                "ca" to listOf("Administració: els ajustos de mòdul declarats com a selector, com la visibilitat per defecte de Papers, fan servir ara un desplegable amb les opcions traduïdes en lloc d'un camp de text lliure."),
+                "gl" to listOf("Administración: os axustes de módulo declarados como selector, como a visibilidade por defecto de Papeis, usan agora un despregable coas opcións traducidas en lugar dun campo de texto libre."),
+                "eu" to listOf("Administrazioa: hautatzaile gisa adierazitako modulu-ezarpenek, Paperak moduluaren ikusgarritasun lehenetsiak bezala, aukera itzuliak dituen goitibeherako zerrenda erabiltzen dute orain testu libreko eremuaren ordez."),
+                "pt" to listOf("Administração: as definições de módulo declaradas como seletor, como a visibilidade predefinida de Papéis, usam agora uma lista pendente com as opções traduzidas em vez de um campo de texto livre."),
+                "fr" to listOf("Administration : les paramètres de module déclarés comme sélecteur, comme la visibilité par défaut de Papiers, utilisent désormais une liste déroulante avec les options traduites au lieu d'un champ de texte libre."),
+                "it" to listOf("Amministrazione: le impostazioni di modulo dichiarate come selettore, come la visibilità predefinita di Carte, usano ora un menu a tendina con le opzioni tradotte invece di un campo di testo libero."),
+                "de" to listOf("Administration: als Auswahl deklarierte Moduleinstellungen, wie die Standard-Sichtbarkeit von Papiere, verwenden jetzt ein Dropdown mit übersetzten Optionen statt eines Freitextfelds."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.27.0",
+            date = "2026-12-22",
+            notes = mapOf(
+                "en" to listOf("Dates and Papers arrive together: family calendar with reminders and event categories, plus local encrypted documents with categories, QR actions and folder view."),
+                "es" to listOf("Fechas y Papeles llegan juntos: calendario familiar con recordatorios y categorías de eventos, además de documentos cifrados solo en tu teléfono con categorías, acciones QR y vista de carpetas."),
+                "ca" to listOf("Dates i Papers arriben junts: calendari familiar amb recordatoris i categories d'esdeveniments, a més de documents xifrats només al teu telèfon amb categories, accions QR i vista de carpetes."),
+                "gl" to listOf("Datas e Papeis chegan xuntos: calendario familiar con recordatorios e categorías de eventos, ademais de documentos cifrados só no teu teléfono con categorías, accións QR e vista de cartafoles."),
+                "eu" to listOf("Datak eta Paperak batera iritsi dira: familia-kalendarioa oroigarri eta gertaera-kategoriekin, eta telefonoan bakarrik zifratutako dokumentuak kategoria, QR ekintza eta karpeta-ikuspegiarekin."),
+                "pt" to listOf("Datas e Papéis chegam juntos: calendário familiar com lembretes e categorias de eventos, além de documentos cifrados só no teu telemóvel com categorias, ações QR e vista de pastas."),
+                "fr" to listOf("Dates et Papiers arrivent ensemble : calendrier familial avec rappels et catégories d'événements, ainsi que des documents chiffrés uniquement sur votre téléphone avec catégories, actions QR et vue par dossiers."),
+                "it" to listOf("Date e Carte arrivano insieme: calendario familiare con promemoria e categorie di eventi, più documenti cifrati solo sul telefono con categorie, azioni QR e vista a cartelle."),
+                "de" to listOf("Termine und Papiere kommen zusammen: Familienkalender mit Erinnerungen und Ereigniskategorien sowie nur auf dem Telefon verschlüsselte Dokumente mit Kategorien, QR-Aktionen und Ordneransicht."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.26.52",
             date = "2026-12-20",
             notes = mapOf(
@@ -744,15 +1329,42 @@ object Changelog {
             version = "0.26.4",
             date = "2026-12-15",
             notes = mapOf(
-                "en" to listOf("Finances: the shared space is now called group so it is not confused with the bank account.", "Finances: adding a bank account with the default type (Checking) now works again."),
-                "es" to listOf("Finanzas: el espacio compartido pasa a llamarse grupo para no confundirlo con la cuenta bancaria.", "Finanzas: añadir una cuenta bancaria con el tipo predeterminado (Corriente) vuelve a funcionar."),
-                "ca" to listOf("Finances: l'espai compartit passa a dir-se grup per no confondre'l amb el compte bancari.", "Finances: tornar a afegir un compte bancari amb el tipus predeterminat (Corrent) ja funciona."),
-                "gl" to listOf("Finanzas: o espazo compartido pasa a chamarse grupo para non confundilo coa conta bancaria.", "Finanzas: engadir unha conta bancaria co tipo predeterminado (Corrente) volve funcionar."),
-                "eu" to listOf("Finantzak: partekatutako gunea taldea deituko da aurrerantzean, banku-kontuarekin ez nahasteko.", "Finantzak: banku-kontu bat mota lehenetsiarekin (Korrontea) gehitzea berriro dabil."),
-                "pt" to listOf("Finanças: o espaço partilhado passa a chamar-se grupo para não o confundir com a conta bancária.", "Finanças: adicionar uma conta bancária com o tipo predefinido (Corrente) volta a funcionar."),
-                "fr" to listOf("Finances : l'espace partagé s'appelle désormais groupe pour ne pas le confondre avec le compte bancaire.", "Finances : ajouter un compte bancaire avec le type par défaut (Courant) fonctionne à nouveau."),
-                "it" to listOf("Finanze: lo spazio condiviso ora si chiama gruppo per non confonderlo con il conto bancario.", "Finanze: aggiungere un conto bancario con il tipo predefinito (Corrente) funziona di nuovo."),
-                "de" to listOf("Finanzen: Der gemeinsame Bereich heißt jetzt Gruppe, damit er nicht mit dem Bankkonto verwechselt wird.", "Finanzen: Das Hinzufügen eines Bankkontos mit dem Standardtyp (Girokonto) funktioniert wieder."),
+                "en" to listOf(
+                    "Finances: the shared space is now called group so it is not confused with the bank account.",
+                    "Finances: adding a bank account with the default type (Checking) now works again.",
+                ),
+                "es" to listOf(
+                    "Finanzas: el espacio compartido pasa a llamarse grupo para no confundirlo con la cuenta bancaria.",
+                    "Finanzas: añadir una cuenta bancaria con el tipo predeterminado (Corriente) vuelve a funcionar.",
+                ),
+                "ca" to listOf(
+                    "Finances: l'espai compartit passa a dir-se grup per no confondre'l amb el compte bancari.",
+                    "Finances: tornar a afegir un compte bancari amb el tipus predeterminat (Corrent) ja funciona.",
+                ),
+                "gl" to listOf(
+                    "Finanzas: o espazo compartido pasa a chamarse grupo para non confundilo coa conta bancaria.",
+                    "Finanzas: engadir unha conta bancaria co tipo predeterminado (Corrente) volve funcionar.",
+                ),
+                "eu" to listOf(
+                    "Finantzak: partekatutako gunea taldea deituko da aurrerantzean, banku-kontuarekin ez nahasteko.",
+                    "Finantzak: banku-kontu bat mota lehenetsiarekin (Korrontea) gehitzea berriro dabil.",
+                ),
+                "pt" to listOf(
+                    "Finanças: o espaço partilhado passa a chamar-se grupo para não o confundir com a conta bancária.",
+                    "Finanças: adicionar uma conta bancária com o tipo predefinido (Corrente) volta a funcionar.",
+                ),
+                "fr" to listOf(
+                    "Finances : l'espace partagé s'appelle désormais groupe pour ne pas le confondre avec le compte bancaire.",
+                    "Finances : ajouter un compte bancaire avec le type par défaut (Courant) fonctionne à nouveau.",
+                ),
+                "it" to listOf(
+                    "Finanze: lo spazio condiviso ora si chiama gruppo per non confonderlo con il conto bancario.",
+                    "Finanze: aggiungere un conto bancario con il tipo predefinito (Corrente) funziona di nuovo.",
+                ),
+                "de" to listOf(
+                    "Finanzen: Der gemeinsame Bereich heißt jetzt Gruppe, damit er nicht mit dem Bankkonto verwechselt wird.",
+                    "Finanzen: Das Hinzufügen eines Bankkontos mit dem Standardtyp (Girokonto) funktioniert wieder.",
+                ),
             ),
         ),
         ChangelogEntry(
@@ -873,6 +1485,279 @@ object Changelog {
             ),
         ),
         ChangelogEntry(
+            version = "0.24.16",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf("Papers: browse by category folders and remember your last view."),
+                "es" to listOf("Papeles: explora por categorías como carpetas y recuerda tu última vista."),
+                "ca" to listOf("Papers: navega per categories com a carpetes i recorda la teva última vista."),
+                "gl" to listOf("Papeis: explora por categorías como cartafoles e lembra a túa última vista."),
+                "eu" to listOf("Paperak: arakatu kategoriaka karpeta gisa eta gogoratu azken ikuspegia."),
+                "pt" to listOf("Papéis: explora por categorias como pastas e lembra a tua última vista."),
+                "fr" to listOf("Papiers : parcourez les catégories comme des dossiers et retrouvez votre dernière vue."),
+                "it" to listOf("Carte: esplora per categorie come cartelle e ricorda l'ultima vista."),
+                "de" to listOf("Papiere: nach Kategorien als Ordner stöbern und die letzte Ansicht merken."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.15",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf("Papers: 10 groups and 38 categories, with colours and icons."),
+                "es" to listOf("Papeles: 10 grupos y 38 categorías, con colores e iconos."),
+                "ca" to listOf("Papers: 10 grups i 38 categories, amb colors i icones."),
+                "gl" to listOf("Papeis: 10 grupos e 38 categorías, con cores e iconas."),
+                "eu" to listOf("Paperak: 10 talde eta 38 kategoria, kolore eta ikonoekin."),
+                "pt" to listOf("Papéis: 10 grupos e 38 categorias, com cores e ícones."),
+                "fr" to listOf("Papiers : 10 groupes et 38 catégories, avec couleurs et icônes."),
+                "it" to listOf("Carte: 10 gruppi e 38 categorie, con colori e icone."),
+                "de" to listOf("Papiere: 10 Gruppen und 38 Kategorien, mit Farben und Symbolen."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.14",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf("Papers: give every category its own colour and icon."),
+                "es" to listOf("Papeles: cada categoría tiene ahora su propio color e icono."),
+                "ca" to listOf("Papers: cada categoria té ara el seu propi color i icona."),
+                "gl" to listOf("Papeis: cada categoría ten agora a súa propia cor e icona."),
+                "eu" to listOf("Paperak: kategoria bakoitzak orain bere kolorea eta ikonoa ditu."),
+                "pt" to listOf("Papéis: cada categoria tem agora a sua própria cor e ícone."),
+                "fr" to listOf("Papiers : chaque catégorie a désormais sa propre couleur et son icône."),
+                "it" to listOf("Carte: ogni categoria ha ora il proprio colore e la propria icona."),
+                "de" to listOf("Papiere: Jede Kategorie hat jetzt ihre eigene Farbe und ihr eigenes Symbol."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.13",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf("Papers: detect QR codes in local attachments and view, copy or open them with confirmation."),
+                "es" to listOf("Papeles: detecta códigos QR en los adjuntos locales y permite verlos, copiarlos o abrirlos con confirmación."),
+                "ca" to listOf("Papers: detecta codis QR als adjunts locals i permet veure'ls, copiar-los o obrir-los amb confirmació."),
+                "gl" to listOf("Papeis: detecta códigos QR nos anexos locais e permite velos, copialos ou abrilos con confirmación."),
+                "eu" to listOf("Paperak: tokiko eranskinetan QR kodeak detektatzen ditu eta berrikusteko, kopiatzeko edo baieztapenarekin irekitzeko aukera ematen du."),
+                "pt" to listOf("Papéis: deteta códigos QR nos anexos locais e permite vê-los, copiá-los ou abri-los com confirmação."),
+                "fr" to listOf("Papiers : détecte les QR codes dans les pièces jointes locales et permet de les afficher, copier ou ouvrir avec confirmation."),
+                "it" to listOf("Carte: rileva i codici QR negli allegati locali e permette di vederli, copiarli o aprirli con conferma."),
+                "de" to listOf("Papiere: erkennt QR-Codes in lokalen Anhängen und zeigt, kopiert oder öffnet sie mit Bestätigung."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.12",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf("Papers: keep local encrypted attachments under the app's private folder."),
+                "es" to listOf("Papeles: guarda los adjuntos locales cifrados en la carpeta privada de la app."),
+                "ca" to listOf("Papers: desa els adjunts locals xifrats a la carpeta privada de l'app."),
+                "gl" to listOf("Papeis: garda os anexos locais cifrados na carpeta privada da app."),
+                "eu" to listOf("Paperak: gorde tokiko eranskin zifratuak aplikazioaren karpeta pribatuan."),
+                "pt" to listOf("Papéis: guarda os anexos locais cifrados na pasta privada da app."),
+                "fr" to listOf("Papiers : conservez les pièces jointes locales chiffrées dans le dossier privé de l'application."),
+                "it" to listOf("Carte: salva gli allegati locali cifrati nella cartella privata dell'app."),
+                "de" to listOf("Papiere: Verschlüsselte lokale Anhänge im privaten App-Ordner speichern."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.11",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf("Papers: export and import your encrypted local files when moving to another phone."),
+                "es" to listOf("Papeles: exporta e importa tus archivos locales cifrados al cambiar de teléfono."),
+                "ca" to listOf("Papers: exporta i importa els teus fitxers locals xifrats en canviar de telèfon."),
+                "gl" to listOf("Papeis: exporta e importa os teus ficheiros locais cifrados ao cambiar de teléfono."),
+                "eu" to listOf("Paperak: esportatu eta inportatu zure fitxategi lokal zifratuak telefonoa aldatzean."),
+                "pt" to listOf("Papéis: exporta e importa os teus ficheiros locais cifrados ao mudar de telemóvel."),
+                "fr" to listOf("Papiers : exportez et importez vos fichiers locaux chiffrés lors d'un changement de téléphone."),
+                "it" to listOf("Carte: esporta e importa i tuoi file locali cifrati quando cambi telefono."),
+                "de" to listOf("Papiere: Exportiere und importiere deine verschlüsselten lokalen Dateien beim Telefonwechsel."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.10",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf("Papers: list, create and renew your documents, and keep their photos and PDFs encrypted only on this phone."),
+                "es" to listOf("Papeles: consulta, crea y renueva tus documentos, y guarda sus fotos y PDF cifrados solo en este teléfono."),
+                "ca" to listOf("Papers: consulta, crea i renova els teus documents, i desa'n les fotos i PDF xifrats només en aquest telèfon."),
+                "gl" to listOf("Papeis: consulta, crea e renova os teus documentos, e garda as súas fotos e PDF cifrados só neste teléfono."),
+                "eu" to listOf("Paperak: ikusi, sortu eta berritu zure dokumentuak, eta gorde haien argazkiak eta PDFak telefono honetan soilik zifratuta."),
+                "pt" to listOf("Papéis: consulta, cria e renova os teus documentos, e guarda as suas fotos e PDF cifrados apenas neste telemóvel."),
+                "fr" to listOf("Papiers : consultez, créez et renouvelez vos documents, et enregistrez leurs photos et PDF chiffrés uniquement sur ce téléphone."),
+                "it" to listOf("Carte: consulta, crea e rinnova i tuoi documenti, e salva le loro foto e PDF cifrati solo su questo telefono."),
+                "de" to listOf("Papiere: Dokumente ansehen, erstellen und verlängern sowie ihre Fotos und PDFs verschlüsselt nur auf diesem Telefon speichern."),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.9",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Dates: event categories with colours and icons grouped by family, school, health, leisure and travel, home and life, and others.",
+                    "Papers: save document photos and PDFs encrypted only on this phone.",
+                ),
+                "es" to listOf(
+                    "Fechas: categorías de eventos con colores e iconos agrupadas en familia, colegio, salud, ocio y viajes, casa y vida, y otros.",
+                    "Papeles: guarda fotos y PDF de los documentos cifrados solo en este teléfono.",
+                ),
+                "ca" to listOf(
+                    "Dates: categories d'esdeveniments amb colors i icones agrupades en família, escola, salut, lleure i viatges, casa i vida, i altres.",
+                    "Papers: desa fotos i PDF dels documents xifrats només en aquest telèfon.",
+                ),
+                "gl" to listOf(
+                    "Datas: categorías de eventos con cores e iconas agrupadas en familia, escola, saúde, ocio e viaxes, casa e vida, e outros.",
+                    "Papeis: garda fotos e PDF dos documentos cifrados só neste teléfono.",
+                ),
+                "eu" to listOf(
+                    "Datak: gertaeren kategoriak kolore eta ikonoekin, familia, eskola, osasuna, aisia eta bidaiak, etxea eta bizitza, eta besteak taldeetan.",
+                    "Paperak: dokumentuen argazkiak eta PDFak gorde telefono honetan soilik zifratuta.",
+                ),
+                "pt" to listOf(
+                    "Datas: categorias de eventos com cores e ícones agrupadas em família, escola, saúde, lazer e viagens, casa e vida, e outros.",
+                    "Papéis: guarda fotos e PDF dos documentos cifrados apenas neste telemóvel.",
+                ),
+                "fr" to listOf(
+                    "Dates : catégories d'événements avec couleurs et icônes, regroupées en famille, école, santé, loisirs et voyages, maison et vie, et autres.",
+                    "Papiers : enregistrez les photos et PDF des documents chiffrés uniquement sur ce téléphone.",
+                ),
+                "it" to listOf(
+                    "Date: categorie di eventi con colori e icone raggruppate in famiglia, scuola, salute, tempo libero e viaggi, casa e vita, e altro.",
+                    "Carte: salva foto e PDF dei documenti cifrati solo su questo telefono.",
+                ),
+                "de" to listOf(
+                    "Termine: Ereigniskategorien mit Farben und Symbolen, gruppiert in Familie, Schule, Gesundheit, Freizeit und Reisen, Haus und Leben sowie Sonstiges.",
+                    "Papiere: Fotos und PDFs von Dokumenten verschlüsselt nur auf diesem Telefon speichern.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.8",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Dates: new family calendar module with upcoming events, month view, reminders, participants and a home widget.",
+                    "Papers: the papers module now uses its new name and API route.",
+                ),
+                "es" to listOf(
+                    "Fechas: nuevo módulo de calendario familiar con próximos eventos, vista mensual, recordatorios, participantes y un widget en el inicio.",
+                    "Papeles: el módulo de papeles usa ya su nuevo nombre y ruta de API.",
+                ),
+                "ca" to listOf(
+                    "Dates: nou mòdul de calendari familiar amb propers esdeveniments, vista mensual, recordatoris, participants i un widget a l'inici.",
+                    "Papers: el mòdul de papers ja fa servir el seu nou nom i ruta d'API.",
+                ),
+                "gl" to listOf(
+                    "Datas: novo módulo de calendario familiar con próximos eventos, vista mensual, recordatorios, participantes e un widget no inicio.",
+                    "Papeis: o módulo de papeis xa usa o seu novo nome e ruta de API.",
+                ),
+                "eu" to listOf(
+                    "Datak: familia-kalendarioaren modulu berria, hurrengo gertaerekin, hileroko ikuspegiarekin, oroigarriekin, parte-hartzaileekin eta hasierako widget batekin.",
+                    "Paperak: paperen moduluak bere izen berria eta API bidea erabiltzen ditu orain.",
+                ),
+                "pt" to listOf(
+                    "Datas: novo módulo de calendário familiar com próximos eventos, vista mensal, lembretes, participantes e um widget no início.",
+                    "Papéis: o módulo de papéis já usa o seu novo nome e rota de API.",
+                ),
+                "fr" to listOf(
+                    "Dates : nouveau module de calendrier familial avec événements à venir, vue mensuelle, rappels, participants et un widget sur l'accueil.",
+                    "Papiers : le module papiers utilise désormais son nouveau nom et sa nouvelle route d'API.",
+                ),
+                "it" to listOf(
+                    "Date: nuovo modulo calendario familiare con prossimi eventi, vista mensile, promemoria, partecipanti e un widget nella schermata iniziale.",
+                    "Carte: il modulo carte usa ora il nuovo nome e la nuova rotta API.",
+                ),
+                "de" to listOf(
+                    "Termine: neues Familienkalender-Modul mit anstehenden Ereignissen, Monatsansicht, Erinnerungen, Teilnehmenden und einem Startbildschirm-Widget.",
+                    "Papiere: Das Papiere-Modul verwendet jetzt seinen neuen Namen und seine neue API-Route.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.7",
+            date = "2026-12-21",
+            notes = mapOf(
+                "en" to listOf(
+                    "Notifications: date reminders now show their new name in the notification settings.",
+                    "Documents: see expiry labels, the due-soon block and filters by category and group.",
+                ),
+                "es" to listOf(
+                    "Notificaciones: los recordatorios de fechas se muestran con su nuevo nombre en los ajustes de notificaciones.",
+                    "Documentos: consulta las etiquetas de caducidad, el bloque «Por vencer» y los filtros por categoría y grupo.",
+                ),
+                "ca" to listOf(
+                    "Notificacions: els recordatoris de dates es mostren amb el seu nou nom als ajustos de notificacions.",
+                    "Documents: consulta les etiquetes de caducitat, el bloc «Per vèncer» i els filtres per categoria i grup.",
+                ),
+                "gl" to listOf(
+                    "Notificacións: os lembretes de datas amósanse co seu novo nome nos axustes de notificacións.",
+                    "Documentos: consulta as etiquetas de caducidade, o bloque «Por vencer» e os filtros por categoría e grupo.",
+                ),
+                "eu" to listOf(
+                    "Jakinarazpenak: daten oroigarriak beren izen berriarekin erakusten dira jakinarazpen-ezarpenetan.",
+                    "Dokumentuak: ikusi iraungitze-etiketak, «Laster iraungitzen» blokea eta kategoria eta taldeko iragazkiak.",
+                ),
+                "pt" to listOf(
+                    "Notificações: os lembretes de datas aparecem com o seu novo nome nas definições de notificações.",
+                    "Documentos: consulta as etiquetas de validade, o bloco «A vencer» e os filtros por categoria e grupo.",
+                ),
+                "fr" to listOf(
+                    "Notifications : les rappels de dates s'affichent sous leur nouveau nom dans les réglages de notifications.",
+                    "Documents : consultez les étiquettes d'expiration, le bloc « Bientôt expiré » et les filtres par catégorie et groupe.",
+                ),
+                "it" to listOf(
+                    "Notifiche: i promemoria date compaiono con il proprio nuovo nome nelle impostazioni delle notifiche.",
+                    "Documenti: consulta le etichette di scadenza, il blocco «In scadenza» e i filtri per categoria e gruppo.",
+                ),
+                "de" to listOf(
+                    "Benachrichtigungen: Terminerinnerungen erscheinen mit ihrem neuen Namen in den Benachrichtigungseinstellungen.",
+                    "Dokumente: Ablauf-Labels, den Block „Bald ablaufend“ und Filter nach Kategorie und Gruppe ansehen.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
+            version = "0.24.6",
+            date = "2026-12-20",
+            notes = mapOf(
+                "en" to listOf(
+                    "Notifications: event reminders show their own name in the notification settings.",
+                    "Documents: enter a document's number and reveal it only when you ask.",
+                ),
+                "es" to listOf(
+                    "Notificaciones: los recordatorios de eventos se muestran con su propio nombre en los ajustes de notificaciones.",
+                    "Documentos: escribe el número de un documento y muéstralo solo cuando lo pidas.",
+                ),
+                "ca" to listOf(
+                    "Notificacions: els recordatoris d'esdeveniments es mostren amb el seu propi nom als ajustos de notificacions.",
+                    "Documents: escriu el número d'un document i mostra'l només quan ho demanis.",
+                ),
+                "gl" to listOf(
+                    "Notificacións: os lembretes de eventos amósanse co seu propio nome nos axustes de notificacións.",
+                    "Documentos: escribe o número dun documento e amósao só cando o pidas.",
+                ),
+                "eu" to listOf(
+                    "Jakinarazpenak: gertaeren oroigarriak beren izenarekin erakusten dira jakinarazpen-ezarpenetan.",
+                    "Dokumentuak: idatzi dokumentu baten zenbakia eta erakutsi eskatzen duzunean bakarrik.",
+                ),
+                "pt" to listOf(
+                    "Notificações: os lembretes de eventos aparecem com o seu próprio nome nas definições de notificações.",
+                    "Documentos: escreve o número de um documento e mostra-o apenas quando o pedires.",
+                ),
+                "fr" to listOf(
+                    "Notifications : les rappels d'événements s'affichent sous leur propre nom dans les réglages de notifications.",
+                    "Documents : saisissez le numéro d'un document et affichez-le uniquement lorsque vous le demandez.",
+                ),
+                "it" to listOf(
+                    "Notifiche: i promemoria eventi compaiono con il proprio nome nelle impostazioni delle notifiche.",
+                    "Documenti: inserisci il numero di un documento e mostralo solo quando lo chiedi.",
+                ),
+                "de" to listOf(
+                    "Benachrichtigungen: Ereigniserinnerungen erscheinen mit ihrem eigenen Namen in den Benachrichtigungseinstellungen.",
+                    "Dokumente: Gib die Nummer eines Dokuments ein und zeige sie nur auf Anfrage an.",
+                ),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.24.5",
             date = "2026-12-10",
             notes = mapOf(
@@ -960,66 +1845,30 @@ object Changelog {
             version = "0.24.3",
             date = "2026-12-09",
             notes = mapOf(
-                "en" to listOf(
-                    "Connections: Settings and Support now open the assistants you approved, where you can disconnect each one.",
-                ),
-                "es" to listOf(
-                    "Conexiones: Ajustes y Soporte abren los asistentes que has autorizado, con un botón para desconectar cada uno.",
-                ),
-                "ca" to listOf(
-                    "Connexions: Configuració i Suport obren els assistents que has autoritzat, amb un botó per desconnectar-ne cadascun.",
-                ),
-                "gl" to listOf(
-                    "Conexións: Axustes e Soporte abren os asistentes que autorizaches, cun botón para desconectar cada un.",
-                ),
-                "eu" to listOf(
-                    "Konexioak: Ezarpenek eta Laguntzak baimendu dituzun laguntzaileak irekitzen dituzte, bakoitza deskonektatzeko botoiarekin.",
-                ),
-                "pt" to listOf(
-                    "Ligações: Definições e Suporte abrem os assistentes que autorizaste, com um botão para desligar cada um.",
-                ),
-                "fr" to listOf(
-                    "Connexions : Paramètres et Assistance ouvrent les assistants que vous avez autorisés, avec un bouton pour déconnecter chacun.",
-                ),
-                "it" to listOf(
-                    "Connessioni: Impostazioni e Assistenza aprono gli assistenti che hai autorizzato, con un pulsante per disconnetterli.",
-                ),
-                "de" to listOf(
-                    "Verbindungen: Einstellungen und Support öffnen die Assistenten, die du autorisiert hast, mit einem Knopf zum Trennen.",
-                ),
+                "en" to listOf("Connections: Settings and Support now open the assistants you approved, where you can disconnect each one."),
+                "es" to listOf("Conexiones: Ajustes y Soporte abren los asistentes que has autorizado, con un botón para desconectar cada uno."),
+                "ca" to listOf("Connexions: Configuració i Suport obren els assistents que has autoritzat, amb un botó per desconnectar-ne cadascun."),
+                "gl" to listOf("Conexións: Axustes e Soporte abren os asistentes que autorizaches, cun botón para desconectar cada un."),
+                "eu" to listOf("Konexioak: Ezarpenek eta Laguntzak baimendu dituzun laguntzaileak irekitzen dituzte, bakoitza deskonektatzeko botoiarekin."),
+                "pt" to listOf("Ligações: Definições e Suporte abrem os assistentes que autorizaste, com um botão para desligar cada um."),
+                "fr" to listOf("Connexions : Paramètres et Assistance ouvrent les assistants que vous avez autorisés, avec un bouton pour déconnecter chacun."),
+                "it" to listOf("Connessioni: Impostazioni e Assistenza aprono gli assistenti che hai autorizzato, con un pulsante per disconnetterli."),
+                "de" to listOf("Verbindungen: Einstellungen und Support öffnen die Assistenten, die du autorisiert hast, mit einem Knopf zum Trennen."),
             ),
         ),
         ChangelogEntry(
             version = "0.24.2",
             date = "2026-12-09",
             notes = mapOf(
-                "en" to listOf(
-                    "Support reaches the app: Settings → Support opens the AI integration page and the frequently asked questions of your instance, in the browser.",
-                ),
-                "es" to listOf(
-                    "El soporte llega a la app: Ajustes → Soporte abre en el navegador la página de integración con IA y las preguntas frecuentes de tu instancia.",
-                ),
-                "ca" to listOf(
-                    "El suport arriba a l'app: Configuració → Suport obre al navegador la pàgina d'integració amb IA i les preguntes freqüents de la teva instància.",
-                ),
-                "gl" to listOf(
-                    "O soporte chega á app: Axustes → Soporte abre no navegador a páxina de integración con IA e as preguntas frecuentes da túa instancia.",
-                ),
-                "eu" to listOf(
-                    "Laguntza appera iristen da: Ezarpenak → Laguntza atalean zure instantziako IA integrazioaren orria eta ohiko galderak irekitzen dira nabigatzailean.",
-                ),
-                "pt" to listOf(
-                    "O suporte chega à app: Definições → Suporte abre no navegador a página de integração com IA e as perguntas frequentes da tua instância.",
-                ),
-                "fr" to listOf(
-                    "L'assistance arrive dans l'app : Paramètres → Assistance ouvre dans le navigateur la page d'intégration IA et les questions fréquentes de votre instance.",
-                ),
-                "it" to listOf(
-                    "L'assistenza arriva nell'app: Impostazioni → Assistenza apre nel browser la pagina di integrazione IA e le domande frequenti della tua istanza.",
-                ),
-                "de" to listOf(
-                    "Support kommt in die App: Einstellungen → Support öffnet im Browser die KI-Integrationsseite und die häufigen Fragen deiner Instanz.",
-                ),
+                "en" to listOf("Support reaches the app: Settings → Support opens the AI integration page and the frequently asked questions of your instance, in the browser."),
+                "es" to listOf("El soporte llega a la app: Ajustes → Soporte abre en el navegador la página de integración con IA y las preguntas frecuentes de tu instancia."),
+                "ca" to listOf("El suport arriba a l'app: Configuració → Suport obre al navegador la pàgina d'integració amb IA i les preguntes freqüents de la teva instància."),
+                "gl" to listOf("O soporte chega á app: Axustes → Soporte abre no navegador a páxina de integración con IA e as preguntas frecuentes da túa instancia."),
+                "eu" to listOf("Laguntza appera iristen da: Ezarpenak → Laguntza atalean zure instantziako IA integrazioaren orria eta ohiko galderak irekitzen dira nabigatzailean."),
+                "pt" to listOf("O suporte chega à app: Definições → Suporte abre no navegador a página de integração com IA e as perguntas frequentes da tua instância."),
+                "fr" to listOf("L'assistance arrive dans l'app : Paramètres → Assistance ouvre dans le navigateur la page d'intégration IA et les questions fréquentes de votre instance."),
+                "it" to listOf("L'assistenza arriva nell'app: Impostazioni → Assistenza apre nel browser la pagina di integrazione IA e le domande frequenti della tua istanza."),
+                "de" to listOf("Support kommt in die App: Einstellungen → Support öffnet im Browser die KI-Integrationsseite und die häufigen Fragen deiner Instanz."),
             ),
         ),
         ChangelogEntry(
@@ -1110,13 +1959,13 @@ object Changelog {
             version = "0.23.1",
             date = "2026-12-04",
             notes = mapOf(
-                "es" to listOf(
-                    "«Grupo» pasa a llamarse «lista» en toda la app: la portada, los ajustes y el panel hablan de listas.",
-                    "Fuera la carpeta personal: una cuenta nueva empieza sin listas y crea las que necesite. Las que ya tenías siguen como listas normales, con sus tareas, y se pueden compartir, poner power o borrar desde el primer día.",
-                ),
                 "en" to listOf(
                     "“Group” is now “list” everywhere: the front door, the settings and the panel speak of lists.",
                     "The personal folder is gone: a new account starts with no lists and creates the ones it needs. The ones you already had stay as normal lists with their tasks, and can be shared, powered or deleted from day one.",
+                ),
+                "es" to listOf(
+                    "«Grupo» pasa a llamarse «lista» en toda la app: la portada, los ajustes y el panel hablan de listas.",
+                    "Fuera la carpeta personal: una cuenta nueva empieza sin listas y crea las que necesite. Las que ya tenías siguen como listas normales, con sus tareas, y se pueden compartir, poner power o borrar desde el primer día.",
                 ),
                 "ca" to listOf(
                     "«Grup» passa a dir-se «llista» a tota l'aplicació: la portada, els ajustos i el panell parlen de llistes.",
@@ -1152,15 +2001,15 @@ object Changelog {
             version = "0.23.0",
             date = "2026-11-29",
             notes = mapOf(
-                "es" to listOf(
-                    "NotNow separa la planificación del vencimiento: una tarea puntual puede llevar el día en que quieres hacerla y el día límite, cada uno con su hora.",
-                    "La lista ordena por lo planificado y luego por lo que vence, y el filtro «Planificadas» deja solo las que tienen día.",
-                    "A la hora planificada llega un aviso, y la tarjeta se pinta vencida en cuanto pasa el vencimiento, no al día siguiente.",
-                ),
                 "en" to listOf(
                     "NotNow separates planning from deadlines: a one-off task can carry the day you want to do it and the day it is due, each with its own time.",
                     "The list orders by what is planned and then by what is due, and the “Planned” filter keeps only the tasks with a day.",
                     "A notice arrives at the planned time, and the card turns overdue the moment the deadline passes, not the next day.",
+                ),
+                "es" to listOf(
+                    "NotNow separa la planificación del vencimiento: una tarea puntual puede llevar el día en que quieres hacerla y el día límite, cada uno con su hora.",
+                    "La lista ordena por lo planificado y luego por lo que vence, y el filtro «Planificadas» deja solo las que tienen día.",
+                    "A la hora planificada llega un aviso, y la tarjeta se pinta vencida en cuanto pasa el vencimiento, no al día siguiente.",
                 ),
                 "ca" to listOf(
                     "NotNow separa la planificació del venciment: una tasca puntual pot portar el dia en què vols fer-la i el dia límit, cadascun amb la seva hora.",
@@ -1203,49 +2052,30 @@ object Changelog {
             version = "0.22.4",
             date = "2026-12-02",
             notes = mapOf(
-                "es" to listOf(
-                    "Corregido el cierre de sesión al volver a la app: si el sistema había cerrado el proceso mientras estaba en segundo plano, al recuperarla se restaura la sesión guardada en vez de pedirte entrar como si se hubiera revocado.",
-                ),
-                "en" to listOf(
-                    "Fixed being signed out when coming back to the app: if the system had closed the process while it was in the background, the saved session is restored instead of asking you to sign in as if it had been revoked.",
-                ),
-                "ca" to listOf(
-                    "Corregit el tancament de sessió en tornar a l'aplicació: si el sistema havia tancat el procés mentre era en segon pla, en recuperar-la es restaura la sessió desada en lloc de demanar-te entrar com si s'hagués revocat.",
-                ),
-                "gl" to listOf(
-                    "Corrixido o peche de sesión ao volver á aplicación: se o sistema pechara o proceso mentres estaba en segundo plano, ao recuperala restáurase a sesión gardada en vez de pedirche entrar coma se se revocase.",
-                ),
-                "eu" to listOf(
-                    "Zuzenduta aplikaziora itzultzean saioa ixtea: sistemak prozesua bigarren planoan zegoela itxi bazuen, berreskuratzean gordetako saioa berrezartzen da, baliogabetu balitz bezala sartzeko eskatzen dizun ordez.",
-                ),
-                "pt" to listOf(
-                    "Corrigido o fecho da sessão ao voltar à aplicação: se o sistema tivesse fechado o processo enquanto estava em segundo plano, ao recuperá-la restaura-se a sessão guardada em vez de pedir para entrar como se tivesse sido revogada.",
-                ),
-                "fr" to listOf(
-                    "Correction de la déconnexion au retour dans l'application : si le système avait fermé le processus en arrière-plan, la session enregistrée est restaurée au lieu de vous demander de vous reconnecter comme si elle avait été révoquée.",
-                ),
-                "it" to listOf(
-                    "Corretto il logout al ritorno nell'app: se il sistema aveva chiuso il processo in background, al ripristino viene recuperata la sessione salvata invece di chiederti di accedere come se fosse stata revocata.",
-                ),
-                "de" to listOf(
-                    "Behoben: Beim Zurückkehren in die App wurde man abgemeldet. Hatte das System den Prozess im Hintergrund beendet, wird die gespeicherte Sitzung jetzt wiederhergestellt, statt nach der Anmeldung zu fragen, als wäre sie widerrufen worden.",
-                ),
+                "en" to listOf("Fixed being signed out when coming back to the app: if the system had closed the process while it was in the background, the saved session is restored instead of asking you to sign in as if it had been revoked."),
+                "es" to listOf("Corregido el cierre de sesión al volver a la app: si el sistema había cerrado el proceso mientras estaba en segundo plano, al recuperarla se restaura la sesión guardada en vez de pedirte entrar como si se hubiera revocado."),
+                "ca" to listOf("Corregit el tancament de sessió en tornar a l'aplicació: si el sistema havia tancat el procés mentre era en segon pla, en recuperar-la es restaura la sessió desada en lloc de demanar-te entrar com si s'hagués revocat."),
+                "gl" to listOf("Corrixido o peche de sesión ao volver á aplicación: se o sistema pechara o proceso mentres estaba en segundo plano, ao recuperala restáurase a sesión gardada en vez de pedirche entrar coma se se revocase."),
+                "eu" to listOf("Zuzenduta aplikaziora itzultzean saioa ixtea: sistemak prozesua bigarren planoan zegoela itxi bazuen, berreskuratzean gordetako saioa berrezartzen da, baliogabetu balitz bezala sartzeko eskatzen dizun ordez."),
+                "pt" to listOf("Corrigido o fecho da sessão ao voltar à aplicação: se o sistema tivesse fechado o processo enquanto estava em segundo plano, ao recuperá-la restaura-se a sessão guardada em vez de pedir para entrar como se tivesse sido revogada."),
+                "fr" to listOf("Correction de la déconnexion au retour dans l'application : si le système avait fermé le processus en arrière-plan, la session enregistrée est restaurée au lieu de vous demander de vous reconnecter comme si elle avait été révoquée."),
+                "it" to listOf("Corretto il logout al ritorno nell'app: se il sistema aveva chiuso il processo in background, al ripristino viene recuperata la sessione salvata invece di chiederti di accedere come se fosse stata revocata."),
+                "de" to listOf("Behoben: Beim Zurückkehren in die App wurde man abgemeldet. Hatte das System den Prozess im Hintergrund beendet, wird die gespeicherte Sitzung jetzt wiederhergestellt, statt nach der Anmeldung zu fragen, als wäre sie widerrufen worden."),
             ),
         ),
-
         ChangelogEntry(
             version = "0.22.3",
             date = "2026-11-28",
             notes = mapOf(
-                "es" to listOf(
-                    "El propietario de un grupo ya puede añadir participantes buscándolos por su nombre, sin ser administrador de la instancia.",
-                    "Un aviso de NotNow ahora abre el grupo al que se refiere, también con la app cerrada.",
-                    "La pantalla del grupo tiene filtro por categoría y por «mías».",
-                ),
                 "en" to listOf(
                     "A group owner can now add participants by searching their name, without being an instance administrator.",
                     "A NotNow notification now opens the group it refers to, even with the app closed.",
                     "The group screen filters by category and by “mine”.",
+                ),
+                "es" to listOf(
+                    "El propietario de un grupo ya puede añadir participantes buscándolos por su nombre, sin ser administrador de la instancia.",
+                    "Un aviso de NotNow ahora abre el grupo al que se refiere, también con la app cerrada.",
+                    "La pantalla del grupo tiene filtro por categoría y por «mías».",
                 ),
                 "ca" to listOf(
                     "El propietari d'un grup ja pot afegir participants cercant-los pel nom, sense ser administrador de la instància.",
@@ -1288,46 +2118,28 @@ object Changelog {
             version = "0.22.2",
             date = "2026-11-28",
             notes = mapOf(
-                "es" to listOf(
-                    "La sesión ya no se cierra sola: la app renueva el acceso una sola vez y solo cuando toca, para que el servidor no la tome por un token robado.",
-                ),
-                "en" to listOf(
-                    "The session no longer signs itself out: the app renews access once, and only when it has to, so the server never mistakes it for a stolen token.",
-                ),
-                "ca" to listOf(
-                    "La sessió ja no es tanca sola: l'aplicació renova l'accés una sola vegada i només quan cal, perquè el servidor no la prengui per un testimoni robat.",
-                ),
-                "gl" to listOf(
-                    "A sesión xa non se pecha soa: a app renova o acceso unha soa vez e só cando fai falta, para que o servidor non a tome por un token roubado.",
-                ),
-                "eu" to listOf(
-                    "Saioa ez da bakarrik ixten: aplikazioak sarbidea behin bakarrik berritzen du, behar denean soilik, zerbitzariak lapurtutako token bat ez dezan uste.",
-                ),
-                "pt" to listOf(
-                    "A sessão já não se fecha sozinha: a app renova o acesso uma só vez e apenas quando é preciso, para o servidor não a tomar por um token roubado.",
-                ),
-                "fr" to listOf(
-                    "La session ne se déconnecte plus toute seule : l'application renouvelle l'accès une seule fois, et seulement quand il le faut, pour que le serveur ne la prenne pas pour un jeton volé.",
-                ),
-                "it" to listOf(
-                    "La sessione non si chiude più da sola: l'app rinnova l'accesso una sola volta e solo quando serve, così il server non la scambia per un token rubato.",
-                ),
-                "de" to listOf(
-                    "Die Sitzung meldet sich nicht mehr von selbst ab: Die App erneuert den Zugriff nur einmal und nur wenn nötig, damit der Server ihn nicht für ein gestohlenes Token hält.",
-                ),
+                "en" to listOf("The session no longer signs itself out: the app renews access once, and only when it has to, so the server never mistakes it for a stolen token."),
+                "es" to listOf("La sesión ya no se cierra sola: la app renueva el acceso una sola vez y solo cuando toca, para que el servidor no la tome por un token robado."),
+                "ca" to listOf("La sessió ja no es tanca sola: l'aplicació renova l'accés una sola vegada i només quan cal, perquè el servidor no la prengui per un testimoni robat."),
+                "gl" to listOf("A sesión xa non se pecha soa: a app renova o acceso unha soa vez e só cando fai falta, para que o servidor non a tome por un token roubado."),
+                "eu" to listOf("Saioa ez da bakarrik ixten: aplikazioak sarbidea behin bakarrik berritzen du, behar denean soilik, zerbitzariak lapurtutako token bat ez dezan uste."),
+                "pt" to listOf("A sessão já não se fecha sozinha: a app renova o acesso uma só vez e apenas quando é preciso, para o servidor não a tomar por um token roubado."),
+                "fr" to listOf("La session ne se déconnecte plus toute seule : l'application renouvelle l'accès une seule fois, et seulement quand il le faut, pour que le serveur ne la prenne pas pour un jeton volé."),
+                "it" to listOf("La sessione non si chiude più da sola: l'app rinnova l'accesso una sola volta e solo quando serve, così il server non la scambia per un token rubato."),
+                "de" to listOf("Die Sitzung meldet sich nicht mehr von selbst ab: Die App erneuert den Zugriff nur einmal und nur wenn nötig, damit der Server ihn nicht für ein gestohlenes Token hält."),
             ),
         ),
         ChangelogEntry(
             version = "0.22.1",
             date = "2026-11-28",
             notes = mapOf(
-                "es" to listOf(
-                    "Al añadir un gasto el pagador ya viene elegido: quien lo añade. Y al registrar un pago, paga quien lo registra y cobra la primera persona del grupo que no eres tú.",
-                    "Los selectores de persona muestran el correo bajo el nombre, para distinguir dos usuarios que se llamen igual.",
-                ),
                 "en" to listOf(
                     "When you add an expense the payer is already set: whoever adds it. And when you register a payment, whoever registers it pays and the first person in the group who is not you receives.",
                     "People pickers show the account email under each name, so two users with the same name can be told apart.",
+                ),
+                "es" to listOf(
+                    "Al añadir un gasto el pagador ya viene elegido: quien lo añade. Y al registrar un pago, paga quien lo registra y cobra la primera persona del grupo que no eres tú.",
+                    "Los selectores de persona muestran el correo bajo el nombre, para distinguir dos usuarios que se llamen igual.",
                 ),
                 "ca" to listOf(
                     "En afegir una despesa el pagador ja ve triat: qui l'afegeix. I en registrar un pagament, paga qui el registra i cobra la primera persona del grup que no ets tu.",
@@ -1363,15 +2175,15 @@ object Changelog {
             version = "0.22.0",
             date = "2026-11-28",
             notes = mapOf(
-                "es" to listOf(
-                    "NotNow: grupos de post-its con su grupo personal, para repartir lo cotidiano sin un kanban.",
-                    "Coge una tarea libre, suéltala o pide una que tenga otra persona; el dueño acepta o deniega desde la notificación o desde la bandeja.",
-                    "Power por temporadas: cada tarea vale de 1 a 5, hay clasificación y archivo de temporadas cerradas.",
-                ),
                 "en" to listOf(
                     "NotNow: groups of post-its plus your personal group, to share the everyday without a kanban.",
                     "Take a free task, release it, or ask for one somebody else holds; the holder accepts or denies from the notification or the inbox.",
                     "Power by season: each task is worth 1 to 5, with a ranking and an archive of closed seasons.",
+                ),
+                "es" to listOf(
+                    "NotNow: grupos de post-its con su grupo personal, para repartir lo cotidiano sin un kanban.",
+                    "Coge una tarea libre, suéltala o pide una que tenga otra persona; el dueño acepta o deniega desde la notificación o desde la bandeja.",
+                    "Power por temporadas: cada tarea vale de 1 a 5, hay clasificación y archivo de temporadas cerradas.",
                 ),
                 "ca" to listOf(
                     "NotNow: grups de post-its amb el teu grup personal, per repartir el dia a dia sense un kanban.",
@@ -1414,17 +2226,17 @@ object Changelog {
             version = "0.21.0",
             date = "2026-11-23",
             notes = mapOf(
-                "es" to listOf(
-                    "Importar un CSV ya no crea miembros hasta que confirmas, así que cancelar deja el grupo como estaba.",
-                    "Dos importaciones a la vez ya no pueden duplicar gastos.",
-                    "Elige qué avisos recibes en cada móvil: apágalos todos o solo los de un módulo.",
-                    "Puedes corregir una liquidación desde su propio formulario, sin pasar por el de gasto.",
-                ),
                 "en" to listOf(
                     "Importing a CSV no longer creates members until you confirm, so cancelling leaves the group as it was.",
                     "Two imports at once can no longer duplicate expenses.",
                     "Choose which notices each phone receives: silence them all or only a module's.",
                     "You can fix a settlement in its own form, instead of the expense one.",
+                ),
+                "es" to listOf(
+                    "Importar un CSV ya no crea miembros hasta que confirmas, así que cancelar deja el grupo como estaba.",
+                    "Dos importaciones a la vez ya no pueden duplicar gastos.",
+                    "Elige qué avisos recibes en cada móvil: apágalos todos o solo los de un módulo.",
+                    "Puedes corregir una liquidación desde su propio formulario, sin pasar por el de gasto.",
                 ),
                 "ca" to listOf(
                     "Importar un CSV ja no crea membres fins que confirmes, així que cancel·lar deixa el grup com estava.",
@@ -1474,15 +2286,15 @@ object Changelog {
             version = "0.20.0",
             date = "2026-11-19",
             notes = mapOf(
-                "es" to listOf(
-                    "Invita desde la app: ve tu cuota, enseña un QR que se renueva solo o copia un enlace, y pide plazas al administrador si se te acaban.",
-                    "Los administradores ven las solicitudes pendientes en la app y las gestionan en el panel.",
-                    "Una notificación avisa al administrador de cada solicitud de plazas y a ti de la decisión; al escanear el QR de un socio, la invitación se abre en la app.",
-                ),
                 "en" to listOf(
                     "Invite from the app: see your quota, show a self-renewing QR or copy a link, and ask the administrator for seats when you run out.",
                     "Administrators see the pending requests in the app and manage them in the panel.",
                     "A push tells an administrator about a new seat request and the member about the decision; scanning a join QR opens the invitation in the app.",
+                ),
+                "es" to listOf(
+                    "Invita desde la app: ve tu cuota, enseña un QR que se renueva solo o copia un enlace, y pide plazas al administrador si se te acaban.",
+                    "Los administradores ven las solicitudes pendientes en la app y las gestionan en el panel.",
+                    "Una notificación avisa al administrador de cada solicitud de plazas y a ti de la decisión; al escanear el QR de un socio, la invitación se abre en la app.",
                 ),
                 "ca" to listOf(
                     "Convida des de l'app: mira la teva quota, ensenya un QR que es renova sol o copia un enllaç i demana places a l'administrador si se t'acaben.",
@@ -1525,14 +2337,6 @@ object Changelog {
             version = "0.19.0",
             date = "2026-11-17",
             notes = mapOf(
-                "es" to listOf(
-                    "Acepta una invitación desde la app, también si ya tenías cuenta: entras con tu contraseña y no se crea otra.",
-                    "La invitación dice qué grupo y qué papel te dan, y cuándo caduca; si expira, se renueva desde el panel sin perder el enlace.",
-                    "Recupera tu contraseña desde la pantalla de entrada: te llega un enlace por correo y vuelves a la app.",
-                    "Mueve tu cuenta a un teléfono nuevo con un QR: el viejo lo muestra, el nuevo lo escanea y el viejo queda fuera.",
-                    "La sesión sigue abierta al cerrar la app y te avisa si el administrador la revoca.",
-                    "Todo en los nueve idiomas del producto.",
-                ),
                 "en" to listOf(
                     "Accept an invitation from the app, even if you already had an account: you sign in with your password and no duplicate is created.",
                     "The invitation says which group and role it grants, and when it expires; if it does, the panel renews it without losing the link.",
@@ -1540,6 +2344,14 @@ object Changelog {
                     "Move your account to a new phone with a QR: the old one shows it, the new one scans it and the old one is signed out.",
                     "The session survives closing the app and warns you if an administrator revokes it.",
                     "All of it in the nine languages the product supports.",
+                ),
+                "es" to listOf(
+                    "Acepta una invitación desde la app, también si ya tenías cuenta: entras con tu contraseña y no se crea otra.",
+                    "La invitación dice qué grupo y qué papel te dan, y cuándo caduca; si expira, se renueva desde el panel sin perder el enlace.",
+                    "Recupera tu contraseña desde la pantalla de entrada: te llega un enlace por correo y vuelves a la app.",
+                    "Mueve tu cuenta a un teléfono nuevo con un QR: el viejo lo muestra, el nuevo lo escanea y el viejo queda fuera.",
+                    "La sesión sigue abierta al cerrar la app y te avisa si el administrador la revoca.",
+                    "Todo en los nueve idiomas del producto.",
                 ),
                 "ca" to listOf(
                     "Accepta una invitació des de l'app, també si ja tenies compte: hi entres amb la teva contrasenya i no se'n crea cap altra.",
@@ -1603,15 +2415,15 @@ object Changelog {
             version = "0.18.2",
             date = "2026-11-16",
             notes = mapOf(
-                "es" to listOf(
-                    "Al crear o editar un gasto, la categoría se elige en una lista vertical: se acabó arrastrar de lado una fila de etiquetas.",
-                    "El selector tiene buscador: escribe unas letras y la lista se reduce, sin distinguir mayúsculas ni acentos. Si no existe, «+ Nueva» la crea con ese nombre.",
-                    "El lápiz de cada categoría del selector permite renombrarla o archivarla sin salir del gasto.",
-                ),
                 "en" to listOf(
                     "When adding or editing an expense, the category is chosen from a vertical list: no more dragging a row of chips sideways.",
                     "The picker has a search box: type a few letters and the list narrows, ignoring case and accents. If it does not exist, \"+ New\" creates it with that name.",
                     "The pencil on each category in the picker renames or archives it without leaving the expense.",
+                ),
+                "es" to listOf(
+                    "Al crear o editar un gasto, la categoría se elige en una lista vertical: se acabó arrastrar de lado una fila de etiquetas.",
+                    "El selector tiene buscador: escribe unas letras y la lista se reduce, sin distinguir mayúsculas ni acentos. Si no existe, «+ Nueva» la crea con ese nombre.",
+                    "El lápiz de cada categoría del selector permite renombrarla o archivarla sin salir del gasto.",
                 ),
             ),
         ),
@@ -1619,27 +2431,23 @@ object Changelog {
             version = "0.18.1",
             date = "2026-11-16",
             notes = mapOf(
-                "es" to listOf(
-                    "Los porcentajes del resumen se redondean igual que en el panel: el mismo gasto muestra el mismo porcentaje en la app y en la web.",
-                ),
-                "en" to listOf(
-                    "Summary percentages round like the panel: the same expense shows the same percentage in the app and on the web.",
-                ),
+                "en" to listOf("Summary percentages round like the panel: the same expense shows the same percentage in the app and on the web."),
+                "es" to listOf("Los porcentajes del resumen se redondean igual que en el panel: el mismo gasto muestra el mismo porcentaje en la app y en la web."),
             ),
         ),
         ChangelogEntry(
             version = "0.18.0",
             date = "2026-11-16",
             notes = mapOf(
-                "es" to listOf(
-                    "El resumen del grupo ya no se queda solo con los primeros movimientos: totales, personas y evolución salen de todos los datos.",
-                    "Resumen por categoría con todas las categorías, en el mes o en todo el histórico, con su porcentaje.",
-                    "El importador de Splitwise deja asignar un nombre del CSV a alguien que ya está en el grupo, sin crear otra persona.",
-                ),
                 "en" to listOf(
                     "The group summary no longer stops at the first movements: totals, people and evolution use every row.",
                     "Category summary with every category, for the month or the whole history, with its percentage.",
                     "The Splitwise importer lets you map a CSV name to someone already in the group, without creating a duplicate.",
+                ),
+                "es" to listOf(
+                    "El resumen del grupo ya no se queda solo con los primeros movimientos: totales, personas y evolución salen de todos los datos.",
+                    "Resumen por categoría con todas las categorías, en el mes o en todo el histórico, con su porcentaje.",
+                    "El importador de Splitwise deja asignar un nombre del CSV a alguien que ya está en el grupo, sin crear otra persona.",
                 ),
             ),
         ),
@@ -1647,25 +2455,21 @@ object Changelog {
             version = "0.17.1",
             date = "2026-11-16",
             notes = mapOf(
-                "es" to listOf(
-                    "La lista de movimientos de un grupo carga de 50 en 50 con «Cargar más»: los grupos importados de Splitwise ya no tardan en abrir.",
-                ),
-                "en" to listOf(
-                    "A group's movement list loads 50 at a time with «Load more»: groups imported from Splitwise open fast again.",
-                ),
+                "en" to listOf("A group's movement list loads 50 at a time with «Load more»: groups imported from Splitwise open fast again."),
+                "es" to listOf("La lista de movimientos de un grupo carga de 50 en 50 con «Cargar más»: los grupos importados de Splitwise ya no tardan en abrir."),
             ),
         ),
         ChangelogEntry(
             version = "0.17.0",
             date = "2026-11-16",
             notes = mapOf(
-                "es" to listOf(
-                    "Primera versión firmada: la app ya se instala como cualquier otra y se actualiza sin builds de pruebas.",
-                    "Si venías de la compilación de pruebas, hay que desinstalarla una vez: Android no acepta cambiar de firma encima.",
-                ),
                 "en" to listOf(
                     "First signed build: the app installs like any other and updates without testing builds.",
                     "Coming from the testing build? Uninstall it once: Android does not accept a different signature on top.",
+                ),
+                "es" to listOf(
+                    "Primera versión firmada: la app ya se instala como cualquier otra y se actualiza sin builds de pruebas.",
+                    "Si venías de la compilación de pruebas, hay que desinstalarla una vez: Android no acepta cambiar de firma encima.",
                 ),
             ),
         ),
@@ -1673,14 +2477,6 @@ object Changelog {
             version = "0.16.9",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "Al cerrar sesión o cambiar de instancia, el móvil deja de recibir notificaciones y el widget se vacía.",
-                    "Cada notificación abre su propio grupo.",
-                    "El modo privado ya no deja escapar importes en el plan de pagos ni al quitar a alguien con saldo.",
-                    "Las actualizaciones no se instalan sin comprobar el SHA-256 del APK.",
-                    "El importador acepta archivos de hasta 2 MB y no bloquea la app mientras los lee.",
-                    "Si tienes grupos en varias monedas, el widget y el inicio muestran una línea por moneda en vez de sumarlas.",
-                ),
                 "en" to listOf(
                     "Signing out or switching instance stops the notifications on this phone and clears the widget.",
                     "Each notification opens its own group.",
@@ -1689,31 +2485,35 @@ object Changelog {
                     "The importer takes files up to 2 MB and no longer blocks the app while reading them.",
                     "With groups in several currencies, the widget and the home card show one line per currency instead of adding them up.",
                 ),
+                "es" to listOf(
+                    "Al cerrar sesión o cambiar de instancia, el móvil deja de recibir notificaciones y el widget se vacía.",
+                    "Cada notificación abre su propio grupo.",
+                    "El modo privado ya no deja escapar importes en el plan de pagos ni al quitar a alguien con saldo.",
+                    "Las actualizaciones no se instalan sin comprobar el SHA-256 del APK.",
+                    "El importador acepta archivos de hasta 2 MB y no bloquea la app mientras los lee.",
+                    "Si tienes grupos en varias monedas, el widget y el inicio muestran una línea por moneda en vez de sumarlas.",
+                ),
             ),
         ),
         ChangelogEntry(
             version = "0.16.8",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "Ajustes muestra si este dispositivo recibe notificaciones, con el motivo exacto si falla y un botón para reintentar.",
-                ),
-                "en" to listOf(
-                    "Settings shows whether this device receives notifications, the exact reason when it fails, and a retry button.",
-                ),
+                "en" to listOf("Settings shows whether this device receives notifications, the exact reason when it fails, and a retry button."),
+                "es" to listOf("Ajustes muestra si este dispositivo recibe notificaciones, con el motivo exacto si falla y un botón para reintentar."),
             ),
         ),
         ChangelogEntry(
             version = "0.16.7",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "La app se lee bien con el texto al 200 %: pestañas deslizables y tarjetas que no se rompen.",
-                    "La actualización se verifica con el SHA-256 del APK publicado.",
-                ),
                 "en" to listOf(
                     "The app holds up at 200 % text size: scrollable tabs and cards that no longer break.",
                     "Updates are verified against the published APK's SHA-256.",
+                ),
+                "es" to listOf(
+                    "La app se lee bien con el texto al 200 %: pestañas deslizables y tarjetas que no se rompen.",
+                    "La actualización se verifica con el SHA-256 del APK publicado.",
                 ),
             ),
         ),
@@ -1721,37 +2521,37 @@ object Changelog {
             version = "0.16.6",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf("El widget se adapta al tamaño: saldo, totales o grupos y última actividad."),
                 "en" to listOf("The widget adapts to its size: balance, totals, or groups and latest activity."),
+                "es" to listOf("El widget se adapta al tamaño: saldo, totales o grupos y última actividad."),
             ),
         ),
         ChangelogEntry(
             version = "0.16.5",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf("Los logos de los módulos aparecen al instante: se precargan y se cachean."),
                 "en" to listOf("Module logos appear instantly: they are prefetched and cached."),
+                "es" to listOf("Los logos de los módulos aparecen al instante: se precargan y se cachean."),
             ),
         ),
         ChangelogEntry(
             version = "0.16.4",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf("La actualización se descarga también desde una instancia local (HTTP) en pruebas."),
                 "en" to listOf("Updates also download from a local HTTP instance in test builds."),
+                "es" to listOf("La actualización se descarga también desde una instancia local (HTTP) en pruebas."),
             ),
         ),
         ChangelogEntry(
             version = "0.16.3",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "El aviso de nueva versión aparece al abrir, en cualquier pantalla.",
-                    "Ajustes ya no repite el título.",
-                ),
                 "en" to listOf(
                     "The new-version banner appears on launch, on any screen.",
                     "Settings no longer repeats its title.",
+                ),
+                "es" to listOf(
+                    "El aviso de nueva versión aparece al abrir, en cualquier pantalla.",
+                    "Ajustes ya no repite el título.",
                 ),
             ),
         ),
@@ -1759,23 +2559,23 @@ object Changelog {
             version = "0.16.2",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf("La tarjeta de versión ya no se rompe en varias líneas."),
                 "en" to listOf("The version card no longer wraps into ragged lines."),
+                "es" to listOf("La tarjeta de versión ya no se rompe en varias líneas."),
             ),
         ),
         ChangelogEntry(
             version = "0.16.1",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "La app vuelve a la última página que viste al abrirla; dentro de un módulo, siempre a su portada.",
-                    "Comprueba actualizaciones al abrir y avisa con una franja en cualquier pantalla.",
-                    "Ya no puedes relanzar la comprobación de actualizaciones justo después de hacerla.",
-                ),
                 "en" to listOf(
                     "The app reopens on the last page you saw; inside a module, always at its root.",
                     "Checks for updates on launch and shows a banner on any screen.",
                     "You can no longer re-run the update check right after checking.",
+                ),
+                "es" to listOf(
+                    "La app vuelve a la última página que viste al abrirla; dentro de un módulo, siempre a su portada.",
+                    "Comprueba actualizaciones al abrir y avisa con una franja en cualquier pantalla.",
+                    "Ya no puedes relanzar la comprobación de actualizaciones justo después de hacerla.",
                 ),
             ),
         ),
@@ -1783,15 +2583,15 @@ object Changelog {
             version = "0.16.0",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "Edita o elimina un movimiento tocándolo en Actividad.",
-                    "Liquida con una persona concreta o todas las cuentas de golpe (creador).",
-                    "Botones de liquidar que se ven como botones.",
-                ),
                 "en" to listOf(
                     "Edit or delete a movement by tapping it in Activity.",
                     "Settle with one person or every balance at once (creator).",
                     "Settle actions that look like buttons.",
+                ),
+                "es" to listOf(
+                    "Edita o elimina un movimiento tocándolo en Actividad.",
+                    "Liquida con una persona concreta o todas las cuentas de golpe (creador).",
+                    "Botones de liquidar que se ven como botones.",
                 ),
             ),
         ),
@@ -1799,13 +2599,13 @@ object Changelog {
             version = "0.15.0",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "Resumen del grupo con gráficos: categorías, personas y evolución mensual.",
-                    "Gráficos animados que respetan el modo privado.",
-                ),
                 "en" to listOf(
                     "Group summary with charts: categories, people and monthly evolution.",
                     "Animated charts that respect privacy mode.",
+                ),
+                "es" to listOf(
+                    "Resumen del grupo con gráficos: categorías, personas y evolución mensual.",
+                    "Gráficos animados que respetan el modo privado.",
                 ),
             ),
         ),
@@ -1813,13 +2613,13 @@ object Changelog {
             version = "0.14.0",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "Categorías propias: crear, renombrar y archivar sin perder el histórico.",
-                    "Categorías por defecto al crear un grupo, en tu idioma.",
-                ),
                 "en" to listOf(
                     "Your own categories: create, rename and archive without losing history.",
                     "Default categories on a new group, in your language.",
+                ),
+                "es" to listOf(
+                    "Categorías propias: crear, renombrar y archivar sin perder el histórico.",
+                    "Categorías por defecto al crear un grupo, en tu idioma.",
                 ),
             ),
         ),
@@ -1827,13 +2627,13 @@ object Changelog {
             version = "0.13.0",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "Modo privado con el ojo: oculta solo los importes en toda la app.",
-                    "La elección se recuerda y el widget la respeta.",
-                ),
                 "en" to listOf(
                     "Privacy eye: hides amounts only, across the app.",
                     "The choice is remembered and the widget follows it.",
+                ),
+                "es" to listOf(
+                    "Modo privado con el ojo: oculta solo los importes en toda la app.",
+                    "La elección se recuerda y el widget la respeta.",
                 ),
             ),
         ),
@@ -1841,13 +2641,13 @@ object Changelog {
             version = "0.12.0",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "Los cambios de otra persona aparecen sin recargar.",
-                    "Push con contexto y sin importes cuando el ojo está cerrado.",
-                ),
                 "en" to listOf(
                     "Changes from other people appear without reloading.",
                     "Push with context and no amounts while amounts are hidden.",
+                ),
+                "es" to listOf(
+                    "Los cambios de otra persona aparecen sin recargar.",
+                    "Push con contexto y sin importes cuando el ojo está cerrado.",
                 ),
             ),
         ),
@@ -1855,15 +2655,15 @@ object Changelog {
             version = "0.11.0",
             date = "2026-11-15",
             notes = mapOf(
-                "es" to listOf(
-                    "Cada módulo con su color, su logo y su degradado.",
-                    "Inicio renovado: widgets de OweNo con totales, grupos y última actividad.",
-                    "Selector de grupo al añadir un gasto desde el botón +.",
-                ),
                 "en" to listOf(
                     "Each module with its own colour, logo and wash.",
                     "New home: OweNo widgets with totals, groups and latest activity.",
                     "Group picker when adding an expense from the + button.",
+                ),
+                "es" to listOf(
+                    "Cada módulo con su color, su logo y su degradado.",
+                    "Inicio renovado: widgets de OweNo con totales, grupos y última actividad.",
+                    "Selector de grupo al añadir un gasto desde el botón +.",
                 ),
             ),
         ),

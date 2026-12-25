@@ -33,6 +33,13 @@ function writeOptions(deps: DemoRouteDeps) {
   };
 }
 
+/** The acting admin when the caller has one; a service key has no user id. */
+function operatorIdOf(caller: Caller): string | null {
+  return caller.kind === "session" || caller.kind === "delegated" || caller.kind === "oauth"
+    ? caller.userId
+    : null;
+}
+
 /** GET /api/v1/demo — whether the dataset exists and what each module seeded. */
 export function demoStatusRoute(deps: DemoRouteDeps) {
   return (req: Request): Promise<Response> =>
@@ -44,8 +51,8 @@ export function demoStatusRoute(deps: DemoRouteDeps) {
 /** POST /api/v1/demo — idempotent seed of the demo dataset. */
 export function demoSeedRoute(deps: DemoRouteDeps) {
   return (req: Request): Promise<Response> =>
-    withDoor(req, writeOptions(deps), deps.door, async () => ({
-      demo: await seedDemo(deps.demo),
+    withDoor(req, writeOptions(deps), deps.door, async (ctx) => ({
+      demo: await seedDemo(deps.demo, { operatorId: operatorIdOf(ctx.caller) }),
     }));
 }
 

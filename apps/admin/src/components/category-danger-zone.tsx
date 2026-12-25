@@ -6,7 +6,8 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormAlert } from "@/components/ui/form";
+import { DialogActions } from "@/components/ui/action-dock";
+import { FormAlert } from "@/components/ui/form";
 import { deleteCategory } from "@/lib/category-mutations";
 import type { MutationFailure } from "@/lib/mutation-result";
 
@@ -103,9 +104,9 @@ export function CategoryDangerZone({
           />
         )}
 
-        <FormActions className="mt-3">
+        <DialogActions className="mt-3">
           <Button
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => dialogRef.current?.close()}
             disabled={deleting}
@@ -113,14 +114,14 @@ export function CategoryDangerZone({
             {t("Cancel", messages)}
           </Button>
           <Button
-            variant="destructive"
+            variant="danger"
             className="min-h-11"
             onClick={handleDelete}
             disabled={deleting}
           >
             {deleting ? t("Deleting…", messages) : t("Delete category", messages)}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
     </section>
   );

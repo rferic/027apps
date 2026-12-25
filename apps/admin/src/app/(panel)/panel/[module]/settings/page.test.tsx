@@ -438,6 +438,58 @@ describe("ModuleSettingsPage", () => {
     expect(html).not.toContain("Open module");
   });
 
+  it("passes a select setting's options to the form", async () => {
+    loadModuleSettingsMock.mockResolvedValue({
+      ok: true,
+      settings: [
+        {
+          ...SETTING,
+          key: "inventory.default_mode",
+          label: "Default mode",
+          help: "compact or full.",
+          value: "compact",
+        },
+      ],
+    });
+    loadModuleManifestMock.mockResolvedValue({
+      key: "inventory",
+      version: "1.0.0",
+      branding: { description: "Inventory", icon: "assets/icon.svg", color: "indigo" },
+      settings: [
+        {
+          category: "inventory",
+          label: "Inventory",
+          sort_order: 10,
+          settings: [
+            {
+              key: "default_mode",
+              type: "string",
+              control: "select",
+              options: [
+                { value: "compact", label: "Compact" },
+                { value: "full", label: "Full" },
+              ],
+              default: "compact",
+              label: "Default mode",
+              help: "compact or full.",
+              is_public: false,
+              is_secret: false,
+              mcp_access: "none",
+              sort_order: 10,
+            },
+          ],
+        },
+      ],
+    });
+
+    const html = renderToStaticMarkup(await render());
+
+    expect(html).toContain("<select");
+    expect(html).toContain('value="compact" selected=""');
+    expect(html).toContain(">Compact</option>");
+    expect(html).toContain(">Full</option>");
+  });
+
   it("offers an update when the package is newer or its manifest changed at the same version", async () => {
     loadModuleManifestMock.mockResolvedValue({
       key: "inventory",

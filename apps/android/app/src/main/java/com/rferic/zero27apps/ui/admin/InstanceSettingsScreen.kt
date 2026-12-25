@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,7 +41,10 @@ import com.rferic.zero27apps.data.AdminSettingCategoryDto
 import com.rferic.zero27apps.data.AdminSettingDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
@@ -86,7 +90,12 @@ fun InstanceSettingsScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
             Text(
-                if (current == null) strings.adminSettings else current.label.ifBlank { current.categoryKey },
+                if (current == null) {
+                    strings.adminSettings
+                } else {
+                    InstanceSettings.categoryLabel(current.categoryKey, strings)
+                        ?: current.label.ifBlank { current.categoryKey }
+                },
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -101,18 +110,21 @@ fun InstanceSettingsScreen(
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 items(categories, key = { it.categoryKey }) { category ->
+                    val label = InstanceSettings.categoryLabel(category.categoryKey, strings)
+                        ?: category.label.ifBlank { category.categoryKey }
+                    val help = InstanceSettings.categoryHelp(category.categoryKey, strings) ?: category.help
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { open = category }
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { open = category }
                             .background(palette.surface, RoundedCornerShape(16.dp))
                             .border(1.dp, palette.border, RoundedCornerShape(16.dp))
                             .padding(14.dp),
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(category.label.ifBlank { category.categoryKey }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            if (category.help.isNotBlank()) {
-                                Text(category.help, fontSize = 11.sp, color = palette.mutedForeground)
+                            Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            if (help.isNotBlank()) {
+                                Text(help, fontSize = 11.sp, color = palette.mutedForeground)
                             }
                         }
                         Text("${category.settings.size}", fontSize = 11.sp, color = palette.mutedForeground)
@@ -190,31 +202,47 @@ private fun SectionDetail(
                             Switch(checked = flag, onCheckedChange = { flag = it })
                             Text(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
                         }
-                        else -> OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+                        else -> OutlinedTextField(
+                            value = text,
+                            onValueChange = { text = it },
+                            singleLine = true,
+                            keyboardOptions = if (
+                                kind == Modules.SettingKind.TEXT &&
+                                InstanceSettings.capitalizesText(setting.key)
+                            ) {
+                                WordsKeyboardOptions
+                            } else {
+                                KeyboardOptions.Default
+                            },
+                        )
                     }
                 }
             },
             confirmButton = {
-                TextButton(enabled = !busy, onClick = {
-                    busy = true
-                    failure = null
-                    scope.launch {
-                        val (pathCategory, pathKey) = InstanceSettings.path(setting)
-                        runCatching {
-                            api.adminWriteSetting(
-                                pathCategory,
-                                pathKey,
-                                InstanceSettings.value(kind, text, flag),
-                            )
-                        }.onSuccess { saved ->
-                            onSaved(saved)
-                        }.onFailure { failure = adminMessage(it, strings) }
-                        busy = false
-                        editing = null
-                    }
-                }) { Text(strings.save) }
+                DialogConfirmButton(
+                    label = strings.save,
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        failure = null
+                        scope.launch {
+                            val (pathCategory, pathKey) = InstanceSettings.path(setting)
+                            runCatching {
+                                api.adminWriteSetting(
+                                    pathCategory,
+                                    pathKey,
+                                    InstanceSettings.value(kind, text, flag),
+                                )
+                            }.onSuccess { saved ->
+                                onSaved(saved)
+                            }.onFailure { failure = adminMessage(it, strings) }
+                            busy = false
+                            editing = null
+                        }
+                    },
+                )
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { editing = null }) },
         )
     }
 }

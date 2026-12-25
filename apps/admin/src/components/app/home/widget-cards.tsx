@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { Locale } from "@027apps/i18n/types.js";
+import { t } from "@027apps/i18n/t.js";
+import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import { ModuleGlyph, moduleFallback, moduleToneStyle } from "@/components/app/module-glyph";
 import type { OweHomeSummary } from "@/lib/app/owe-no";
 import type { AppModule, AppWidget, Translator } from "@/lib/app/types";
@@ -17,6 +18,8 @@ interface WidgetCopy {
   title: string;
   label: string | null;
   detail: string | null;
+  /** Overrides the raw server value when the presentation adds a unit or hides zero. */
+  value?: string | null;
 }
 
 function localizedDetail(widget: AppWidget, tr: Translator): string | null {
@@ -54,16 +57,77 @@ function todoCopy(
   };
 }
 
+/**
+ * Any other module widget speaks its own locale keys and params, as the panel
+ * does: the server sends a number, English keys and scalar params.
+ */
+function moduleCopy(
+  widget: AppWidget,
+  appModule: AppModule | undefined,
+  moduleMessages: TranslationMap | undefined,
+): WidgetCopy {
+  const params = widget.data?.params;
+  const label = widget.data?.label;
+  const detail = widget.data?.detail;
+  return {
+    title: appModule?.name ?? t(widget.title, moduleMessages, params),
+    label: label ? t(label, moduleMessages, params) : null,
+    detail: detail ? t(detail, moduleMessages, params) : null,
+  };
+}
+
+function translated(
+  raw: string | null | undefined,
+  moduleMessages: TranslationMap | undefined,
+  params: Record<string, string | number> | undefined,
+): string | null {
+  if (!raw) return null;
+  return t(raw, moduleMessages, params);
+}
+
+function papersUnitValue(value: string, tr: Translator): string | undefined {
+  if (value === "0" || value === "") return undefined;
+  const days = Number(value);
+  if (!(days > 0)) return value;
+  return `${value} ${days === 1 ? tr("day") : tr("days")}`;
+}
+
+function papersCopy(
+  widget: AppWidget,
+  title: string,
+  tr: Translator,
+  moduleMessages: TranslationMap | undefined,
+): WidgetCopy {
+  const value = widget.data?.value ?? "";
+  const params = widget.data?.params;
+  const label = translated(widget.data?.label, moduleMessages, params);
+  const detail = translated(widget.data?.detail, moduleMessages, params);
+  const valueLabel = papersUnitValue(value, tr);
+  if (valueLabel === undefined) {
+    return {
+      title,
+      label: label ?? tr("No expiry date"),
+      detail: null,
+      value: null,
+    };
+  }
+  return { title, label, detail, value: valueLabel };
+}
+
 function widgetCopy(
   widget: AppWidget,
   appModule: AppModule | undefined,
   tr: Translator,
+  moduleMessages: TranslationMap | undefined,
 ): WidgetCopy {
   const value = widget.data?.value ?? "";
   const title = appModule?.name ?? widget.title;
   if (widget.moduleKey === "owe-no") return oweNoCopy(title, value, tr);
   if (widget.moduleKey === "todo") return todoCopy(widget, title, value, tr);
-  return { title, label: widget.data?.label ?? null, detail: localizedDetail(widget, tr) };
+  if (widget.moduleKey === "papers") {
+    return papersCopy(widget, title, tr, moduleMessages);
+  }
+  return moduleCopy(widget, appModule, moduleMessages);
 }
 
 /** The tile's own text when a module ships no icon; a widget without a module keeps its key. */
@@ -111,7 +175,7 @@ function FinancesWidgetCard({
   budgets: BudgetsResult | null;
   catalogue: import("@027apps/finances/catalogue.js").LocalizedCatalogue;
 }) {
-  const copy = widgetCopy(widget, appModule, tr);
+  const copy = widgetCopy(widget, appModule, tr, undefined);
   const rows = budgetHomeRows(budgets, 3);
   const currency = widget.data?.currency ?? widget.data?.label ?? "EUR";
   const rawAmount = widget.data?.amountMinor ?? Number(widget.data?.value);
@@ -211,6 +275,7 @@ export function WidgetCards({
   oweHome,
   financesBudgets = null,
   catalogue = null,
+  translations,
 }: {
   widgets: readonly AppWidget[];
   modules: ReadonlyMap<string, AppModule>;
@@ -222,6 +287,8 @@ export function WidgetCards({
   financesBudgets?: BudgetsResult | null;
   /** Localized catalogue for budget group names; null falls back to keys. */
   catalogue?: import("@027apps/finances/catalogue.js").LocalizedCatalogue | null;
+  /** Each module's own locale strings, so widget text is never left in English. */
+  translations?: ReadonlyMap<string, TranslationMap>;
 }) {
   if (widgets.length === 0) return null;
 
@@ -262,7 +329,12 @@ export function WidgetCards({
             </li>
           );
         }
-        const copy = widgetCopy(widget, appModule, tr);
+        const copy = widgetCopy(
+          widget,
+          appModule,
+          tr,
+          translations?.get(widget.moduleKey),
+        );
         return (
           <li key={widget.key}>
             <Link href={`/app/${widget.moduleKey}`} className="app-widget">
@@ -284,7 +356,11 @@ export function WidgetCards({
               </span>
               {widget.data ? (
                 <span className="app-widget-values">
-                  <span className="app-widget-value">{widget.data.value}</span>
+                  {copy.value !== null ? (
+                    <span className="app-widget-value">
+                      {copy.value ?? widget.data.value}
+                    </span>
+                  ) : null}
                   {copy.label ? <span className="app-widget-label">{copy.label}</span> : null}
                 </span>
               ) : (

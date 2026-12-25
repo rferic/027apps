@@ -15,6 +15,13 @@
  * Hardening the enforced policy (dropping `'unsafe-inline'`) requires removing
  * the prerendered shells first. Reference:
  * `next/dist/docs/01-app/02-guides/content-security-policy.md`.
+ *
+ * Plan (audit v2 F-11): the production response currently enforces the
+ * pragmatic policy and sends this nonce policy report-only. Keep collecting
+ * report-only violations while the static shells exist; only after the
+ * prerendered routes stop emitting nonce-less inline bootstrap scripts can the
+ * report-only header be promoted to enforced and `'unsafe-inline'` removed.
+ * Do not promote it earlier or prerendered pages will lose hydration.
  */
 
 /**

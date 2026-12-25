@@ -8,7 +8,8 @@ import type { TranslationMap } from "@027apps/i18n/types.js";
 import { ApiKeyExpiryField } from "@/components/api-key-expiry-field";
 import { ApiKeyScopeFieldset } from "@/components/api-key-scope-fieldset";
 import { Button } from "@/components/ui/button";
-import { FormActions, FormAlert, FormField, cancelClass, inputClass } from "@/components/ui/form";
+import { ActionDock, ActionDockActions, ActionDockStart, ActionRow } from "@/components/ui/action-dock";
+import { FormAlert, FormField, cancelClass, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { selectAllKeyScopes, toggleKeyScope } from "@/lib/api-key-edit";
 import { expiresAtFrom, type ExpiryChoice } from "@/lib/api-key-expiry";
@@ -312,11 +313,11 @@ export function ApiKeyCreatedPanel({
           {t("The key was created but the API did not return the secret.", messages)}
         </p>
       )}
-      <FormActions>
+      <ActionRow>
         <Link href="/panel/keys" className={secondaryLinkClass}>
           {t("Done", messages)}
         </Link>
-      </FormActions>
+      </ActionRow>
     </section>
   );
 }
@@ -682,19 +683,23 @@ function ApiKeyCreateFormBody({
 
       {error && <ApiKeyCreateError error={error} messages={messages} />}
 
-      <FormActions>
-        <Link href="/panel/keys" className={cancelClass}>
-          {t("Cancel", messages)}
-        </Link>
-        <Button
-          type="submit"
-          variant="primary"
-          className="min-h-11"
-          disabled={submitting || atLimit}
-        >
-          {submitting ? t("Creating…", messages) : t("Create API key", messages)}
-        </Button>
-      </FormActions>
+      <ActionDock className="action-dock--card">
+        <ActionDockStart>
+          <Link href="/panel/keys" className={cancelClass}>
+            {t("Cancel", messages)}
+          </Link>
+        </ActionDockStart>
+        <ActionDockActions>
+          <Button
+            type="submit"
+            variant="primary"
+            className="min-h-11"
+            disabled={submitting || atLimit}
+          >
+            {submitting ? t("Creating…", messages) : t("Create API key", messages)}
+          </Button>
+        </ActionDockActions>
+      </ActionDock>
     </form>
   );
 }

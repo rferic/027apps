@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ActionRow } from "@/components/ui/action-dock";
 import { notFound } from "next/navigation";
 import { BackIcon } from "@/components/app/todo/icons";
 import { FocusRefresh } from "@/components/app/todo/focus-refresh";
@@ -93,12 +94,14 @@ export default async function TodoPowerPage({ params }: PowerPageProps) {
             />
           )}
 
-          <Link
-            className="app-btn app-btn--ghost app-btn--block"
-            href={`/app/todo/groups/${group.id}/seasons`}
-          >
-            {tr("Past seasons")}
-          </Link>
+          <ActionRow>
+            <Link
+              className="app-btn app-btn--ghost"
+              href={`/app/todo/groups/${group.id}/seasons`}
+            >
+              {tr("Past seasons")}
+            </Link>
+          </ActionRow>
         </>
       )}
     </div>

@@ -2,25 +2,20 @@ import { AppActionsFab, type AppActionItem } from "@/components/app/home/actions
 import { WidgetCards } from "@/components/app/home/widget-cards";
 import { ModuleGrid } from "@/components/app/modules/module-grid";
 import { EmptyState } from "@/components/app/states";
-import { actionHref, activeModules, uniqueActions } from "@/lib/app/selection";
+import { actionHref, actionLabel, activeModules, uniqueActions } from "@/lib/app/selection";
 import { loadAppHome } from "@/lib/app/modules";
 import { loadFinancesHomeBudgets } from "@/lib/app/finances";
+import type { TranslationMap } from "@027apps/i18n/types.js";
 import { loadOweHomeSummary, type OweHomeSummary } from "@/lib/app/owe-no";
 import { requireAppSession } from "@/lib/app/session";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
-import type { AppAction, AppModule, Translator } from "@/lib/app/types";
+import type { AppModule, Translator } from "@/lib/app/types";
+import { loadModuleMessages } from "@/lib/module-messages";
 import { pwaTranslator } from "@/lib/pwa/i18n";
 import { requestLocale } from "@/lib/request-locale";
 
 /** Reads the session, the locale cookie and the server's dashboard: no static shell. */
 export const instant = false;
-
-/** The manifest ships English labels; the two that exist get the app's language. */
-function actionLabel(action: AppAction, tr: Translator): string {
-  if (action.key === "add_expense") return tr("Add expense");
-  if (action.key === "new_task") return tr("New task");
-  return action.label;
-}
 
 function actionItems(modules: readonly AppModule[], tr: Translator): AppActionItem[] {
   return uniqueActions(modules).map((action) => ({
@@ -49,6 +44,14 @@ export default async function AppHomePage() {
   const moduleByKey = new Map(modules.map((appModule) => [appModule.key, appModule] as const));
   const widgets = home.widgets.filter((widget) => moduleByKey.has(widget.moduleKey));
   const actions = actionItems(modules, tr);
+  // Each widget's module locales resolve its title, label and detail keys with
+  // their params, so no module widget speaks English in another language.
+  const widgetTranslations = new Map<string, TranslationMap>();
+  await Promise.all(
+    [...new Set(widgets.map((widget) => widget.moduleKey))].map(async (key) => {
+      widgetTranslations.set(key, await loadModuleMessages(key, locale));
+    }),
+  );
   // OweNo's card reads balances and the newest movement, as the app's home
   // does from its widget snapshot; only the module that is on gets read.
   const oweHome: OweHomeSummary | null = moduleByKey.has("owe-no")
@@ -89,6 +92,7 @@ export default async function AppHomePage() {
           oweHome={oweHome}
           financesBudgets={financesBudgets}
           catalogue={budgetCatalogue}
+          translations={widgetTranslations}
         />
       )}
 

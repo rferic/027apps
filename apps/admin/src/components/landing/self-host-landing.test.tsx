@@ -12,7 +12,7 @@ describe("self-host landing module cards", () => {
   it("includes Finances with its delivered summary and graphite mark", () => {
     const html = renderToStaticMarkup(<SelfHostLanding locale="en" />);
 
-    expect(html).toContain("01–12 / INCLUDED");
+    expect(html).toContain("01–14 / INCLUDED");
     expect(html).toContain("Finances");
     expect(html).toContain("Shared groups, AI-read statements, rules, reports and monthly budgets.");
     expect(html).toContain("var(--module-graphite)");

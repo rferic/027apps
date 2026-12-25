@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 const runDueModuleJobs = vi.fn();
+const runGoogleSyncTick = vi.fn();
 const afterWrite = vi.fn(async () => undefined);
 
 vi.mock("@/lib/api/door", () => ({
@@ -14,6 +15,10 @@ vi.mock("@027apps/core/modules/jobs.js", () => ({
   runDueModuleJobs: (...args: unknown[]) => runDueModuleJobs(...args),
 }));
 
+vi.mock("@/lib/dates-google-tick", () => ({
+  runGoogleSyncTick: (...args: unknown[]) => runGoogleSyncTick(...args),
+}));
+
 const original = {
   cron: process.env.CRON_SECRET,
   maintenance: process.env.MAINTENANCE_CRON_SECRET,
@@ -22,6 +27,14 @@ const original = {
 beforeEach(() => {
   runDueModuleJobs.mockReset();
   runDueModuleJobs.mockResolvedValue({ runs: [], executed: 2, failed: 1 });
+  runGoogleSyncTick.mockReset();
+  runGoogleSyncTick.mockResolvedValue({
+    configured: true,
+    connections: 1,
+    synced: 1,
+    needs_reauth: 0,
+    errors: 0,
+  });
   delete process.env.CRON_SECRET;
   delete process.env.MAINTENANCE_CRON_SECRET;
 });
@@ -50,7 +63,11 @@ describe("module jobs cron route", () => {
     expect((await GET(call("wrong"))).status).toBe(401);
     const response = await GET(call("cron-value"));
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ executed: 2, failed: 1 });
+    await expect(response.json()).resolves.toEqual({
+      executed: 2,
+      failed: 1,
+      google_sync: { configured: true, connections: 1, synced: 1, needs_reauth: 0, errors: 0 },
+    });
   });
 
   it("publishes what the pass enqueued, so a notice does not wait for a read", async () => {

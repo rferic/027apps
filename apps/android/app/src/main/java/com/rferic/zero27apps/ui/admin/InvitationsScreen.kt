@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +44,10 @@ import com.rferic.zero27apps.data.AdminInvitationCreateBody
 import com.rferic.zero27apps.data.AdminInvitationDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
@@ -53,6 +59,7 @@ import kotlinx.coroutines.launch
  *
  * The panel's invitation screen is the map: same filters, same actions.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InvitationsScreen(
     api: ApiClient,
@@ -95,11 +102,16 @@ fun InvitationsScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
             Text(strings.adminInvitations, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { creating = true }) { Text(strings.adminInviteNew) }
+            TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(strings.adminInviteNew)
+            }
         }
 
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 for (status in listOf("pending", "expired", "used", "revoked")) {
                     AdminChip(adminInvitationStatusLabel(status, strings), query.status == status) {
                         query = query.withStatus(status)
@@ -254,17 +266,21 @@ private fun InvitationRow(
             title = { Text(strings.adminRevoke) },
             text = { Text(Invitations.displayName(invitation.email, invitation.name)) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmingRevoke = false
-                    scope.launch {
-                        run {
-                            api.adminRevokeInvitation(invitation.id)
-                            strings.adminStatusRevoked
+                DialogConfirmButton(
+                    label = strings.adminRevoke,
+                    destructive = true,
+                    onClick = {
+                        confirmingRevoke = false
+                        scope.launch {
+                            run {
+                                api.adminRevokeInvitation(invitation.id)
+                                strings.adminStatusRevoked
+                            }
                         }
-                    }
-                }) { Text(strings.adminRevoke) }
+                    },
+                )
             },
-            dismissButton = { TextButton(onClick = { confirmingRevoke = false }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { confirmingRevoke = false }) },
         )
     }
 }
@@ -294,7 +310,7 @@ private fun CreateInvitation(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedTextField(value = email, onValueChange = { email = it }, singleLine = true, label = { Text(strings.email) })
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(strings.adminInviteName) })
+                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, keyboardOptions = WordsKeyboardOptions, label = { Text(strings.adminInviteName) })
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AdminChip(strings.adminRoleUser, role == "user") { role = "user" }
                     AdminChip(strings.adminRoleAdmin, role == "admin") { role = "admin" }
@@ -309,7 +325,8 @@ private fun CreateInvitation(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = strings.confirm,
                 enabled = Invitations.isSubmittable(email, name) && !busy,
                 onClick = {
                     busy = true
@@ -331,8 +348,8 @@ private fun CreateInvitation(
                         busy = false
                     }
                 },
-            ) { Text(strings.confirm) }
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }

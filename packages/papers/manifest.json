@@ -1,0 +1,253 @@
+{
+  "key": "papers",
+  "name": "Papers",
+  "branding": {
+    "description": "Personal papers and when each one expires.",
+    "icon": "assets/icon.svg",
+    "color": "cyan"
+  },
+  "version": "1.9.0",
+  "contract": 1,
+  "is_public": false,
+  "migrations": [
+    {
+      "version": "1.0.0",
+      "up": "./sql/001-init.sql",
+      "down": "./sql/001-init.down.sql",
+      "digest": "sha256:1ccfc4d4b4fd926d9d788103db21118cd6f0f1bccd16fc402e6d09c37fd19e7d",
+      "down_digest": "sha256:0913358099a5ec90de0717978b7abd07d81e22cc4a2bdfd3d60024d0802ff7db"
+    },
+    {
+      "version": "1.1.0",
+      "up": "./sql/002-renewals.sql",
+      "down": "./sql/002-renewals.down.sql",
+      "digest": "sha256:34047924f834dc415bf942bc80aeab6366955261fbb2379cad2e982d73fcd782",
+      "down_digest": "sha256:826f0d1825ac84cf8136d4655005338eca06c72feeeeda201253bf69eda9b055"
+    },
+    {
+      "version": "1.2.0",
+      "up": "./sql/003-event-links.sql",
+      "down": "./sql/003-event-links.down.sql",
+      "digest": "sha256:69316f800ca1626c3ede0add76b8d0ff7fa8c99a052c160ba0adac8d3189b8fd",
+      "down_digest": "sha256:eb3473f8fefc18f0560ff45990a534073a7a6bc161e69500a7a851bcb6e3f8cc"
+    },
+    {
+      "version": "1.3.0",
+      "up": "./sql/004-widgets.sql",
+      "down": "./sql/004-widgets.down.sql",
+      "digest": "sha256:92bc8d6f5204f5128fb392eabe4071df9d3c9597dfd8e8abe2d898dd8d4e7a87",
+      "down_digest": "sha256:c9167657210aece5af13c82cc37057eefca2a9f5e5bb8184756b2ead86c05aad"
+    },
+    {
+      "version": "1.4.0",
+      "up": "./sql/005-demo.sql",
+      "down": "./sql/005-demo.down.sql",
+      "digest": "sha256:7dff921e1779ce185068bd3ef36305653097c16cdc938333298944aa7ff79806",
+      "down_digest": "sha256:1d0525ec07524d54602f17ea3ae49c7f6b57b06e0e512c4e0e5b92ac273582e9"
+    },
+    {
+      "version": "1.5.0",
+      "up": "./sql/006-catalogue-expand.sql",
+      "down": "./sql/006-catalogue-expand.down.sql",
+      "digest": "sha256:0800a2e15bda3ae29d31d52a0f4c18715e078987079d22a9778733244239d0a6",
+      "down_digest": "sha256:cb244b4f9795a99ef46d984a2af83180e66c46454bf5177a4861f5ec57884a7b"
+    },
+    {
+      "version": "1.6.0",
+      "up": "./sql/007-owner-only.sql",
+      "down": "./sql/007-owner-only.down.sql",
+      "digest": "sha256:29f6f09d04afdeda500c706efc74188661e7513182e9349088995bf857edf00d",
+      "down_digest": "sha256:c6d3588fa431343d861f070cf037b07972103bf4ba597e45660d44a12ae20534"
+    },
+    {
+      "version": "1.6.1",
+      "up": "./sql/008-demo-operator.sql",
+      "down": "./sql/008-demo-operator.down.sql",
+      "digest": "sha256:60eb2857353b3e5e9199481ada4db2c38a45d1c6a983ffda9fdb758acc3166d0",
+      "down_digest": "sha256:b8b5fc7239089c5cdd7fb2123c8186b7b7b63c0cfc2914fd571bc18fec8e5d5b"
+    },
+    {
+      "version": "1.7.0",
+      "up": "./sql/009-remove-holders.sql",
+      "down": "./sql/009-remove-holders.down.sql",
+      "digest": "sha256:f470c0bf47c0af593d9e173c5f24b68bdd9deca98c2b23305f2c2f3a848b0a3d",
+      "down_digest": "sha256:1940eeb3d73ae9958ba79c56d796dda4bb25272462ad0ce91be9c17332e0c905"
+    },
+    {
+      "version": "1.8.0",
+      "up": "./sql/010-model-renewals.sql",
+      "down": "./sql/010-model-renewals.down.sql",
+      "digest": "sha256:63fbae2ae75d1b2e5d6f26250e59707700fa991fa2ace9b2649a4e8ae67a9a0f",
+      "down_digest": "sha256:10088a8fc154d2d3efa180242eacc7a3d1f0c3f6b70cc1ba3735ff137b4d9286"
+    },
+    {
+      "version": "1.9.0",
+      "up": "./sql/011-alert-days.sql",
+      "down": "./sql/011-alert-days.down.sql",
+      "digest": "sha256:19b1f5a0d5644bff231ab98c81818f415fa07ca13566dcb4f31b78c5d5f0f404",
+      "down_digest": "sha256:ddd26902a791177a911f3c571f5dd2ceb87971d8a8492dc3b79ab0117baac09a"
+    }
+  ],
+  "demo": {
+    "seed_fn": "seed_demo",
+    "clear_fn": "clear_demo"
+  },
+  "i18n": [
+    "en",
+    "es",
+    "ca",
+    "it",
+    "fr",
+    "de",
+    "pt",
+    "gl",
+    "eu"
+  ],
+  "scopes": [
+    "papers:read",
+    "papers:read_write"
+  ],
+  "mcp": {
+    "description": "Personal papers and when each one expires.",
+    "questions": [
+      "Which papers expire in the next three months?",
+      "When does my passport expire?",
+      "What is still pending renewal?",
+      "Add my new passport, it expires in 2036."
+    ]
+  },
+  "mcp_tools": [
+    {
+      "name": "papers_list",
+      "kind": "read",
+      "description": "List your papers with their name, category, subject, expiry, days left, alerts switch and alert days, filtered by category or group.",
+      "scopes": [
+        "papers:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "Which papers expire in the next three months?",
+        "Show the vehicle papers"
+      ]
+    },
+    {
+      "name": "papers_get",
+      "kind": "read",
+      "description": "Get one of your papers with its name, category, subject, issuer, state, alerts switch, alert days and event link state; never the full number.",
+      "scopes": [
+        "papers:read"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "When does my passport expire?",
+        "What is still pending renewal?"
+      ]
+    },
+    {
+      "name": "papers_create",
+      "kind": "write",
+      "description": "Create a paper with a mandatory category from the catalogue, an optional name, subject, issuer, dates, number, alerts switch and alert days.",
+      "scopes": [
+        "papers:read_write"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "Add my new passport, it expires in 2036."
+      ]
+    },
+    {
+      "name": "papers_update",
+      "kind": "write",
+      "description": "Edit one of your papers' name, category, subject, issuer, dates, state, number, alerts switch or alert days with the same rules as the API.",
+      "scopes": [
+        "papers:read_write"
+      ],
+      "audience": "user",
+      "exposure": "default",
+      "examples": [
+        "Change the expiry date of my vehicle insurance."
+      ]
+    },
+    {
+      "name": "papers_delete",
+      "kind": "write",
+      "description": "Delete a paper and unlink its event when the dates module is available.",
+      "scopes": [
+        "papers:read_write"
+      ],
+      "audience": "user",
+      "exposure": "optional",
+      "examples": [
+        "Delete my old vehicle insurance paper."
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "key": "retention",
+      "schedule": "30 3 * * *",
+      "fn": "job_retention",
+      "timeout_seconds": 60
+    }
+  ],
+  "admin_pages": [
+    {
+      "route": "overview",
+      "label": "Papers overview",
+      "icon": "file",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "papers",
+      "label": "Papers",
+      "icon": "file",
+      "group": "module",
+      "role": "admin"
+    }
+  ],
+  "admin_screens": [
+    {
+      "key": "papers",
+      "title": "Papers",
+      "api_route": "/api/v1/papers"
+    }
+  ],
+  "dashboard_widgets": [
+    {
+      "key": "papers.summary",
+      "type": "summary",
+      "surface": "app",
+      "title": "Next renewal",
+      "icon": "file",
+      "order": 40,
+      "data_fn": "widget_summary"
+    },
+    {
+      "key": "papers.metric",
+      "type": "metric",
+      "surface": "panel",
+      "title": "Renewals in window",
+      "icon": "file",
+      "order": 95,
+      "data_fn": "widget_metric"
+    }
+  ],
+  "app_actions": [
+    {
+      "key": "new_document",
+      "label": "New document",
+      "icon": "add",
+      "screen": "new_document"
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "api": "docs/api.md",
+    "mcp": "docs/mcp.md",
+    "settings": "docs/settings.md"
+  }
+}

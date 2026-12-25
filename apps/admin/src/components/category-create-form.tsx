@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
-import { FormActions, FormAlert, FormField } from "@/components/ui/form";
+import { ActionDock, ActionDockActions, ActionDockStart } from "@/components/ui/action-dock";
+import { FormAlert, FormField } from "@/components/ui/form";
 import { createCategory } from "@/lib/category-mutations";
 import type { MutationFailure } from "@/lib/mutation-result";
 import { slugConflictError } from "@/lib/panel-errors";
@@ -136,14 +137,18 @@ export function CategoryCreateForm({ messages }: { messages: TranslationMap }) {
 
       {error && <CategoryFormError error={error} messages={messages} />}
 
-      <FormActions>
-        <Link href="/panel/categories" className={cancelClass}>
-          {t("Cancel", messages)}
-        </Link>
-        <Button type="submit" variant="primary" className="min-h-11" disabled={createForm.submitting}>
-          {createForm.submitting ? t("Creating…", messages) : t("Create category", messages)}
-        </Button>
-      </FormActions>
+      <ActionDock className="action-dock--card">
+        <ActionDockStart>
+          <Link href="/panel/categories" className={cancelClass}>
+            {t("Cancel", messages)}
+          </Link>
+        </ActionDockStart>
+        <ActionDockActions>
+          <Button type="submit" variant="primary" className="min-h-11" disabled={createForm.submitting}>
+            {createForm.submitting ? t("Creating…", messages) : t("Create category", messages)}
+          </Button>
+        </ActionDockActions>
+      </ActionDock>
     </form>
   );
 }

@@ -96,9 +96,17 @@ private val appTypography = androidx.compose.material3.Typography().let { base -
     )
 }
 
+/**
+ * Top stop of the brand wash, shared by the web shell (`.app-frame`). At 6%
+ * over the light background the accent text over the wash keeps WCAG AA
+ * (4.61:1) and muted text keeps 5.13:1; the previous 24% dropped accent text
+ * to 3.59:1.
+ */
+internal const val APP_GRADIENT_TOP_ALPHA = 0.06f
+
 /** The brand wash of the login screen, shared by every app surface. */
 fun appGradient(palette: Palette): Brush = Brush.verticalGradient(
-    0f to palette.accent.copy(alpha = 0.24f),
+    0f to palette.accent.copy(alpha = APP_GRADIENT_TOP_ALPHA),
     0.45f to palette.background,
     1f to palette.background,
 )

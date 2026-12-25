@@ -616,7 +616,7 @@ class FinancesReportScreenTest {
         compose.onNodeWithText(strings.financesNoEnvelope).performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithText(strings.financesApply).performScrollTo().performClick()
+        compose.onNodeWithText(strings.financesApply).performClick()
         compose.waitForIdle()
         assertEquals(true, applied?.noEnvelope)
         assertTrue(applied?.envelopeId == null)
@@ -663,7 +663,7 @@ class FinancesReportScreenTest {
         compose.onNodeWithText(strings.cancel).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("finances-date-range-dialog").assertDoesNotExist()
-        compose.onNodeWithText(strings.financesApply).performScrollTo().performClick()
+        compose.onNodeWithText(strings.financesApply).performClick()
         compose.waitForIdle()
         assertEquals("mercadona", applied?.concept)
     }
@@ -688,7 +688,6 @@ class FinancesReportScreenTest {
             )
         }
         compose.onNodeWithText(strings.financesClearFilters)
-            .performScrollTo()
             .performClick()
         compose.waitForIdle()
         val cleared = applied

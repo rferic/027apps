@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { ExitIcon } from "@/components/app/settings/icons";
+import { DialogActions } from "@/components/ui/action-dock";
 
 export interface SignOutLabels {
   signOut: string;
@@ -37,8 +38,8 @@ export function SignOutSheet({
         <span className="app-sheet-handle" aria-hidden="true" />
         <h2 className="app-form-title">{labels.signOut}</h2>
         <p className="app-sheet-sub">{labels.question}</p>
-        <div className="app-form-actions">
-          <button type="button" className="app-btn app-btn--ghost" onClick={onClose}>
+        <DialogActions>
+          <button type="button" className="app-btn app-btn--text" onClick={onClose}>
             {labels.cancel}
           </button>
           <form action={action}>
@@ -46,7 +47,7 @@ export function SignOutSheet({
               {labels.signOut}
             </button>
           </form>
-        </div>
+        </DialogActions>
       </div>
     </div>
   );

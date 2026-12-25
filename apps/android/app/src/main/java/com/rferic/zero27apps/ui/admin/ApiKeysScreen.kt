@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,7 +44,10 @@ import com.rferic.zero27apps.data.AdminApiKeyDto
 import com.rferic.zero27apps.data.AdminApiKeyScopesDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import java.time.ZoneId
@@ -95,7 +99,9 @@ fun ApiKeysScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
             Text(strings.adminKeys, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { creating = true }) { Text(strings.adminKeyNew) }
+            TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(strings.adminKeyNew)
+            }
         }
 
         when {
@@ -146,7 +152,6 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     var confirming by remember { mutableStateOf(false) }
-    val expiry = ApiKeys.expiryText(key.expiresAt, Locale.getDefault(), ZoneId.systemDefault())
 
     Column(
         Modifier
@@ -160,7 +165,7 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(ApiKeys.display(key), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${key.kind} · ${key.scopes.size} · ${expiry ?: strings.adminKeyNoExpiry}",
+                    ApiKeys.meta(key, strings, Locale.getDefault(), ZoneId.systemDefault()),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
                 )
@@ -181,11 +186,13 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
             title = { Text(strings.adminRevoke) },
             text = { Text(key.name) },
             confirmButton = {
-                TextButton(onClick = { confirming = false; onRevoke() }) {
-                    Text(strings.adminRevoke, color = LocalPalette.current.destructive)
-                }
+                DialogConfirmButton(
+                    label = strings.adminRevoke,
+                    onClick = { confirming = false; onRevoke() },
+                    destructive = true,
+                )
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { confirming = false }) },
         )
     }
 }
@@ -217,7 +224,7 @@ private fun CreateApiKeyDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(strings.adminInviteName) })
+                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, keyboardOptions = SentencesKeyboardOptions, label = { Text(strings.adminInviteName) })
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AdminChip(strings.adminKeyDelegated, kind == "delegated") {
                         kind = "delegated"
@@ -249,7 +256,8 @@ private fun CreateApiKeyDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = strings.save,
                 enabled = ApiKeys.canCreate(name, chosen) && !busy,
                 onClick = {
                     busy = true
@@ -268,9 +276,9 @@ private fun CreateApiKeyDialog(
                         busy = false
                     }
                 },
-            ) { Text(strings.save) }
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 
@@ -297,6 +305,6 @@ private fun ShowSecretDialog(secret: String, onDismiss: () -> Unit) {
                 }) { Text(strings.adminCopy) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.done) } },
+        confirmButton = { DialogConfirmButton(strings.done, onClick = onDismiss) },
     )
 }

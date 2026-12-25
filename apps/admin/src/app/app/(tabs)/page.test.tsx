@@ -9,8 +9,10 @@ vi.mock("@/lib/app/session", () => ({
   requireAppSession: () => requireAppSessionMock(),
 }));
 
+const requestLocaleMock = vi.fn(async () => "en");
+
 vi.mock("@/lib/request-locale", () => ({
-  requestLocale: async () => "en",
+  requestLocale: () => requestLocaleMock(),
 }));
 
 vi.mock("@/lib/app/modules", () => ({
@@ -64,6 +66,8 @@ beforeEach(() => {
   loadAppHomeMock.mockResolvedValue({ modules: [], widgets: [] });
   loadOweHomeSummaryMock.mockReset();
   loadOweHomeSummaryMock.mockResolvedValue({ totals: [], groups: [], last: null });
+  requestLocaleMock.mockReset();
+  requestLocaleMock.mockResolvedValue("en");
 });
 
 describe("/app home", () => {
@@ -193,6 +197,37 @@ describe("/app home", () => {
     expect(html).toContain('aria-label="Add"');
   });
 
+  it("translates the dates widget with the module locales and its params", async () => {
+    requestLocaleMock.mockResolvedValue("es");
+    loadAppHomeMock.mockResolvedValue({
+      modules: [module({ key: "dates", name: "Fechas", version: "1.2.0" })],
+      widgets: [
+        {
+          key: "dates.next",
+          type: "summary",
+          title: "Days to next event",
+          icon: "calendar",
+          order: 20,
+          moduleKey: "dates",
+          data: {
+            value: "3",
+            label: "Days to next event",
+            detail: "{title}",
+            params: { title: "Dentista" },
+          },
+        },
+      ],
+    });
+
+    const html = await render();
+
+    expect(html).toContain("Fechas");
+    expect(html).toContain("Días hasta el próximo evento");
+    expect(html).toContain("Dentista");
+    expect(html).not.toContain("{title}");
+    expect(html).toContain('href="/app/dates"');
+  });
+
   it("does not render a widget of a module that is not active", async () => {
     loadAppHomeMock.mockResolvedValue({
       modules: [module({ key: "todo", name: "NotNow", state: "disabled" })],
@@ -213,6 +248,48 @@ describe("/app home", () => {
 
     expect(html).not.toContain("app-home-cards");
     expect(html).not.toContain('href="/app/todo"');
+  });
+
+  it("keeps the FAB when only dates and papers offer actions", async () => {
+    requestLocaleMock.mockResolvedValue("es");
+    loadAppHomeMock.mockResolvedValue({
+      modules: [
+        module({
+          key: "dates",
+          name: "Fechas",
+          actions: [
+            {
+              key: "new_event",
+              label: "New event",
+              icon: "add",
+              screen: "new_event",
+              moduleKey: "dates",
+            },
+          ],
+        }),
+        module({
+          key: "papers",
+          name: "Papeles",
+          actions: [
+            {
+              key: "new_document",
+              label: "New document",
+              icon: "add",
+              screen: "new_document",
+              moduleKey: "papers",
+            },
+          ],
+        }),
+      ],
+      widgets: [],
+    });
+
+    const html = await render();
+
+    expect(html).toContain('class="app-fab"');
+    expect(html).toContain('aria-label="Añadir"');
+    expect(html).toContain('href="/app/dates"');
+    expect(html).toContain('href="/app/papers"');
   });
 
   it("shows the FAB only when an active module offers an action", async () => {

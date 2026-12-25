@@ -24,7 +24,13 @@ import com.rferic.zero27apps.auth.refreshOutcome
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.data.AuthConfig
+import com.rferic.zero27apps.data.ModuleDto
+import com.rferic.zero27apps.data.UserDto
+import com.rferic.zero27apps.data.WidgetDto
 import com.rferic.zero27apps.data.FinancesExtractionRunner
+import com.rferic.zero27apps.data.FinancesExtractionStore
+import com.rferic.zero27apps.data.FinancesReviewDraftStore
+import com.rferic.zero27apps.papers.local.PaperLocalAttachments
 import com.rferic.zero27apps.data.PatchMeRequest
 import com.rferic.zero27apps.data.RedeemRequest
 import com.rferic.zero27apps.data.RefreshResult
@@ -32,6 +38,9 @@ import com.rferic.zero27apps.data.keepaliveOkHttpEngine
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.SignOutScope
 import com.rferic.zero27apps.prefs.PrefsStringStore
+import com.rferic.zero27apps.ui.screens.PaperViewPreference
+import com.rferic.zero27apps.ui.screens.PaperViewPreferenceStore
+import com.rferic.zero27apps.ui.screens.loadAllPaperDocuments
 import com.rferic.zero27apps.update.UpdateThrottle
 import com.rferic.zero27apps.update.Updater
 import com.rferic.zero27apps.FcmRegistrar
@@ -66,6 +75,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private val prefs = PrefsStringStore(application)
+    private val paperViewStore = PaperViewPreferenceStore(prefs)
     private val instanceStore = InstanceStore(prefs, BuildConfig.DEFAULT_INSTANCE_URL)
     private val sessionStore = EncryptedStringStore(
         KeystoreSecretCipher(),
@@ -209,6 +219,47 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         bootJob = viewModelScope.launch { boot() }
     }
 
+    /** The signed-in shell, with the Papers list its home widget may list. */
+    private suspend fun signedInState(
+        instance: String,
+        api: ApiClient,
+        user: UserDto,
+        modules: List<ModuleDto>,
+        widgets: List<WidgetDto>,
+    ): AppState.SignedIn {
+        val papers = if (modules.any { it.key == "papers" }) {
+            try {
+                loadAllPaperDocuments(api, user.locale.ifBlank { "en" })
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                emptyList()
+            }
+        } else {
+            emptyList()
+        }
+        return AppState.SignedIn(instance, user, modules, widgets, papers)
+    }
+
+    /** Refreshes the Papers documents the home widget lists, keeping the last list on failure. */
+    fun refreshPaperRenewals() {
+        val current = _state.value as? AppState.SignedIn ?: return
+        if (current.modules.none { it.key == "papers" }) return
+        val api = client ?: return
+        viewModelScope.launch {
+            val papers = try {
+                loadAllPaperDocuments(api, current.user.locale.ifBlank { "en" })
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                return@launch
+            }
+            val latest = _state.value as? AppState.SignedIn ?: return@launch
+            if (latest.instance != current.instance || latest.user.id != current.user.id) {
+                return@launch
+            }
+            _state.value = latest.copy(paperRenewals = papers)
+        }
+    }
+
     /** Entry point for an invitation deep link, from either activity callback. */
     fun onInviteLink(raw: String) {
         val link = InvitationLink.parse(raw) ?: return
@@ -273,7 +324,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val preview = runCatching {
                     publicApi(link.instance).use { it.invitationPreview(link.token) }
                 }.getOrNull()
-                _invite.value = InviteState(confirmSwitch = account, preview = preview)
+                _invite.value = InviteState(confirmSwitch = account, switchInstance = link.instance, preview = preview)
             }
             return
         }
@@ -470,7 +521,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 instanceStore.save(link.instance)
                 _instances.value = instanceStore.known()
                 _migration.value = MigrationState(email = exchanged.email)
-                _state.value = AppState.SignedIn(link.instance, me, modules, widgets)
+                _state.value = signedInState(link.instance, api, me, modules, widgets)
 
                 // The old phone is expelled only after this one is fully in:
                 // the new push device stays, the others are revoked and the old
@@ -683,7 +734,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _instances.value = instanceStore.known()
         pendingLink = null
         _invite.value = InviteState()
-        _state.value = AppState.SignedIn(link.instance, me, modules, widgets)
+        _state.value = signedInState(link.instance, api, me, modules, widgets)
         registerPush(link.instance, supabaseClient)
     }
 
@@ -702,7 +753,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val modules = api.myModules().modules
                 val widgets = runCatching { api.dashboard("app").widgets }.getOrDefault(emptyList())
                 _login.value = LoginState()
-                _state.value = AppState.SignedIn(instanceStore.current(), me, modules, widgets)
+                _state.value = signedInState(instanceStore.current(), api, me, modules, widgets)
                 registerPush(instanceStore.current(), supabase)
             } catch (error: Exception) {
                 _login.value = LoginState(error = loginError(error))
@@ -753,6 +804,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * left `login()` without a client and it returned in silence.
      */
     private suspend fun endSession(revoked: Boolean) {
+        // F-05: clear the signed-out user's persisted financial data (statement
+        // bytes, chunk plan and review draft) before the session is forgotten,
+        // so a later account on a shared device cannot read the previous one's
+        // statements.
+        clearFinancesDrafts()
+        // F-03: wipe the in-memory Papers unlock session so the next account's
+        // protected operations prompt again instead of reusing the key.
+        PaperLocalAttachments.clearUnlockSession()
         // Logging out ends any in-memory statement extraction and its foreground service.
         FinancesExtractionRunner.shared.reset()
         if (!revoked) {
@@ -773,6 +832,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         prefs.remove(LOCATION_KEY)
         _login.value = LoginState()
         awaitLogin(if (revoked) LoginNotice.SESSION_REVOKED else null)
+    }
+
+    /** Deletes the signed-out user's persisted statement and review draft (F-05). */
+    private fun clearFinancesDrafts() {
+        val userId = (_state.value as? AppState.SignedIn)?.user?.id ?: return
+        FinancesExtractionStore(getApplication(), userId).clear()
+        FinancesReviewDraftStore(getApplication(), userId).clear()
     }
 
     /**
@@ -804,6 +870,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rememberLocation(value: String) {
         prefs.put(LOCATION_KEY, value)
+    }
+
+    /** Last Papers list view on this device; All when unset or invalid. */
+    fun paperViewPreference(): PaperViewPreference = paperViewStore.load()
+
+    fun rememberPaperViewPreference(preference: PaperViewPreference) {
+        paperViewStore.save(preference)
     }
 
     fun togglePrivacy() {
@@ -933,6 +1006,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun changeInstance(raw: String): Boolean {
         val normalized = ServerUrl.normalize(raw, requireHttps = !BuildConfig.DEBUG) ?: return false
         viewModelScope.launch {
+            clearFinancesDrafts()
+            PaperLocalAttachments.clearUnlockSession()
             FinancesExtractionRunner.shared.reset()
             val registrar = FcmRegistrar(getApplication())
             registrar.deviceId()?.let { id -> runCatching { client?.revokeOwnDevice(id) } }
@@ -1081,7 +1156,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             val modules = api.myModules().modules
             val widgets = runCatching { api.dashboard("app").widgets }.getOrDefault(emptyList())
-            _state.value = AppState.SignedIn(base, me, modules, widgets)
+            _state.value = signedInState(base, api, me, modules, widgets)
             registerPush(base, supabase)
         } catch (error: ApiException) {
             _state.value = AppState.Failure(failureReason(error))

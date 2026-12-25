@@ -40,6 +40,8 @@ export const MODULE_COLORS = [
   "sky",
   "slate",
   "graphite",
+  "fuchsia",
+  "cyan",
 ] as const;
 export const MODULE_LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"] as const;
 /** MCP audiences: `user` is served by the module endpoint, `admin` requires a role. */
@@ -99,6 +101,14 @@ const migrationSchema = z
   })
   .strict();
 
+/** One choice of a `select` setting: the stored value and its English label. */
+const settingOptionSchema = z
+  .object({
+    value: z.string().trim().min(1),
+    label: z.string().trim().min(1),
+  })
+  .strict();
+
 const settingSchema = z
   .object({
     key: z.string().regex(SNAKE),
@@ -110,8 +120,13 @@ const settingSchema = z
     min: z.number().int().optional(),
     max: z.number().int().optional(),
     step: z.number().positive().optional(),
-    /** How the panel renders it; `slider` requires `min` and `max`. */
-    control: z.enum(["number", "slider"]).optional(),
+    /**
+     * How the panel renders it: `number`/`slider` are for `int` (`slider`
+     * requires `min` and `max`); `select` is for `string` and needs `options`.
+     */
+    control: z.enum(["number", "slider", "select"]).optional(),
+    /** Choices of a `select` setting; `default` must match one of their values. */
+    options: z.array(settingOptionSchema).min(1).optional(),
     is_public: z.boolean(),
     is_secret: z.boolean(),
     mcp_access: z.enum(["none", "read", "write"]),
@@ -125,40 +140,84 @@ const settingSchema = z
     message: "a secret setting cannot be public",
   })
   .superRefine((setting, ctx) => {
-    const ranged =
+    const numeric =
       setting.min !== undefined ||
       setting.max !== undefined ||
       setting.step !== undefined ||
-      setting.control !== undefined;
-    if (ranged && setting.type !== "int") {
+      setting.control === "number" ||
+      setting.control === "slider";
+    if (numeric && setting.type !== "int") {
       ctx.addIssue({
         code: "custom",
         path: ["type"],
-        message: "only an int setting declares min, max, step or control",
+        message: "only an int setting declares min, max, step or a number/slider control",
       });
-      return;
+    } else if (setting.type === "int") {
+      if (setting.min !== undefined && setting.max !== undefined && setting.min > setting.max) {
+        ctx.addIssue({ code: "custom", path: ["min"], message: "min cannot be greater than max" });
+      }
+      if (setting.control === "slider" && (setting.min === undefined || setting.max === undefined)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["control"],
+          message: "a slider needs min and max",
+        });
+      }
+      if (setting.default !== undefined && setting.default !== null) {
+        if (!Number.isInteger(setting.default)) {
+          ctx.addIssue({ code: "custom", path: ["default"], message: "default is not an integer" });
+        } else {
+          const value = setting.default as number;
+          if (setting.min !== undefined && value < setting.min) {
+            ctx.addIssue({ code: "custom", path: ["default"], message: "default is below min" });
+          }
+          if (setting.max !== undefined && value > setting.max) {
+            ctx.addIssue({ code: "custom", path: ["default"], message: "default is above max" });
+          }
+          if (setting.step !== undefined && (value - (setting.min ?? 0)) % setting.step !== 0) {
+            ctx.addIssue({ code: "custom", path: ["default"], message: "default is off the step" });
+          }
+        }
+      }
     }
-    if (setting.min !== undefined && setting.max !== undefined && setting.min > setting.max) {
-      ctx.addIssue({ code: "custom", path: ["min"], message: "min cannot be greater than max" });
-    }
-    if (setting.control === "slider" && (setting.min === undefined || setting.max === undefined)) {
+    if (setting.control === "select" && setting.type !== "string") {
       ctx.addIssue({
         code: "custom",
-        path: ["control"],
-        message: "a slider needs min and max",
+        path: ["type"],
+        message: "only a string setting supports a select control",
       });
     }
-    if (setting.default === undefined || setting.default === null) return;
-    if (setting.type !== "int" || !Number.isInteger(setting.default)) return;
-    const value = setting.default as number;
-    if (setting.min !== undefined && value < setting.min) {
-      ctx.addIssue({ code: "custom", path: ["default"], message: "default is below min" });
+    if (setting.control === "select" && setting.options === undefined) {
+      ctx.addIssue({ code: "custom", path: ["control"], message: "a select needs options" });
     }
-    if (setting.max !== undefined && value > setting.max) {
-      ctx.addIssue({ code: "custom", path: ["default"], message: "default is above max" });
+    if (setting.options !== undefined && setting.control !== "select") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: "options are only allowed on a select control",
+      });
     }
-    if (setting.step !== undefined && (value - (setting.min ?? 0)) % setting.step !== 0) {
-      ctx.addIssue({ code: "custom", path: ["default"], message: "default is off the step" });
+    if (setting.options !== undefined) {
+      const values = setting.options.map((option) => option.value);
+      if (new Set(values).size !== values.length) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["options"],
+          message: "duplicate option value",
+        });
+      }
+      if (
+        setting.control === "select" &&
+        setting.type === "string" &&
+        setting.default !== undefined &&
+        (typeof setting.default !== "string" || !values.includes(setting.default))
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["default"],
+          message: "default must match an option value",
+        });
+      }
     }
   });
 

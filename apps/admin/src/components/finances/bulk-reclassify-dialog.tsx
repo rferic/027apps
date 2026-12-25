@@ -27,6 +27,7 @@ import { financesCategoryLookup } from "@/lib/finances-category";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -138,7 +139,7 @@ export function BulkPreviewContent({
         </p>
       ) : null}
       <div className="flex flex-col gap-1 rounded-control border border-border p-3">
-        <label className="flex min-h-9 items-center gap-2 text-xs font-semibold">
+        <label className="flex min-h-11 items-center gap-2 text-xs font-semibold">
           <input
             type="checkbox"
             className="h-4 w-4"
@@ -160,10 +161,10 @@ export function BulkPreviewContent({
         ) : null}
       </div>
       {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <DialogActions>
         <Button
           type="button"
-          variant="secondary"
+          variant="ghost"
           className="min-h-11"
           onClick={onBack}
           disabled={busy}
@@ -182,7 +183,7 @@ export function BulkPreviewContent({
             ? tr("Applying…")
             : tr("Apply to {count} movements", { count: preview.matched_count })}
         </Button>
-      </div>
+      </DialogActions>
     </>
   );
 }
@@ -446,10 +447,10 @@ export function BulkReclassifyPanel({
             </p>
           ) : null}
           {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <DialogActions>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               className="min-h-11"
               onClick={onCancel}
               disabled={busy}
@@ -466,7 +467,7 @@ export function BulkReclassifyPanel({
             >
               {busy ? tr("Loading preview…") : tr("Preview changes")}
             </Button>
-          </div>
+          </DialogActions>
         </>
       ) : preview ? (
         <BulkPreviewContent

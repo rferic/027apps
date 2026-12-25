@@ -107,13 +107,19 @@ class FinancesExtractionStore(context: Context, userId: String) : FinancesExtrac
         }
     }
 
-    fun load(): FinancesPendingExtraction? {
+    fun load(nowMillis: Long = System.currentTimeMillis()): FinancesPendingExtraction? {
         synchronized(lock) {
             if (!metaFile.isFile || !statementFile.isFile) return null
             val meta = runCatching {
                 json.decodeFromString<FinancesExtractionJobMeta>(metaFile.readText())
             }.getOrNull()
             if (meta == null || meta.version != 1 || meta.accountId.isBlank() || meta.bankAccountId.isBlank()) {
+                clear()
+                return null
+            }
+            // F-05: the persisted statement is sensitive; it is dropped after a
+            // short TTL so an abandoned import never lingers on the device.
+            if (nowMillis - meta.updatedAt > MAX_AGE_MS) {
                 clear()
                 return null
             }
@@ -166,5 +172,10 @@ class FinancesExtractionStore(context: Context, userId: String) : FinancesExtrac
 
     private fun writeAtomic(file: File, text: String) {
         writeAtomic(file, text.toByteArray(Charsets.UTF_8))
+    }
+
+    companion object {
+        /** A persisted statement is discarded after 24 hours at rest (F-05). */
+        const val MAX_AGE_MS = 24 * 60 * 60 * 1000L
     }
 }

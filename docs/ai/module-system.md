@@ -171,10 +171,12 @@ Ejemplo completo:
 - Cada evento declara `type`, `target` (`admins`|`all`|`user`|`channel:<pattern>`) y
   opcionalmente `notify`; un target de canal exige un `channels[].pattern`.
 - `branding`: `description` en inglés no vacía; `icon` SVG monocromo con `currentColor` y
-  safe-zone 24/48 px; `color` entre los 9 slots del DS (`teal`, `indigo`, `violet`, `amber`,
-  `rose`, `emerald`, `sky`, `slate`, `graphite` — este último añadido en la tarea 03 del
-  sprint 26; `--module-graphite` usa `#334155` en claro y `#94A3B8` en oscuro), nunca hex
-  libre. El icono se sirve en
+  safe-zone 24/48 px; `color` entre los slots del DS (`teal`, `indigo`, `violet`, `amber`,
+  `rose`, `emerald`, `sky`, `slate`, `graphite`, `fuchsia`, `cyan` — `graphite` añadido en la tarea 03
+  del sprint 26 (`--module-graphite` usa `#334155` en claro y `#94A3B8` en oscuro), `fuchsia`
+  en el sprint 27 para Dates (`--module-fuchsia` usa `#A21CAF` en claro y `#E879F9` en oscuro) y
+  `cyan` en el sprint 28 para Papers (`--module-cyan` usa `#0E7490` en claro y `#22D3EE` en
+  oscuro)), nunca hex libre. El icono se sirve en
   `GET /api/v1/modules/{key}/icon` (público y cacheable) y el listado de módulos expone
   `branding: { color, icon }` para que la app pinte cada módulo con su color y su logo; al
   entrar en un módulo, ese color tiñe botones, enlaces y el degradado de fondo.
@@ -189,6 +191,13 @@ Ejemplo completo:
   `label` en inglés, `is_public`, `is_secret`, `mcp_access`, `sort_order`; `help` es
   opcional. Un setting con `is_secret: true` **no declara `default`** ni puede ser público:
   su valor llega por el gestor de secretos.
+- Un setting `type: "string"` puede declarar `control: "select"` con `options`
+  (`[{ "value": "compact", "label": "Compact" }]`): `value` no vacío y único, `label` en
+  inglés; si declara `default`, debe ser uno de esos `value`. El panel lo pinta como selector
+  y la API expone `control: "select"` con sus `options` ya localizadas; un valor guardado que
+  ya no está en `options` se muestra tal cual y se corrige eligiendo uno. `control: "number"`
+  o `"slider"` es solo para `int` y `slider` exige `min` y `max`; `control` y `options` no se
+  mezclan con otros tipos.
 - Cada canal declara `pattern` y `members_fn` (función SQL security definer que devuelve los
   `user_id` con acceso).
 - Los `hooks` referencian eventos del Core o del propio módulo; el valor es el nombre de la
@@ -229,11 +238,15 @@ Ejemplo completo:
   filas `manual`, `import` y `code` **nunca** se sobrescriben. Al desinstalar se borran por
   `source`. La clave es el texto inglés exacto del manifest, no un identificador propio.
 - `demo`: `{ seed_fn, clear_fn }` (objeto: ambas o ninguna). `seed_fn(ids jsonb) returns jsonb`
-  recibe los ids del dataset del Core (`{ users: [{ email, id }], category_id, invitation_id }`) y
-  devuelve recuentos; `clear_fn() returns jsonb` borra solo lo que sembró. El Core las ejecuta en
-  una transacción al sembrar y al borrar demo, y llama a `clear_fn` **antes** de borrar el esquema
-  al desinstalar. Solo corren con `demo.enabled` y nunca en producción (`ALLOW_DEMO_DATA=true` es
-  el opt-in explícito de staging); nunca reciben datos reales ni envían correo.
+  recibe los ids del dataset del Core (`{ users: [{ email, id }], category_id, invitation_id,
+  operator_id }`) y devuelve recuentos; `clear_fn() returns jsonb` borra solo lo que sembró. Los
+  ids conservan `users`, `category_id` e `invitation_id`; `operator_id` es el uuid del
+  administrador que instala el dataset desde una sesión (o `null` cuando llama una clave de
+  servicio o un emisor antiguo), para que un módulo con datos por propietario pueda asignar sus
+  filas de demo al administrador que las instaló. El Core las ejecuta en una transacción al
+  sembrar y al borrar demo, y llama a `clear_fn` **antes** de borrar el esquema al desinstalar.
+  Solo corren con `demo.enabled` y nunca en producción (`ALLOW_DEMO_DATA=true` es el opt-in
+  explícito de staging); nunca reciben datos reales ni envían correo.
 - `jobs`: `[{ key, schedule, fn, timeout_seconds? }]`. `schedule` es un cron de **5 campos**
   (`minuto hora día mes día_semana`), validado al instalar; `fn` es una función del esquema del
   módulo que se ejecuta **sin usuario** (el Core la llama como servicio, con timeout, y nunca le

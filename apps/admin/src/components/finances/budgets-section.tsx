@@ -24,6 +24,7 @@ import { CategoryIcon } from "@/components/finances/category-icon";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { DialogActions } from "@/components/ui/action-dock";
 
 type Translate = (text: string, params?: Record<string, string | number>) => string;
 
@@ -143,11 +144,11 @@ function BudgetRow({
         </span>
       </p>
       {canEdit ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
             type="button"
             variant="secondary"
-            className="min-h-9"
+            className="min-h-11"
             data-testid={`finances-budget-edit-${budget.group_key}`}
             disabled={busy}
             onClick={onEdit}
@@ -156,8 +157,8 @@ function BudgetRow({
           </Button>
           <Button
             type="button"
-            variant="ghost"
-            className="min-h-9 text-destructive"
+            variant="destructive"
+            className="min-h-11"
             data-testid={`finances-budget-remove-${budget.group_key}`}
             disabled={busy}
             onClick={onRemove}
@@ -423,10 +424,7 @@ export function FinancesBudgetsSection({
               {formError}
             </p>
           ) : null}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" className="min-h-11" disabled={busy} data-testid="finances-budget-save">
-              {tr("Save budget")}
-            </Button>
+          <DialogActions>
             <Button
               type="button"
               variant="ghost"
@@ -440,7 +438,10 @@ export function FinancesBudgetsSection({
             >
               {tr("Cancel")}
             </Button>
-          </div>
+            <Button type="submit" className="min-h-11" disabled={busy} data-testid="finances-budget-save">
+              {tr("Save budget")}
+            </Button>
+          </DialogActions>
         </form>
       ) : null}
 

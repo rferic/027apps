@@ -112,13 +112,15 @@ Cada módulo declara uno:
 **Regla:** nada `planned` se presenta como disponible. Las tres páginas muestran capturas reales
 (declaradas como tales en su README); la app publicada no se presenta como «en desarrollo».
 
-## Catálogo actual (2026-12-17)
+## Catálogo actual (2026-12-21)
 
 | Módulo | App | Panel | Estado |
 |---|---|---|---|
 | OweNo | Sí | Grupos, gastos, balances, liquidación e importador de Splitwise | app `available` (APK firmado), panel `available` |
 | NotNow (`todo`) | Sí: listas, post-its, solicitudes, planificación, power y resultados | Resumen de listas y tareas | app `available` (APK firmado, aceptada por el propietario el 2026-12-04), panel `available` |
 | Finanzas (`finances`) | Sí: grupos y cuentas bancarias; extractos CSV/XLSX/PDF interpretados por IA con parser determinista de respaldo; revisión por concepto en memoria (paso 1 bloqueantes, paso 2 confirmaciones y paso 3 opcional de movimientos sueltos) con edición en modal y progreso bloqueante a pantalla completa, ocultación de movimientos ya importados, comprobación del extracto y confirmación explícita; categorías y atributos automáticos con confianza por fila; reglas aprendidas, conceptos variables y reclasificación en lote de los movimientos filtrados; Movimientos con filtros y corrección; informe con porcentaje por categoría, evolución mensual de 12 meses, coste anual por sobre, desglose por atributos y exportación CSV; presupuestos mensuales por grupo de categorías con avisos al 80 %/100 %; borrado de los datos importados de un grupo; miembros (owner) | Cuentas, miembros, importaciones, importar, movimientos, reglas y conceptos variables, informe con filtros, presupuestos mensuales, desglose por categoría, coste anual y CSV; ajustes genéricos y widget. Sin selector de conectores: Ajustes → IA es del Core | app `available` (sin widgets ni FCM en la PWA), panel `available`; MCP `available` (tres tools de solo lectura: `finances_list_accounts`, `finances_list_movements`, `finances_report`) |
+| Dates (`dates`) | Sí: calendario familiar con cumpleaños y aniversarios anuales, eventos de todo el día, a una hora o en rango, catálogo de 6 grupos y 18 categorías con color e icono, recordatorios push configurables, participantes con acceso y widget `dates.next`; capturas reales de la PWA (próximos, calendario de diciembre y enero con evento enlazado, detalle de evento) | Calendario con leyenda de categorías, próximos, formulario con selector agrupado, las tres formas de tiempo, recordatorios y participantes; widget `dates.upcoming`, ajustes y demo | app `available` (código Android T11; el APK firmado pendiente de publicar con Dates), panel `available`; PWA `available`; MCP `available` (cuatro tools: `dates_list_upcoming`, `dates_create`, `dates_update`, `dates_delete`) |
+| Papers (`papers`) | Sí: catálogo cerrado de 10 grupos y 39 categorías y documentos estrictamente privados de su propietario (sin visibilidad compartida ni titulares), caducidad opcional con bandas 60/30/7, bloque «por vencer», interruptor de alertas opt-in a través de Dates y archivos locales cifrados solo en la app Android; capturas reales de la PWA (lista con «por vencer», navegador por categoría, historial de renovaciones y caducidad con alertas) | Resumen, documentos, detalle, widget `papers.metric` y controles de metadatos (sin archivos) | app `available` (código Android con archivos cifrados locales y export/import; APK firmado pendiente de publicar con Papers), panel `available`; PWA `available`; MCP `available` (cinco tools: `papers_list`, `papers_get`, `papers_create`, `papers_update` y `papers_delete` opcional) |
 | Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
@@ -148,12 +150,14 @@ web depende de instalar la PWA en iPhone y conceder permiso después (iOS 16.4+)
 proveedor es una sección del panel para `super_admin` que aún no existe. La landing no promete
 ninguno de los dos.
 
-**Las tres páginas usan capturas reales** de la app, la PWA y el panel: dieciocho pantallas, cada
-una en claro y oscuro, servidas desde `apps/admin/public/showcase/` (ver su `README.md`). Las de
-OweNo, NotNow y Administración se tomaron del emulador con la app ejecutándose contra un servidor
-local; las de Finanzas, del cliente web instalable `/app` con Playwright en viewport móvil; las
-del panel, con Playwright sobre el panel local. Ninguna maqueta HTML se mezcla con una captura. La
-sección Android ya no declara pantallas simuladas.
+**Las tres páginas usan capturas reales** de la app, la PWA y el panel: veintiséis pantallas, cada
+una en claro y oscuro (52 PNG), servidas desde `apps/admin/public/showcase/` (ver su `README.md`).
+Las de OweNo, NotNow y Administración se tomaron del emulador con la app ejecutándose contra un
+servidor local; las de Finanzas, Dates y Papers, del cliente web instalable `/app` con Playwright
+en viewport móvil y datos de demo locales; las del panel, con Playwright sobre el panel local.
+Ninguna maqueta HTML se mezcla con una captura. La sección Android ya no declara pantallas
+simuladas. `admin-categories` y `admin-modules` siguen en la carpeta pero ya no se pintan: sus
+filas se integraron en la de Members.
 
 Las notificaciones push ya no son una promesa: viajan como notificación del sistema, sin importe
 mientras el ojo está cerrado, y al tocarlas abren el grupo. La sección Android lo dice así; antes
@@ -166,10 +170,37 @@ de la lista con post-its; su tarjeta de `/self-host` dice «Lists of shared task
 deadlines, requests and power seasons». La píldora «In development» se retiró de las dos páginas en
 el mismo cambio que esta tabla.
 
-Los tres módulos implementados —OweNo, NotNow y Finanzas— se presentan con **su propio logo**, no
-con un icono de línea genérico: `packages/<key>/assets/logo.svg` (o `assets/icon.svg` cuando el
-paquete solo trae el icono, como Finanzas), leído en servidor y teñido con el slot de color del
-manifest (`--module-emerald`, `--module-indigo` y `--module-graphite`). La fila de la app lo lleva
+Dates es **`available`** en el código de esta rama (panel, PWA, Android y MCP): su ficha de la app
+declara solo lo entregado —calendario familiar con cumpleaños y aniversarios anuales, eventos de
+todo el día, a una hora concreta o en un rango, recordatorios push horas o días antes, cualquier
+miembro de la audiencia edita/elimina/sale y el creador gestiona participantes, más panel, PWA, app
+Android, widgets y herramientas MCP con `dates:read`/`dates:read_write`—. La tarjeta de
+`/self-host` resume «Birthdays, anniversaries and events with push reminders and shared access.».
+Su ficha y su pestaña del hero usan capturas reales de la PWA en inglés, claro y oscuro, con datos
+de demo: la lista de próximos, el calendario de diciembre de 2026, el de enero de 2027 con un
+evento enlazado desde Papers y el detalle de un evento con participantes, recordatorio y notas.
+
+Papers es **`available`** en el código de esta rama (panel, PWA, Android y MCP): su ficha de la app
+declara solo lo entregado —catálogo cerrado de 10 grupos y 39 categorías y documentos
+estrictamente privados de su propietario (migraciones 1.6.0, 1.7.0 y 1.8.0, sin visibilidad compartida ni
+titulares), caducidad
+opcional con bandas 60/30/7 y bloque «por vencer», historial de renovaciones, alertas opt-in
+creadas y borradas a través de un evento de Dates (los recordatorios son del evento enlazado), y
+fotos/PDF cifrados solo en la app Android mientras el panel y la PWA conservan metadatos— más
+panel, PWA, app Android, widgets y herramientas MCP con `papers:read`/`papers:read_write`. La
+tarjeta de `/self-host` resume «Personal papers with closed categories, expiry dates,
+opt-in alerts and files encrypted only on Android.». No promete
+avisos propios, adjuntos en el servidor ni una transferencia directa entre teléfonos. Su ficha y su
+pestaña del hero usan capturas reales de la PWA en inglés, claro y oscuro, con datos de demo: la
+lista con el bloque «Expiring soon», el navegador «By category», un detalle con historial de
+renovaciones y un pasaporte por vencer con alertas opt-in enlazadas a Dates. El QR de adjuntos
+vive solo en la app Android (la PWA conserva metadatos) y por eso no aparece en esta tanda.
+
+Los cinco módulos implementados —OweNo, NotNow, Finanzas, Dates y Papers— se presentan con **su propio logo**, no
+con un icono de línea genérico: `packages/<key>/assets/logo.svg` o, cuando el paquete solo trae su
+icono de branding, `assets/icon.svg` (Finanzas, Dates y Papers), leído en servidor y teñido con el
+slot de color del manifest (`--module-emerald`, `--module-indigo`, `--module-graphite`,
+`--module-fuchsia` y `--module-cyan`). La fila de la app lo lleva
 delante del índice y la tarjeta de `/self-host` dentro de su recuadro. `ModuleLogo` vive en
 `apps/admin/src/components/landing/module-logo.tsx`; si el fichero falta, la página no muestra logo
 en vez de romperse.
@@ -188,10 +219,13 @@ presupuestos mensuales por grupo con avisos al 80 %/100 %; y superficies panel, 
 y MCP de solo lectura. No promete sincronización bancaria automática. La tarjeta de `/self-host`
 resume «Shared groups, AI-read statements, rules, reports and monthly budgets.».
 
-La app muestra **tres módulos y el núcleo**: el índice de la sección es «01–06 / WHAT'S INSIDE» y
-una nota aclara que categorías, miembros y gestión de módulos son el núcleo, no módulos. La barra
-de pestañas del hero lista «Overview, OweNo, NotNow, Finances, Categories, Members, Modules»; en
-móvil sus siete pestañas se reparten en dos filas (cuatro y tres) sin scroll horizontal.
+La app muestra **cinco módulos y el núcleo**: el índice de la sección es «01–06 / WHAT'S INSIDE»
+(las cinco filas de módulos y la de Members) y una nota aclara que categorías, miembros y gestión
+de módulos son el núcleo, no módulos. La barra de pestañas del hero lista «Overview, OweNo, NotNow,
+Finances, Dates, Papers, Members»; las pestañas y filas sueltas de Categories y Modules se
+retiraron, y sus capacidades (categorías con sus miembros y permisos, módulos que se activan y
+desactivan con solo los activos en la app) se integran como dos viñetas compactas en la fila de
+Members.
 
 La app **administra la instancia** desde la sección Administración (Ajustes → Administración),
 visible solo para `admin` y `super_admin`: personas y roles, invitaciones, módulos, accesos y
@@ -243,10 +277,10 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 ## Capturas
 
 - Datos de demo en inglés e impersonales, nunca de la familia: sin nombres, correos, importes ni tokens reales.
-- Las tres páginas usan **capturas reales**: dieciocho pantallas en claro y oscuro, servidas desde
-  `apps/admin/public/showcase/` y documentadas en su `README.md`. La fuente son las capturas de
-  `docs/mockups/showcase/` (emulador para OweNo, NotNow y Administración; `/app` en viewport
-  móvil para Finanzas; Playwright para el panel).
+- Las tres páginas usan **capturas reales**: veintiséis pantallas en claro y oscuro (52 PNG),
+  servidas desde `apps/admin/public/showcase/` y documentadas en su `README.md`. La fuente son las
+  capturas de `docs/mockups/showcase/` (emulador para OweNo, NotNow y Administración; `/app` en
+  viewport móvil para Finanzas, Dates y Papers; Playwright para el panel).
 - Se cuantizan a 256 colores, con dimensiones fijas y `alt` traducido. Un módulo nuevo añade sus
   capturas con su ficha; un cambio de estilo o de juego de capturas se hace a la vez en app,
   panel y `/self-host`. Nunca una captura real junto a una maqueta.
@@ -262,6 +296,8 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
 
 - Capturas de Finanzas desde el emulador Android para unificar el marco con OweNo y NotNow: la
   fila ya usa capturas reales de la PWA (/app) en inglés, claro y oscuro, con datos de demo.
+- Capturas de Dates y Papers desde el emulador Android y, para Papers, del QR de adjuntos cifrados:
+  la landing ya usa capturas reales de la PWA (/app) en inglés, claro y oscuro, con datos de demo.
 - Verificación en un iPhone real: instalar desde `/app`, cerrar y abrir en modo standalone,
   iniciar sesión, entrar en OweNo y NotNow y ver el aviso de actualización del service worker.
   Es la puerta de cierre del sprint 22 y hasta entonces la tabla dice «verificación pendiente».

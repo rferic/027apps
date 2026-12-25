@@ -8,9 +8,49 @@ import { describe, expect, it } from "vitest";
  * and guarantee the viewport and safe-area rules are present.
  */
 const CSS = readFileSync(fileURLToPath(new URL("./app.css", import.meta.url)), "utf8");
+const DESIGN_TOKENS = readFileSync(
+  fileURLToPath(new URL("../../design-tokens.css", import.meta.url)),
+  "utf8",
+);
+
+function tokenOf(name: string): string {
+  const root = DESIGN_TOKENS.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
+  const value = root.match(new RegExp(`--${name}\\s*:\\s*(#[0-9a-fA-F]{6})`))?.[1];
+  if (!value) throw new Error(`--${name} not found in design-tokens.css`);
+  return value;
+}
+
+function luminance(hex: string): number {
+  const channels = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
+  const [r, g, b] = channels.map((channel) =>
+    channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  ) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(left: string, right: string): number {
+  const [high, low] = [luminance(left), luminance(right)].sort((a, b) => b - a) as [
+    number,
+    number,
+  ];
+  return (high + 0.05) / (low + 0.05);
+}
+
+function mix(from: string, to: string, percent: number): string {
+  const channels = [1, 3, 5].map((index) => {
+    const a = parseInt(from.slice(index, index + 2), 16);
+    const b = parseInt(to.slice(index, index + 2), 16);
+    return Math.round(a * percent + b * (1 - percent))
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
 
 const rule = (selector: string): RegExp =>
   new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{[\\s\\S]*?\\}`);
+
+const block = (selector: string): string => CSS.match(rule(selector))?.[0] ?? "";
 
 describe("app shell CSS", () => {
   it("fills the dynamic viewport and pads every safe area", () => {
@@ -30,6 +70,14 @@ describe("app shell CSS", () => {
     expect(CSS.match(rule(".app-tab-label"))?.[0]).toContain("font-size: 11px");
     expect(CSS).toContain('.app-tab[aria-current="page"]');
     expect(CSS).toMatch(/\.app-tab\[aria-current="page"\]\s*\{\s*color:\s*var\(--accent\)/);
+  });
+
+  it("keeps the light gradient wash light enough for AA accent and muted text", () => {
+    const frame = CSS.match(rule(".app-frame"))?.[0] ?? "";
+    expect(frame).toContain("color-mix(in srgb, var(--accent) 6%, var(--background))");
+    const wash = mix(tokenOf("accent"), tokenOf("background"), 0.06);
+    expect(contrast(tokenOf("accent"), wash)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokenOf("muted-foreground"), wash)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("does not let the app scroll sideways", () => {
@@ -61,6 +109,21 @@ describe("app shell CSS", () => {
       expect(tile).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     }
     expect(CSS.match(rule(".app-mod-grid"))?.[0]).toContain("minmax(0, 1fr)");
+  });
+
+  it("keeps the live Modules list on 44 px targets with compact rows from eight modules", () => {
+    expect(block(".app-modlist-row")).toContain("min-height: 76px");
+    expect(block(".app-modlist-row")).toContain("border-radius: 18px");
+    expect(block(".app-modlist--compact .app-modlist-row")).toContain("min-height: 62px");
+    expect(block(".app-modlist--compact .app-modlist-row")).toContain("border-radius: 16px");
+    expect(block(".app-modlist--compact .app-modlist-tile")).toContain("width: 40px");
+    expect(block(".app-modlist-tools")).toContain("position: sticky");
+    expect(block(".app-modlist-search input")).toContain("min-height: 44px");
+    expect(block(".app-modlist-chip")).toContain("min-height: 44px");
+    expect(block(".app-modlist-search-clear")).toContain("width: 44px");
+    expect(block(".app-modlist-tile")).toContain("var(--tile-tone, var(--accent))");
+    expect(CSS).toContain("app-modlist-status--urgent");
+    expect(CSS).not.toMatch(/app-modlist[^{}]*\{[^}]*(left|right):/);
   });
 
   it("keeps the module card and the FAB metrics from the mockup", () => {
@@ -159,5 +222,29 @@ describe("app shell CSS", () => {
     expect(select).toContain("border-radius: 12px");
     // The control never pushes the 390 px frame sideways.
     expect(select).toContain("max-width: 160px");
+  });
+
+  it("keeps Papers' cards and rows on semantic tokens with 44 px targets", () => {
+    const card = CSS.match(rule(".app-doc-card"))?.[0] ?? "";
+    expect(card).toContain("border-radius: 14px");
+    expect(card).toContain("background: var(--surface)");
+    expect(CSS.match(rule(".app-doc-row-link"))?.[0]).toContain("min-height: 44px");
+    const papers = CSS.slice(CSS.indexOf("/* ===== Papers: screens ===== */"));
+    expect(papers).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+  });
+});
+
+describe("PWA Dates calendar", () => {
+  it("keeps the mobile agenda rows and the Today link on 44 px targets", () => {
+    expect(block(".app-dates-agenda-event")).toContain("min-height: 44px");
+    expect(block(".app-dates-agenda-event")).toContain("font-size: 14px");
+    expect(block(".app-dates-today-link")).toContain("min-height: 44px");
+    expect(block(".app-dates-month-link")).toContain("min-height: 44px");
+    expect(block(".app-dates-month-label")).toContain("text-transform: capitalize");
+  });
+
+  it("hides the dense grid below tablet width and shows the agenda", () => {
+    expect(CSS).toMatch(/@media \(max-width: 639px\)[\s\S]*\.app-dates-weekdays,[\s\S]*\.app-dates-grid\s*\{\s*display: none;/);
+    expect(CSS).toMatch(/@media \(max-width: 639px\)[\s\S]*\.app-dates-agenda\s*\{\s*display: flex;/);
   });
 });

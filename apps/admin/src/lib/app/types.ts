@@ -44,6 +44,8 @@ export interface AppWidgetValue {
   amountMinor?: number | null;
   /** Count paired with a widget detail, when the resolver reports it. */
   count?: number | null;
+  /** Scalar values the module's translated label and detail interpolate. */
+  params?: Record<string, string | number>;
 }
 
 /** One `GET /api/v1/me/dashboard?surface=app` widget. */

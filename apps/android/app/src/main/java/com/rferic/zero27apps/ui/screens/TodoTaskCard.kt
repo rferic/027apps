@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.TodoTaskDto
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
@@ -237,21 +239,24 @@ internal fun TodoTaskCard(
             title = { Text(strings.todoDeleteTaskConfirm) },
             text = { Text(task.title) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = strings.todoDelete,
                     onClick = {
                         confirmingDelete = false
                         scope.launch { dismiss.reset() }
                         onDelete(task)
                     },
-                ) { Text(strings.todoDelete) }
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(
+                DialogDismissButton(
+                    label = strings.cancel,
                     onClick = {
                         confirmingDelete = false
                         scope.launch { dismiss.reset() }
                     },
-                ) { Text(strings.cancel) }
+                )
             },
         )
     }

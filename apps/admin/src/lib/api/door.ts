@@ -197,7 +197,22 @@ async function createInfra() {
         { query: (sql: string, params: unknown[] = []) => pool.query(sql, params).then((r) => ({ rows: r.rows as Record<string, unknown>[] })) },
         encryption,
       );
-      return health === "ok" || health === "not_configured" ? [] : [`push_${health}`];
+      const reasons = health === "ok" || health === "not_configured" ? [] : [`push_${health}`];
+      // A half-configured Google OAuth client (one env var or one stored setting
+      // missing) disables Dates Google Calendar sync; report it without values.
+      try {
+        const { readGoogleOAuthConfigResolution } = await import("@/lib/dates-google");
+        const google = await readGoogleOAuthConfigResolution(settingsDeps.db, encryption);
+        if (
+          !google.configured &&
+          (google.problem === "partial_env" || google.problem === "partial_settings")
+        ) {
+          reasons.push("google_oauth_client_partial");
+        }
+      } catch {
+        // The database probe already owns the database_unreachable signal.
+      }
+      return reasons;
     },
   };
 
@@ -218,7 +233,7 @@ async function createInfra() {
     withTransaction: runInTransaction,
   };
 
-  return { pool, auth, deps, settingsDeps, currenciesDeps };
+  return { pool, auth, deps, settingsDeps, currenciesDeps, profiles: resolverDeps.profiles };
 }
 
 let infra: Awaited<ReturnType<typeof createInfra>> | null = null;

@@ -52,9 +52,21 @@ object Modules {
         moduleKey == "finances" && settingKey == AiFinances.SETTING_KEY
 
     fun settingKind(moduleKey: String, setting: com.rferic.zero27apps.data.AdminModuleSettingDto): SettingKind =
-        if (isFinancesAi(moduleKey, setting.key)) SettingKind.FINANCES_AI else settingKind(setting.value)
+        when {
+            isFinancesAi(moduleKey, setting.key) -> SettingKind.FINANCES_AI
+            // Options are the server's translated choices: the control is a select.
+            setting.options.isNotEmpty() -> SettingKind.SELECT
+            else -> settingKind(setting.value)
+        }
 
-    enum class SettingKind { TEXT, NUMBER, BOOLEAN, READ_ONLY, FINANCES_AI }
+    enum class SettingKind { TEXT, NUMBER, BOOLEAN, SELECT, READ_ONLY, FINANCES_AI }
+
+    /** Label of the current choice; an unknown stored value stays visible as-is. */
+    fun selectLabel(setting: com.rferic.zero27apps.data.AdminModuleSettingDto): String {
+        val current = (setting.value as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content ?: ""
+        if (current.isEmpty()) return ""
+        return setting.options.firstOrNull { it.value == current }?.label ?: current
+    }
 
     /** One-line summary of `finances.ai`: the primary model, or null if unset. */
     fun financesAiSummary(value: JsonElement?): String? = AiFinances.summary(value)
@@ -63,11 +75,19 @@ object Modules {
     fun booleanText(value: JsonElement?, yes: String, no: String): String? =
         (value as? JsonPrimitive)?.booleanOrNull?.let { if (it) yes else no }
 
+    /**
+     * Module settings are free text by default; currency codes and the
+     * reminder unit (hours/days) are codes and keep their keyboard as is.
+     */
+    fun capitalizesTextSetting(key: String): Boolean =
+        key != "default_currency" && key != "default_reminder_unit"
+
     /** What the row shows: a secret is never rendered, configured or not. */
     fun settingText(setting: com.rferic.zero27apps.data.AdminModuleSettingDto): String {
         if (setting.isSecret) return "••••••"
         val value = setting.value
         if (value == null || value is JsonNull) return "—"
+        if (setting.options.isNotEmpty()) return selectLabel(setting)
         return when (settingKind(value)) {
             SettingKind.READ_ONLY -> "…"
             else -> (value as JsonPrimitive).content

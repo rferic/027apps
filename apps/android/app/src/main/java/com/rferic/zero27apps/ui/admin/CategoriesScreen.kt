@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,7 +39,10 @@ import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.AdminCategoryDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.launch
@@ -94,7 +98,9 @@ fun CategoriesScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { creating = true }) { Text(strings.adminCategoryNew) }
+            TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(strings.adminCategoryNew)
+            }
         }
 
         val current = open
@@ -208,11 +214,13 @@ private fun CategoryRow(
             title = { Text(strings.todoDelete) },
             text = { Text(category.name) },
             confirmButton = {
-                TextButton(onClick = { confirmingDelete = false; onDelete() }) {
-                    Text(strings.todoDelete)
-                }
+                DialogConfirmButton(
+                    label = strings.todoDelete,
+                    onClick = { confirmingDelete = false; onDelete() },
+                    destructive = true,
+                )
             },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(strings.cancel) } },
+            dismissButton = { DialogDismissButton(strings.cancel, onClick = { confirmingDelete = false }) },
         )
     }
 }
@@ -384,6 +392,7 @@ private fun CategoryDialog(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
+                    keyboardOptions = WordsKeyboardOptions,
                     label = { Text(strings.adminCategoryName) },
                 )
                 if (initialName.isEmpty() && name.isNotBlank()) {
@@ -396,10 +405,12 @@ private fun CategoryDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = Categories.canCreate(name), onClick = { onSave(name.trim()) }) {
-                Text(strings.save)
-            }
+            DialogConfirmButton(
+                label = strings.save,
+                enabled = Categories.canCreate(name),
+                onClick = { onSave(name.trim()) },
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }

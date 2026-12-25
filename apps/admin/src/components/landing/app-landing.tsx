@@ -4,7 +4,7 @@ import { DownloadButton } from "@/components/landing/download-button";
 import { AiIcon, ServerIcon } from "@/components/landing/action-icons";
 import { GitHubIcon } from "@/components/landing/github-icon";
 import { CookieNotice } from "@/components/cookie-notice";
-import { ModuleLogo, moduleLogoMarkup } from "@/components/landing/module-logo";
+import { ModuleLogo, moduleLogoMarkup, type LandingModuleKey, type ModuleLogoMarkup } from "@/components/landing/module-logo";
 import { HeroTabs } from "@/components/landing/hero-tabs";
 import { CaptureFigure, ModuleShowcase } from "@/components/landing/module-showcase";
 import { LocaleSync } from "@/components/landing/locale-sync";
@@ -23,6 +23,11 @@ interface AppLandingProps {
    * `/app` to install the web client, desktop offers the Android app.
    */
   platform?: "android" | "ios" | "desktop";
+}
+
+/** The module's mark for a hero tab, or nothing when its package has no logo. */
+function tabLogo(moduleKey: LandingModuleKey): ModuleLogoMarkup | undefined {
+  return moduleLogoMarkup(moduleKey) ?? undefined;
 }
 
 /** Static landing ported from the approved mockup (docs/mockups/landing). */
@@ -96,7 +101,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
               {
                 id: "owe-no",
                 label: "OweNo",
-                logo: moduleLogoMarkup("owe-no") ?? undefined,
+                logo: tabLogo("owe-no"),
                 light: "/showcase/owe-no-activity-light.png",
                 dark: "/showcase/owe-no-activity-dark.png",
                 alt: `OweNo · ${t("The group, day by day")}`,
@@ -104,7 +109,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
               {
                 id: "notnow",
                 label: t("NotNow"),
-                logo: moduleLogoMarkup("todo") ?? undefined,
+                logo: tabLogo("todo"),
                 light: "/showcase/todo-tasks-light.png",
                 dark: "/showcase/todo-tasks-dark.png",
                 alt: `NotNow · ${t("The list, with everything happening")}`,
@@ -112,17 +117,26 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
               {
                 id: "finances",
                 label: t("Finances"),
-                logo: moduleLogoMarkup("finances") ?? undefined,
+                logo: tabLogo("finances"),
                 light: "/showcase/finances-overview-light.png",
                 dark: "/showcase/finances-overview-dark.png",
                 alt: `${t("Finances")} · ${t("Groups, bank accounts and budgets")}`,
               },
               {
-                id: "categories",
-                label: t("Categories"),
-                light: "/showcase/admin-categories-light.png",
-                dark: "/showcase/admin-categories-dark.png",
-                alt: `027Apps · ${t("Categories")}`,
+                id: "dates",
+                label: t("Dates"),
+                logo: tabLogo("dates"),
+                light: "/showcase/dates-upcoming-light.png",
+                dark: "/showcase/dates-upcoming-dark.png",
+                alt: `Dates · ${t("Upcoming")}`,
+              },
+              {
+                id: "papers",
+                label: t("Papers"),
+                logo: tabLogo("papers"),
+                light: "/showcase/papers-list-light.png",
+                dark: "/showcase/papers-list-dark.png",
+                alt: `Papers · ${t("Expiring soon")}`,
               },
               {
                 id: "members",
@@ -130,13 +144,6 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 light: "/showcase/admin-people-light.png",
                 dark: "/showcase/admin-people-dark.png",
                 alt: `027Apps · ${t("Members")}`,
-              },
-              {
-                id: "modules",
-                label: t("Modules"),
-                light: "/showcase/admin-modules-light.png",
-                dark: "/showcase/admin-modules-dark.png",
-                alt: `027Apps · ${t("Modules")}`,
               },
             ]}
           />
@@ -153,7 +160,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
           </div>
           <p>
             <span className="note-pill">
-              <b>●</b>{" "}{t("Three modules today: OweNo, NotNow and Finances. Categories, members and module management are core.")}</span>
+              <b>●</b>{" "}{t("Five modules today: OweNo, NotNow, Finances, Dates and Papers. Categories, members and module management are core.")}</span>
           </p>
 
           <div className="feature-rows">
@@ -292,33 +299,106 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
 
             <article className="feature-row flip">
               <div className="copy">
-                <p className="eyebrow">
-                  <strong>04</strong>{" / "}{t("CATEGORIES")}
+                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
+                  <ModuleLogo moduleKey="dates" size={16} />
+                  <strong>04</strong>{" / "}{t("Dates").toUpperCase()}
                 </p>
-                <h3>{t("Every group, with its permissions.")}</h3>
-                <p>{t("Home, school, leisure — whatever you need. Each category groups its members and decides what each one sees.")}{" "}</p>
-              <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Groups with their own members")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Permissions per category")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Shared budgets")}</li></ul>
+                <h3>{t("Never forget a family date.")}</h3>
+                <p>{t("The family calendar: birthdays, anniversaries and one-off events with push reminders before they happen. Shared only with the people you add who have access to the module.")}</p>
+                <ul className="check-list">
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("All-day, timed or ranged events with optional yearly recurrence")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Push reminders hours or days before, once per reminder")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Any audience member edits, deletes and leaves; the creator manages participants")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Panel, PWA, Android app, dashboard widgets and MCP tools")}</li>
+                </ul>
               </div>
               <div className="visual">
-                <CaptureFigure
-                  shot={{
-                    light: "/showcase/admin-categories-light.png",
-                    dark: "/showcase/admin-categories-dark.png",
-                    alt: `027Apps · ${t("Categories")}`,
-                    label: t("Categories"),
+                <ModuleShowcase
+                  hero={{
+                    light: "/showcase/dates-upcoming-light.png",
+                    dark: "/showcase/dates-upcoming-dark.png",
+                    alt: `Dates · ${t("Upcoming")}`,
+                    caption: t("Birthdays, anniversaries and push reminders."),
                   }}
+                  shots={[
+                    {
+                      light: "/showcase/dates-calendar-light.png",
+                      dark: "/showcase/dates-calendar-dark.png",
+                      alt: `Dates · ${t("Calendar")}`,
+                      label: t("Calendar"),
+                    },
+                    {
+                      light: "/showcase/dates-january-light.png",
+                      dark: "/showcase/dates-january-dark.png",
+                      alt: `Dates · ${t("Linked events")}`,
+                      label: t("Linked events"),
+                    },
+                    {
+                      light: "/showcase/dates-detail-light.png",
+                      dark: "/showcase/dates-detail-dark.png",
+                      alt: `Dates · ${t("Event details")}`,
+                      label: t("Event details"),
+                    },
+                  ]}
                 />
               </div>
             </article>
 
             <article className="feature-row">
               <div className="copy">
+                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
+                  <ModuleLogo moduleKey="papers" size={16} />
+                  <strong>05</strong>{" / "}{t("Papers").toUpperCase()}
+                </p>
+                <h3>{t("Every paper, and when it expires.")}</h3>
+                <p>{t("Personal papers and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.")}</p>
+                <ul className="check-list">
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Closed catalogue of 10 groups and 39 categories and owner-only access")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Optional expiry date with 60/30/7-day bands, due-soon list and renewal history")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Opt-in alerts through Dates; reminders belong to the linked event")}</li>
+                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata")}</li>
+                </ul>
+              </div>
+              <div className="visual">
+                <ModuleShowcase
+                  hero={{
+                    light: "/showcase/papers-list-light.png",
+                    dark: "/showcase/papers-list-dark.png",
+                    alt: `Papers · ${t("Expiring soon")}`,
+                    caption: t("Every paper, and when it expires."),
+                  }}
+                  shots={[
+                    {
+                      light: "/showcase/papers-categories-light.png",
+                      dark: "/showcase/papers-categories-dark.png",
+                      alt: `Papers · ${t("By category")}`,
+                      label: t("By category"),
+                    },
+                    {
+                      light: "/showcase/papers-detail-light.png",
+                      dark: "/showcase/papers-detail-dark.png",
+                      alt: `Papers · ${t("Renewal history")}`,
+                      label: t("Renewal history"),
+                    },
+                    {
+                      light: "/showcase/papers-expiry-light.png",
+                      dark: "/showcase/papers-expiry-dark.png",
+                      alt: `Papers · ${t("Expiry and alerts")}`,
+                      label: t("Expiry and alerts"),
+                    },
+                  ]}
+                />
+              </div>
+            </article>
+
+            <article className="feature-row flip">
+              <div className="copy">
                 <p className="eyebrow">
-                  <strong>05</strong>{" / "}{t("MEMBERS")}
+                  <strong>06</strong>{" / "}{t("MEMBERS")}
                 </p>
                 <h3>{t("A private club, not an open signup.")}</h3>
                 <p>{t("The admin invites the first people; each member can bring a few more, with a level and a live quota. Access is a rotating QR or a shareable link.")}{" "}</p>
-                <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Levels with a live quota")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Rotating QR or shareable link")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask the admin for more seats")}</li></ul>
+                <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Levels with a live quota")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Rotating QR or shareable link")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask the admin for more seats")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Categories with their own members and permissions")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Modules on and off, with only active ones in the app")}</li></ul>
               </div>
               <div className="visual">
                 <CaptureFigure
@@ -327,27 +407,6 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                     dark: "/showcase/admin-people-dark.png",
                     alt: `027Apps · ${t("Members")}`,
                     label: t("Members"),
-                  }}
-                />
-              </div>
-            </article>
-
-            <article className="feature-row flip">
-              <div className="copy">
-                <p className="eyebrow">
-                  <strong>06</strong>{" / "}{t("MODULES")}
-                </p>
-                <h3>{t("Turn on only what you use.")}</h3>
-                <p>{t("OweNo, NotNow, Finances, categories, API… Modules switch on and off without touching the rest. The app shows only what is active.")}{" "}</p>
-              <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Turn modules on and off")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Only active modules in the app")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Access per member")}</li></ul>
-              </div>
-              <div className="visual">
-                <CaptureFigure
-                  shot={{
-                    light: "/showcase/admin-modules-light.png",
-                    dark: "/showcase/admin-modules-dark.png",
-                    alt: `027Apps · ${t("Modules")}`,
-                    label: t("Modules"),
                   }}
                 />
               </div>

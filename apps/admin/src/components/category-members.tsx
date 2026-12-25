@@ -6,7 +6,8 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormAlert, FormField } from "@/components/ui/form";
+import { DialogActions } from "@/components/ui/action-dock";
+import { FormAlert, FormField } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { PanelError } from "@/components/panel-error";
 import { addCategoryMember, removeCategoryMember } from "@/lib/category-mutations";
@@ -128,7 +129,7 @@ function AddMemberForm({
     );
   }
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
+    <form onSubmit={onSubmit} className="flex flex-wrap items-end justify-end gap-2">
       <FormField id="category-member-add" label={t("Add member", messages)}>
         <Select id="category-member-add" name="userId" required>
           {available.map((choice) => (
@@ -193,14 +194,14 @@ function RemoveMemberDialog({
         />
       )}
 
-      <FormActions className="mt-3">
-        <Button variant="secondary" className="min-h-11" onClick={onCancel} disabled={removing}>
+      <DialogActions className="mt-3">
+        <Button variant="ghost" className="min-h-11" onClick={onCancel} disabled={removing}>
           {t("Cancel", messages)}
         </Button>
-        <Button variant="destructive" className="min-h-11" onClick={onConfirm} disabled={removing}>
+        <Button variant="danger" className="min-h-11" onClick={onConfirm} disabled={removing}>
           {removing ? t("Removing…", messages) : t("Remove", messages)}
         </Button>
-      </FormActions>
+      </DialogActions>
     </Dialog>
   );
 }

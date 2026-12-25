@@ -6,7 +6,8 @@ import { t } from "@027apps/i18n/t.js";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormActions, FormAlert } from "@/components/ui/form";
+import { ActionDock, ActionDockActions, ActionDockStart, DialogActions } from "@/components/ui/action-dock";
+import { FormAlert } from "@/components/ui/form";
 import { activateModule, deactivateModule, uninstallModule, upgradeModule } from "@/lib/module-mutations";
 import { runModuleUpgrade } from "@/lib/module-upgrade";
 import type { MutationFailure, MutationResult } from "@/lib/mutation-result";
@@ -126,10 +127,10 @@ function ModuleUninstall({
           />
         )}
 
-        <FormActions className="mt-3">
+        <DialogActions className="mt-3">
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             className="min-h-11"
             onClick={() => dialogRef.current?.close()}
             disabled={pending}
@@ -138,7 +139,7 @@ function ModuleUninstall({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            variant="danger"
             className="min-h-11"
             onClick={() => handleUninstall(confirmingGrants)}
             disabled={pending}
@@ -149,7 +150,7 @@ function ModuleUninstall({
                 ? t("Uninstall anyway", messages)
                 : t("Uninstall module", messages)}
           </Button>
-        </FormActions>
+        </DialogActions>
       </Dialog>
     </>
   );
@@ -227,17 +228,21 @@ export function ModuleActions({
       <h2 id="module-actions-title" className="text-sm font-semibold">
         {t("Actions", messages)}
       </h2>
-      <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
-        {updateTo ? (
-          <Button variant="secondary" className="min-h-11" onClick={handleUpgrade} disabled={pending}>
-            {t("Update", messages)} v{updateTo}
+      <ActionDock className="action-dock--card">
+        <ActionDockStart>
+          {canUninstall && <ModuleUninstall moduleKey={moduleKey} name={name} messages={messages} />}
+        </ActionDockStart>
+        <ActionDockActions>
+          {updateTo ? (
+            <Button variant="secondary" className="min-h-11" onClick={handleUpgrade} disabled={pending}>
+              {t("Update", messages)} v{updateTo}
+            </Button>
+          ) : null}
+          <Button variant="secondary" className="min-h-11" onClick={handleToggle} disabled={pending}>
+            {deactivating ? t("Deactivate", messages) : t("Activate", messages)}
           </Button>
-        ) : null}
-        <Button variant="secondary" className="min-h-11" onClick={handleToggle} disabled={pending}>
-          {deactivating ? t("Deactivate", messages) : t("Activate", messages)}
-        </Button>
-        {canUninstall && <ModuleUninstall moduleKey={moduleKey} name={name} messages={messages} />}
-      </div>
+        </ActionDockActions>
+      </ActionDock>
       {error && (
         <FormAlert
           message={error.message}

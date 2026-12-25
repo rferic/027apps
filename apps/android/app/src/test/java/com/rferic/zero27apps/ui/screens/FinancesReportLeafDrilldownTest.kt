@@ -160,6 +160,12 @@ class FinancesReportLeafDrilldownTest {
         compose.waitForIdle()
     }
 
+    private fun clickDialogButton(text: String) {
+        compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+            .performClick()
+        compose.waitForIdle()
+    }
+
     @Test
     fun leafDrilldownFetchesWithTheLeafKeyAndActiveFiltersThenReturnsToGroupAndReport() {
         val reportParams = mutableListOf<Map<String, String>>()
@@ -170,7 +176,7 @@ class FinancesReportLeafDrilldownTest {
         compose.onNodeWithTag("finances-filters-open").performClick()
         compose.waitForIdle()
         clickDialog("Suscripción")
-        clickDialog("Aplicar")
+        clickDialogButton("Aplicar")
         compose.waitUntil(timeoutMillis = 5_000) {
             reportParams.any { it["nature"] == "subscription" && it["categories"].orEmpty().isEmpty() }
         }
@@ -283,7 +289,7 @@ class FinancesReportLeafDrilldownTest {
         compose.onNodeWithTag("finances-filters-open").performClick()
         compose.waitForIdle()
         clickDialog("Mantenimiento")
-        clickDialog("Aplicar")
+        clickDialogButton("Aplicar")
         compose.waitUntil(timeoutMillis = 5_000) {
             reportParams.any {
                 it["categories"] == "vehicle.maintenance" && it["nature"].orEmpty().isEmpty()

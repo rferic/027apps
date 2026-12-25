@@ -299,7 +299,7 @@ export async function ModulePageHost({
     importAction = (
       <Link
         href={`${base}/import?${importParams.toString()}`}
-        className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         data-testid="finances-open-import"
       >
         <svg

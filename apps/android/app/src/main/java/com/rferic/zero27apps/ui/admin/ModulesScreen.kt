@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,9 +19,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,8 +52,11 @@ import com.rferic.zero27apps.data.AdminModuleScreenDto
 import com.rferic.zero27apps.data.AdminModuleSettingDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -114,7 +124,9 @@ fun ModulesScreen(
                 modifier = Modifier.weight(1f),
             )
             if (current == null) {
-                TextButton(onClick = { installing = true }) { Text(strings.adminInstall) }
+                TextButton(onClick = { installing = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                    Text(strings.adminInstall)
+                }
             }
         }
 
@@ -344,13 +356,14 @@ private fun ModuleDetail(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { screenNotice = null }) { Text(strings.close) } },
+            confirmButton = { DialogConfirmButton(strings.close, onClick = { screenNotice = null }) },
         )
     }
 
     val setting = editing
     if (setting != null) {
         EditSettingDialog(
+            moduleKey = module.key,
             setting = setting,
             onDismiss = { editing = null },
             onSave = { value ->
@@ -429,13 +442,24 @@ private fun SettingRow(moduleKey: String, setting: AdminModuleSettingDto, onClic
 
 @Composable
 private fun EditSettingDialog(
+    moduleKey: String,
     setting: AdminModuleSettingDto,
     onDismiss: () -> Unit,
     onSave: (kotlinx.serialization.json.JsonElement) -> Unit,
 ) {
     val strings = LocalStrings.current
-    val kind = Modules.settingKind(setting.value)
-    var text by rememberSaveable { mutableStateOf(if (setting.value is JsonNull) "" else Modules.settingText(setting)) }
+    val palette = LocalPalette.current
+    val kind = Modules.settingKind(moduleKey, setting)
+    val initialValue = (setting.value as? kotlinx.serialization.json.JsonPrimitive)
+        ?.takeIf { it !is JsonNull }
+        ?.content
+        ?: ""
+    var text by rememberSaveable {
+        mutableStateOf(
+            if (kind == Modules.SettingKind.SELECT) initialValue
+            else if (setting.value is JsonNull) "" else Modules.settingText(setting),
+        )
+    }
     var flag by rememberSaveable { mutableStateOf(setting.value == kotlinx.serialization.json.JsonPrimitive(true)) }
 
     AppAlertDialog(
@@ -449,15 +473,87 @@ private fun EditSettingDialog(
                         Switch(checked = flag, onCheckedChange = { flag = it })
                         Text(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
                     }
-                    else -> OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+                    Modules.SettingKind.SELECT -> SettingSelect(
+                        value = text,
+                        options = setting.options.map { it.value to it.label },
+                        palette = palette,
+                        onSelect = { text = it },
+                    )
+                    else -> OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        singleLine = true,
+                        keyboardOptions = if (
+                            kind == Modules.SettingKind.TEXT &&
+                            Modules.capitalizesTextSetting(setting.key)
+                        ) {
+                            SentencesKeyboardOptions
+                        } else {
+                            KeyboardOptions.Default
+                        },
+                    )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(Modules.settingValue(kind, text, flag)) }) { Text(strings.save) }
+            DialogConfirmButton(
+                label = strings.save,
+                onClick = { onSave(Modules.settingValue(kind, text, flag)) },
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
+}
+
+/** A bordered select inside the edit dialog, with the server's translated choices. */
+@Composable
+private fun SettingSelect(
+    value: String,
+    options: List<Pair<String, String>>,
+    palette: com.rferic.zero27apps.ui.theme.Palette,
+    onSelect: (String) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val label = options.firstOrNull { it.first == value }?.second ?: value.ifBlank { "—" }
+    Box(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label,
+                fontSize = 13.sp,
+                color = palette.foreground,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = palette.mutedForeground,
+                modifier = Modifier.width(18.dp),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = palette.surface,
+        ) {
+            options.forEach { (optionValue, optionLabel) ->
+                DropdownMenuItem(
+                    text = { Text(optionLabel, fontSize = 13.sp) },
+                    onClick = {
+                        expanded = false
+                        onSelect(optionValue)
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -482,7 +578,8 @@ private fun InstallModuleDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogConfirmButton(
+                label = strings.adminInstall,
                 enabled = key.isNotBlank() && !busy,
                 onClick = {
                     busy = true
@@ -494,9 +591,9 @@ private fun InstallModuleDialog(
                         busy = false
                     }
                 },
-            ) { Text(strings.adminInstall) }
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
     )
 }
 

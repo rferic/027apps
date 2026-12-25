@@ -739,6 +739,10 @@ export const moduleSettingSchema = component(
       mcp_access: z.enum(["none", "read", "write"]),
       sort_order: z.number().int(),
       updated_at: isoDate,
+      control: z.literal("select").optional(),
+      options: z
+        .array(z.object({ value: z.string(), label: z.string() }).strict())
+        .optional(),
     })
     .strict() satisfies z.ZodType<ModuleSettingView>,
 );
@@ -1101,7 +1105,22 @@ export const moduleJobRunResponseSchema = component(
 
 export const moduleJobDispatchSchema = component(
   "ModuleJobDispatch",
-  z.object({ executed: z.number().int(), failed: z.number().int() }).strict(),
+  z
+    .object({
+      executed: z.number().int(),
+      failed: z.number().int(),
+      google_sync: z
+        .object({
+          configured: z.boolean(),
+          connections: z.number().int(),
+          synced: z.number().int(),
+          needs_reauth: z.number().int(),
+          errors: z.number().int(),
+        })
+        .strict()
+        .optional(),
+    })
+    .strict(),
 );
 
 export const demoStatusSchema = component(

@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.BuildConfig
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.DockActionButton
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.ui.InstancePickerDialog
 import com.rferic.zero27apps.ui.UpdateState
@@ -59,6 +61,14 @@ private val LOCALE_NAMES = listOf(
     "eu" to "Euskara",
 )
 private val THEMES = listOf("system", "light", "dark")
+
+/** Human role label: the raw API identifier never reaches the profile card. */
+internal fun settingsRoleLabel(role: String, strings: com.rferic.zero27apps.ui.i18n.Strings): String =
+    when (role) {
+        "super_admin" -> strings.roleSuperAdmin
+        "admin" -> strings.inviteAdmin
+        else -> strings.inviteMember
+    }
 
 /**
  * Ajustes, as the mockup: a profile card, the instance row, language and theme
@@ -144,7 +154,7 @@ fun SettingsScreen(
             }
             Column {
                 Text(user.displayName, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text(user.role, color = palette.mutedForeground, fontSize = 12.sp)
+                Text(settingsRoleLabel(user.role, strings), color = palette.mutedForeground, fontSize = 12.sp)
             }
         }
 
@@ -225,9 +235,7 @@ fun SettingsScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = palette.accent,
                     )
-                    Button(onClick = onInstallUpdate, shape = RoundedCornerShape(12.dp)) {
-                        Text(strings.updateInstall, fontSize = 12.sp)
-                    }
+                    DockActionButton(primaryDockAction(strings.updateInstall, onInstallUpdate))
                 }
                 UpdateState.Downloading -> Text(strings.updateDownloading, fontSize = 12.sp, color = palette.mutedForeground)
                 UpdateState.Installing -> Text(strings.updateInstalling, fontSize = 12.sp, color = palette.mutedForeground)

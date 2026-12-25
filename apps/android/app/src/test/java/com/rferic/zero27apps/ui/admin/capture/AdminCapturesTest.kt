@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.rferic.zero27apps.ui.admin.AdminHomeScreen
 import com.rferic.zero27apps.ui.admin.AdminScreen
 import com.rferic.zero27apps.ui.admin.ApiKeysScreen
 import com.rferic.zero27apps.ui.admin.BackupsScreen
@@ -46,14 +45,7 @@ class AdminCapturesTest {
     @Test
     fun blocks() {
         compose.capturePair("admin-blocks", readyText = "Accesos y categorías") {
-            AdminScreen(role = "super_admin", onBack = {})
-        }
-    }
-
-    @Test
-    fun home() {
-        compose.capturePair("admin-home", readyText = "128") {
-            AdminHomeScreen(api = api, onOpenSection = {}, onBack = {})
+            AdminScreen(role = "super_admin", api = api, onBack = {})
         }
     }
 

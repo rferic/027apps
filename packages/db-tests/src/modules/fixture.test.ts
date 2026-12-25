@@ -170,6 +170,36 @@ describe("fixture package", () => {
     });
   });
 
+  it("enables RLS on every table, including the service-only job_log (F-12)", async () => {
+    await inRollback(async (c) => {
+      const admin = await session(c, "admin");
+      const manifest = JSON.parse(await readFile(resolve(ROOT, "manifest.json"), "utf8"));
+      const { rows: installed } = await query(
+        c,
+        "select state from public.module_registry where key = 'fixture'",
+      );
+      if (installed[0]) {
+        await uninstallModule(deps(c), await session(c, "super_admin"), "fixture", manifest, true);
+      }
+      await installModule(deps(c), admin, manifest);
+      await activateModule(deps(c), admin, "fixture");
+
+      const { rows: tables } = await query(
+        c,
+        `select c.relname, c.relrowsecurity
+           from pg_class c
+           join pg_namespace n on n.oid = c.relnamespace
+          where n.nspname = 'module_fixture'
+            and c.relkind = 'r'`,
+      );
+      expect(tables.length).toBeGreaterThan(0);
+      for (const table of tables) {
+        expect(String(table.relname)).toBeTruthy();
+        expect(table.relrowsecurity).toBe(true);
+      }
+    });
+  });
+
   it("seeds its demo hooks and clears them before the schema goes", async () => {
     await inRollback(async (c) => {
       const admin = await session(c, "admin");

@@ -70,7 +70,19 @@ import com.rferic.zero27apps.data.FinancesCatalogueDto
 import com.rferic.zero27apps.data.FinancesEnvelopeDto
 import com.rferic.zero27apps.data.FinancesReviewDto
 import com.rferic.zero27apps.data.FinancesReviewRowDto
+import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.BottomActionDock
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.DockAction
+import com.rferic.zero27apps.ui.components.DockActionButton
+import com.rferic.zero27apps.ui.components.DockActionStyle
+import com.rferic.zero27apps.ui.components.destructiveDockAction
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.secondaryDockAction
+import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.privacy.maskedMoney
@@ -183,27 +195,30 @@ private fun FinancesFullScreenProgressDialog(
                                 modifier = Modifier.testTag("finances-cancel-import-confirm-text"),
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { confirmCancel = false },
-                                modifier = Modifier.testTag("finances-cancel-import-keep"),
-                            ) {
-                                Text(keepWaitingLabel ?: "", fontSize = 13.sp)
-                            }
-                            Button(
-                                onClick = onCancel,
-                                modifier = Modifier.testTag("finances-cancel-import-confirm"),
-                            ) {
-                                Text(cancelLabel, fontSize = 13.sp)
-                            }
-                        }
+                        ActionDockRow(
+                            actions = listOf(
+                                DockAction(
+                                    label = keepWaitingLabel ?: "",
+                                    onClick = { confirmCancel = false },
+                                    style = DockActionStyle.Ghost,
+                                    testTag = "finances-cancel-import-keep",
+                                ),
+                                DockAction(
+                                    label = cancelLabel,
+                                    onClick = onCancel,
+                                    style = DockActionStyle.Danger,
+                                    testTag = "finances-cancel-import-confirm",
+                                ),
+                            ),
+                        )
                     } else {
-                        TextButton(
-                            onClick = { confirmCancel = true },
-                            modifier = Modifier.testTag("finances-cancel-import"),
-                        ) {
-                            Text(cancelLabel, fontSize = 13.sp, color = palette.destructive)
-                        }
+                        DockActionButton(
+                            destructiveDockAction(
+                                label = cancelLabel,
+                                onClick = { confirmCancel = true },
+                                testTag = "finances-cancel-import",
+                            ),
+                        )
                     }
                 }
             }
@@ -426,24 +441,18 @@ private fun FinancesEditDialog(
                         onPick = onPick,
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = onCancel,
-                        modifier = Modifier.weight(1f).height(46.dp),
-                    ) {
-                        Text(strings.cancel, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Button(
-                        onClick = onSave,
-                        enabled = canSave,
-                        modifier = Modifier.weight(1f).height(46.dp),
-                    ) {
-                        Text(strings.save, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
+                ActionDockRow(
+                    leading = listOf(
+                        textDockAction(strings.cancel, onCancel),
+                    ),
+                    actions = listOf(
+                        primaryDockAction(
+                            label = strings.save,
+                            onClick = onSave,
+                            enabled = canSave,
+                        ),
+                    ),
+                )
             }
         }
     }
@@ -591,8 +600,23 @@ private fun FinancesUploadContent(
         extracting = extracting,
     )
 
+    fun startExtract() {
+        val currentAccount = account ?: return
+        val currentBank = bank ?: return
+        if (viewer || picked == null || extracting) return
+        localError = null
+        vm.startExtraction(
+            api = api,
+            accountId = currentAccount.id,
+            bankAccountId = currentBank.id,
+            strings = strings,
+            context = context.applicationContext,
+        )
+    }
+
+    Column(Modifier.fillMaxSize()) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         vm.error?.let { error ->
@@ -609,10 +633,14 @@ private fun FinancesUploadContent(
             Text(strings.financesImportLead, fontSize = 12.sp, color = palette.mutedForeground)
             if (account == null) {
                 Text(strings.financesNoAccounts, fontSize = 13.sp, color = palette.mutedForeground)
-                Button(
-                    onClick = { showCreateAccount = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(strings.financesCreateAccount, fontSize = 13.sp) }
+                ActionDockRow(
+                    actions = listOf(
+                        primaryDockAction(
+                            label = strings.financesCreateAccount,
+                            onClick = { showCreateAccount = true },
+                        ),
+                    ),
+                )
                 return@FinancesCard
             }
             if (viewer) {
@@ -634,29 +662,37 @@ private fun FinancesUploadContent(
                 },
             )
             if (account.bankAccounts.isEmpty() && financesCanAddBankAccount(account)) {
-                OutlinedButton(
-                    onClick = { addBankForId = account.id },
-                    enabled = !extracting,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(strings.financesAddBankAccount) }
-            }
-            OutlinedButton(
-                onClick = {
-                    picker.launch(
-                        arrayOf(
-                            "application/pdf",
-                            "text/csv",
-                            "text/comma-separated-values",
-                            "text/plain",
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            "application/vnd.ms-excel",
-                            "application/octet-stream",
+                ActionDockRow(
+                    actions = listOf(
+                        secondaryDockAction(
+                            label = strings.financesAddBankAccount,
+                            onClick = { addBankForId = account.id },
+                            enabled = !extracting,
                         ),
-                    )
-                },
-                enabled = !viewer && !extracting,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(strings.financesChooseFile) }
+                    ),
+                )
+            }
+            ActionDockRow(
+                actions = listOf(
+                    secondaryDockAction(
+                        label = strings.financesChooseFile,
+                        onClick = {
+                            picker.launch(
+                                arrayOf(
+                                    "application/pdf",
+                                    "text/csv",
+                                    "text/comma-separated-values",
+                                    "text/plain",
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                    "application/vnd.ms-excel",
+                                    "application/octet-stream",
+                                ),
+                            )
+                        },
+                        enabled = !viewer && !extracting,
+                    ),
+                ),
+            )
             Text(strings.financesFileTypes, fontSize = 11.sp, color = palette.mutedForeground)
             picked?.let { file ->
                 Text(
@@ -671,31 +707,18 @@ private fun FinancesUploadContent(
             FinancesErrorBanner(error)
             TextButton(onClick = { vm.clearExtractionError() }) { Text(strings.close) }
         }
-        Button(
-            onClick = {
-                val currentAccount = account ?: return@Button
-                val currentBank = bank ?: return@Button
-                if (viewer) return@Button
-                if (picked == null) return@Button
-                localError = null
-                vm.startExtraction(
-                    api = api,
-                    accountId = currentAccount.id,
-                    bankAccountId = currentBank.id,
-                    strings = strings,
-                    context = context.applicationContext,
-                )
-            },
-            enabled = canExtract,
-            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("finances-extract-button"),
-        ) {
-            Text(
-                if (extracting) strings.financesExtracting else strings.financesExtract,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Spacer(Modifier.height(16.dp))
+    }
+    BottomActionDock(
+        navigationBarsPadding = false,
+        actions = listOf(
+            primaryDockAction(
+                label = if (extracting) strings.financesExtracting else strings.financesExtract,
+                onClick = ::startExtract,
+                enabled = canExtract,
+                testTag = "finances-extract-button",
+            ),
+        ),
+    )
     }
 
     if (accountPicker && account != null) {
@@ -1121,17 +1144,15 @@ private fun FinancesReviewContent(
                             Text(hint, fontSize = 11.sp, color = palette.mutedForeground)
                         }
                     }
-                    Button(
-                        onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
-                        enabled = state.canContinue(),
-                        modifier = Modifier.fillMaxWidth().height(46.dp),
-                    ) {
-                        Text(
-                            strings.financesReviewContinue,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    ActionDockRow(
+                        actions = listOf(
+                            primaryDockAction(
+                                label = strings.financesReviewContinue,
+                                onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
+                                enabled = state.canContinue(),
+                            ),
+                        ),
+                    )
                 }
             }
             FINANCES_REVIEW_STEP_CONFIRM -> {
@@ -1219,41 +1240,33 @@ private fun FinancesReviewContent(
                             color = palette.destructive,
                         )
                     }
-                    OutlinedButton(
-                        onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_BLOCKERS) } },
-                        enabled = !state.submitting,
-                        modifier = Modifier.fillMaxWidth().height(46.dp),
-                    ) {
-                        Text(strings.financesReviewBack, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    if (state.needsIndividualStep()) {
-                        Button(
-                            onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_INDIVIDUAL) } },
-                            enabled = state.canContinueToIndividual(),
-                            modifier = Modifier.fillMaxWidth().height(46.dp),
-                        ) {
-                            Text(
-                                strings.financesReviewContinueIndividual,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
+                    ActionDockRow(
+                        leading = listOf(
+                            textDockAction(
+                                label = strings.financesReviewBack,
+                                onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_BLOCKERS) } },
+                                enabled = !state.submitting,
+                            ),
+                        ),
+                        actions = if (state.needsIndividualStep()) {
+                            listOf(
+                                primaryDockAction(
+                                    label = strings.financesReviewContinueIndividual,
+                                    onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_INDIVIDUAL) } },
+                                    enabled = state.canContinueToIndividual(),
+                                ),
                             )
-                        }
-                    } else {
-                        Button(
-                            onClick = ::confirm,
-                            enabled = state.canConfirm(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                                .testTag("finances-confirm-button"),
-                        ) {
-                            Text(
-                                if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
+                        } else {
+                            listOf(
+                                primaryDockAction(
+                                    label = if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
+                                    onClick = ::confirm,
+                                    enabled = state.canConfirm(),
+                                    testTag = "finances-confirm-button",
+                                ),
                             )
-                        }
-                    }
+                        },
+                    )
                 }
             }
             else -> {
@@ -1498,40 +1511,32 @@ private fun FinancesReviewContent(
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (individualPending) {
-                        TextButton(
-                            onClick = { goToPendingIndividual() },
-                            modifier = Modifier.testTag("finances-individual-pending-footer"),
-                        ) {
-                            Text(
-                                "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.destructive,
+                    ActionDockRow(
+                        leading = if (individualPending) {
+                            listOf(
+                                ghostDockAction(
+                                    label = "${strings.financesReviewResolveIndividual} (${invalidIndividualRows.size})",
+                                    onClick = { goToPendingIndividual() },
+                                    testTag = "finances-individual-pending-footer",
+                                ),
                             )
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
-                        enabled = !state.submitting,
-                        modifier = Modifier.fillMaxWidth().height(46.dp),
-                    ) {
-                        Text(strings.financesReviewBack, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Button(
-                        onClick = ::confirm,
-                        enabled = state.canConfirm(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
-                            .testTag("finances-confirm-button"),
-                    ) {
-                        Text(
-                            if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                        } else {
+                            emptyList()
+                        },
+                        actions = listOf(
+                            textDockAction(
+                                label = strings.financesReviewBack,
+                                onClick = { vm.updateReview { it.withStep(FINANCES_REVIEW_STEP_CONFIRM) } },
+                                enabled = !state.submitting,
+                            ),
+                            primaryDockAction(
+                                label = if (state.submitting) strings.financesConfirming else strings.financesConfirmImport,
+                                onClick = ::confirm,
+                                enabled = state.canConfirm(),
+                                testTag = "finances-confirm-button",
+                            ),
+                        ),
+                    )
                 }
             }
         }
@@ -1655,15 +1660,17 @@ private fun FinancesReviewContent(
             title = { Text(strings.financesDiscardReview) },
             text = { Text(strings.financesDiscardConfirm) },
             confirmButton = {
-                TextButton(
+                DialogConfirmButton(
+                    label = strings.financesDiscardReview,
                     onClick = {
                         confirmDiscard = false
                         vm.discardReview()
                     },
-                ) { Text(strings.financesDiscardReview, color = palette.destructive) }
+                    destructive = true,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmDiscard = false }) { Text(strings.cancel) }
+                DialogDismissButton(strings.cancel, onClick = { confirmDiscard = false })
             },
         )
     }
@@ -1798,15 +1805,15 @@ private fun FinancesMovementsDialog(
                 ) {
                     FinancesConceptMovementList(group, state, vm, strings, locale)
                 }
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp)
-                        .testTag("finances-movements-close-button"),
-                ) {
-                    Text(strings.close, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                }
+                ActionDockRow(
+                    actions = listOf(
+                        ghostDockAction(
+                            label = strings.close,
+                            onClick = onDismiss,
+                            testTag = "finances-movements-close-button",
+                        ),
+                    ),
+                )
             }
         }
     }
@@ -2487,8 +2494,9 @@ private fun FinancesImportResult(
     val result = state.result ?: return
     val account = vm.accounts.firstOrNull { it.id == state.accountId }
     val bankName = account?.bankAccounts?.firstOrNull { it.id == state.bankAccountId }?.name
+    Column(Modifier.fillMaxSize()) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         FinancesNoticeBanner(strings.financesImportComplete)
@@ -2542,25 +2550,38 @@ private fun FinancesImportResult(
                 }
             }
         }
-        Button(
-            onClick = {
-                vm.clearReview()
-                onViewMovements()
-            },
-            modifier = Modifier.fillMaxWidth().height(46.dp),
-        ) { Text(strings.financesViewMovements) }
-        if (result.budgetAlerts.isNotEmpty()) {
-            OutlinedButton(
-                onClick = {
-                    vm.clearReview()
-                    onViewBudgets()
-                },
-                modifier = Modifier.fillMaxWidth().height(46.dp).testTag("finances-budget-alerts-view"),
-            ) { Text(strings.financesBudgetsView) }
-        }
-        OutlinedButton(
-            onClick = { vm.clearReview() },
-            modifier = Modifier.fillMaxWidth().height(46.dp),
-        ) { Text(strings.financesImportAnother) }
+    }
+    BottomActionDock(
+        navigationBarsPadding = false,
+        actions = buildList {
+            add(
+                ghostDockAction(
+                    label = strings.financesImportAnother,
+                    onClick = { vm.clearReview() },
+                ),
+            )
+            if (result.budgetAlerts.isNotEmpty()) {
+                add(
+                    secondaryDockAction(
+                        label = strings.financesBudgetsView,
+                        onClick = {
+                            vm.clearReview()
+                            onViewBudgets()
+                        },
+                        testTag = "finances-budget-alerts-view",
+                    ),
+                )
+            }
+            add(
+                primaryDockAction(
+                    label = strings.financesViewMovements,
+                    onClick = {
+                        vm.clearReview()
+                        onViewMovements()
+                    },
+                ),
+            )
+        },
+    )
     }
 }

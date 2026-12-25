@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { EmojiPalette, type EmojiLabels } from "./emoji-palette";
 import { insertEmojiAtSelection } from "@/lib/app/owe-no-form";
 import type { CreateGroupState } from "@/app/app/owe-no/actions";
+import { DialogActions } from "@/components/ui/action-dock";
 
 export interface NewGroupLabels {
   /** Trigger and sheet title, e.g. "New group". */
@@ -145,10 +146,10 @@ export function NewGroup({
                   {labels.failed}
                 </p>
               ) : null}
-              <div className="app-form-actions">
+              <DialogActions>
                 <button
                   type="button"
-                  className="app-btn app-btn--ghost"
+                  className="app-btn app-btn--text"
                   onClick={() => setOpen(false)}
                 >
                   {labels.cancel}
@@ -160,7 +161,7 @@ export function NewGroup({
                 >
                   {labels.create}
                 </button>
-              </div>
+              </DialogActions>
             </form>
           </div>
         </div>

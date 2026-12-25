@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CATALOG_DEFAULTS, SETTINGS_CATALOG, SETTINGS_CATEGORIES, getSettingMeta } from './catalog';
 
 describe('catalog shape', () => {
-  it('registers the 7 categories', () => {
-    expect(SETTINGS_CATEGORIES).toHaveLength(7);
+  it('registers the 8 categories', () => {
+    expect(SETTINGS_CATEGORIES).toHaveLength(8);
     expect(SETTINGS_CATEGORIES.map((category) => category.categoryKey)).toContain('invitations');
     expect(SETTINGS_CATEGORIES.map((category) => category.categoryKey)).toContain('backups');
   });
 
-  it('registers the 30 canonical keys', () => {
-    expect(SETTINGS_CATALOG).toHaveLength(30);
+  it('registers the 32 canonical keys', () => {
+    expect(SETTINGS_CATALOG).toHaveLength(32);
   });
 
   it('keeps live updates off by default: every instance decides whether it pays for it', () => {

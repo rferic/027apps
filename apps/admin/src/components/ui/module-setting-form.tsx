@@ -10,6 +10,11 @@ import {
   type FinancesAiConnectorChoice,
 } from "@/components/finances-ai-setting";
 
+export type ModuleSettingOption = {
+  value: string;
+  label: string;
+};
+
 export type ModuleSettingItem = {
   key: string;
   label: string;
@@ -20,6 +25,8 @@ export type ModuleSettingItem = {
   max?: number;
   step?: number;
   control?: string;
+  /** Choices of a manifest `select` setting, labels in English. */
+  options?: ModuleSettingOption[];
   /** Already serialized for the input: `"true"`, `"12"`, `"some text"` or JSON. */
   value: string;
 };
@@ -135,6 +142,43 @@ function LocaleField({
   );
 }
 
+function SelectField({
+  item,
+  messages,
+  id,
+  describedBy,
+}: {
+  item: ModuleSettingItem;
+  messages: TranslationMap;
+  id: string;
+  describedBy?: string;
+}) {
+  const options = item.options ?? [];
+  const known = options.some((option) => option.value === item.value);
+  return (
+    <Select
+      key={item.value}
+      id={id}
+      aria-describedby={describedBy}
+      name="value"
+      defaultValue={item.value}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {t(option.label, messages)}
+        </option>
+      ))}
+      {/* A stored value the manifest no longer offers stays visible and
+          selected instead of silently showing the first choice. */}
+      {!known ? (
+        <option value={item.value}>
+          {item.value === "" ? t("Not configured", messages) : item.value}
+        </option>
+      ) : null}
+    </Select>
+  );
+}
+
 function PlainField({
   item,
   id,
@@ -161,21 +205,41 @@ function PlainField({
   );
 }
 
+function hasSliderRange(item: ModuleSettingItem): boolean {
+  return (
+    item.type === "int" &&
+    item.control === "slider" &&
+    item.min !== undefined &&
+    item.max !== undefined
+  );
+}
+
+function isSelectSetting(item: ModuleSettingItem): boolean {
+  return (
+    item.type === "string" &&
+    item.control === "select" &&
+    item.options !== undefined &&
+    item.options.length > 0
+  );
+}
+
 function Field({
   item,
   live,
   onChange,
+  messages,
   id,
   describedBy,
 }: {
   item: ModuleSettingItem;
   live: string;
   onChange?: (value: string) => void;
+  messages: TranslationMap;
   id: string;
   describedBy?: string;
 }) {
   if (item.type === "bool") return <BoolField item={item} id={id} describedBy={describedBy} />;
-  if (item.type === "int" && item.control === "slider" && item.min !== undefined && item.max !== undefined) {
+  if (hasSliderRange(item)) {
     return (
       <SliderField
         item={item}
@@ -185,6 +249,9 @@ function Field({
         describedBy={describedBy}
       />
     );
+  }
+  if (isSelectSetting(item)) {
+    return <SelectField item={item} messages={messages} id={id} describedBy={describedBy} />;
   }
   if (item.type === "json") return <JsonField item={item} id={id} describedBy={describedBy} />;
   if (item.type === "locale") return <LocaleField item={item} id={id} describedBy={describedBy} />;
@@ -237,6 +304,7 @@ function SettingRow({
             item={item}
             live={live}
             onChange={setLive}
+            messages={messages}
             id={fieldId}
             describedBy={item.help ? helpId : undefined}
           />

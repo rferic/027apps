@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,18 +33,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.data.DocumentDto
 import com.rferic.zero27apps.data.ModuleDto
 import com.rferic.zero27apps.data.WidgetDto
 import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.ui.UpdateState
 import androidx.compose.material3.Surface
+import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import kotlinx.serialization.json.JsonArray
+import com.rferic.zero27apps.ui.i18n.Strings
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -66,6 +73,8 @@ fun HomeScreen(
     onInstallUpdate: () -> Unit,
     onOpenModule: (String) -> Unit = {},
     onAddExpense: () -> Unit = {},
+    paperRenewals: List<DocumentDto> = emptyList(),
+    onOpenPaper: (String) -> Unit = {},
     iconUrl: (String) -> String? = { null },
     headers: Map<String, String> = emptyMap(),
     clubCard: @Composable () -> Unit = {},
@@ -132,6 +141,16 @@ fun HomeScreen(
                         headers = headers,
                         onOpen = open,
                         locale = user.locale,
+                    )
+                } else if (widget.moduleKey == "papers" || widget.key.startsWith("papers")) {
+                    PapersHomeCard(
+                        widget = widget,
+                        documents = paperRenewals,
+                        module = module,
+                        iconUrl = iconUrl,
+                        headers = headers,
+                        onOpen = open,
+                        onOpenDocument = onOpenPaper,
                     )
                 } else {
                     WidgetCard(widget, module, iconUrl, headers, onOpen = open)
@@ -268,7 +287,7 @@ private fun UpdateBanner(update: UpdateState, onInstall: () -> Unit) {
                     fontSize = 13.sp,
                 )
             }
-            Button(onClick = onInstall) { Text(strings.updateInstall) }
+            DockActionButton(primaryDockAction(strings.updateInstall, onInstall))
         }
     }
     val note = when (update) {
@@ -284,18 +303,36 @@ private fun UpdateBanner(update: UpdateState, onInstall: () -> Unit) {
     }
 }
 
-/** The shape every widget resolves to: `{ value, label?, detail? }`. */
-private data class WidgetValue(val value: String, val label: String?, val detail: String?)
+/** The shape every widget resolves to: `{ value, label?, detail?, params }`. */
+internal data class WidgetValue(
+    val value: String,
+    val label: String?,
+    val detail: String?,
+    val params: Map<String, String> = emptyMap(),
+)
 
-private fun widgetValue(widget: WidgetDto): WidgetValue? {
+internal fun widgetValue(widget: WidgetDto): WidgetValue? {
     val data = widget.data as? JsonObject ?: return null
     val value: JsonPrimitive = data["value"]?.jsonPrimitive ?: return null
     if (value.isString && value.content.isBlank()) return null
+    val params = (data["params"] as? JsonObject)?.mapNotNull { (key, element) ->
+        val primitive = element as? JsonPrimitive ?: return@mapNotNull null
+        key to primitive.content
+    }?.toMap().orEmpty()
     return WidgetValue(
         value = value.content,
         label = (data["label"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() },
         detail = (data["detail"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() },
+        params = params,
     )
+}
+
+/** Replaces `{key}` placeholders with the scalar params a module widget sent. */
+internal fun substituteWidgetParams(template: String?, params: Map<String, String>): String? {
+    if (template == null) return null
+    var text: String = template
+    for ((key, value) in params) text = text.replace("{$key}", value)
+    return text
 }
 
 /** One dashboard card, rendered natively: the module never sends HTML. */
@@ -310,7 +347,7 @@ private fun WidgetCard(
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val resolved = widgetValue(widget)
-    val copy = widgetCopy(widget, resolved)
+    val copy = widgetCopy(widget, resolved, strings)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -506,6 +543,144 @@ private fun OweNoHomeCard(
 }
 
 /**
+ * The Papers home widget (`papers.summary`): when there are documents to
+ * renew it lists the next 3 (name and compact due copy); with none it keeps
+ * the server summary's compact empty state and never paints an empty list.
+ */
+@Composable
+private fun PapersHomeCard(
+    widget: WidgetDto,
+    documents: List<DocumentDto>,
+    module: ModuleDto? = null,
+    iconUrl: (String) -> String? = { null },
+    headers: Map<String, String> = emptyMap(),
+    onOpen: () -> Unit,
+    onOpenDocument: (String) -> Unit = {},
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val resolved = widgetValue(widget)
+    val copy = widgetCopy(widget, resolved, strings)
+    val rows = remember(documents) { paperRenewalRows(documents) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(16.dp)
+            .testTag("papers-home-card"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ModuleCardTile(
+                module = module,
+                iconUrl = iconUrl,
+                headers = headers,
+                size = 32.dp,
+                fallback = module?.let(::moduleFallbackGlyph)
+                    ?: copy.title.take(1).uppercase().ifEmpty { "•" },
+            )
+            Text(
+                if (rows.isNotEmpty()) strings.paperWidgetUpcomingRenewals else copy.title,
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                strings.widgetBadge,
+                fontSize = 10.sp,
+                letterSpacing = 0.6.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier
+                    .background(palette.muted, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+            Text("›", fontSize = 18.sp, color = palette.mutedForeground)
+        }
+        if (rows.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("papers-home-renewals"),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (row in rows) {
+                    val tone = when {
+                        row.daysLeft <= 7 -> palette.destructive
+                        row.daysLeft <= 30 -> palette.warning
+                        else -> palette.mutedForeground
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onOpenDocument(row.id) }
+                            .testTag("papers-home-renewal-${row.id}")
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            row.name,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            paperRenewalDueLabel(row.daysLeft, strings),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = tone,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        } else if (resolved != null) {
+            // With no expiry the server sends value 0: hide the misleading zero
+            // and keep only the honest empty label.
+            val hideZero = resolved.value == "0" && copy.label != null
+            if (hideZero) {
+                Text(
+                    copy.label.orEmpty(),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.mutedForeground,
+                )
+            } else {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        resolved.value,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.foreground,
+                    )
+                    if (copy.label != null) {
+                        Text(
+                            copy.label,
+                            fontSize = 12.sp,
+                            color = palette.mutedForeground,
+                            modifier = Modifier.padding(bottom = 5.dp),
+                        )
+                    }
+                }
+            }
+            if (copy.detail != null) {
+                Text(copy.detail, fontSize = 12.sp, color = palette.mutedForeground)
+            }
+        } else {
+            Text("—", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = palette.mutedForeground)
+        }
+    }
+}
+
+/**
  * The Finances home widget (`finances.summary`): what the month costs and the
  * latest confirmed imports, read from the dashboard widget data the Core
  * resolves from `module_finances.widget_summary`.
@@ -685,11 +860,9 @@ private fun moneyText(
     }.getOrDefault("${amountMinor / 100.0} $currency")
 
 /** The server sends widget text in English: our own modules get a local copy. */
-private data class WidgetCopy(val title: String, val label: String?, val detail: String?)
+internal data class WidgetCopy(val title: String, val label: String?, val detail: String?)
 
-@Composable
-private fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?): WidgetCopy {
-    val strings = LocalStrings.current
+internal fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?, strings: Strings): WidgetCopy {
     val key = widget.key
     return when {
         key.startsWith("owe-no") || key.contains("groups") -> WidgetCopy(
@@ -716,6 +889,37 @@ private fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?): WidgetCopy {
             label = if (resolved?.value == "1") strings.noteOne else strings.noteMany,
             detail = null,
         )
+        // Sprint 27: the app widget shows the days to the next event and its
+        // title. The server sends the English keys and `params.title`; the
+        // derived 09:00 anchor of an all-day event is already in `starts_at`.
+        key.startsWith("dates") -> WidgetCopy(
+            title = strings.datesWidgetTitle,
+            label = strings.datesWidgetDaysLabel,
+            detail = when {
+                resolved?.value == "0" -> strings.datesNoUpcoming
+                else -> substituteWidgetParams(resolved?.detail, resolved?.params.orEmpty())
+            },
+        )
+        // Sprint 28: the papers widgets send English labels and category names;
+        // the app translates both with its own copies and the module catalogue.
+        key.startsWith("papers") -> {
+            val params = resolved?.params.orEmpty()
+            val metric = key.contains("metric") || resolved?.label == "Renewals in window"
+            fun paperText(raw: String?): String? = when (raw) {
+                null -> null
+                "Next renewal" -> strings.paperWidgetNextRenewal
+                "No expiry date" -> strings.paperWidgetNoExpiry
+                "Renewals in window" -> strings.paperWidgetRenewalsWindow
+                "In progress {in_progress} · Expired {expired}" ->
+                    substituteWidgetParams(strings.paperWidgetRenewalDetail, params)
+                else -> strings.paperCategoryLabel(raw)
+            }
+            WidgetCopy(
+                title = if (metric) strings.paperWidgetRenewalsWindow else strings.paperWidgetNextRenewal,
+                label = paperText(resolved?.label),
+                detail = paperText(resolved?.detail),
+            )
+        }
         else -> WidgetCopy(
             title = widget.title,
             label = resolved?.label,

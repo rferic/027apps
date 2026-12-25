@@ -45,12 +45,6 @@ function InvitationItem({
         <span className="app-group-sub">{invitation.sub}</span>
       </div>
       <div className="app-invitation-actions">
-        <form action={acceptAction}>
-          <input type="hidden" name="group" value={invitation.id} />
-          <button type="submit" className="app-btn app-btn--primary" disabled={accepting}>
-            {labels.accept}
-          </button>
-        </form>
         <form action={declineAction}>
           <input type="hidden" name="group" value={invitation.id} />
           <button
@@ -59,6 +53,12 @@ function InvitationItem({
             disabled={declining}
           >
             {labels.decline}
+          </button>
+        </form>
+        <form action={acceptAction}>
+          <input type="hidden" name="group" value={invitation.id} />
+          <button type="submit" className="app-btn app-btn--primary" disabled={accepting}>
+            {labels.accept}
           </button>
         </form>
       </div>

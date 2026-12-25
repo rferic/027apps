@@ -8,11 +8,11 @@
  * Compose app gradient. Everything is column-based with `min-width: 0`, so a
  * 390 px viewport never scrolls horizontally.
  *
- * Known contrast limit inherited from the Android app: white text on the
- * accent over the gradient wash falls to ~3.6:1 in light mode (the 24% mix).
- * Text on cards and sheets still meets AA. Fixing the wash means lowering the
- * gradient in Compose, not only in this web mirror, so it is recorded and not
- * changed here: docs/mockups/sprint-22-web-ios-pwa/README.md («Contraste»).
+ * Contrast: the light wash now mixes 6% accent into the background, so
+ * accent text (5.37:1 on surface) still clears AA (4.61:1) at the darkest
+ * point of the gradient, and muted text stays at 5.13:1. The Compose app uses
+ * the same 6% in `appGradient` (`Theme.kt`), so both clients stay matched;
+ * documented wash pairs live in docs/brand/identities/d.md.
  */
 .app-frame {
   display: flex;
@@ -25,7 +25,7 @@
   padding-left: env(safe-area-inset-left);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--accent) 24%, var(--background)) 0%,
+    color-mix(in srgb, var(--accent) 6%, var(--background)) 0%,
     var(--background) 45%
   );
 }
@@ -115,8 +115,27 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-height: 100%;
   padding: 20px;
   padding-bottom: 24px;
+}
+
+/* Screen-level action dock: edge-to-edge and fixed above the tab bar while
+   the page scrolls. The tab bar owns the home-indicator safe area, so the dock
+   sits exactly on top of its 80 px height; the page reserves room for it. */
+.app-tabs-layout .action-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(100vw, 430px);
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 0;
+}
+
+.app-page:has(.action-dock) {
+  padding-bottom: 92px;
 }
 
 .app-page-head {
@@ -495,6 +514,395 @@
 .app-mod-card:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ===== Módulos: the live list (B) =====
+   One column in the panel's order, the module's own icon/colour and a live
+   status from the dashboard widgets. From eight active modules the rows
+   compact, search sticks to the top and the «With news» chip appears. */
+
+.app-modlist,
+.app-modlist-empty {
+  min-width: 0;
+}
+
+.app-modlist[hidden],
+.app-modlist-empty[hidden] {
+  display: none;
+}
+
+.app-modlist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.app-modlist > li {
+  min-width: 0;
+}
+
+.app-modlist--compact {
+  gap: 8px;
+}
+
+.app-modlist-tools {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: -6px -20px 0;
+  padding: 8px 20px 10px;
+  background: var(--background);
+}
+
+.app-modlist-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.app-modlist-search-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  width: 18px;
+  height: 18px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.app-modlist-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-block: 0;
+  padding-inline: 38px 44px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 16px; /* avoids iOS Safari zoom on focus */
+  line-height: 20px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.app-modlist-search input::placeholder {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  opacity: 1;
+}
+
+.app-modlist-search input::-webkit-search-cancel-button,
+.app-modlist-search input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.app-modlist-search input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-modlist-search-clear {
+  position: absolute;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.app-modlist-clear-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.app-modlist-search-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.app-modlist-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.app-modlist-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-modlist-chip-count {
+  color: var(--muted-foreground);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-modlist-chip[aria-pressed="true"] {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.app-modlist-chip[aria-pressed="true"] .app-modlist-chip-count {
+  color: var(--background);
+  opacity: 0.8;
+}
+
+.app-modlist-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-modlist-result {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-modlist-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 76px;
+  padding-block: 12px;
+  padding-inline: 14px 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.12s ease, transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-modlist-row:active {
+  background: var(--muted);
+  transform: scale(0.99);
+}
+
+.app-modlist-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-modlist-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--tile-tone, var(--accent)) 14%, transparent);
+  color: var(--tile-tone, var(--accent));
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.app-modlist-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-modlist-name {
+  min-width: 0;
+  font-size: 15.5px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.app-modlist-status {
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 17px;
+  overflow-wrap: break-word;
+}
+
+.app-modlist-status--urgent {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.app-modlist-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--tile-tone, var(--accent)) 34%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tile-tone, var(--accent)) 16%, transparent);
+  color: var(--foreground);
+  font-size: 11.5px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-modlist-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted-foreground);
+}
+
+[dir="rtl"] .app-modlist-chevron {
+  transform: scaleX(-1);
+}
+
+.app-modlist--compact .app-modlist-row {
+  min-height: 62px;
+  gap: 10px;
+  padding-block: 9px;
+  padding-inline: 12px 10px;
+  border-radius: 16px;
+}
+
+.app-modlist--compact .app-modlist-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 18px;
+}
+
+.app-modlist--compact .app-modlist-body {
+  gap: 1px;
+}
+
+.app-modlist--compact .app-modlist-name {
+  font-size: 14.5px;
+  line-height: 18px;
+}
+
+.app-modlist--compact .app-modlist-status {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-modlist--compact .app-modlist-badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.app-modlist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 30px 10px 18px;
+  text-align: center;
+}
+
+.app-modlist-empty-art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.app-modlist-empty-art svg {
+  width: 30px;
+  height: 30px;
+}
+
+.app-modlist-empty-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.app-modlist-empty-text {
+  margin: 0;
+  max-width: 30ch;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.app-modlist-empty-note {
+  margin: 6px 0 0;
+  max-width: 32ch;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.app-modlist-no-results {
+  padding-top: 26px;
+}
+
+.app-modlist-clear-filters,
+.app-modlist-dock-btn {
+  gap: 8px;
+}
+
+.app-modlist-clear-filters {
+  margin-top: 6px;
+}
+
+.app-modlist-dock-icon {
+  width: 18px;
+  height: 18px;
 }
 
 /* ===== FAB and its action sheet (AppRoot.kt) ===== */
@@ -1367,6 +1775,7 @@
 
 .app-expense-form {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
@@ -1521,8 +1930,20 @@
 
 .app-form-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-form-actions form,
+.action-row form,
+.action-dialog-actions form {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
 }
 
 .app-btn {
@@ -1547,6 +1968,30 @@
   border: 0;
   background: var(--accent);
   color: var(--accent-foreground);
+}
+
+/* Quiet actions: Cancel in a dock/dialog is text only, secondary actions keep
+   the outline, and the isolated dock destructive action uses the red wash. */
+.app-btn--text {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding-inline: 10px;
+}
+
+.app-btn--text:hover {
+  color: var(--foreground);
+}
+
+.app-btn--danger-soft {
+  border: 1px solid color-mix(in srgb, var(--destructive) 40%, var(--border));
+  background: color-mix(in srgb, var(--destructive) 10%, var(--surface));
+  color: var(--destructive);
+}
+
+.app-btn--icon {
+  width: 44px;
+  padding: 0;
 }
 
 .app-btn:focus-visible {
@@ -2121,6 +2566,7 @@
 
 .app-todo-form {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
@@ -3072,6 +3518,10 @@ button.app-action-row {
   flex: 1 1 160px;
 }
 
+.app-category-form > .action-row {
+  flex: 1 1 100%;
+}
+
 /* Import: one picker, the dry run and the names the group does not know. */
 .app-settings-link {
   display: block;
@@ -3313,7 +3763,7 @@ button.app-action-row {
 .app-settings-action {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 6px;
   min-width: 0;
 }
@@ -3819,6 +4269,7 @@ button.app-action-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   min-width: 0;
 }
@@ -3830,6 +4281,7 @@ button.app-action-row {
 
 .app-fin-form {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
@@ -5524,6 +5976,8 @@ button.app-action-row {
 .app-fin-budget-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -5891,9 +6345,11 @@ button.app-action-row {
 
 .app-fin-edit-actions {
   flex: none;
+  margin-top: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   justify-content: flex-end;
   padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
@@ -5901,7 +6357,7 @@ button.app-action-row {
 }
 
 .app-fin-edit-actions .app-btn {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-height: 44px;
   justify-content: center;
 }
@@ -5936,7 +6392,6 @@ button.app-action-row {
 
   .app-fin-edit-actions .app-btn {
     flex: 0 1 auto;
-    min-width: 132px;
   }
 }
 
@@ -6084,4 +6539,1254 @@ button.app-action-row {
     margin: 0;
     border-radius: 20px 20px 0 0;
   }
+}
+
+/* ===== Dates: upcoming, calendar, detail and form ===== */
+
+.app-dates-head {
+  align-items: center;
+}
+
+.app-dates-head .app-page-title {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.app-dates-tabs {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-dates-tab[aria-current="page"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+}
+
+.app-dates-tab:focus-visible,
+.app-dates-month-link:focus-visible,
+.app-dates-remove:focus-visible,
+.app-dates-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.app-dates-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.app-dates-actions > .app-btn {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.app-dates-google {
+  min-width: 0;
+}
+
+.app-dates-google-notice {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google-uri {
+  display: block;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.app-dates-google-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-google-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+}
+
+.app-dates-google-event {
+  min-width: 0;
+}
+
+.app-dates-google-event .app-btn,
+.app-dates-google-event .app-dates-link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.app-dates-google-action:hover {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.app-dates-google-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-dates-google-action > svg {
+  flex: none;
+}
+
+.app-dates-google-action > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.app-dates-google-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-dates-google-card-head > svg {
+  flex: none;
+}
+
+.app-dates-google-card-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.app-dates-google-card-title strong {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.app-dates-google-card-title span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.app-dates-google-info > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-dates-google-info dt {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-google-info dd {
+  flex: 1.2;
+  min-width: 0;
+  margin: 0;
+  text-align: end;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google-info dd.app-form-error {
+  color: var(--destructive);
+}
+
+.app-dates-google-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-google-actions > form {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+}
+
+.app-dates-google-actions > details[open] {
+  flex-basis: 100%;
+}
+
+.app-dates-google-state {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google-state span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-dates-google-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-google-details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.app-dates-google-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-dates-google-details[open] > summary {
+  margin-bottom: 8px;
+}
+
+.app-dates-card-google {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-google .app-settings-section {
+  min-width: 0;
+}
+
+.app-dates-google .app-settings-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-dates-list > li {
+  min-width: 0;
+}
+
+.app-dates-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-dates-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-dates-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+}
+
+.app-dates-badge--kind {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.app-dates-card-date {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-card-title {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.app-dates-card-meta {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-month {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-dates-month-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 20px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.app-dates-month-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.app-dates-today-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-dates-today-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.app-dates-weekdays,
+.app-dates-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+}
+
+.app-dates-weekday {
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 0;
+  text-align: center;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-dates-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.app-dates-day--empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.app-dates-day-num {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.app-dates-day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.app-dates-day-event {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+  padding: 1px 3px;
+  border-left: 2px solid var(--dates-tone, var(--accent));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--dates-tone, var(--accent)) 10%, var(--surface));
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-dates-day-event .dates-calendar-event-glyph {
+  flex: none;
+  color: var(--dates-tone, var(--accent));
+}
+
+.app-dates-day-event .dates-calendar-event-label {
+  flex: none;
+  color: var(--foreground);
+}
+
+.app-dates-day-event .dates-calendar-event-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Below tablet width the seven-column grid is replaced by a readable agenda
+   with 44 px event rows that name the full date (A1). */
+.app-dates-agenda {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .app-dates-weekdays,
+  .app-dates-grid {
+    display: none;
+  }
+
+  .app-dates-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+.app-dates-agenda-day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.app-dates-agenda-date {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  text-transform: capitalize;
+}
+
+.app-dates-agenda-events {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-dates-agenda-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--dates-tone, var(--accent));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dates-tone, var(--accent)) 10%, var(--surface));
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-dates-agenda-event:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-dates-agenda-event .dates-calendar-event-glyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--dates-tone, var(--accent));
+}
+
+.app-dates-agenda-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-agenda-kind {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.app-dates-legend {
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.app-dates-day-event:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app-dates-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-dates-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-dates-detail-actions form {
+  display: flex;
+}
+
+.app-dates-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-dates-action-row > .app-btn,
+.app-dates-action-row > .app-dates-danger {
+  flex: 1;
+}
+
+.app-dates-danger {
+  color: var(--destructive);
+}
+
+.app-dates-leave {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.app-dates-source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-dates-source p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-dates-source .app-dates-source-summary,
+.app-dates-source .app-dates-source-title {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.app-dates-source p:not(.app-dates-source-summary):not(.app-dates-source-title) {
+  color: var(--muted-foreground);
+}
+
+.app-dates-link {
+  align-self: flex-start;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-dates-link:hover {
+  text-decoration: underline;
+}
+
+.app-dates-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-dates-edited {
+  margin: 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--muted-foreground);
+}
+
+.app-dates-participants-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-dates-participant {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.app-dates-reminder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-dates-form {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-dates-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.app-dates-time,
+.app-dates-reminders,
+.app-dates-participants {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-dates-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-dates-shapes legend {
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+.app-dates-shape {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.app-dates-shape--active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+}
+
+.app-dates-shape input {
+  accent-color: var(--accent);
+}
+
+.app-dates-shape:has(input:disabled) {
+  opacity: 0.55;
+}
+
+.app-dates-reminder-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-dates-reminder-value,
+.app-dates-reminder-unit {
+  flex: 1;
+  min-width: 96px;
+}
+
+.app-dates-remove {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-dates-reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-dates-reminder-actions > .app-btn {
+  min-height: 44px;
+}
+
+.app-dates-participants .app-field {
+  margin-top: 4px;
+}
+
+.app-dates-candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-dates-candidate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-dates-candidate input {
+  accent-color: var(--accent);
+}
+
+.app-dates-participants-readonly {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ===== Papers: expiry, due-soon block and list filters ===== */
+
+.app-doc-expiry {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.app-doc-expiry-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-doc-expiry-band {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-doc-due-soon {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-doc-due-soon-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.app-doc-due-soon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-doc-due-soon-row {
+  margin: 0;
+}
+
+.app-doc-due-soon-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.app-doc-due-soon-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-doc-due-soon-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-doc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.app-doc-filters .app-field {
+  flex: 1 1 160px;
+}
+
+.app-doc-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-doc-list-row {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-doc-row-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.app-doc-row-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-doc-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-doc-row-title {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.app-doc-row-subject {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-doc-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.app-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.app-doc-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-doc-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.app-doc-fact {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-doc-fact:first-child {
+  border-top: 0;
+}
+
+.app-doc-fact dt {
+  flex: none;
+  width: 104px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-doc-fact dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-doc-section-title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.app-doc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-doc-actions form {
+  display: flex;
+}
+
+.app-doc-actions form.app-doc-renew {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-doc-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.app-doc-alerts-state {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.app-doc-alerts-reminders {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-doc-alerts-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-doc-form {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-doc-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-doc-history-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-doc-history-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }

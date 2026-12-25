@@ -1,5 +1,8 @@
 package com.rferic.zero27apps.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Icon
@@ -45,6 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,8 +58,12 @@ import com.rferic.zero27apps.StartAction
 import com.rferic.zero27apps.StartTarget
 import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.DialogConfirmButton
+import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.AppBottomBar
+import com.rferic.zero27apps.ui.components.ModuleActionsSheet
 import com.rferic.zero27apps.data.InvitationQuotaDto
+import com.rferic.zero27apps.papers.local.PaperLocalAttachments
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.migration.MigrationProgressScreen
@@ -65,12 +73,12 @@ import com.rferic.zero27apps.ui.admin.AdminAccess
 import com.rferic.zero27apps.ui.admin.AdminScreen
 import com.rferic.zero27apps.ui.admin.AiAdminScreen
 import com.rferic.zero27apps.ui.admin.ApiKeysScreen
-import com.rferic.zero27apps.ui.admin.AdminHomeScreen
 import com.rferic.zero27apps.ui.admin.BackupsScreen
 import com.rferic.zero27apps.ui.admin.CategoriesScreen
 import com.rferic.zero27apps.ui.admin.InvitationRequestsScreen
 import com.rferic.zero27apps.ui.admin.InstanceSettingsScreen
 import com.rferic.zero27apps.ui.admin.AdminSection
+import com.rferic.zero27apps.ui.admin.LocalAdminTabSelect
 import com.rferic.zero27apps.ui.admin.InvitationsScreen
 import com.rferic.zero27apps.ui.admin.ModulesScreen
 import com.rferic.zero27apps.ui.admin.PeopleScreen
@@ -81,6 +89,8 @@ import com.rferic.zero27apps.ui.screens.NotificationsScreen
 import com.rferic.zero27apps.ui.screens.LoginScreen
 import com.rferic.zero27apps.ui.screens.quotaFraction
 import com.rferic.zero27apps.ui.screens.OweNoScreen
+import com.rferic.zero27apps.ui.screens.DatesScreen
+import com.rferic.zero27apps.ui.screens.PapersScreen
 import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.FinancesScreen
 import com.rferic.zero27apps.ui.screens.ModulesScreen
@@ -108,6 +118,7 @@ fun AppRoot(
     deepLink: String? = null,
     startAction: String? = null,
     startGroup: String? = null,
+    startEvent: String? = null,
     onStartConsumed: () -> Unit = {},
     viewModel: AppViewModel = viewModel(),
 ) {
@@ -134,7 +145,6 @@ fun AppRoot(
     var showingCategories by rememberSaveable { mutableStateOf(false) }
     var showingApiKeys by rememberSaveable { mutableStateOf(false) }
     var showingInstanceSettings by rememberSaveable { mutableStateOf(false) }
-    var showingAdminHome by rememberSaveable { mutableStateOf(false) }
     var showingRequests by rememberSaveable { mutableStateOf(false) }
     var showingBackups by rememberSaveable { mutableStateOf(false) }
     var showingAdminAi by rememberSaveable { mutableStateOf(false) }
@@ -154,7 +164,6 @@ fun AppRoot(
             showingCategories = false
             showingApiKeys = false
             showingInstanceSettings = false
-            showingAdminHome = false
             showingRequests = false
             showingBackups = false
             showingAdminAi = false
@@ -183,13 +192,20 @@ fun AppRoot(
 
     // Coming back to the app is the natural moment to ask for a newer build and
     // to notice that the session was revoked while the app was in the
-    // background; the view model throttles the update check.
+    // background; the view model throttles the update check. Going to the
+    // background wipes the Papers in-memory unlock session, except across the
+    // one-shot handoff right after launching an external viewer or share.
     val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleContext = LocalContext.current.applicationContext
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
                 viewModel.checkForUpdate()
                 viewModel.revalidateSession()
+                viewModel.refreshPaperRenewals()
+                PaperLocalAttachments.pruneViewCache(lifecycleContext)
+            } else if (event == Lifecycle.Event.ON_STOP) {
+                PaperLocalAttachments.onAppStopped()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -202,12 +218,35 @@ fun AppRoot(
     val language = profileLocale ?: Locale.getDefault().language
     val strings = remember(language) { AppStrings.forLanguage(language) }
 
+    // The bottom bar stays visible while an Administración screen is open: a
+    // tab tap closes the admin surface and lands the shell on that tab.
+    val adminTabSelect: (Int) -> Unit = { index ->
+        showingAdmin = false
+        showingPeople = false
+        showingInvitations = false
+        showingModules = false
+        showingCategories = false
+        showingApiKeys = false
+        showingInstanceSettings = false
+        showingRequests = false
+        showingBackups = false
+        showingAdminAi = false
+        viewModel.rememberLocation(
+            when (index) {
+                ShellNavigation.HOME -> "home"
+                ShellNavigation.MODULES -> "modules"
+                else -> "settings"
+            },
+        )
+    }
+
     Zero27AppsTheme(preference = theme) {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             CompositionLocalProvider(
                 LocalStrings provides strings,
                 com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked provides privacyMasked,
                 com.rferic.zero27apps.ui.components.LocalTogglePrivacy provides viewModel::togglePrivacy,
+                LocalAdminTabSelect provides adminTabSelect,
             ) {
                 when (val current = state) {
                     AppState.Loading -> Splash(viewModel.currentInstance())
@@ -248,6 +287,7 @@ fun AppRoot(
                         onCancel = viewModel::cancelInvite,
                     )
                     is AppState.SignedIn -> if (showingInviteMembers) {
+                        androidx.activity.compose.BackHandler { showingInviteMembers = false }
                         InviteMembersScreen(
                             instance = current.instance,
                             user = current.user,
@@ -268,6 +308,7 @@ fun AppRoot(
                             onStopQr = viewModel::stopJoinCode,
                         )
                     } else if (showingNotifications) {
+                        androidx.activity.compose.BackHandler { showingNotifications = false }
                         NotificationsScreen(
                             api = viewModel.api()!!,
                             token = viewModel.accessToken(),
@@ -277,44 +318,33 @@ fun AppRoot(
                             iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                         )
                     } else if (showingRequests) {
+                        androidx.activity.compose.BackHandler { showingRequests = false }
                         InvitationRequestsScreen(
                             api = viewModel.api()!!,
                             onBack = { showingRequests = false },
                         )
-                    } else if (showingAdminHome) {
-                        AdminHomeScreen(
-                            api = viewModel.api()!!,
-                            onOpenSection = { section ->
-                                showingAdminHome = false
-                                when (section) {
-                                    AdminSection.INVITATIONS -> showingInvitations = true
-                                    AdminSection.PEOPLE -> showingPeople = true
-                                    AdminSection.MODULES -> showingModules = true
-                                    AdminSection.REQUESTS -> showingRequests = true
-                                    AdminSection.AI -> showingAdminAi = true
-                                    else -> showingAdmin = true
-                                }
-                            },
-                            onBack = { showingAdminHome = false },
-                        )
                     } else if (showingInstanceSettings) {
+                        androidx.activity.compose.BackHandler { showingInstanceSettings = false }
                         InstanceSettingsScreen(
                             api = viewModel.api()!!,
                             callerRole = current.user.role,
                             onBack = { showingInstanceSettings = false },
                         )
                     } else if (showingApiKeys) {
+                        androidx.activity.compose.BackHandler { showingApiKeys = false }
                         ApiKeysScreen(
                             api = viewModel.api()!!,
                             callerRole = current.user.role,
                             onBack = { showingApiKeys = false },
                         )
                     } else if (showingCategories) {
+                        androidx.activity.compose.BackHandler { showingCategories = false }
                         CategoriesScreen(
                             api = viewModel.api()!!,
                             onBack = { showingCategories = false },
                         )
                     } else if (showingModules) {
+                        androidx.activity.compose.BackHandler { showingModules = false }
                         ModulesScreen(
                             api = viewModel.api()!!,
                             onBack = { showingModules = false },
@@ -325,18 +355,21 @@ fun AppRoot(
                             },
                         )
                     } else if (showingAdminAi) {
+                        androidx.activity.compose.BackHandler { showingAdminAi = false }
                         AiAdminScreen(
                             api = viewModel.api()!!,
                             locale = current.user.locale,
                             onBack = { showingAdminAi = false },
                         )
                     } else if (showingInvitations) {
+                        androidx.activity.compose.BackHandler { showingInvitations = false }
                         InvitationsScreen(
                             api = viewModel.api()!!,
                             instance = current.instance,
                             onBack = { showingInvitations = false },
                         )
                     } else if (showingPeople) {
+                        androidx.activity.compose.BackHandler { showingPeople = false }
                         PeopleScreen(
                             api = viewModel.api()!!,
                             callerId = current.user.id,
@@ -344,44 +377,50 @@ fun AppRoot(
                             onBack = { showingPeople = false },
                         )
                     } else if (showingBackups) {
+                        androidx.activity.compose.BackHandler { showingBackups = false }
                         BackupsScreen(
                             api = viewModel.api()!!,
                             onBack = { showingBackups = false },
                         )
                     } else if (showingAdmin) {
+                        androidx.activity.compose.BackHandler { showingAdmin = false }
                         AdminScreen(
                             role = current.user.role,
+                            api = viewModel.api()!!,
                             onBack = { showingAdmin = false },
                             onOpenSection = { section ->
                                 when (section) {
+                                    AdminSection.PEOPLE -> showingPeople = true
                                     AdminSection.INVITATIONS -> showingInvitations = true
-                                    AdminSection.MODULES -> showingModules = true
-                                    AdminSection.ACCESS -> showingCategories = true
-                                    AdminSection.KEYS -> showingApiKeys = true
-                                    AdminSection.BACKUPS -> showingBackups = true
-                                    AdminSection.SETTINGS -> showingInstanceSettings = true
-                                    AdminSection.HOME -> showingAdminHome = true
-                                    AdminSection.AI -> showingAdminAi = true
                                     AdminSection.REQUESTS -> showingRequests = true
-                                    else -> showingPeople = true
+                                    AdminSection.ACCESS -> showingCategories = true
+                                    AdminSection.MODULES -> showingModules = true
+                                    AdminSection.BACKUPS -> showingBackups = true
+                                    AdminSection.AI -> showingAdminAi = true
+                                    AdminSection.KEYS -> showingApiKeys = true
+                                    AdminSection.SETTINGS -> showingInstanceSettings = true
                                 }
                             },
                         )
                     } else if (showingSupport) {
+                        androidx.activity.compose.BackHandler { showingSupport = false }
                         SupportScreen(
                             instance = current.instance,
                             onBack = { showingSupport = false },
                         )
                     } else if (showingConnections) {
+                        androidx.activity.compose.BackHandler { showingConnections = false }
                         ConnectionsScreen(
                             api = viewModel.api()!!,
                             locale = current.user.locale,
                             onBack = { showingConnections = false },
                         )
                     } else if (showingMigrationQr) {
+                        androidx.activity.compose.BackHandler { showingMigrationQr = false }
                         MigrationQrScreen(
                             instance = current.instance,
                             email = viewModel.currentEmail() ?: current.user.displayName,
+                            userId = current.user.id,
                             state = migration,
                             onStart = viewModel::startMigration,
                             onStop = viewModel::stopMigration,
@@ -395,6 +434,7 @@ fun AppRoot(
                             update,
                             startAction,
                             startGroup,
+                            startEvent,
                             onStartConsumed = onStartConsumed,
                             onMigrate = { showingMigrationQr = true },
                             onOpenInviteMembers = { showingInviteMembers = true },
@@ -429,23 +469,39 @@ fun AppRoot(
                         onDismissRequest = viewModel::cancelInvite,
                         title = { Text(inviteStrings.inviteTitle) },
                         text = {
-                            Text(
-                                if (inviteSwitch.isEmpty()) {
-                                    inviteStrings.inviteSwitchStored
-                                } else {
-                                    inviteStrings.inviteSwitchAccount.replace("{account}", inviteSwitch)
-                                },
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    if (inviteSwitch.isEmpty()) {
+                                        inviteStrings.inviteSwitchStored
+                                    } else {
+                                        inviteStrings.inviteSwitchAccount.replace("{account}", inviteSwitch)
+                                    },
+                                )
+                                // F-09: name the destination host before the
+                                // destructive sign-out, so a crafted link cannot
+                                // hide where the session is going.
+                                invite.switchInstance?.let { instance ->
+                                    Text(
+                                        inviteStrings.inviteSwitchInstance.replace(
+                                            "{instance}",
+                                            instance.removePrefix("https://").removePrefix("http://"),
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
                         },
                         confirmButton = {
-                            TextButton(onClick = viewModel::confirmInviteSwitch) {
-                                Text(inviteStrings.inviteSignOutAndContinue)
-                            }
+                            DialogConfirmButton(
+                                label = inviteStrings.inviteSignOutAndContinue,
+                                onClick = viewModel::confirmInviteSwitch,
+                            )
                         },
                         dismissButton = {
-                            TextButton(onClick = viewModel::cancelInvite) {
-                                Text(inviteStrings.cancel)
-                            }
+                            DialogDismissButton(
+                                label = inviteStrings.cancel,
+                                onClick = viewModel::cancelInvite,
+                            )
                         },
                     )
                 }
@@ -466,14 +522,16 @@ fun AppRoot(
                             )
                         },
                         confirmButton = {
-                            TextButton(onClick = viewModel::confirmMigrationLink) {
-                                Text(strings.confirm)
-                            }
+                            DialogConfirmButton(
+                                label = strings.confirm,
+                                onClick = viewModel::confirmMigrationLink,
+                            )
                         },
                         dismissButton = {
-                            TextButton(onClick = viewModel::stopMigration) {
-                                Text(strings.cancel)
-                            }
+                            DialogDismissButton(
+                                label = strings.cancel,
+                                onClick = viewModel::stopMigration,
+                            )
                         },
                     )
                 }
@@ -498,20 +556,23 @@ fun AppRoot(
                         },
                         confirmButton = {
                             if (migrationError == MigrationError.SIGNED_IN) {
-                                TextButton(onClick = viewModel::signOutAndMigrate) {
-                                    Text(strings.migrationSignOutAndScan)
-                                }
+                                DialogConfirmButton(
+                                    label = strings.migrationSignOutAndScan,
+                                    onClick = viewModel::signOutAndMigrate,
+                                )
                             } else {
-                                TextButton(onClick = viewModel::stopMigration) {
-                                    Text(strings.migrationClose)
-                                }
+                                DialogConfirmButton(
+                                    label = strings.migrationClose,
+                                    onClick = viewModel::stopMigration,
+                                )
                             }
                         },
                         dismissButton = if (migrationError == MigrationError.SIGNED_IN) {
                             {
-                                TextButton(onClick = viewModel::stopMigration) {
-                                    Text(strings.cancel)
-                                }
+                                DialogDismissButton(
+                                    label = strings.cancel,
+                                    onClick = viewModel::stopMigration,
+                                )
                             }
                         } else {
                             null
@@ -540,9 +601,10 @@ fun AppRoot(
                             )
                         },
                         confirmButton = {
-                            TextButton(onClick = viewModel::dismissJoinLink) {
-                                Text(strings.inviteClose)
-                            }
+                            DialogConfirmButton(
+                                label = strings.inviteClose,
+                                onClick = viewModel::dismissJoinLink,
+                            )
                         },
                     )
                 }
@@ -636,6 +698,7 @@ private fun Shell(
     update: UpdateState,
     initialAction: String? = null,
     initialGroup: String? = null,
+    initialEvent: String? = null,
     onStartConsumed: () -> Unit = {},
     onMigrate: () -> Unit,
     onOpenInviteMembers: () -> Unit,
@@ -656,6 +719,7 @@ private fun Shell(
     }
     val strings = LocalStrings.current
     val basePalette = LocalPalette.current
+    val context = LocalContext.current
     // Inside a module the whole shell takes its colour: buttons, links and the wash.
     val openBranding = state.modules.firstOrNull { it.key == nav.openModule }?.branding
     val palette = basePalette.copy(
@@ -675,9 +739,25 @@ private fun Shell(
     var showActions by remember { mutableStateOf(false) }
     var startAction by remember { mutableStateOf<String?>(null) }
     var targetGroup by remember { mutableStateOf<String?>(null) }
+    var targetEvent by remember { mutableStateOf<String?>(null) }
+    var targetPaper by remember { mutableStateOf<String?>(null) }
+
+    // Home is the moment the Papers widget can be stale (a document was just
+    // created, renewed or deleted, or the app came back): refresh its list.
+    LaunchedEffect(nav.openModule, nav.tab) {
+        if (nav.openModule == null && nav.tab == ShellNavigation.HOME) {
+            viewModel.refreshPaperRenewals()
+        }
+    }
+    // System back from Modules or Settings returns to Home instead of exiting.
+    androidx.activity.compose.BackHandler(
+        enabled = nav.openModule == null && nav.tab != ShellNavigation.HOME,
+    ) {
+        nav = nav.selectTab(ShellNavigation.HOME)
+    }
     // A one-shot action: consuming it lets an identical next action re-fire the
     // effect (the widget's "+" and group notifications repeat without a new UUID).
-    LaunchedEffect(initialAction, initialGroup) {
+    LaunchedEffect(initialAction, initialGroup, initialEvent) {
         when (StartAction.targetOf(initialAction)) {
             StartTarget.OWE_EXPENSE -> {
                 startAction = "expense"
@@ -704,11 +784,25 @@ private fun Shell(
                 nav = nav.open("finances")
                 onStartConsumed()
             }
+            StartTarget.DATE_EVENT -> {
+                targetEvent = initialEvent
+                nav = nav.open("dates")
+                onStartConsumed()
+            }
             StartTarget.INVITE, null -> Unit
         }
     }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val handleModuleAction: (com.rferic.zero27apps.data.AppActionDto) -> Unit = { action ->
+        val route = actionRoute(action.screen)
+        if (route != null) {
+            startAction = route.startAction
+            nav = nav.open(route.moduleKey)
+        } else {
+            scope.launch { snackbar.showSnackbar(strings.actionSoon) }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.background(appGradient(palette)),
@@ -817,11 +911,61 @@ private fun Shell(
                         onInitialGroupConsumed = { targetGroup = null },
                     )
                 }
+                nav.openModule == "dates" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    DatesScreen(
+                        api = viewModel.api()!!,
+                        userId = (state as? AppState.SignedIn)?.user?.id,
+                        timezone = (state as? AppState.SignedIn)?.user?.timezone?.ifBlank { "UTC" } ?: "UTC",
+                        locale = language,
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "dates" }?.name ?: "Dates",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("dates"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        onBack = { nav = nav.closeModule() },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
+                        initialEventId = targetEvent,
+                        onInitialEventConsumed = { targetEvent = null },
+                        onOpenOrigin = { moduleKey ->
+                            if (moduleKey == "owe-no" || moduleKey == "todo" || moduleKey == "dates" || moduleKey == "papers") {
+                                nav = nav.open(moduleKey)
+                            } else {
+                                val url = "${state.instance.trimEnd('/')}/panel/${Uri.encode(moduleKey)}"
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                                }
+                            }
+                        },
+                    )
+                }
+                nav.openModule == "papers" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    PapersScreen(
+                        api = viewModel.api()!!,
+                        locale = language,
+                        eventsAvailable = state.modules.any { it.key == "dates" },
+                        instance = (state as? AppState.SignedIn)?.instance,
+                        callerId = (state as? AppState.SignedIn)?.user?.id,
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "papers" }?.name ?: "Papers",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("papers"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        onBack = { nav = nav.closeModule() },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
+                        initialDocumentId = targetPaper,
+                        onInitialDocumentConsumed = { targetPaper = null },
+                        initialViewPreference = viewModel.paperViewPreference(),
+                        onViewPreferenceChange = viewModel::rememberPaperViewPreference,
+                    )
+                }
                 nav.tab == ShellNavigation.MODULES -> ModulesScreen(
                     modules = state.modules,
                     onOpen = { key -> nav = nav.open(key) },
                     iconUrl = { key -> viewModel.api()?.moduleIconUrl(key) },
                     headers = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                    widgets = state.widgets,
+                    onAction = handleModuleAction,
+                    locale = language,
                 )
                 nav.openModule != null -> LaunchedEffect(nav.openModule) {
                     // A module without screens yet still answers, honestly.
@@ -849,7 +993,10 @@ private fun Shell(
                     onSignOut = viewModel::signOut,
                     adminRow = {
                         if (AdminAccess.canOpen(state.user.role)) {
-                            AdminSettingsRow(onOpen = onOpenAdmin)
+                            AdminSettingsRow(
+                                adminPending = inviteMembers.adminRequests.size,
+                                onOpen = onOpenAdmin,
+                            )
                         }
                     },
                     clubRow = {
@@ -867,6 +1014,12 @@ private fun Shell(
                     widgets = state.widgets,
                     update = update,
                     onInstallUpdate = viewModel::installUpdate,
+                    paperRenewals = state.paperRenewals,
+                    onOpenPaper = { id ->
+                        startAction = null
+                        targetPaper = id
+                        nav = nav.open("papers")
+                    },
                     onOpenModule = { key ->
                         if (key == "owe-no") {
                             startAction = null
@@ -877,6 +1030,13 @@ private fun Shell(
                         } else if (key == "finances") {
                             startAction = null
                             nav = nav.open("finances")
+                        } else if (key == "dates") {
+                            startAction = null
+                            nav = nav.open("dates")
+                        } else if (key == "papers") {
+                            startAction = null
+                            targetPaper = null
+                            nav = nav.open("papers")
                         } else {
                             scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                         }
@@ -901,71 +1061,40 @@ private fun Shell(
     }
 
     if (showActions) {
-        ModalBottomSheet(
-            onDismissRequest = { showActions = false },
-            containerColor = palette.surface,
-        ) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                actions.forEach { action ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                showActions = false
-                                when (action.screen) {
-                                    "owe_expense", "owe_movement" -> {
-                                        startAction = "expense"
-                                        nav = nav.open("owe-no")
-                                    }
-                                    "new_task" -> {
-                                        startAction = "new_task"
-                                        nav = nav.open("todo")
-                                    }
-                                    "finances_import" -> {
-                                        startAction = "finances_import"
-                                        nav = nav.open("finances")
-                                    }
-                                    else -> scope.launch { snackbar.showSnackbar(strings.actionSoon) }
-                                }
-                            }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(palette.successSubtle, RoundedCornerShape(10.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.Add,
-                                contentDescription = null,
-                                tint = palette.accent,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Text(
-                            actionLabel(action, strings),
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-        }
+        ModuleActionsSheet(
+            actions = actions,
+            onDismiss = { showActions = false },
+            onAction = { action ->
+                showActions = false
+                handleModuleAction(action)
+            },
+        )
     }
 }
 
+/** The module and one-shot start action an `app_actions` screen opens. */
+internal data class ActionRoute(val moduleKey: String, val startAction: String)
+
+/** Maps a manifest `screen` to the module screen and its start action. */
+internal fun actionRoute(screen: String): ActionRoute? = when (screen) {
+    "owe_expense", "owe_movement" -> ActionRoute("owe-no", "expense")
+    "new_task" -> ActionRoute("todo", "new_task")
+    "finances_import" -> ActionRoute("finances", "finances_import")
+    "new_event" -> ActionRoute("dates", "new_event")
+    "new_document" -> ActionRoute("papers", "new_document")
+    else -> null
+}
+
 /** A module action label in the user's language; the manifest ships English. */
-private fun actionLabel(
+internal fun actionLabel(
     action: com.rferic.zero27apps.data.AppActionDto,
     strings: com.rferic.zero27apps.ui.i18n.Strings,
 ): String = when (action.key) {
     "add_expense" -> strings.addExpense
     "new_task" -> strings.todoNewTask
     "finances_import" -> strings.financesTabImport
+    "new_event" -> strings.datesNewEvent
+    "new_document" -> strings.paperNewDocument
     else -> action.label
 }
 
@@ -1072,13 +1201,13 @@ private fun InviteClubCard(
 
 /** Ajustes' Administración row: the only door to the admin section. */
 @Composable
-private fun AdminSettingsRow(onOpen: () -> Unit) {
+private fun AdminSettingsRow(adminPending: Int, onOpen: () -> Unit) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen)
+            .clickable(role = Role.Button, onClick = onOpen)
             .background(palette.surface, RoundedCornerShape(16.dp))
             .border(1.dp, palette.accent, RoundedCornerShape(16.dp))
             .padding(16.dp),
@@ -1091,9 +1220,25 @@ private fun AdminSettingsRow(onOpen: () -> Unit) {
                 fontSize = 14.sp,
             )
             Text(
-                strings.adminSubtitle,
+                if (adminPending > 0) {
+                    strings.inviteAdminPending.replace("{count}", "$adminPending")
+                } else {
+                    strings.adminSubtitle
+                },
                 fontSize = 11.sp,
                 color = palette.mutedForeground,
+            )
+        }
+        if (adminPending > 0) {
+            Text(
+                adminPending.toString(),
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .background(palette.warning.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.warning,
             )
         }
         Icon(

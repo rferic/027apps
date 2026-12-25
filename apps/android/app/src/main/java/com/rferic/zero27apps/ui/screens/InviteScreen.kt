@@ -47,8 +47,13 @@ import com.rferic.zero27apps.auth.InvitationLink
 import com.rferic.zero27apps.data.InvitationPreviewDto
 import com.rferic.zero27apps.ui.InviteError
 import com.rferic.zero27apps.ui.InviteState
+import com.rferic.zero27apps.ui.components.ActionDockRow
+import com.rferic.zero27apps.ui.components.ghostDockAction
+import com.rferic.zero27apps.ui.components.primaryDockAction
+import com.rferic.zero27apps.ui.components.textDockAction
 import com.rferic.zero27apps.ui.components.BrandTile
 import com.rferic.zero27apps.ui.components.BrandWordmark
+import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.components.EyeIcon
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -213,10 +218,12 @@ fun InviteScreen(
                     Spacer(Modifier.height(10.dp))
                     // A momentary failure (offline, server restart) must not
                     // force the person back to the email to open the link again.
-                    Button(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
-                        Text(strings.tryAgain)
-                    }
-                    TextButton(onClick = onCancel) { Text(strings.inviteClose) }
+                    ActionDockRow(
+                        actions = listOf(
+                            ghostDockAction(strings.inviteClose, onCancel),
+                            primaryDockAction(strings.tryAgain, onRetry),
+                        ),
+                    )
                 }
 
                 preview.state != "pending" -> {
@@ -227,7 +234,9 @@ fun InviteScreen(
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center,
                     )
-                    TextButton(onClick = onCancel) { Text(strings.inviteClose) }
+                    ActionDockRow(
+                        actions = listOf(ghostDockAction(strings.inviteClose, onCancel)),
+                    )
                 }
 
                 else -> {
@@ -244,6 +253,7 @@ fun InviteScreen(
                             // A new email means a new account: the identity stays
                             // editable even after the "already registered" answer.
                             enabled = !state.pending,
+                            keyboardOptions = WordsKeyboardOptions,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
@@ -358,22 +368,26 @@ fun InviteScreen(
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    Button(
-                        onClick = { onSubmit(password, name, email) },
-                        enabled = !state.pending && valid,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            when {
-                                state.pending -> strings.joining
-                                existing -> strings.inviteSignInAndAccept
-                                else -> strings.inviteAccept
-                            },
-                        )
-                    }
-                    TextButton(onClick = onCancel, enabled = !state.pending) {
-                        Text(strings.notNow)
-                    }
+                    ActionDockRow(
+                        leading = listOf(
+                            textDockAction(
+                                label = strings.notNow,
+                                onClick = onCancel,
+                                enabled = !state.pending,
+                            ),
+                        ),
+                        actions = listOf(
+                            primaryDockAction(
+                                label = when {
+                                    state.pending -> strings.joining
+                                    existing -> strings.inviteSignInAndAccept
+                                    else -> strings.inviteAccept
+                                },
+                                onClick = { onSubmit(password, name, email) },
+                                enabled = !state.pending && valid,
+                            ),
+                        ),
+                    )
                 }
             }
         }

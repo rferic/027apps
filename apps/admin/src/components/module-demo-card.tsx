@@ -10,6 +10,7 @@ import {
   type DemoActionState,
 } from "@/app/(panel)/panel/[module]/settings/demo-actions";
 import { Button } from "@/components/ui/button";
+import { ActionRow, DialogActions } from "@/components/ui/action-dock";
 
 function failureLabel(reason: Extract<DemoActionState, { ok: false }>["reason"], messages: TranslationMap): string {
   switch (reason) {
@@ -48,45 +49,45 @@ function DemoActions({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" className="min-h-9" onClick={onSeed} disabled={pending}>
-          {pending ? t("Working…", messages) : t("Install demo data", messages)}
-        </Button>
-        {confirming ? (
-          <>
+      {confirming ? (
+        <>
+          <p role="alert" className="text-xs text-destructive">
+            {t(
+              "This removes the demo members, the category and the invitation. It cannot be undone.",
+              messages,
+            )}
+          </p>
+          <DialogActions>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={onCancelClear}>
+              {t("Cancel", messages)}
+            </Button>
             <Button
               type="button"
-              variant="destructive"
-              className="min-h-9"
+              variant="danger"
+              className="min-h-11"
               onClick={onConfirmClear}
               disabled={pending}
             >
               {t("Confirm", messages)}
             </Button>
-            <Button type="button" variant="ghost" className="min-h-9" onClick={onCancelClear}>
-              {t("Cancel", messages)}
-            </Button>
-          </>
-        ) : (
+          </DialogActions>
+        </>
+      ) : (
+        <ActionRow>
           <Button
             type="button"
             variant="secondary"
-            className="min-h-9"
+            className="min-h-11"
             onClick={onAskClear}
             disabled={pending || !demo.seeded}
           >
             {t("Clear demo data", messages)}
           </Button>
-        )}
-      </div>
-      {confirming ? (
-        <p className="text-xs text-destructive">
-          {t(
-            "This removes the demo members, the category and the invitation. It cannot be undone.",
-            messages,
-          )}
-        </p>
-      ) : null}
+          <Button type="button" className="min-h-11" onClick={onSeed} disabled={pending}>
+            {pending ? t("Working…", messages) : t("Install demo data", messages)}
+          </Button>
+        </ActionRow>
+      )}
     </>
   );
 }

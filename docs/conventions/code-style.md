@@ -151,6 +151,12 @@ Los formularios y diálogos del admin siguen **un único patrón**; no se improv
   (`apps/admin/src/components/ui/form.tsx`), tanto en página como en confirmaciones. Etiqueta asociada por
   `htmlFor`/`id`, ayuda en `text-muted-foreground`, error en `text-destructive` con `aria-describedby`
   y `aria-invalid`, y acciones a la derecha con `min-h-11`.
+- **Acciones al pie**: todo formulario de pantalla, detalle, diálogo u hoja sigue el estándar único
+  de [`action-buttons.md`](action-buttons.md): `ActionDock`/`ActionRow`/`DialogActions`/
+  `ActionOverflowMenu` (`apps/admin/src/components/ui/action-dock.tsx`), una sola primaria al final,
+  secundarias agrupadas antes, destructivo aislado al inicio con confirmación, objetivo táctil de
+  44 px y «Más» cuando sobran acciones. No se apilan botones a ancho completo ni se dejan filas de
+  acciones sueltas a la izquierda.
 - **Controles**: los campos usan las primitivas del DS (`ui/select.tsx`, `ui/button.tsx`, etc.); nada de
   `<select>` con clases sueltas ni de repetir el estilo del control en cada pantalla.
 - **Campos numéricos**: el estado es el **texto** que escribe la persona, nunca un número convertido en
