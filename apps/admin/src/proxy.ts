@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { createPostgresRateLimitStorage } from "@027apps/core/api/rate-limit-storage.js";
+import { clientIpFromHeaders } from "@027apps/core/api/door.js";
 import { DomainError, toEnvelope } from "@027apps/core/errors.js";
 import { enforcedCsp, strictReportOnlyCsp } from "@/lib/content-security-policy";
 import { checkLiveIp } from "@/lib/app/live-limit";
@@ -279,26 +280,16 @@ async function forwardSessionToken(
   if (token) headers.set("authorization", `Bearer ${token}`);
 }
 
-/** Client address for the live-channel IP cap; same precedence as the door. */
-function liveChannelIp(request: NextRequest): string {
-  const headers = ["x-real-ip", "x-vercel-forwarded-for", "x-forwarded-for"];
-  for (const header of headers) {
-    const value = request.headers.get(header)?.split(",")[0]?.trim();
-    if (value) return value;
-  }
-  return "unknown";
-}
-
 /**
  * Coarse per-IP cap for `/app/api/stream`: `null` when the request may proceed,
  * otherwise the seconds to wait. A database failure never turns the channel
- * off: the route's per-user limit still applies.
+ * off; the route's per-user limit still applies.
  */
 async function liveChannelIpBlock(request: NextRequest): Promise<number | null> {
   try {
     const result = await checkLiveIp(
       createPostgresRateLimitStorage(proxyDatabase()),
-      liveChannelIp(request),
+      clientIpFromHeaders(request.headers),
     );
     return result.allowed ? null : result.retryAfterSeconds;
   } catch {

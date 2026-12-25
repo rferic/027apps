@@ -615,6 +615,29 @@ describe("proxy live channel limit", () => {
     expect(checkLiveIp).toHaveBeenCalledWith(expect.anything(), "203.0.113.7");
     expect(createServerClientMock).not.toHaveBeenCalled();
   });
+
+  it("prefers x-vercel-forwarded-for on Vercel over spoofed client headers", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+    vi.stubEnv("VERCEL", "1");
+    vi.mocked(checkLiveIp).mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
+
+    const response = await proxy(
+      new NextRequest(
+        "http://localhost/app/api/stream?screen=owe-no&id=11111111-1111-4111-8111-111111111111",
+        {
+          headers: {
+            "x-vercel-forwarded-for": "198.51.100.9, 10.0.0.1",
+            "x-real-ip": "203.0.113.7",
+            "x-forwarded-for": "192.0.2.5",
+          },
+        },
+      ),
+    );
+
+    expect(response.status).toBe(429);
+    expect(checkLiveIp).toHaveBeenCalledWith(expect.anything(), "198.51.100.9");
+  });
 });
 
 describe("proxy cross-origin mutations", () => {

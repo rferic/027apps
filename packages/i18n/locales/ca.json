@@ -2635,5 +2635,8 @@
   "Event details": "Detalls de l'esdeveniment",
   "Expiry and alerts": "Caducitat i alertes",
   "Linked events": "Esdeveniments enllaçats",
-  "Modules on and off, with only active ones in the app": "Mòduls que s'activen i desactiven, i només els actius a l'app"
+  "Modules on and off, with only active ones in the app": "Mòduls que s'activen i desactiven, i només els actius a l'app",
+  "Enter the bootstrap token configured on the server.": "Introdueix el token d'arrencada configurat al servidor.",
+  "Setup token": "Token de configuració",
+  "That setup token is not valid.": "Aquest token de configuració no és vàlid."
 }

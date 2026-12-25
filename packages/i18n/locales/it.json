@@ -2635,5 +2635,8 @@
   "Event details": "Dettagli dell'evento",
   "Expiry and alerts": "Scadenza e avvisi",
   "Linked events": "Eventi collegati",
-  "Modules on and off, with only active ones in the app": "Moduli da attivare e disattivare, e nell'app solo gli attivi"
+  "Modules on and off, with only active ones in the app": "Moduli da attivare e disattivare, e nell'app solo gli attivi",
+  "Enter the bootstrap token configured on the server.": "Inserisci il token di avvio configurato nel server.",
+  "Setup token": "Token di configurazione",
+  "That setup token is not valid.": "Questo token di configurazione non è valido."
 }

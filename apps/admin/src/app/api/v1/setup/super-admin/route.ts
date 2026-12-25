@@ -7,7 +7,7 @@ import { DomainError } from "@027apps/core/errors.js";
 import { recordJwtExpiry } from "@027apps/core/settings/service.js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createFirstSuperAdmin } from "@027apps/core/auth/setup.js";
+import { createFirstSuperAdmin, setupBootstrapTokenMatches } from "@027apps/core/auth/setup.js";
 import { SMTP_COOKIE } from "@/app/setup/smtp-cookie";
 import { isRecoverableOrphan, type ExistingAuthUser } from "@/lib/setup-orphan";
 
@@ -96,6 +96,23 @@ export async function POST(req: Request) {
     deps,
     async (ctx) => {
       const body = ctx.body as { email: string; password: string; display_name: string };
+
+      // Closed setup answers uniformly before reading the token or touching
+      // Auth, so neither email existence nor token state is observable.
+      if (await hasActiveSuperAdmin(settingsDeps)) {
+        throw new DomainError("already_setup");
+      }
+      if (
+        !setupBootstrapTokenMatches(
+          req.headers.get("x-setup-token"),
+          process.env.SETUP_BOOTSTRAP_TOKEN,
+        )
+      ) {
+        throw new DomainError("validation_failed", "Setup token required", {
+          formErrors: [],
+          fieldErrors: { setup_token: ["Required or invalid"] },
+        });
+      }
 
       const adminClient = createSupabaseAdminClient();
       const serverClient = await createSupabaseServerClient();

@@ -2635,5 +2635,8 @@
   "Event details": "Gertaeraren xehetasunak",
   "Expiry and alerts": "Iraungitzea eta alertak",
   "Linked events": "Lotutako gertaerak",
-  "Modules on and off, with only active ones in the app": "Moduluak aktibatu eta desaktibatu, eta bakarrik aktiboak aplikazioan"
+  "Modules on and off, with only active ones in the app": "Moduluak aktibatu eta desaktibatu, eta bakarrik aktiboak aplikazioan",
+  "Enter the bootstrap token configured on the server.": "Sartu zerbitzarian konfiguratutako abio-tokena.",
+  "Setup token": "Konfigurazio-tokena",
+  "That setup token is not valid.": "Konfigurazio-token hori ez da baliozkoa."
 }
