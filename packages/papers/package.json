@@ -18,6 +18,7 @@
     "./expiry.js": "./src/expiry.ts",
     "./list.js": "./src/list.ts",
     "./event-bridge.js": "./src/event-bridge.ts",
+    "./purge.js": "./src/purge.ts",
     "./numbers.js": "./src/numbers.ts",
     "./views.js": "./src/views.ts",
     "./alert-days.js": "./src/alert-days.ts",

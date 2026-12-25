@@ -1,6 +1,7 @@
 import { purgeUserRoute } from "@027apps/core/users/api.js";
 import { getInfra, withTransactionClient } from "@/lib/api/door";
-import { deleteGoogleConnectionRows, revokeStoredGoogleToken } from "@/lib/dates-google";
+import { revokeStoredGoogleToken } from "@/lib/dates-google";
+import { purgeUserModuleRows } from "@/lib/user-purge";
 import { createPostgresGoogleStore } from "@027apps/dates/google/store-postgres.js";
 
 /** DELETE /api/v1/users/{id}/purge — irreversible physical deletion. */
@@ -21,9 +22,11 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
       db: settingsDeps.db,
       withTransaction: withTransactionClient,
       // Module-owned cleanup inside the purge transaction, while the user id
-      // still resolves: the connection (cascades credentials) and OAuth states
-      // are deleted before `auth.users` (F-04).
-      prePurge: (txDb, userId) => deleteGoogleConnectionRows(txDb, userId),
+      // still resolves and before `auth.users` is deleted (F-04 / D16 option B):
+      // Google connection (cascades credentials) and OAuth states, then Papers
+      // documents, numbers, renewals and event links with their Dates
+      // projections. A failure rolls the purge back.
+      prePurge: (txDb, userId) => purgeUserModuleRows({ db: txDb }, userId),
     },
   })(req, id);
 }
