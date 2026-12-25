@@ -5,7 +5,7 @@ import {
 } from "@027apps/core/api/event-links.js";
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import type { Caller } from "@027apps/core/api/types.js";
-import { documentEventSource } from "./event-bridge.js";
+import { documentEventSource } from "./event-bridge";
 
 /**
  * Papers data cleanup for the Core user purge (D16 / F-04, option B).
