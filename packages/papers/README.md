@@ -47,8 +47,12 @@ functions without leaving anything behind, and calls no other module.
 Rows that predate 1.6.0 and have neither `created_by` nor a legacy holder
 linked to a user keep `owner_id is null`: RLS and the service treat a null
 owner as belonging to nobody, so a legacy orphan is never silently shared.
-Profile deletes keep `on delete set null` (module FK convention) and likewise
-leave inaccessible null-owner rows.
+Profile deletes keep `on delete set null` (module FK convention); the Core
+purge hook `purgeUserPapers` (`@027apps/papers/purge.js`) runs in the purge
+transaction and physically deletes the purged user's documents (active and
+archived), numbers, renewals and event links and removes their Dates
+projections (D16 option B; see
+[`docs/security/papers-retention-d16.md`](../../docs/security/papers-retention-d16.md)).
 
 ## Capabilities
 
@@ -130,7 +134,12 @@ leave inaccessible null-owner rows.
   available (a failure keeps the document and answers `event_link_sync_failed`);
   when the bridge is down the delete proceeds and leaves a pending removal
   (`removal_requested_at`, `document_id` null) drained on the next read when
-  the port returns. The panel detail carries the retention notice
+  the port returns. Purging a Core user runs the pre-purge hook
+  `purgeUserPapers` (`@027apps/papers/purge.js`): it deletes the user's
+  documents (active and archived), numbers, renewals and event links, removes
+  their Dates projections through `remove(source)`, and rolls back on port
+  failure; other users' data and shared events are preserved (D16 option B,
+  `docs/security/papers-retention-d16.md`). The panel detail carries the retention notice
   (`DocumentRetentionNotice`); the PWA and Android surfaces do not. Garbage
   collection of events is the dates module's job: uninstalling documents calls
   nobody (K5) and only its own `down` migrations remove its schema objects.

@@ -258,6 +258,34 @@ the delete proceeds: the link keeps `record_id`, sets `document_id` to null and
 stamps `removal_requested_at`; the next owned-document read drains it with one
 idempotent `remove` and deletes the row when the port answers.
 
+### User purge hook (D16 / F-04 option B)
+
+`DELETE /api/v1/users/{id}/purge` runs the Papers pre-purge hook
+`purgeUserPapers` (`@027apps/papers/purge.js`) inside the purge transaction,
+before `auth.users` is deleted. The host composes it after the Google cleanup
+in `apps/admin/src/lib/user-purge.ts`; both run on the same transaction client
+and a failure rolls the purge back.
+
+- It deletes every document owned by the purged user, including archived ones,
+  plus ownerless rows (`owner_id is null`) whose `created_by` is the user;
+  `paper_numbers` and `paper_renewals` cascade with the document. Other users'
+  rows are never deleted; their `created_by`, `updated_by`, renewal `actor_id`
+  and link `created_by` are nulled by the existing `on delete set null`
+  foreign keys.
+- For every `paper_event_links` row of those documents, and for pending-removal
+  links created by the user with no document, it first calls `remove(source)`
+  on the Dates port (the same operation as `deleteDocument`), then deletes the
+  link row. The Dates source event is physically deleted and its source terna
+  freed, so nothing keeps pointing at a deleted paper; `dismiss` is not used
+  because it keeps the source row and terna. A projected event shared with
+  participants is removed with the document it was projected from; events
+  owned by another user are untouched even when the purged user was a
+  participant (the participant row keeps its display name with `user_id` null).
+- If links exist and the port is unavailable or `remove` fails, the hook throws
+  and the purge rolls back instead of deleting papers with a dangling event or
+  stranding a pending removal on a deleted owner. Backup copies follow the
+  configured retention (`docs/security/papers-retention-d16.md`).
+
 ## Expanded category catalogue (1.5.0)
 
 Migration `1.5.0` (`sql/006-catalogue-expand.sql`) expands the closed

@@ -100,14 +100,17 @@ code changes; a full description of each is in the PR that carries them.
   prefers the platform-owned `x-vercel-forwarded-for` when `VERCEL=1`, while
   self-hosted deployments keep `x-real-ip` first and treat `x-forwarded-for`
   as the last resort.
-- **Retention decision**: the D16 Papers retention trade-off is prepared for
-  the owner in `docs/security/papers-retention-d16.md` (no behavior change).
+- **Papers purge (D16 / F-04, option B)**: the pre-purge hook now physically
+  deletes the purged user's Papers documents (active and archived), numbers,
+  renewals and event links, removes the linked Dates projections through the
+  event-link port, and rolls the purge back if that cleanup or the existing
+  Google cleanup fails. Other users' papers and shared events are preserved.
+  The decision record lives in `docs/security/papers-retention-d16.md`.
 
-The Papers owner-only retention decision (F-04) is unchanged: purging a user
-leaves `papers`, renewal and `paper_numbers` rows orphaned by design (D16), with
-`owner_id` nulled and no RLS read path. The pre-purge hook removes the Google
-credential; Papers PII retention is an explicit, documented privacy choice that
-the operator should reflect in any backup-retention policy.
+Backup copies of purged Papers rows remain until the configured backup
+retention expires (`docs/infrastructure.md`); physical deletion does not
+rewrite historical dumps. Purging also removes the Google credential and the
+Dates Google connection, credentials and OAuth states in the same transaction.
 
 ### Deployment follow-ups (F-11)
 

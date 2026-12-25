@@ -1002,6 +1002,48 @@ describe('purgeUser', () => {
     expect(attributeWrites.every(([, params]) => (params as unknown[])[0] === 'off')).toBe(true);
   });
 
+  it('runs the module pre-purge hooks before deleting auth.users and rolls back their failure', async () => {
+    const { deps, profiles, query } = makeDeps([ROOT, OFF]);
+    let deleteBeforeHook = true;
+    let profileVisible = false;
+    const prePurge = vi.fn(async (_db: QueryClient, userId: string) => {
+      profileVisible = profiles.has(userId);
+      deleteBeforeHook = query.mock.calls.some(([sql]) =>
+        String(sql).startsWith('delete from auth.users'),
+      );
+    });
+
+    await purgeUser({ ...deps, prePurge }, session('root', 'super_admin'), 'off');
+
+    expect(prePurge).toHaveBeenCalledWith(expect.anything(), 'off');
+    expect(prePurge).toHaveBeenCalledTimes(1);
+    expect(profileVisible).toBe(true);
+    expect(deleteBeforeHook).toBe(false);
+    expect(profiles.has('off')).toBe(false);
+  });
+
+  it('does not delete auth.users when the pre-purge hook fails', async () => {
+    const { deps, profiles, query } = makeDeps([ROOT, OFF]);
+
+    await expect(
+      purgeUser(
+        {
+          ...deps,
+          prePurge: async () => {
+            throw new Error('module cleanup failed');
+          },
+        },
+        session('root', 'super_admin'),
+        'off',
+      ),
+    ).rejects.toThrow('module cleanup failed');
+
+    expect(profiles.has('off')).toBe(true);
+    expect(
+      query.mock.calls.some(([sql]) => String(sql).startsWith('delete from auth.users')),
+    ).toBe(false);
+  });
+
   it('refuses an active member: it must be deactivated first', async () => {
     const { deps, profiles, query } = makeDeps([ROOT, profile('active', { role: 'user' })]);
 
