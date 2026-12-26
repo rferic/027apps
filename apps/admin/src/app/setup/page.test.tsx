@@ -131,7 +131,7 @@ describe("SetupPage — wizard steps", () => {
     const html = renderToStaticMarkup(await SetupPage());
 
     expect(html).toContain("Paso 1 · Entorno");
-    expect(html).toContain("Crear super admin");
+    expect(html).toContain("Crear superadministrador");
     expect(html).toContain("Todas las 5 tablas del núcleo existen.");
     expect(html).toContain("Clave de 32 bytes detectada.");
     expect(html).toContain("/brand/wordmark-light.svg");
