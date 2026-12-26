@@ -18,6 +18,8 @@ import type { DashboardWidget } from "../modules/widgets";
 import type { DemoStatus } from "../demo/service";
 import type { SettingView } from "../settings/service";
 import { AI_PROVIDER_IDS, type AiConnectorView } from "../ai/connectors";
+import type { DailyCharge, ProviderMetric } from "../provider/adapter";
+import type { ProviderConsumptionView } from "../provider/usage";
 import type { AiModelCatalog, AiModelOption } from "../ai/models";
 import type { AiUsageReport } from "../ai/usage-report";
 import type { SettingCategoryMeta } from "../settings/catalog";
@@ -1067,6 +1069,67 @@ export const aiUsageReportSchema = component(
       offset: z.number().int().optional(),
     })
     .strict() satisfies z.ZodType<AiUsageReport & { limit?: number; offset?: number }>,
+);
+
+export const dailyChargeSchema = component(
+  "DailyCharge",
+  z
+    .object({
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      amountMicros: z.number().int(),
+    })
+    .strict() satisfies z.ZodType<DailyCharge>,
+);
+
+export const providerMetricSchema = component(
+  "ProviderMetric",
+  z
+    .object({
+      key: z.string(),
+      value: z.number(),
+      unit: z.string(),
+    })
+    .strict() satisfies z.ZodType<ProviderMetric>,
+);
+
+export const providerCredentialSchema = component(
+  "ProviderCredential",
+  z
+    .object({
+      suffix: z.string().length(4),
+      updatedAt: isoDate,
+      updatedByName: z.string().nullable(),
+    })
+    .strict(),
+);
+
+export const providerConsumptionSchema = component(
+  "ProviderConsumption",
+  z
+    .object({
+      provider: z.enum(["vercel"]),
+      writable: z.boolean(),
+      credentials: providerCredentialSchema.nullable(),
+      state: z.enum([
+        "unconfigured",
+        "ok",
+        "no_billing",
+        "no_data",
+        "invalid_credentials",
+        "provider_error",
+      ]),
+      readAt: nullableDate,
+      currency: z.string().nullable(),
+      charges: z.array(dailyChargeSchema),
+      metrics: z.array(providerMetricSchema),
+      errorCode: z.string().nullable(),
+    })
+    .strict() satisfies z.ZodType<ProviderConsumptionView>,
+);
+
+export const providerConsumptionResponseSchema = component(
+  "ProviderConsumptionResponse",
+  z.object({ provider: providerConsumptionSchema }).strict(),
 );
 
 const settingCategorySchema = z

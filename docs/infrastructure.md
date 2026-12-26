@@ -59,7 +59,11 @@ y [`docs/superpowers/specs/2026-10-26-backups.md`](superpowers/specs/2026-10-26-
   `SETUP_BOOTSTRAP_TOKEN` es opcional (también *sensitive*): si se define, el
   primer arranque exige ese valor en el asistente/API; sin él el flujo
   autoalojado sigue abierto hasta crear el primer `super_admin`.
-  Scope Production cuando exista `027apps-prod`. Además, Dates Google Calendar usa
+  Scope Production cuando exista `027apps-prod`. Además, `PROVIDER_TOKEN_KEY` es opcional
+  (cadena base64 de 32 bytes, *sensitive*, scope Preview/Production): habilita
+  Ajustes → Consumo del proveedor, que cifra con ella el token de solo lectura de Vercel
+  guardado desde el panel (`provider_credentials`, migración 0057); sin la clave la sección
+  no escribe nada y lo indica. Dates Google Calendar usa
   `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (el secret como *sensitive*; scope Preview
   para staging y Production para producción, cuando el propietario cree el cliente OAuth
   en Google Cloud): tienen prioridad sobre los ajustes `integrations.google_*` de Panel

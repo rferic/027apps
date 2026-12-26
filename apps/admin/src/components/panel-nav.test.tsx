@@ -26,6 +26,7 @@ const ALL_HREFS = [
   "/panel/settings/invitations",
   "/panel/settings/backups",
   "/panel/settings/ai",
+  "/panel/settings/provider",
   "/panel/docs/api",
   "/help/firebase",
 ];
@@ -97,7 +98,7 @@ describe("PanelNav", () => {
     expect(html).not.toContain('href="/panel/settings"');
     expect(html).not.toContain("aria-expanded");
     expect(html).not.toContain("pl-6");
-    for (const section of ["instance", "localization", "security", "notifications", "rate-limits", "invitations", "backups", "ai"]) {
+    for (const section of ["instance", "localization", "security", "notifications", "rate-limits", "invitations", "backups", "ai", "provider"]) {
       expect(html).toContain(`href="/panel/settings/${section}"`);
     }
   });
