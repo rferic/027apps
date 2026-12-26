@@ -12,7 +12,7 @@ const DATE_LABELS: Record<Locale, string> = {
   fr: "Rappels de dates",
   de: "Terminerinnerungen",
   pt: "Lembretes de datas",
-  gl: "Lembretes de datas",
+  gl: "Recordatorios de datas",
   eu: "Daten oroigarriak",
 };
 
