@@ -1996,7 +1996,7 @@ private fun Balances(
 }
 
 @Composable
-private fun Movements(
+internal fun Movements(
     movements: List<OweMovementDto>,
     members: List<OweMemberDto>,
     currency: String,
@@ -2015,19 +2015,20 @@ private fun Movements(
     }
     val byId = members.associateBy { it.id }
     for (movement in movements) {
+        val isSettlement = movement.kind == "settlement"
         val share = movement.shares.firstOrNull { it.memberId == myMemberId }?.amountMinor
-        // What this movement did to my pocket: positive means it is owed to me.
+        // Expenses keep what they did to my pocket (positive means it is owed to
+        // me). A settlement always reads as a favourable positive transfer, no
+        // matter who paid it, so it never turns red or negative.
         val impact = when {
-            movement.kind == "settlement" && movement.paidBy == myMemberId -> -movement.amountMinor
-            movement.kind == "settlement" && movement.shares.any { it.memberId == myMemberId } ->
-                movement.amountMinor
+            isSettlement -> movement.amountMinor
             movement.kind == "expense" && movement.paidBy == myMemberId ->
                 movement.amountMinor - (share ?: 0)
             movement.kind == "expense" && share != null -> -share
             else -> 0L
         }
-        val favourable = impact > 0
-        val neutral = impact == 0L
+        val favourable = isSettlement || impact > 0
+        val neutral = !isSettlement && impact == 0L
         val tone = when {
             neutral -> palette.mutedForeground
             favourable -> palette.accent
@@ -2060,7 +2061,7 @@ private fun Movements(
             Spacer(Modifier.size(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (movement.kind == "settlement") strings.settle else movement.description,
+                    if (isSettlement) movement.description.ifBlank { strings.settle } else movement.description,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                 )
@@ -2092,11 +2093,13 @@ private fun Movements(
                         color = tone,
                     )
                 }
-                Text(
-                    maskedMoney(privacyMasked, movement.amountMinor, currency, locale),
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
+                if (!isSettlement) {
+                    Text(
+                        maskedMoney(privacyMasked, movement.amountMinor, currency, locale),
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
             }
         }
     }
