@@ -233,6 +233,28 @@ APK; the keystore is not in git history.
 **Verify:** a test notification reaches the device with the app closed. Without FCM the app still
 works (realtime + inbox fallback).
 
+### Web Push (optional, installed iPhone PWA)
+
+Web Push is independent of FCM: the browser keeps its own subscription and the server encrypts
+the same data-only payload with VAPID (`apps/admin` reads `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`
+and `VAPID_SUBJECT` from the environment).
+
+1. Generate a fresh pair with `pnpm vapid:generate` and store the private key in your password
+   manager.
+2. Add the three values to Vercel (*Settings → Environment Variables*) for the environments that
+   serve `/app`, or to `apps/admin/.env.local` locally.
+3. Sign in on `/app` from an installed PWA and use *Settings → Notifications → Enable
+   notifications*; turning it off removes that browser's device.
+
+On iOS the PWA must be added to the Home Screen first and permission granted after installing
+(iOS 16.4+). The subscription is stored as a `web` device (`/api/v1/devices`), sharing the per-kind
+mute switches and `push_enabled` master switch with the Android app.
+
+**Verify:** the settings screen says notifications are enabled for this browser and the device
+appears as `Web` in the notification list. Real delivery on an iPhone still needs a physical
+device with the installed PWA; without VAPID keys the control is hidden and the app keeps
+working (realtime + inbox fallback).
+
 ## Phase 8 — Backups
 
 The free Supabase plan has no backups. Set up your own from day one.

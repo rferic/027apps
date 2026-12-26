@@ -49,7 +49,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const registerDeviceSchema = z
   .object({
-    platform: z.enum(["android", "ios"]),
+    platform: z.enum(["android", "ios", "web"]),
     push_token: z.string().trim().min(8).max(4096).optional().nullable(),
   })
   .strict();
@@ -110,7 +110,7 @@ export function registerDeviceRoute(deps: DevicesRouteDeps) {
         device: await registerDevice(
           deps.devices,
           ctx.caller,
-          ctx.body as { platform: "android" | "ios"; push_token?: string | null },
+          ctx.body as { platform: "android" | "ios" | "web"; push_token?: string | null },
         ),
       }),
     );

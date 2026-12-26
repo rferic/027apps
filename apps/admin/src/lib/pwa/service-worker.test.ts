@@ -102,7 +102,13 @@ function loadWorker(fetchImpl: (request: unknown) => Promise<StoredResponse>) {
   const { caches, stores } = makeCacheStorage();
   const self = {
     location: { origin: ORIGIN },
-    clients: { claim: vi.fn(async () => undefined) },
+    navigator: { language: "en" },
+    registration: { showNotification: vi.fn(async () => undefined) },
+    clients: {
+      claim: vi.fn(async () => undefined),
+      matchAll: vi.fn(async () => [] as Record<string, unknown>[]),
+      openWindow: vi.fn(async () => ({})),
+    },
     skipWaiting: vi.fn(),
     addEventListener(type: string, listener: Listener) {
       listeners.set(type, [...(listeners.get(type) ?? []), listener]);
@@ -268,6 +274,76 @@ describe("generated worker", () => {
 
     await expect(event.responses[0]).resolves.toBe(followed);
     expect(cachedKeys(worker)).toEqual([]);
+  });
+
+  it("shows a notification for a push event with the localized copy", async () => {
+    const worker = loadWorker(async () => makeResponse(`${ORIGIN}/unused`));
+    const event = Object.assign(eventFor(), {
+      data: {
+        json: () => ({
+          key: "push.dates_reminder",
+          module: "dates",
+          resource_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          title: "Dentist",
+          value: "1",
+          unit: "days",
+        }),
+      },
+    });
+
+    dispatch(worker, "push", event);
+    await Promise.all(event.waits);
+
+    expect(worker.self.registration.showNotification).toHaveBeenCalledWith(
+      "Dates",
+      expect.objectContaining({
+        body: "Dentist — in 1 day",
+        data: expect.objectContaining({ key: "push.dates_reminder" }),
+      }),
+    );
+  });
+
+  it("opens the resource route named by a clicked notification, not the home screen", async () => {
+    const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const worker = loadWorker(async () => makeResponse(`${ORIGIN}/unused`));
+    const event = eventFor();
+    const notification = {
+      close: vi.fn(),
+      data: { key: "push.todo_task_created", module: "todo", task_id: id, target: "cw" },
+    };
+    Object.assign(event, { notification });
+
+    dispatch(worker, "notificationclick", event);
+    await Promise.all(event.waits);
+
+    expect(notification.close).toHaveBeenCalledTimes(1);
+    expect(worker.self.clients.openWindow).toHaveBeenCalledWith(`/app/todo/${id}`);
+    expect(worker.self.clients.openWindow).not.toHaveBeenCalledWith("/app");
+  });
+
+  it("reuses an open app window and navigates it to the clicked resource", async () => {
+    const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const worker = loadWorker(async () => makeResponse(`${ORIGIN}/unused`));
+    const client = {
+      url: `${ORIGIN}/app/settings`,
+      focus: vi.fn(async () => undefined),
+      navigate: vi.fn(async () => undefined),
+    };
+    worker.self.clients.matchAll.mockResolvedValue([client]);
+    const event = eventFor();
+    Object.assign(event, {
+      notification: {
+        close: vi.fn(),
+        data: { key: "push.owe_no_movement_created", module: "owe-no", target: id },
+      },
+    });
+
+    dispatch(worker, "notificationclick", event);
+    await Promise.all(event.waits);
+
+    expect(client.focus).toHaveBeenCalledTimes(1);
+    expect(client.navigate).toHaveBeenCalledWith(`/app/owe-no/${id}`);
+    expect(worker.self.clients.openWindow).not.toHaveBeenCalled();
   });
 
   it("purges every cache on a PURGE_CACHES message", async () => {

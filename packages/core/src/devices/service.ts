@@ -1,6 +1,7 @@
 import { DomainError } from "../errors";
 import type { Caller } from "../api/types";
 import type { QueryClient } from "../api/rate-limit-storage";
+import { parseWebPushSubscription, serializeWebPushSubscription } from "../push/web-push";
 
 /**
  * Devices (core-data-model §3.6): push registration and panel revocation.
@@ -16,7 +17,7 @@ export interface DevicesDeps {
   withTransaction?: <T>(fn: (db: QueryClient) => Promise<T>) => Promise<T>;
 }
 
-export type DevicePlatform = "android" | "ios";
+export type DevicePlatform = "android" | "ios" | "web";
 
 export type DeviceView = {
   id: string;
@@ -37,7 +38,7 @@ export type RegisterDeviceInput = {
 
 export type DeviceFilters = { user_id?: string };
 
-const PLATFORMS: readonly DevicePlatform[] = ["android", "ios"];
+const PLATFORMS: readonly DevicePlatform[] = ["android", "ios", "web"];
 const toIso = (value: unknown): string =>
   value instanceof Date ? value.toISOString() : String(value ?? "");
 const toIsoOrNull = (value: unknown): string | null =>
@@ -81,7 +82,16 @@ export async function registerDevice(
   if (!PLATFORMS.includes(input.platform)) {
     throw new DomainError("validation_failed", "unsupported platform");
   }
-  const pushToken = input.push_token?.trim() || null;
+  let pushToken = input.push_token?.trim() || null;
+  if (input.platform === "web") {
+    // A web device stores its PushSubscription JSON; an arbitrary token could
+    // never be encrypted to, so it is refused before any row is touched.
+    const subscription = parseWebPushSubscription(pushToken);
+    if (!subscription) {
+      throw new DomainError("validation_failed", "invalid web push subscription");
+    }
+    pushToken = serializeWebPushSubscription(subscription);
+  }
 
   const { rows } = pushToken
     ? await deps.db.query(
@@ -91,7 +101,11 @@ export async function registerDevice(
            set user_id = excluded.user_id,
                platform = excluded.platform,
                last_seen_at = now(),
-               revoked_at = null
+               revoked_at = null,
+               push_enabled = case
+                 when excluded.platform = 'web' then true
+                 else devices.push_enabled
+               end
          returning ${VIEW_COLUMNS}`,
         [userId, input.platform, pushToken],
       )
@@ -206,4 +220,52 @@ export async function revokeOtherDevices(
     [userId, keepDeviceId],
   );
   return { revoked: rows.length };
+}
+
+/**
+ * Stops notifications on the caller's browser subscription. The settings screen
+ * knows the subscription endpoint (not the device id), so the match is by the
+ * endpoint inside the stored JSON of the caller's own `web` devices. It is
+ * idempotent: an endpoint already gone leaves no effect.
+ */
+export async function revokeWebPushSubscription(
+  deps: DevicesDeps,
+  caller: Caller,
+  endpoint: string,
+): Promise<void> {
+  const userId = actorUserId(caller);
+  if (typeof endpoint !== "string" || endpoint.length === 0 || endpoint.length > 2048) {
+    throw new DomainError("validation_failed", "invalid web push endpoint");
+  }
+  try {
+    const url = new URL(endpoint);
+    if (url.protocol !== "https:" || !url.hostname) throw new Error("invalid");
+  } catch {
+    throw new DomainError("validation_failed", "invalid web push endpoint");
+  }
+
+  const { rows } = await deps.db.query(
+    `select id, push_token from public.devices
+      where user_id = $1
+        and platform = 'web'
+        and revoked_at is null
+        and push_token is not null`,
+    [userId],
+  );
+  const matches = rows
+    .filter((row) => {
+      try {
+        const parsed = JSON.parse(String(row.push_token)) as { endpoint?: unknown };
+        return parsed.endpoint === endpoint;
+      } catch {
+        return false;
+      }
+    })
+    .map((row) => String(row.id));
+  for (const id of matches) {
+    await deps.db.query(
+      "update public.devices set revoked_at = now() where id = $1 and revoked_at is null",
+      [id],
+    );
+  }
 }
