@@ -34,8 +34,9 @@ promoción a producción sigue pendiente de la orden explícita del propietario.
 - **Revisión nativa de las traducciones** (propietario): las cadenas nuevas están en los nueve
   idiomas (catálogo en inglés y las 8 traducciones), pero falta la revisión nativa; `docs/ai/landing.md`
   lo mantiene como pendiente.
-- **Verificación en iPhone físico** del push web (sprint 22, tarea 12): el propietario no tiene
-  iPhone; la landing y `docs/ai/landing.md` lo mantienen como `planned` y no se anuncia.
+- **Push web parcial por decisión del propietario (2026-12-26)** (sprint 22, tarea 12): queda
+  parcial definitivamente porque no hay iPhone físico; no es un pendiente de verificación en iPhone.
+  La landing y `docs/ai/landing.md` lo mantienen como `planned` y no se anuncia.
 - **Validación con token real de Vercel** del consumo del proveedor (sprint 22, tarea 15) y
   confirmación de las asunciones del propietario: sección solo `super_admin` y alcance del token de
   solo lectura de equipo/proyecto sin `teamId`.

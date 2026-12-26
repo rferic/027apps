@@ -2,7 +2,7 @@
 id: sprint-22-task-12
 titulo: Push web (puerta aparte)
 area: web + core
-estado: parcial · implementación y pruebas en local (PR #606 en staging); falta verificación en iPhone físico
+estado: parcial definitivamente por decisión del propietario (2026-12-26) · implementación y pruebas en local (PR #606 en staging); no hay iPhone físico y no se anuncia en la landing
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -53,8 +53,9 @@ ajustes. `pnpm --filter @027apps/core test` (1162), `pnpm --filter admin test` (
 verde. `pnpm test` en la raíz falla solo en dos tests de `packages/finances`, paquete que este cambio no
 toca; `packages/db-tests` no se pudo ejecutar en este worktree (falta `.env.local`).
 
-**Parcial:** falta la puerta de «Hecho cuando»: un recordatorio real de NotNow en un iPhone con la
-PWA instalada, permiso concedido y VAPID de producción. El propietario no tiene iPhone físico, así
-que la verificación no se puede hacer por ahora. Por eso la landing y `docs/ai/landing.md` siguen
-mostrando el push web como `planned` y no se afirma como disponible; el seguimiento queda en el
-[sprint 29](../sprint-29-finanzas-y-landing/README.md) (PR #606).
+**Parcial (decisión del propietario, 2026-12-26):** falta la puerta de «Hecho cuando»: un
+recordatorio real de NotNow en un iPhone con la PWA instalada, permiso concedido y VAPID de
+producción. El propietario no tiene iPhone físico y decidió el 2026-12-26 dejar la tarea como
+parcial definitivamente, sin verificación en iPhone físico. Por eso la landing y
+`docs/ai/landing.md` siguen mostrando el push web como `planned` y no se anuncia como disponible; el
+seguimiento queda en el [sprint 29](../sprint-29-finanzas-y-landing/README.md) (PR #606).
