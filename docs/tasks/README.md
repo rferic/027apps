@@ -26,13 +26,14 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 19 | `sprint-19-todo` | 2026-11-27 | cerrada 2026-12-04 · releases 0.23.0 y 0.23.1 · NotNow `available` |
 | 20 | `sprint-20-backups` | 2026-12-04 | cerrada 2026-12-06 · 6/7 · segunda copia pendiente (excepción) |
 | 21 | `sprint-21-administracion` | 2026-12-05 | cerrada 2026-12-06 · 12/13 · 11 parcial (`maintenance/status` sin tipar) · promovida a producción (PR #274) y APK 0.24.0 publicado (tag `v0.24.0`) |
-| 22 | `sprint-22-web-ios-pwa` | 2026-12-06 | cerrada 2026-12-07 · 14/16 · 12 (push web) y 15 (consumo del proveedor) pendientes · PR #280 · release v0.24.1 |
+| 22 | `sprint-22-web-ios-pwa` | 2026-12-06 | cerrada 2026-12-07 · 16/16 implementadas · 12 (push web) y 15 (consumo del proveedor) parciales en sprint 29 (PR #606, #609) · PR #280 · release v0.24.1 |
 | 23 | `sprint-23-paridad-web` | 2026-12-08 | cerrada 2026-12-08 · 19/19 altas · PR #284-#297 · en producción (`b873d0b7`) |
 | 24 | `sprint-24-mcp` | 2026-12-08 | cerrada 2026-12-10 · 10/10 tareas + OAuth (decisión del dueño) · PR #300-#351 · en producción (`4c766b9b`) |
 | 25 | `sprint-25-deuda-y-administracion` | 2026-12-10 | cerrada 2026-12-14 · 9/9 tareas · deuda corta y catálogo MCP de administración · en producción |
 | 26 | `sprint-26-finanzas` | 2026-12-14 | cerrada 2026-12-15 · 15/15 tareas · en producción (v0.26.52) |
 | 27 | `sprint-27-eventos` | 2026-12-14 | en cierre 2026-12-21 · T01–T13 en `sprint/27-eventos-impl` · T14 (landing, docs, demo y auditoría) en PR de cierre |
 | 28 | `sprint-28-documentos` | 2026-12-14 | en cierre 2026-12-21 · T01–T14 en `sprint/28-documentos-impl` · T15 (landing, docs, demo y auditoría) en PR de cierre |
+| 29 | `sprint-29-finanzas-y-landing` | 2026-12-26 | en cierre 2026-12-26 · todo en staging |
 
 > **Renumeración del 16:** el plan de «panel y notificaciones» vivía en `origin/docs/sprint-16` sin
 > aprobar y nunca llegó a `staging`. Al arrancar el flujo de invitación, sesión y migración se le
