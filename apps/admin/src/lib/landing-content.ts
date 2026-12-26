@@ -177,10 +177,10 @@ export function landingModules(t: LandingTranslator): LandingModule[] {
       ],
       showcase: {
         hero: {
-          light: "/showcase/finances-overview-light.png",
-          dark: "/showcase/finances-overview-dark.png",
-          alt: `${t("Finances")} · ${t("Groups, bank accounts and budgets")}`,
-          caption: t("Groups, bank accounts and budgets"),
+          light: "/showcase/finances-budgets-light.png",
+          dark: "/showcase/finances-budgets-dark.png",
+          alt: `${t("Finances")} · ${t("Monthly budgets")}`,
+          caption: t("Monthly budgets"),
         },
         shots: [
           {
@@ -196,10 +196,10 @@ export function landingModules(t: LandingTranslator): LandingModule[] {
             label: t("Movements"),
           },
           {
-            light: "/showcase/finances-review-light.png",
-            dark: "/showcase/finances-review-dark.png",
-            alt: `${t("Finances")} · ${t("Import review")}`,
-            label: t("Import review"),
+            light: "/showcase/finances-bank-accounts-light.png",
+            dark: "/showcase/finances-bank-accounts-dark.png",
+            alt: `${t("Finances")} · ${t("Bank accounts")}`,
+            label: t("Bank accounts"),
           },
         ],
       },
@@ -294,6 +294,12 @@ export function landingModules(t: LandingTranslator): LandingModule[] {
             dark: "/showcase/papers-expiry-dark.png",
             alt: `Papers · ${t("Expiry and alerts")}`,
             label: t("Expiry and alerts"),
+          },
+          {
+            light: "/showcase/papers-qr-light.png",
+            dark: "/showcase/papers-qr-dark.png",
+            alt: `Papers · ${t("Encrypted QR")}`,
+            label: t("Encrypted QR"),
           },
         ],
       },

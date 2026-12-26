@@ -116,19 +116,19 @@ describe("landing platform entry", () => {
     );
     expect(html).toContain("Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools");
     for (const file of [
-      "finances-overview-light.png",
-      "finances-overview-dark.png",
+      "finances-budgets-light.png",
+      "finances-budgets-dark.png",
       "finances-report-light.png",
       "finances-report-dark.png",
       "finances-movements-light.png",
       "finances-movements-dark.png",
-      "finances-review-light.png",
-      "finances-review-dark.png",
+      "finances-bank-accounts-light.png",
+      "finances-bank-accounts-dark.png",
     ]) {
       expect(html).toContain(`/showcase/${file}`);
     }
     expect(html).toContain('id="hero-tab-finances"');
-    expect(html).toContain("Groups, bank accounts and budgets");
+    expect(html).toContain("Monthly budgets");
     expect(html).toContain("var(--module-graphite)");
     expect(html).not.toMatch(/bank sync|direct bank/i);
   });
@@ -206,6 +206,8 @@ describe("landing platform entry", () => {
       "papers-detail-dark.png",
       "papers-expiry-light.png",
       "papers-expiry-dark.png",
+      "papers-qr-light.png",
+      "papers-qr-dark.png",
     ]) {
       expect(html).toContain(`/showcase/${file}`);
     }
@@ -213,6 +215,7 @@ describe("landing platform entry", () => {
     expect(html).toContain("By category");
     expect(html).toContain("Renewal history");
     expect(html).toContain("Expiry and alerts");
+    expect(html).toContain("Encrypted QR");
     expect(html).toContain("var(--module-cyan)");
   });
 
