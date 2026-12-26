@@ -245,7 +245,8 @@ pública»).
   actualiza su ficha —logo incluido— y sus capturas, y actualiza el README. Las capturas de un
   módulo nuevo entran en la misma tanda que su ficha; si cambia el estilo o el juego completo de
   capturas, se cambian todas a la vez (ver «Capturas»).
-- **Se crea un módulo**: rellena su ficha (abajo) y decide si va a la app, al panel o a ambos.
+- **Se crea un módulo**: rellena su ficha en `landing-content.ts` (abajo) y decide si va a la app,
+  al panel o a ambos; el check falla hasta que esté.
 - **Release del APK**: el botón «Descargar para Android» apunta a `/download/android`, una ruta
   de la instancia que resuelve la última release con APK en GitHub y **la sirve en streaming**,
   así que el visitante no sale de la web. No hay que tocar el botón al publicar una release: en
@@ -255,24 +256,40 @@ pública»).
 
 ## Ficha de un módulo
 
-Mientras la landing no tenga un fichero de contenido propio, la ficha vive en el texto de la
-página con esta forma:
+Las fichas de los módulos viven en `apps/admin/src/lib/landing-content.ts` (`landingModules(t)`):
+es la única fuente de `/` y `/self-host`, tipada, sin base de datos ni JavaScript de cliente. Cada
+ficha declara:
 
 ```ts
 {
-  surface: "app" | "panel" | "both",
+  key: LandingModuleKey,                 // packages/<key>/manifest.json
   status: "available" | "in-development" | "planned",
-  order: number,
-  icon: string,
-  image: string,           // captura en /landing/modules/<key>-<surface>.webp
-  name: string,            // clave de traducción
-  tagline: string,
-  description: string,
+  surface: "app" | "panel" | "both",
+  order: number,                         // 1..n: orden de filas y pestañas del hero
+  name: string,                          // t("…")
+  heroTabId: string,                     // pestaña del hero (NotNow es "notnow")
+  tagline: string,                       // t("…") — titular de la fila
+  description: string,                   // t("…")
+  features: string[],                    // t("…") — lista de 3–5 características
+  showcase: {
+    hero: { light, dark, alt, caption }, // capturas reales en /showcase/*.png
+    shots: { light, dark, alt, label }[], // 3 capturas secundarias
+  },
+  selfHost: string,                      // t("…") — una línea en la tarjeta de /self-host
 }
 ```
 
 La app muestra la ficha como fila alterna (captura + descripción + **lista de 3–5
-características**). El panel la muestra como tarjeta (nombre + una línea + estado).
+características**) y la tarjeta de `/self-host` como nombre y una línea con `selfHost`. El logo y
+su slot de color salen del paquete del módulo (`ModuleLogo` y su manifest); la ficha no los
+duplica y `Members`, que es núcleo, sigue en la página.
+
+**Check:** `pnpm check:landing` (`node scripts/check-landing-content.mjs`, en CI tras
+`i18n:check`) falla si un módulo empaquetado (sin `027apps.devOnly`) no tiene ficha, si una ficha
+`available` está incompleta o le falta una captura en `apps/admin/public/showcase/`, o si una
+clave usada por las fichas no está en `catalog.en.json` o en alguna de las 8 traducciones. Al
+añadir o cambiar copy de una ficha: `pnpm i18n:scan`, traduce la clave en los 8 locales y ejecuta
+`pnpm check:landing && pnpm i18n:check`.
 
 ## Capturas
 
@@ -303,5 +320,3 @@ características**). El panel la muestra como tarjeta (nombre + una línea + est
   Es la puerta de cierre del sprint 22 y hasta entonces la tabla dice «verificación pendiente».
 - Push web (tarea 12) y consumo del proveedor (tarea 15): siguen `planned` y no se anuncian.
 - Revisión nativa de las traducciones (hoy generadas y revisadas en bloque).
-- Mover las fichas a un `landing-content.ts` (o al manifest de cada módulo) y añadir un check
-  que falle si falta la ficha o una traducción.
