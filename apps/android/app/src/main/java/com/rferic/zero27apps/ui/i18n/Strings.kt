@@ -533,6 +533,7 @@ class Strings(private val values: Map<String, String>) {
     val splitExact: String get() = values.getValue("splitExact")
     val save: String get() = values.getValue("save")
     val settle: String get() = values.getValue("settle")
+    val settlementRemaining: String get() = values.getValue("settlementRemaining")
     val whoPays: String get() = values.getValue("whoPays")
     val simplified: String get() = values.getValue("simplified")
     val noMovements: String get() = values.getValue("noMovements")
@@ -1898,6 +1899,7 @@ object AppStrings {
         "firstMonth" to "First month with expenses",
         "settledUp" to "All settled",
         "pendingTransfers" to "{count} pending transfers",
+        "settlementRemaining" to "Remaining: {amount}",
         "byCategory" to "Categories",
         "byPerson" to "People",
         "evolution" to "Evolution",
@@ -3061,6 +3063,7 @@ object AppStrings {
         "firstMonth" to "Primer mes con gastos",
         "settledUp" to "Todo liquidado",
         "pendingTransfers" to "Quedan {count} pagos",
+        "settlementRemaining" to "Quedan {amount}",
         "byCategory" to "Categorías",
         "byPerson" to "Personas",
         "evolution" to "Evolución",
@@ -4224,6 +4227,7 @@ object AppStrings {
         "firstMonth" to "Primer mes amb despeses",
         "settledUp" to "Tot liquidat",
         "pendingTransfers" to "Queden {count} pagaments",
+        "settlementRemaining" to "Queden {amount}",
         "byCategory" to "Categories",
         "byPerson" to "Persones",
         "evolution" to "Evolució",
@@ -5387,6 +5391,7 @@ object AppStrings {
         "firstMonth" to "Primeiro mes con gastos",
         "settledUp" to "Todo liquidado",
         "pendingTransfers" to "Quedan {count} pagamentos",
+        "settlementRemaining" to "Quedan {amount}",
         "byCategory" to "Categorías",
         "byPerson" to "Persoas",
         "evolution" to "Evolución",
@@ -6550,6 +6555,7 @@ object AppStrings {
         "firstMonth" to "Gasturik dagoen lehen hilabetea",
         "settledUp" to "Dena kitatuta",
         "pendingTransfers" to "{count} ordainketa geratzen dira",
+        "settlementRemaining" to "{amount} geratzen dira",
         "byCategory" to "Kategoriak",
         "byPerson" to "Pertsonak",
         "evolution" to "Bilakaera",
@@ -7713,6 +7719,7 @@ object AppStrings {
         "firstMonth" to "Premier mois avec des dépenses",
         "settledUp" to "Tout est réglé",
         "pendingTransfers" to "Il reste {count} paiements",
+        "settlementRemaining" to "Il reste {amount}",
         "byCategory" to "Catégories",
         "byPerson" to "Personnes",
         "evolution" to "Évolution",
@@ -8876,6 +8883,7 @@ object AppStrings {
         "firstMonth" to "Erster Monat mit Ausgaben",
         "settledUp" to "Alles ausgeglichen",
         "pendingTransfers" to "Noch {count} Zahlungen",
+        "settlementRemaining" to "Offen: {amount}",
         "byCategory" to "Kategorien",
         "byPerson" to "Personen",
         "evolution" to "Verlauf",
@@ -10039,6 +10047,7 @@ object AppStrings {
         "firstMonth" to "Primo mese con spese",
         "settledUp" to "Tutto saldato",
         "pendingTransfers" to "Restano {count} pagamenti",
+        "settlementRemaining" to "Restano {amount}",
         "byCategory" to "Categorie",
         "byPerson" to "Persone",
         "evolution" to "Evoluzione",
@@ -11202,6 +11211,7 @@ object AppStrings {
         "firstMonth" to "Primeiro mês com despesas",
         "settledUp" to "Tudo liquidado",
         "pendingTransfers" to "Faltam {count} pagamentos",
+        "settlementRemaining" to "Faltam {amount}",
         "byCategory" to "Categorias",
         "byPerson" to "Pessoas",
         "evolution" to "Evolução",
