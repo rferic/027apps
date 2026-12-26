@@ -105,11 +105,30 @@ function isOnCurve(bytes: Buffer): boolean {
   }
 }
 
+function leftPad(bytes: Buffer, length: number): Buffer {
+  if (bytes.length === length) return bytes;
+  if (bytes.length > length) throw new RangeError(`expected at most ${length} bytes`);
+  const padded = Buffer.alloc(length);
+  bytes.copy(padded, length - bytes.length);
+  return padded;
+}
+
 /** 65-byte uncompressed P-256 point starting with 0x04, on the curve. */
 function validPublicKey(value: string): Buffer | null {
   const bytes = decodeBase64url(value);
   if (!bytes || bytes.length !== 65 || bytes[0] !== 0x04) return null;
   return isOnCurve(bytes) ? bytes : null;
+}
+
+/**
+ * node:crypto serializes the ECDH scalar as minimal big-endian bytes, so a
+ * leading zero byte is omitted (31 bytes). Accept 1..32 bytes and pad back to
+ * the fixed 32-byte field to keep already-generated pairs usable.
+ */
+function validPrivateKey(value: string): Buffer | null {
+  const bytes = decodeBase64url(value);
+  if (!bytes || bytes.length < 1 || bytes.length > 32) return null;
+  return leftPad(bytes, 32);
 }
 
 function validAuthSecret(value: string): Buffer | null {
@@ -152,9 +171,9 @@ export function serializeWebPushSubscription(subscription: WebPushSubscription):
 }
 
 function privateKeyObject(privateKey: string, publicKey: string): KeyObject | null {
-  const d = decodeBase64url(privateKey);
+  const d = validPrivateKey(privateKey);
   const point = validPublicKey(publicKey);
-  if (!d || d.length !== 32 || !point) return null;
+  if (!d || !point) return null;
   try {
     return createPrivateKey({
       key: {
@@ -185,8 +204,8 @@ export function resolveVapidConfig(input: {
   const privateKey = input.privateKey?.trim();
   if (!publicKey || !privateKey) return null;
   const point = validPublicKey(publicKey);
-  const d = decodeBase64url(privateKey);
-  if (!point || !d || d.length !== 32) return null;
+  const d = validPrivateKey(privateKey);
+  if (!point || !d) return null;
 
   const subject = input.subject?.trim() || DEFAULT_SUBJECT;
   if (!/^(mailto:.+@.+|https:\/\/.+)/.test(subject)) return null;
@@ -199,8 +218,9 @@ export function resolveVapidConfig(input: {
     return null;
   }
 
-  if (!privateKeyObject(privateKey, publicKey)) return null;
-  return { publicKey, privateKey, subject };
+  const normalizedPrivateKey = base64url(d);
+  if (!privateKeyObject(normalizedPrivateKey, publicKey)) return null;
+  return { publicKey, privateKey: normalizedPrivateKey, subject };
 }
 
 /** Generates a fresh VAPID pair in the base64url form the env variables use. */
@@ -208,8 +228,8 @@ export function generateVapidKeys(): { publicKey: string; privateKey: string } {
   const ecdh = createECDH("prime256v1");
   ecdh.generateKeys();
   return {
-    publicKey: base64url(ecdh.getPublicKey()),
-    privateKey: base64url(ecdh.getPrivateKey()),
+    publicKey: base64url(leftPad(ecdh.getPublicKey(), 65)),
+    privateKey: base64url(leftPad(ecdh.getPrivateKey(), 32)),
   };
 }
 
