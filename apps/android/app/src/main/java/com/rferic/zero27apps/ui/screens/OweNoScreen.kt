@@ -1532,6 +1532,7 @@ private fun ActivityTab(
         canEdit = { canEdit },
         onEdit = onEdit,
         history = store.movements,
+        historyComplete = !store.movementsHasMore,
     )
     // A big imported group arrives in slices: ask for the next one on demand.
     if (query.isBlank() && store.movementsHasMore) {
@@ -2038,6 +2039,7 @@ internal fun Movements(
     canEdit: (OweMovementDto) -> Boolean = { false },
     onEdit: (OweMovementDto) -> Unit = {},
     history: List<OweMovementDto> = movements,
+    historyComplete: Boolean = true,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -2131,7 +2133,7 @@ internal fun Movements(
                         fontSize = 11.sp,
                         color = palette.mutedForeground,
                     )
-                } else {
+                } else if (historyComplete) {
                     Text(
                         strings.settlementRemaining.replace(
                             "{amount}",

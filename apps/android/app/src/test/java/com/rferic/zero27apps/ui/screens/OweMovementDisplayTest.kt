@@ -17,6 +17,8 @@ import com.rferic.zero27apps.data.OweMovementDto
 import com.rferic.zero27apps.data.OweShareDto
 import com.rferic.zero27apps.ui.i18n.AppStrings
 import com.rferic.zero27apps.ui.i18n.LocalStrings
+import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
+import com.rferic.zero27apps.ui.privacy.maskedMoney
 import com.rferic.zero27apps.ui.theme.ThemePreference
 import com.rferic.zero27apps.ui.theme.Tokens
 import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
@@ -50,11 +52,16 @@ class OweMovementDisplayTest {
     private fun render(
         movements: List<OweMovementDto>,
         history: List<OweMovementDto> = movements,
+        historyComplete: Boolean = true,
+        masked: Boolean = false,
     ) {
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(LocalStrings provides strings) {
+                    CompositionLocalProvider(
+                        LocalStrings provides strings,
+                        LocalPrivacyMasked provides masked,
+                    ) {
                         Movements(
                             movements = movements,
                             members = listOf(me, ana),
@@ -63,6 +70,7 @@ class OweMovementDisplayTest {
                             myMemberId = me.id,
                             emptyText = "Vacío",
                             history = history,
+                            historyComplete = historyComplete,
                         )
                     }
                 }
@@ -204,6 +212,104 @@ class OweMovementDisplayTest {
 
         compose.onNodeWithText(remaining(debt - paid), useUnmergedTree = true).assertExists()
         assertAbsent("Cena")
+    }
+
+    @Test
+    fun `settlement remaining is hidden while the group history has more pages`() {
+        val paid = 60000L
+        val debt = 410000L
+        render(
+            movements = listOf(
+                movement(
+                    id = "s-paged",
+                    kind = "settlement",
+                    description = "Pago parcial",
+                    amountMinor = paid,
+                    paidBy = me.id,
+                    shares = listOf(OweShareDto(memberId = ana.id, amountMinor = paid)),
+                ),
+                movement(
+                    id = "e-debt",
+                    kind = "expense",
+                    description = "Cena",
+                    amountMinor = debt,
+                    paidBy = ana.id,
+                    shares = listOf(OweShareDto(memberId = me.id, amountMinor = debt)),
+                ),
+            ),
+            historyComplete = false,
+        )
+
+        compose.onNodeWithText("+" + formatMinor(paid, "EUR", "es"), useUnmergedTree = true).assertExists()
+        assertAbsent(remaining(debt - paid))
+        assertAbsent(remaining(0L))
+        assertAbsent(formatMinor(paid, "EUR", "es"))
+    }
+
+    @Test
+    fun `settlement with a whitespace-only description falls back to Liquidar`() {
+        val paid = 60000L
+        val debt = 410000L
+        render(
+            listOf(
+                movement(
+                    id = "s-blank",
+                    kind = "settlement",
+                    description = "   ",
+                    amountMinor = paid,
+                    paidBy = me.id,
+                    shares = listOf(OweShareDto(memberId = ana.id, amountMinor = paid)),
+                ),
+                movement(
+                    id = "e-debt",
+                    kind = "expense",
+                    description = "Cena",
+                    amountMinor = debt,
+                    paidBy = ana.id,
+                    shares = listOf(OweShareDto(memberId = me.id, amountMinor = debt)),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText(strings.settle, useUnmergedTree = true).assertExists()
+        assertAbsent("   ")
+        compose.onNodeWithText(remaining(debt - paid), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `settlement remaining respects the privacy mask`() {
+        val paid = 60000L
+        val debt = 410000L
+        val obscured = maskedMoney(true, 0L, "EUR", "es")
+        val payment = movement(
+            id = "s-masked",
+            kind = "settlement",
+            description = "Pago parcial",
+            amountMinor = paid,
+            paidBy = me.id,
+            shares = listOf(OweShareDto(memberId = ana.id, amountMinor = paid)),
+        )
+        val expense = movement(
+            id = "e-debt",
+            kind = "expense",
+            description = "Cena",
+            amountMinor = debt,
+            paidBy = ana.id,
+            shares = listOf(OweShareDto(memberId = me.id, amountMinor = debt)),
+        )
+        render(
+            movements = listOf(payment),
+            history = listOf(payment, expense),
+            masked = true,
+        )
+
+        compose.onNodeWithText(
+            strings.settlementRemaining.replace("{amount}", obscured),
+            useUnmergedTree = true,
+        ).assertExists()
+        compose.onNodeWithText(obscured, useUnmergedTree = true).assertExists()
+        assertAbsent(remaining(debt - paid))
+        assertAbsent("+" + formatMinor(paid, "EUR", "es"))
     }
 
     @Test
