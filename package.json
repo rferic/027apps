@@ -26,7 +26,7 @@
     "mcp:catalogue:check": "pnpm --filter @027apps/core catalogue:check"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "pg": "^8.23.1"
   },
   "pnpm": {
