@@ -178,6 +178,18 @@ describe("parseWebPushSubscription", () => {
 });
 
 describe("VAPID keys", () => {
+  // A genuine P-256 pair whose scalar starts with 0x00: node:crypto's
+  // getPrivateKey() returns the minimal 31 bytes instead of 32.
+  const legacyPrivateKey = "-5tqbr_kuOyLPhV01RW_qoYyt_AbhLG6MBbpl6e6eA";
+  const legacyKeys = {
+    publicKey:
+      "BJQS2kMx3smapsiuJ5LaIMVhVTn60N_05gR6wPdGUVP_h9y56FeJLffPJcQyYsJQ-Ti_Ybj4aZASzKx89c_NVwM",
+    privateKey: legacyPrivateKey,
+  };
+  const paddedPrivateKey = base64url(
+    Buffer.concat([Buffer.alloc(1), base64urlDecode(legacyPrivateKey)]),
+  );
+
   it("generates a pair that resolves and rejects a mismatched pair", () => {
     const keys = generateVapidKeys();
     expect(resolveVapidConfig({ ...keys, subject: "mailto:ops@example.test" })).not.toBeNull();
@@ -185,6 +197,35 @@ describe("VAPID keys", () => {
     const other = generateVapidKeys();
     expect(resolveVapidConfig({ publicKey: other.publicKey, privateKey: keys.privateKey })).toBeNull();
     expect(resolveVapidConfig({ publicKey: "x", privateKey: keys.privateKey })).toBeNull();
+  });
+
+  it("accepts a legacy pair whose private key is a 31-byte base64url scalar", () => {
+    expect(base64urlDecode(legacyPrivateKey)).toHaveLength(31);
+    expect(legacyPrivateKey).toHaveLength(42);
+    const resolved = resolveVapidConfig({ ...legacyKeys, subject: "mailto:ops@example.test" });
+    expect(resolved).not.toBeNull();
+    expect(resolved!.privateKey).toBe(paddedPrivateKey);
+    expect(base64urlDecode(resolved!.privateKey)).toHaveLength(32);
+    expect(createWebPushPush(legacyKeys)).not.toBeNull();
+  });
+
+  it("rejects private keys that are empty or longer than 32 bytes", () => {
+    expect(resolveVapidConfig({ ...legacyKeys, privateKey: "" })).toBeNull();
+    const tooLong = Buffer.concat([
+      Buffer.from([1]),
+      base64urlDecode(paddedPrivateKey),
+    ]).toString("base64url");
+    expect(resolveVapidConfig({ ...legacyKeys, privateKey: tooLong })).toBeNull();
+    expect(resolveVapidConfig({ ...legacyKeys, publicKey: "x" })).toBeNull();
+  });
+
+  it("always generates a 32-byte private key and a resolvable pair", () => {
+    for (let iteration = 0; iteration < 1024; iteration += 1) {
+      const keys = generateVapidKeys();
+      expect(base64urlDecode(keys.privateKey)).toHaveLength(32);
+      expect(base64urlDecode(keys.publicKey)).toHaveLength(65);
+      expect(resolveVapidConfig(keys)).not.toBeNull();
+    }
   });
 });
 
