@@ -948,6 +948,25 @@ export const financeRuleUpdateSchema = component(
 );
 overrideComponent("FinanceRuleUpdate", { minProperties: 1 });
 
+export const financeRuleCreateSchema = component(
+  "FinanceRuleCreate",
+  z
+    .object({
+      account_id: uuid,
+      pattern: z.string().trim().min(1).max(300),
+      category_key: z.string().trim().min(1).max(64),
+      match: z.enum(["exact", "prefix", "contains"]).optional(),
+      nature: z.enum(["one_off", "subscription", "refund", "fee", "transfer"]).optional(),
+      recurring: z.enum(["yes", "no"]).optional(),
+      cost_type: z.enum(["fixed", "variable"]).optional(),
+      beneficiary: z.enum(["me", "partner", "children", "household", "others"]).optional(),
+      reimbursable: z.enum(["yes", "no", "pending"]).optional(),
+      envelope_id: uuid.nullable().optional(),
+      active: z.boolean().optional(),
+    })
+    .strict(),
+);
+
 export const financeReportGroupSchema = component(
   "FinanceReportGroup",
   z
@@ -1152,6 +1171,45 @@ export const financeEnvelopesResponseSchema = component(
   z.object({ envelopes: z.array(financeEnvelopeSchema) }).strict(),
 );
 
+const financeEnvelopeColorSlot = z.enum([
+  "teal",
+  "indigo",
+  "violet",
+  "amber",
+  "rose",
+  "emerald",
+  "sky",
+  "slate",
+]);
+
+export const financeEnvelopeCreateSchema = component(
+  "FinanceEnvelopeCreate",
+  z
+    .object({
+      account_id: uuid,
+      name: z.string().trim().min(1).max(60),
+      color_slot: financeEnvelopeColorSlot.optional(),
+    })
+    .strict(),
+);
+
+export const financeEnvelopeUpdateSchema = component(
+  "FinanceEnvelopeUpdate",
+  z
+    .object({
+      id: uuid,
+      name: z.string().trim().min(1).max(60).optional(),
+      color_slot: financeEnvelopeColorSlot.optional(),
+    })
+    .strict(),
+);
+overrideComponent("FinanceEnvelopeUpdate", { minProperties: 2 });
+
+export const financeEnvelopeResponseSchema = component(
+  "FinanceEnvelopeResponse",
+  z.object({ envelope: financeEnvelopeSchema }).strict(),
+);
+
 export const financeMovementListSchema = component(
   "FinanceMovementList",
   z
@@ -1279,6 +1337,16 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     scopes: ["finances:read"],
     response: financeRuleListSchema,
     auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/rules",
+    summary: "Create a manual rule (owner or member). Requires Idempotency-Key.",
+    scopes: ["finances:read_write"],
+    request: financeRuleCreateSchema,
+    response: financeRuleResponseSchema,
+    auth: "session",
+    status: 201,
   },
   {
     method: "patch",
@@ -1542,6 +1610,25 @@ export const FINANCES_OPERATIONS: readonly OpenApiOperation[] = [
     summary: "Active report envelopes visible to the caller.",
     scopes: ["finances:read"],
     response: financeEnvelopesResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "post",
+    path: "/finances/envelopes",
+    summary: "Create a report envelope in a shared account (owner or member). Requires Idempotency-Key.",
+    scopes: ["finances:read_write"],
+    request: financeEnvelopeCreateSchema,
+    response: financeEnvelopeResponseSchema,
+    auth: "session",
+    status: 201,
+  },
+  {
+    method: "patch",
+    path: "/finances/envelopes",
+    summary: "Edit a report envelope's name or colour (owner or member). Requires Idempotency-Key.",
+    scopes: ["finances:read_write"],
+    request: financeEnvelopeUpdateSchema,
+    response: financeEnvelopeResponseSchema,
     auth: "session",
   },
   {

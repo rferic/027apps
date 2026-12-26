@@ -5,9 +5,15 @@ import { t } from "@027apps/i18n/t.js";
 import type { Locale, TranslationMap } from "@027apps/i18n/types.js";
 import type { LocalizedCatalogue } from "@027apps/finances/catalogue.js";
 import type { ConceptPatternView } from "@027apps/finances/concepts.js";
-import type { Rule } from "@027apps/finances/rules.js";
+import type { EnvelopeOption } from "@027apps/finances/movements.js";
+import type { Rule, RuleMatchType } from "@027apps/finances/rules.js";
+import { normalizeClassificationCoherence } from "@027apps/finances/domain/coherence.js";
 import { FailureAlert } from "@/components/finances/import-review";
-import { categoryLabel } from "@/components/finances/classification-fields";
+import {
+  ClassificationFields,
+  categoryLabel,
+  type ClassificationValue,
+} from "@/components/finances/classification-fields";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -15,6 +21,7 @@ import { FormField, inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import {
   freshIdempotencyKey,
+  requestCreateRule,
   requestDeleteRule,
   requestSetConceptVariable,
   requestUpdateRule,
@@ -30,8 +37,36 @@ export interface FinancesRulesManagerProps {
   catalogue: LocalizedCatalogue;
   concepts: ConceptPatternView[];
   conceptAuthors: Record<string, string>;
+  envelopes?: EnvelopeOption[];
   messages: TranslationMap;
   locale: Locale;
+}
+
+const EMPTY_RULE_CLASSIFICATION: ClassificationValue = {
+  category_key: null,
+  nature: "one_off",
+  recurring: "no",
+  cost_type: "variable",
+  beneficiary: "household",
+  reimbursable: "no",
+  envelope_id: null,
+};
+
+const RULE_MATCHES: readonly RuleMatchType[] = ["exact", "prefix", "contains"];
+
+function matchLabel(match: RuleMatchType, tr: Translate): string {
+  if (match === "prefix") return tr("Prefix");
+  if (match === "contains") return tr("Contains");
+  return tr("Exact");
+}
+
+function serverFieldError(failure: FinancesFailure, field: string): string | undefined {
+  const raw = failure.details?.fieldErrors;
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const value = (raw as Record<string, unknown>)[field];
+  if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  if (typeof value === "string") return value;
+  return undefined;
 }
 
 function formatStamp(value: string, locale: string): string {
@@ -78,6 +113,7 @@ export function FinancesRulesManager({
   catalogue,
   concepts: initialConcepts,
   conceptAuthors,
+  envelopes = [],
   messages,
   locale,
 }: FinancesRulesManagerProps) {
@@ -91,9 +127,82 @@ export function FinancesRulesManager({
   const [editPattern, setEditPattern] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [deleting, setDeleting] = useState<Rule | null>(null);
+  const [newPattern, setNewPattern] = useState("");
+  const [newMatch, setNewMatch] = useState<RuleMatchType>("exact");
+  const [newClassification, setNewClassification] = useState<ClassificationValue>(EMPTY_RULE_CLASSIFICATION);
+  const [newErrors, setNewErrors] = useState<{ pattern?: string; category_key?: string }>({});
   const editRef = useRef<HTMLDialogElement>(null);
   const deleteRef = useRef<HTMLDialogElement>(null);
+  const createRef = useRef<HTMLDialogElement>(null);
   const accountName = new Map(accounts.map((account) => [account.id, account.name]));
+
+  function openCreate() {
+    setFailure(null);
+    setNotice(null);
+    setNewPattern("");
+    setNewMatch("exact");
+    setNewClassification(EMPTY_RULE_CLASSIFICATION);
+    setNewErrors({});
+    createRef.current?.showModal();
+  }
+
+  function updateNewClassification(patch: Partial<ClassificationValue>) {
+    setNewClassification((current) =>
+      normalizeClassificationCoherence({
+        ...current,
+        ...patch,
+      }),
+    );
+  }
+
+  // Validates the new rule's fields locally, maps API field errors back to
+  // them and sends the coherent classification in one POST.
+  // eslint-disable-next-line complexity
+  async function createRule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const accountId = accounts[0]?.id;
+    const pattern = newPattern.trim();
+    const errors: { pattern?: string; category_key?: string } = {};
+    if (pattern === "") errors.pattern = tr("Pattern is required");
+    if (!newClassification.category_key) errors.category_key = tr("Choose a category");
+    setNewErrors(errors);
+    if (Object.keys(errors).length > 0 || !accountId || !newClassification.category_key) return;
+    setBusy(true);
+    setFailure(null);
+    const classification = normalizeClassificationCoherence({
+      ...newClassification,
+      category_key: newClassification.category_key,
+    });
+    const result = await requestCreateRule(
+      {
+        account_id: accountId,
+        pattern,
+        category_key: classification.category_key,
+        match: newMatch,
+        ...(classification.nature ? { nature: classification.nature } : {}),
+        ...(classification.recurring ? { recurring: classification.recurring } : {}),
+        ...(classification.cost_type ? { cost_type: classification.cost_type } : {}),
+        ...(classification.beneficiary ? { beneficiary: classification.beneficiary } : {}),
+        ...(classification.reimbursable ? { reimbursable: classification.reimbursable } : {}),
+        envelope_id: classification.envelope_id,
+      },
+      freshIdempotencyKey(),
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setFailure(result.failure);
+      const patternError = serverFieldError(result.failure, "pattern");
+      const categoryError = serverFieldError(result.failure, "category_key");
+      setNewErrors({
+        ...(patternError ? { pattern: patternError } : {}),
+        ...(categoryError ? { category_key: categoryError } : {}),
+      });
+      return;
+    }
+    setRules((current) => [...current, result.value]);
+    setNotice(tr("Rule created."));
+    createRef.current?.close();
+  }
 
   function openEdit(rule: Rule) {
     setFailure(null);
@@ -188,9 +297,19 @@ export function FinancesRulesManager({
       {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
 
       <section aria-labelledby="finances-rules-title" className="flex flex-col gap-3">
-        <h2 id="finances-rules-title" className="text-sm font-bold">
-          {tr("Rules")}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="finances-rules-title" className="text-sm font-bold">
+            {tr("Rules")}
+          </h2>
+          <Button
+            type="button"
+            className="min-h-11"
+            data-testid="finances-new-rule"
+            onClick={openCreate}
+          >
+            {tr("New rule")}
+          </Button>
+        </div>
         {rules.length === 0 ? (
           <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
             {tr("No rules yet.")}
@@ -344,6 +463,76 @@ export function FinancesRulesManager({
           </div>
         )}
       </section>
+
+      <Dialog ref={createRef} labelledBy="finances-new-rule-title" onClose={() => setFailure(null)} variant="wide">
+        <form onSubmit={createRule} className="flex min-w-0 flex-col gap-3" noValidate>
+          <h2 id="finances-new-rule-title" className="text-sm font-bold">
+            {tr("New rule")}
+          </h2>
+          <FormField
+            id="finances-new-rule-pattern"
+            label={tr("Pattern")}
+            error={newErrors.pattern}
+            errorId="finances-new-rule-pattern-error"
+          >
+            <input
+              id="finances-new-rule-pattern"
+              className={inputClass}
+              value={newPattern}
+              maxLength={160}
+              required
+              aria-invalid={newErrors.pattern ? true : undefined}
+              aria-describedby={newErrors.pattern ? "finances-new-rule-pattern-error" : undefined}
+              onChange={(event) => {
+                setNewPattern(event.target.value);
+                if (newErrors.pattern) setNewErrors((current) => ({ ...current, pattern: undefined }));
+              }}
+            />
+          </FormField>
+          <FormField id="finances-new-rule-match" label={tr("Match")}>
+            <Select
+              id="finances-new-rule-match"
+              value={newMatch}
+              onChange={(event) => setNewMatch(event.target.value as RuleMatchType)}
+            >
+              {RULE_MATCHES.map((match) => (
+                <option key={match} value={match}>
+                  {matchLabel(match, tr)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <ClassificationFields
+            idPrefix="finances-new-rule"
+            value={newClassification}
+            catalogue={catalogue}
+            envelopes={envelopes}
+            messages={messages}
+            categoryError={newErrors.category_key}
+            onChange={(patch) => {
+              updateNewClassification(patch);
+              if (newErrors.category_key && patch.category_key) {
+                setNewErrors((current) => ({ ...current, category_key: undefined }));
+              }
+            }}
+          />
+          {failure ? <FailureAlert failure={failure} messages={messages} /> : null}
+          <DialogActions>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11"
+              onClick={() => createRef.current?.close()}
+              disabled={busy}
+            >
+              {tr("Cancel")}
+            </Button>
+            <Button type="submit" className="min-h-11" disabled={busy} aria-busy={busy}>
+              {busy ? tr("Saving…") : tr("Create rule")}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
 
       <Dialog ref={editRef} labelledBy="finances-edit-rule-title" onClose={() => setFailure(null)}>
         <form onSubmit={saveEdit} className="flex flex-col gap-3">

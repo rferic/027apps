@@ -8,6 +8,7 @@ import type {
 } from "@027apps/finances/accounts.js";
 import type { MemberView, MemberRole } from "@027apps/finances/members.js";
 import type { Rule } from "@027apps/finances/rules.js";
+import type { EnvelopeColorSlot, EnvelopeView } from "@027apps/finances/envelopes.js";
 import type { ConceptPatternView } from "@027apps/finances/concepts.js";
 import type {
   RecurringOverrideStatus,
@@ -653,6 +654,63 @@ export interface RuleUpdatePayload {
   active?: boolean;
 }
 
+export interface RuleCreatePayload {
+  account_id: string;
+  pattern: string;
+  category_key: string;
+  match?: "exact" | "prefix" | "contains";
+  nature?: "one_off" | "subscription" | "refund" | "fee" | "transfer";
+  recurring?: "yes" | "no";
+  cost_type?: "fixed" | "variable";
+  beneficiary?: "me" | "partner" | "children" | "household" | "others";
+  reimbursable?: "yes" | "no" | "pending";
+  envelope_id?: string | null;
+}
+
+export interface CreateEnvelopePayload {
+  account_id: string;
+  name: string;
+  color_slot?: EnvelopeColorSlot;
+}
+
+export interface UpdateEnvelopePayload {
+  name?: string;
+  color_slot?: EnvelopeColorSlot;
+}
+
+/** POST /api/v1/finances/envelopes — create a report envelope. */
+export async function requestCreateEnvelope(
+  payload: CreateEnvelopePayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<EnvelopeView>> {
+  const result = await requestJson<{ envelope: EnvelopeView }>(
+    fetchImpl,
+    "/api/v1/finances/envelopes",
+    { method: "POST", headers: writeHeaders(idempotencyKey), body: JSON.stringify(payload) },
+  );
+  return result.ok ? { ok: true, value: result.value.envelope } : result;
+}
+
+/** PATCH /api/v1/finances/envelopes — edit a report envelope's name or colour. */
+export async function requestUpdateEnvelope(
+  envelopeId: string,
+  payload: UpdateEnvelopePayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<EnvelopeView>> {
+  const result = await requestJson<{ envelope: EnvelopeView }>(
+    fetchImpl,
+    "/api/v1/finances/envelopes",
+    {
+      method: "PATCH",
+      headers: writeHeaders(idempotencyKey),
+      body: JSON.stringify({ id: envelopeId, ...payload }),
+    },
+  );
+  return result.ok ? { ok: true, value: result.value.envelope } : result;
+}
+
 /** POST /api/v1/finances/accounts — create a shared account (caller is owner unless an admin names another). */
 export async function requestCreateAccount(
   payload: CreateAccountPayload,
@@ -811,6 +869,20 @@ export function requestLeaveAccount(
     `/api/v1/finances/accounts/${encodeURIComponent(accountId)}/leave`,
     { method: "POST" },
   );
+}
+
+/** POST /api/v1/finances/rules — create a manual rule. */
+export async function requestCreateRule(
+  payload: RuleCreatePayload,
+  idempotencyKey: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<FinancesResult<Rule>> {
+  const result = await requestJson<{ rule: Rule }>(fetchImpl, "/api/v1/finances/rules", {
+    method: "POST",
+    headers: writeHeaders(idempotencyKey),
+    body: JSON.stringify(payload),
+  });
+  return result.ok ? { ok: true, value: result.value.rule } : result;
 }
 
 /** PATCH /api/v1/finances/rules/{id} — edit pattern/category or activate/silence. */

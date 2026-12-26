@@ -6,6 +6,7 @@ import BankAccountsPage from "@027apps/finances/admin/bank-accounts/page";
 import MembersPage from "@027apps/finances/admin/members/page";
 import ImportsPage from "@027apps/finances/admin/imports/page";
 import RulesPage from "@027apps/finances/admin/rules/page";
+import EnvelopesPage from "@027apps/finances/admin/envelopes/page";
 import MovementsPage, { type FinancesMovementsScreenInjection } from "@027apps/finances/admin/movements/page";
 import CategoriesPage from "@027apps/finances/admin/categories/page";
 import type { ModulePageContext } from "@027apps/core/modules/pages.js";
@@ -446,16 +447,46 @@ describe("Finances panel pages", () => {
     const html = renderToStaticMarkup(
       await RulesPage({
         context: context(db, { account: ACCOUNT }),
-        Manager: ({ rules, concepts, conceptAuthors }) => (
+        Manager: ({ rules, concepts, conceptAuthors, envelopes }) => (
           <p>
-            manager:{rules.length}:{concepts.length}:{conceptAuthors[USER]}
+            manager:{rules.length}:{concepts.length}:{conceptAuthors[USER]}:{envelopes.length}
           </p>
         ),
       }),
     );
     expect(html).toContain("Reglas");
     expect(html).toContain("Cambiar una regla solo afecta a las importaciones futuras");
-    expect(html).toContain("manager:1:1:Ana");
+    expect(html).toContain("manager:1:1:Ana:1");
+  });
+
+  it("renders the envelopes page for the selected group and passes role and list to the manager", async () => {
+    const html = renderToStaticMarkup(
+      await EnvelopesPage({
+        context: context(fakeDb().db, { account: ACCOUNT }),
+        Manager: ({ envelopes, account, canEdit }) => (
+          <p>
+            envelopes:{account.name}:{envelopes.length}:{envelopes[0]?.name}:{String(canEdit)}
+          </p>
+        ),
+      }),
+    );
+    expect(html).toContain("Sobres");
+    expect(html).toContain("envelopes:Familia:1:Coche:true");
+
+    const viewer = renderToStaticMarkup(
+      await EnvelopesPage({
+        context: context(fakeDb({ accounts: [accountRow({ role: "viewer" })] }).db, {
+          account: ACCOUNT,
+        }),
+        Manager: ({ canEdit }) => <p>canEdit:{String(canEdit)}</p>,
+      }),
+    );
+    expect(viewer).toContain("canEdit:false");
+
+    const chooser = renderToStaticMarkup(
+      await EnvelopesPage({ context: context(fakeDb().db) }),
+    );
+    expect(chooser).toContain("Elige un grupo");
   });
 
   it("parses movements filters from the URL and passes totals and pagination", async () => {
