@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { modulesRoot } from "@/lib/modules";
+import type { LandingModuleKey } from "@/lib/landing-content";
 
-export type LandingModuleKey = "owe-no" | "todo" | "finances" | "dates" | "papers";
+export type { LandingModuleKey };
 
 /** The manifest's branding colour slot, one per module. */
 const COLORS: Record<LandingModuleKey, string> = {
@@ -12,6 +13,11 @@ const COLORS: Record<LandingModuleKey, string> = {
   dates: "var(--module-fuchsia)",
   papers: "var(--module-cyan)",
 };
+
+/** The CSS colour variable of a module's branding slot. */
+export function moduleColor(moduleKey: LandingModuleKey): string {
+  return COLORS[moduleKey];
+}
 
 const art = new Map<LandingModuleKey, string>();
 

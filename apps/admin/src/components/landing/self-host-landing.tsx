@@ -4,10 +4,11 @@ import { BookIcon } from "@/components/landing/action-icons";
 import { CookieNotice } from "@/components/cookie-notice";
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { CaptureFigure } from "@/components/landing/module-showcase";
-import { ModuleLogo } from "@/components/landing/module-logo";
+import { ModuleLogo, moduleColor } from "@/components/landing/module-logo";
 import { PublicFooter } from "@/components/landing/public-footer";
 import { PublicNav } from "@/components/landing/public-nav";
 import { TechIcon } from "@/components/landing/tech-icon";
+import { landingModules } from "@/lib/landing-content";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
 import type { Locale } from "@027apps/i18n/types.js";
@@ -15,6 +16,7 @@ import type { Locale } from "@027apps/i18n/types.js";
 /** Static landing ported from the approved mockup (docs/mockups/landing). */
 export function SelfHostLanding({ locale }: { locale: Locale }) {
   const t = translator(locale);
+  const modules = landingModules(t);
   return (
     <div className="lp dark v2 selfhost">
       <LocaleSync locale={locale} />
@@ -79,66 +81,23 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
             <span className="index">{t("01–14 / INCLUDED")}</span>
           </div>
           <div className="grid-3">
-            <article className="module">
-              <div
-                className="ico"
-                style={s(
-                  "background: color-mix(in srgb, var(--module-emerald) 14%, transparent); color: var(--module-emerald)",
-                )}
-              >
-                <ModuleLogo moduleKey="owe-no" size={20} />
-              </div>
-              <h3>OweNo</h3>
-              <p>{t("Shared expenses, balances, settlements and Splitwise import.")}</p>
-            </article>
-            <article className="module">
-              <div
-                className="ico"
-                style={s(
-                  "background: color-mix(in srgb, var(--module-indigo) 14%, transparent); color: var(--module-indigo)",
-                )}
-              >
-                <ModuleLogo moduleKey="todo" size={20} />
-              </div>
-              <h3>NotNow</h3>
-              <p>{t("Lists of shared tasks with planning, deadlines, requests and power seasons.")}</p>
-            </article>
-            <article className="module">
-              <div
-                className="ico"
-                style={s(
-                  "background: color-mix(in srgb, var(--module-graphite) 14%, transparent); color: var(--module-graphite)",
-                )}
-              >
-                <ModuleLogo moduleKey="finances" size={20} />
-              </div>
-              <h3>{t("Finances")}</h3>
-              <p>{t("Shared groups, AI-read statements, rules, reports and monthly budgets.")}</p>
-            </article>
-            <article className="module">
-              <div
-                className="ico"
-                style={s(
-                  "background: color-mix(in srgb, var(--module-fuchsia) 14%, transparent); color: var(--module-fuchsia)",
-                )}
-              >
-                <ModuleLogo moduleKey="dates" size={20} />
-              </div>
-              <h3>{t("Dates")}</h3>
-              <p>{t("Birthdays, anniversaries and events with push reminders and shared access.")}</p>
-            </article>
-            <article className="module">
-              <div
-                className="ico"
-                style={s(
-                  "background: color-mix(in srgb, var(--module-cyan) 14%, transparent); color: var(--module-cyan)",
-                )}
-              >
-                <ModuleLogo moduleKey="papers" size={20} />
-              </div>
-              <h3>{t("Papers")}</h3>
-              <p>{t("Personal papers with closed categories, expiry dates, opt-in alerts and files encrypted only on Android.")}</p>
-            </article>
+            {modules.map((module) => {
+              const color = moduleColor(module.key);
+              return (
+                <article className="module" key={module.key}>
+                  <div
+                    className="ico"
+                    style={s(
+                      `background: color-mix(in srgb, ${color} 14%, transparent); color: ${color}`,
+                    )}
+                  >
+                    <ModuleLogo moduleKey={module.key} size={20} />
+                  </div>
+                  <h3>{module.name}</h3>
+                  <p>{module.selfHost}</p>
+                </article>
+              );
+            })}
             <article className="module">
               <div className="ico">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
