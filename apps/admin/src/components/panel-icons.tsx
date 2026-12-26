@@ -199,3 +199,15 @@ export function SparklesIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Provider consumption: three ascending bars, same stroke geometry as the rest. */
+export function ChartIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 21h18" />
+      <path d="M7 21V11" />
+      <path d="M12 21V5" />
+      <path d="M17 21v-7" />
+    </Icon>
+  );
+}

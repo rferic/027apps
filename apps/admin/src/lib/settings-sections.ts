@@ -10,7 +10,8 @@ export type SettingsSectionSlug =
   | "rate-limits"
   | "invitations"
   | "backups"
-  | "ai";
+  | "ai"
+  | "provider";
 
 export interface SettingsSection {
   slug: SettingsSectionSlug;
@@ -34,6 +35,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { slug: "invitations", categoryKey: "invitations", label: "Invitations", minRole: "admin" },
   { slug: "backups", categoryKey: "backups", label: "Backups", minRole: "admin" },
   { slug: "ai", categoryKey: "ai", label: "AI", minRole: "admin" },
+  { slug: "provider", categoryKey: "provider", label: "Provider usage", minRole: "super_admin" },
 ];
 
 export function settingsSectionBySlug(slug: string): SettingsSection | undefined {
@@ -81,5 +83,7 @@ export function settingsSectionLabel(
       return t("Backups", messages);
     case "ai":
       return t("AI", messages);
+    case "provider":
+      return t("Provider usage", messages);
   }
 }

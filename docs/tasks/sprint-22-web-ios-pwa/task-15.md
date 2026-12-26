@@ -2,7 +2,7 @@
 id: sprint-22-task-15
 titulo: Consumo del proveedor en el panel
 area: web + core
-estado: pendiente · preparada, no empezada
+estado: test · implementada, pendiente de revisión y auditoría de seguridad
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -56,3 +56,38 @@ gráfica a cero; solo `super_admin` entra; el token nunca aparece en la respuest
 
 **Hecho cuando:** el propietario ve en el panel el consumo del día y decide con eso si el vivo sigue
 encendido, sin salir de la app.
+
+## Implementación (2026-12-26, pendiente de revisión)
+
+- **Sección** `/panel/settings/provider` (entrada «Provider usage» en Ajustes, solo `super_admin`):
+  estado del proveedor, credenciales y gráficas; tres tarjetas sobre superficie del panel y copy en
+  los 9 idiomas.
+- **Núcleo** (`packages/core/src/provider/`): `adapter.ts` (puerto), `vercel.ts` (única
+  implementación: FOCUS `GET /v1/billing/charges` + métricas `POST /v1/usage-metrics/query`, las
+  que expone el plan), `usage.ts` (servicio, estados `unconfigured`, `invalid_credentials`,
+  `no_billing`, `no_data`, `provider_error`, `ok`; verificación real al guardar; caché de la última
+  lectura), `store.ts` + migración `0057_provider_consumption.sql` (`provider_credentials`,
+  `provider_usage_cache`; RLS cerrada, solo service_role) y `api.ts`
+  (`GET /api/v1/settings/provider`, `PUT`/`DELETE /api/v1/settings/provider/credentials`, sesión
+  `super_admin`, auditoría en `admin_actions`, nunca devuelve el token).
+- **Cifrado**: AES-256-GCM de `crypto.ts` con `PROVIDER_TOKEN_KEY` (32 bytes base64) y AAD
+  `provider_tokens.vercel`; sin clave válida la sección se abre en solo lectura y lo dice. El
+  token no se devuelve ni enmascarado: solo sufijo de 4 caracteres, fecha y autor.
+- **Caché**: 60 min para lecturas con éxito (`ok`, `no_billing`, `no_data`) y 5 min para fallos,
+  con `readAt` visible en la interfaz; guardar o borrar credencial la invalida.
+- **Hobby**: cargos vacíos con métricas de uso se muestran como «sin facturación» con las métricas
+  en lugar de una gráfica de euros a cero. `no_data` se distingue cuando tampoco hay uso.
+- **Tests**: `packages/core/src/provider/{usage,api,vercel}.test.ts`,
+  `apps/admin/src/components/provider-consumption-panel.test.tsx`,
+  `apps/admin/src/app/(panel)/panel/settings/provider/page.test.tsx`,
+  `apps/admin/src/lib/provider-credentials.test.ts` y
+  `packages/db-tests/src/rls/provider-consumption.test.ts`.
+- **Asunciones para que el propietario confirme**:
+  - La sección queda para `super_admin` (propuesta de la tarea), no para un «propietario de
+    instancia» separado: hoy ese rol no existe en el modelo.
+  - Token de solo lectura de Vercel con alcance de equipo/proyecto; la petición no envía `teamId`
+    (la API lo infiere del token si aplica). Un token de proyecto puede no ver facturación.
+  - No se hizo la llamada real con un token de Vercel válido (no hay token disponible): los tests
+    usan el adaptador falso y `fetch` inyectado; la respuesta real de Hobby/facturación y la forma
+    exacta de `POST /v1/usage-metrics/query` quedan por validar con el token del propietario antes
+    de dar por buena la tarea.
