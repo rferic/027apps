@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createVercelAdapter } from "./vercel.js";
+import { VERCEL_METRIC_DEFINITIONS, createVercelAdapter } from "./vercel.js";
 
 const TOKEN = "vercel_readonly_token_abcdef1234";
 const NOW = new Date("2026-12-26T10:00:00.000Z");
@@ -25,6 +25,14 @@ function metricResponse(value: number): Response {
     metric: { slug: "function_invocations", title: "Function Invocations" },
     results: { format: "timeseries", totalValue: value, times: [], views: {} },
   });
+}
+
+/** Real Hobby response of GET /v1/billing/charges. */
+function costsNotFoundResponse(): Response {
+  return jsonResponse(
+    { error: { code: "costs_not_found", message: "Costs not found" } },
+    404,
+  );
 }
 
 function chargesLine(overrides: Record<string, unknown> = {}): string {
@@ -70,6 +78,23 @@ describe("Vercel adapter verification", () => {
     const { adapter } = harness(() => jsonResponse({ error: { code: "payment_required" } }, status));
 
     await expect(adapter.verify(TOKEN)).resolves.toEqual({ ok: true });
+  });
+
+  it("accepts a Hobby token when billing answers 404 costs_not_found", async () => {
+    const { adapter } = harness(() => costsNotFoundResponse());
+
+    await expect(adapter.verify(TOKEN)).resolves.toEqual({ ok: true });
+  });
+
+  it("reports unavailable when 404 carries another error code", async () => {
+    const { adapter } = harness(() =>
+      jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404),
+    );
+
+    await expect(adapter.verify(TOKEN)).resolves.toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
   });
 
   it.each([401, 403])("reports invalid credentials on status %i", async (status) => {
@@ -176,6 +201,77 @@ describe("Vercel adapter read", () => {
     }
   });
 
+  it("treats a 404 costs_not_found as no_billing and keeps the real usage metrics", async () => {
+    const { adapter, calls } = harness(
+      readHandler({
+        charges: () => costsNotFoundResponse(),
+        metric: (body) =>
+          body.metric === "function_invocations" ? metricResponse(470) : metricResponse(0),
+      }),
+    );
+
+    const result = await adapter.read({ token: TOKEN, now: NOW });
+
+    expect(result).toEqual({
+      state: "no_billing",
+      currency: null,
+      charges: [],
+      metrics: [{ key: "function_invocations", value: 470, unit: "count" }],
+      errorCode: null,
+    });
+    expect(calls.filter((call) => call.url.pathname === "/v1/usage-metrics/query")).toHaveLength(
+      VERCEL_METRIC_DEFINITIONS.length,
+    );
+  });
+
+  it("returns provider_error on a 404 without costs_not_found and never echoes the body", async () => {
+    const body = { error: { code: "project_not_found", message: "sensitive detail" } };
+    const otherCode = harness(readHandler({ charges: () => jsonResponse(body, 404) }));
+    const html = harness(
+      readHandler({ charges: () => new Response("<html>not found</html>", { status: 404 }) }),
+    );
+
+    for (const { adapter, calls } of [otherCode, html]) {
+      const result = await adapter.read({ token: TOKEN, now: NOW });
+      expect(result.state).toBe("provider_error");
+      expect(result.charges).toEqual([]);
+      expect(JSON.stringify(result)).not.toContain("sensitive detail");
+      expect(JSON.stringify(result)).not.toContain("<html>");
+      expect(calls.filter((call) => call.url.pathname === "/v1/usage-metrics/query")).toHaveLength(
+        0,
+      );
+    }
+  });
+
+  it.each([401, 403])("returns invalid_credentials on status %i", async (status) => {
+    const { adapter, calls } = harness(
+      readHandler({
+        charges: () => jsonResponse({ error: { code: "forbidden" } }, status),
+      }),
+    );
+
+    const result = await adapter.read({ token: TOKEN, now: NOW });
+
+    expect(result.state).toBe("invalid_credentials");
+    expect(result.errorCode).toBe("provider_unauthorized");
+    expect(calls.filter((call) => call.url.pathname === "/v1/usage-metrics/query")).toHaveLength(0);
+  });
+
+  it("treats a 402 from billing as no_billing and still reads metrics", async () => {
+    const { adapter } = harness(
+      readHandler({
+        charges: () => jsonResponse({ error: { code: "payment_required" } }, 402),
+        metric: (body) => metricResponse(body.metric === "function_invocations" ? 470 : 0),
+      }),
+    );
+
+    const result = await adapter.read({ token: TOKEN, now: NOW });
+
+    expect(result.state).toBe("no_billing");
+    expect(result.charges).toEqual([]);
+    expect(result.metrics).toEqual([{ key: "function_invocations", value: 470, unit: "count" }]);
+  });
+
   it("reports no_data when neither charges nor usage have data in the range", async () => {
     const { adapter } = harness(readHandler({ charges: () => textResponse("") }));
 
@@ -188,18 +284,6 @@ describe("Vercel adapter read", () => {
       metrics: [],
       errorCode: null,
     });
-  });
-
-  it("returns invalid_credentials on 401/403 without querying metrics", async () => {
-    const { adapter, calls } = harness(
-      readHandler({ charges: () => jsonResponse({ error: { code: "forbidden" } }, 401) }),
-    );
-
-    const result = await adapter.read({ token: TOKEN, now: NOW });
-
-    expect(result.state).toBe("invalid_credentials");
-    expect(result.errorCode).toBe("provider_unauthorized");
-    expect(calls.filter((call) => call.url.pathname === "/v1/usage-metrics/query")).toHaveLength(0);
   });
 
   it("returns provider_error on 5xx, malformed JSONL or a network failure", async () => {
