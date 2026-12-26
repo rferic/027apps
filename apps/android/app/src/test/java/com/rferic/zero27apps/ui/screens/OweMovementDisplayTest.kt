@@ -31,8 +31,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Movement rows in OweNo: a settlement is always a favourable, positive green
- * transfer (paid or received) with no duplicated small amount; an expense keeps
- * its pocket-impact colour, sign and secondary amount. The row title uses the
+ * transfer (paid or received) with the remaining balance between payer and
+ * receiver after it instead of the duplicated amount; an expense keeps its
+ * pocket-impact colour, sign and secondary amount. The row title uses the
  * stored description, falling back to "settle" only when it is empty.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -46,7 +47,10 @@ class OweMovementDisplayTest {
     private val me = OweMemberDto(id = "m-me", displayName = "Eric", state = "active", userId = "user-me")
     private val ana = OweMemberDto(id = "m-ana", displayName = "Ana", state = "active", userId = "user-ana")
 
-    private fun render(movements: List<OweMovementDto>) {
+    private fun render(
+        movements: List<OweMovementDto>,
+        history: List<OweMovementDto> = movements,
+    ) {
         compose.setContent {
             Zero27AppsTheme(preference = ThemePreference.LIGHT) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -58,6 +62,7 @@ class OweMovementDisplayTest {
                             locale = "es",
                             myMemberId = me.id,
                             emptyText = "Vacío",
+                            history = history,
                         )
                     }
                 }
@@ -73,6 +78,9 @@ class OweMovementDisplayTest {
         assertTrue("No text layout for '$text'", action.action?.invoke(results) == true)
         return results.first().layoutInput.style.color
     }
+
+    private fun remaining(amountMinor: Long): String =
+        strings.settlementRemaining.replace("{amount}", formatMinor(amountMinor, "EUR", "es"))
 
     private fun assertAbsent(text: String) {
         assertEquals(
@@ -101,40 +109,120 @@ class OweMovementDisplayTest {
     )
 
     @Test
-    fun `settlement I paid is green and positive with its stored description`() {
-        val amount = 60000L
+    fun `settlement I paid is green and positive with its stored description and remaining balance`() {
+        val paid = 60000L
+        val debt = 410000L
         render(
             listOf(
                 movement(
                     id = "s1",
                     kind = "settlement",
                     description = "Pago parcial",
-                    amountMinor = amount,
+                    amountMinor = paid,
                     paidBy = me.id,
-                    shares = listOf(OweShareDto(memberId = ana.id, amountMinor = amount)),
+                    shares = listOf(OweShareDto(memberId = ana.id, amountMinor = paid)),
+                ),
+                movement(
+                    id = "e-debt",
+                    kind = "expense",
+                    description = "Cena",
+                    amountMinor = debt,
+                    paidBy = ana.id,
+                    shares = listOf(OweShareDto(memberId = me.id, amountMinor = debt)),
                 ),
             ),
         )
 
-        val positive = "+" + formatMinor(amount, "EUR", "es")
+        val positive = "+" + formatMinor(paid, "EUR", "es")
         compose.onNodeWithText(positive, useUnmergedTree = true).assertExists()
         assertEquals(Tokens.light.accent, colorOf(positive))
         assertEquals(Tokens.light.accent, colorOf("↑"))
         compose.onNodeWithText("Pago parcial", useUnmergedTree = true).assertExists()
         assertAbsent(strings.settle)
-        assertAbsent(formatMinor(amount, "EUR", "es"))
+        val leftover = remaining(debt - paid)
+        compose.onNodeWithText(leftover, useUnmergedTree = true).assertExists()
+        assertEquals(Tokens.light.mutedForeground, colorOf(leftover))
+        assertAbsent(formatMinor(paid, "EUR", "es"))
         compose.onNodeWithText("Eric pagó a Ana", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `settlement I received is green and positive and falls back to Liquidar when undescribed`() {
-        val amount = 60000L
+        val paid = 60000L
+        val debt = 410000L
         render(
             listOf(
                 movement(
                     id = "s2",
                     kind = "settlement",
                     description = "",
+                    amountMinor = paid,
+                    paidBy = ana.id,
+                    shares = listOf(OweShareDto(memberId = me.id, amountMinor = paid)),
+                ),
+                movement(
+                    id = "e-debt",
+                    kind = "expense",
+                    description = "Compra",
+                    amountMinor = debt,
+                    paidBy = me.id,
+                    shares = listOf(OweShareDto(memberId = ana.id, amountMinor = debt)),
+                ),
+            ),
+        )
+
+        val positive = "+" + formatMinor(paid, "EUR", "es")
+        compose.onNodeWithText(positive, useUnmergedTree = true).assertExists()
+        assertEquals(Tokens.light.accent, colorOf(positive))
+        compose.onNodeWithText(strings.settle, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(remaining(debt - paid), useUnmergedTree = true).assertExists()
+        assertAbsent(formatMinor(paid, "EUR", "es"))
+        compose.onNodeWithText("Ana pagó a Eric", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `settlement remaining uses the full group history when the visible list is filtered`() {
+        val paid = 60000L
+        val debt = 410000L
+        val payment = movement(
+            id = "s-filtered",
+            kind = "settlement",
+            description = "Pago parcial",
+            amountMinor = paid,
+            paidBy = me.id,
+            shares = listOf(OweShareDto(memberId = ana.id, amountMinor = paid)),
+        )
+        val expense = movement(
+            id = "e-debt",
+            kind = "expense",
+            description = "Cena",
+            amountMinor = debt,
+            paidBy = ana.id,
+            shares = listOf(OweShareDto(memberId = me.id, amountMinor = debt)),
+        )
+        render(movements = listOf(payment), history = listOf(payment, expense))
+
+        compose.onNodeWithText(remaining(debt - paid), useUnmergedTree = true).assertExists()
+        assertAbsent("Cena")
+    }
+
+    @Test
+    fun `settlement that clears the debt shows zero remaining`() {
+        val amount = 60000L
+        render(
+            listOf(
+                movement(
+                    id = "s3",
+                    kind = "settlement",
+                    description = "Pago completo",
+                    amountMinor = amount,
+                    paidBy = me.id,
+                    shares = listOf(OweShareDto(memberId = ana.id, amountMinor = amount)),
+                ),
+                movement(
+                    id = "e-debt",
+                    kind = "expense",
+                    description = "Cena",
                     amountMinor = amount,
                     paidBy = ana.id,
                     shares = listOf(OweShareDto(memberId = me.id, amountMinor = amount)),
@@ -142,13 +230,8 @@ class OweMovementDisplayTest {
             ),
         )
 
-        val positive = "+" + formatMinor(amount, "EUR", "es")
-        compose.onNodeWithText(positive, useUnmergedTree = true).assertExists()
-        assertEquals(Tokens.light.accent, colorOf(positive))
-        assertEquals(Tokens.light.accent, colorOf("↑"))
-        compose.onNodeWithText(strings.settle, useUnmergedTree = true).assertExists()
-        assertAbsent(formatMinor(amount, "EUR", "es"))
-        compose.onNodeWithText("Ana pagó a Eric", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("+" + formatMinor(amount, "EUR", "es"), useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(remaining(0L), useUnmergedTree = true).assertExists()
     }
 
     @Test

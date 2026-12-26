@@ -146,6 +146,36 @@ internal fun defaultReceiver(active: List<OweMemberDto>, payer: String?): String
     active.firstOrNull { it.id != payer }?.id ?: active.firstOrNull()?.id
 
 /**
+ * Remaining net balance between a settlement's payer and receiver after
+ * applying it, in minor units. Balances are computed like computeBalances over
+ * the group's movements up to and including that settlement (the list arrives
+ * newest first, so the ones at or before it run from its position to the end of
+ * [history]): what is still pending is bounded by what the payer still owes
+ * and what the receiver is still owed, and is 0 once either side is settled.
+ */
+internal fun settlementRemainingMinor(
+    history: List<OweMovementDto>,
+    settlement: OweMovementDto,
+): Long {
+    val index = history.indexOfFirst { it.id == settlement.id }
+    if (index < 0) return 0L
+    val payer = settlement.paidBy
+    val receiver = settlement.shares.firstOrNull()?.memberId ?: return 0L
+    var payerBalance = 0L
+    var receiverBalance = 0L
+    for (i in history.lastIndex downTo index) {
+        val movement = history[i]
+        if (movement.paidBy == payer) payerBalance += movement.amountMinor
+        if (movement.paidBy == receiver) receiverBalance += movement.amountMinor
+        for (share in movement.shares) {
+            if (share.memberId == payer) payerBalance -= share.amountMinor
+            if (share.memberId == receiver) receiverBalance -= share.amountMinor
+        }
+    }
+    return minOf(maxOf(0L, -payerBalance), maxOf(0L, receiverBalance))
+}
+
+/**
  * What a selector shows under the name: the account email, so two members
  * called the same are not a coin toss. A fictitious member has none.
  */
@@ -1501,6 +1531,7 @@ private fun ActivityTab(
         loading = store.loading,
         canEdit = { canEdit },
         onEdit = onEdit,
+        history = store.movements,
     )
     // A big imported group arrives in slices: ask for the next one on demand.
     if (query.isBlank() && store.movementsHasMore) {
@@ -2006,6 +2037,7 @@ internal fun Movements(
     loading: Boolean = false,
     canEdit: (OweMovementDto) -> Boolean = { false },
     onEdit: (OweMovementDto) -> Unit = {},
+    history: List<OweMovementDto> = movements,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -2096,6 +2128,20 @@ internal fun Movements(
                 if (!isSettlement) {
                     Text(
                         maskedMoney(privacyMasked, movement.amountMinor, currency, locale),
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                } else {
+                    Text(
+                        strings.settlementRemaining.replace(
+                            "{amount}",
+                            maskedMoney(
+                                privacyMasked,
+                                settlementRemainingMinor(history, movement),
+                                currency,
+                                locale,
+                            ),
+                        ),
                         fontSize = 11.sp,
                         color = palette.mutedForeground,
                     )
