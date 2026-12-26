@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { DomainError } from "@027apps/core/errors.js";
 import {
   createPostgresIdempotencyStore,
@@ -8,7 +9,18 @@ import {
 import type { QueryClient } from "@027apps/core/api/rate-limit-storage.js";
 import type { FinancesDeps } from "./members.js";
 import { ruleFromRow } from "./rule-row";
-import { normalizeConcept, type Rule } from "./rules";
+import { normalizeClassificationCoherence } from "./coherence";
+import {
+  NORMALIZATION_VERSION,
+  normalizeConcept,
+  type Beneficiary,
+  type CostType,
+  type Nature,
+  type Recurring,
+  type Reimbursable,
+  type Rule,
+  type RuleMatchType,
+} from "./rules";
 
 /**
  * Rule administration for the panel (spec §10.1): list the account's learned
@@ -22,6 +34,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export interface RuleUpdateInput {
   pattern?: string;
   category_key?: string;
+  active?: boolean;
+}
+
+export interface RuleCreateInput {
+  account_id: string;
+  pattern: string;
+  category_key: string;
+  match?: RuleMatchType;
+  nature?: Nature;
+  recurring?: Recurring;
+  cost_type?: CostType;
+  beneficiary?: Beneficiary;
+  reimbursable?: Reimbursable;
+  envelope_id?: string | null;
   active?: boolean;
 }
 
@@ -142,6 +168,216 @@ async function validateRuleClassification(
       reason: "reimbursable_requires_work_category",
     });
   }
+}
+
+const RULE_MATCHES: readonly RuleMatchType[] = ["exact", "prefix", "contains"];
+const RULE_NATURES: readonly Nature[] = ["one_off", "subscription", "refund", "fee", "transfer"];
+const RULE_RECURRING: readonly Recurring[] = ["yes", "no"];
+const RULE_COST_TYPES: readonly CostType[] = ["fixed", "variable"];
+const RULE_BENEFICIARIES: readonly Beneficiary[] = ["me", "partner", "children", "household", "others"];
+const RULE_REIMBURSABLES: readonly Reimbursable[] = ["yes", "no", "pending"];
+
+function requireEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+  name: string,
+): T {
+  if (value === undefined) return fallback;
+  if (typeof value !== "string" || !allowed.includes(value as T)) {
+    throw new DomainError("validation_failed", `invalid ${name}`);
+  }
+  return value as T;
+}
+
+async function validateRuleEnvelope(
+  db: QueryClient,
+  accountId: string,
+  envelopeId: string | null,
+): Promise<void> {
+  if (envelopeId === null) return;
+  const { rows } = await db.query(
+    "select id from module_finances.envelopes where account_id = $1 and id = $2 limit 1",
+    [accountId, envelopeId],
+  );
+  if (!rows[0]) {
+    throw new DomainError("validation_failed", "The envelope does not belong to this account", {
+      reason: "invalid_envelope",
+    });
+  }
+}
+
+interface NormalizedRuleCreate {
+  account_id: string;
+  pattern: string;
+  category_key: string;
+  match: RuleMatchType;
+  nature: Nature;
+  recurring: Recurring;
+  cost_type: CostType;
+  beneficiary: Beneficiary;
+  reimbursable: Reimbursable;
+  envelope_id: string | null;
+  active: boolean;
+}
+
+function normalizeCreateInput(actorId: string, input: RuleCreateInput): NormalizedRuleCreate {
+  const accountId = requireId(input.account_id, "account id");
+  const rawPattern = typeof input.pattern === "string" ? input.pattern.trim() : "";
+  const pattern = normalizeConcept(rawPattern);
+  if (pattern.length < 1 || pattern.length > 160) {
+    throw new DomainError("validation_failed", "pattern must be 1..160 characters");
+  }
+  const categoryKey = typeof input.category_key === "string" ? input.category_key.trim() : "";
+  if (categoryKey === "") {
+    throw new DomainError("validation_failed", "invalid category_key");
+  }
+  const match = requireEnum(input.match, RULE_MATCHES, "exact", "match");
+  const nature = requireEnum(input.nature, RULE_NATURES, "one_off", "nature");
+  const recurring = requireEnum(input.recurring, RULE_RECURRING, "no", "recurring");
+  const costType = requireEnum(input.cost_type, RULE_COST_TYPES, "variable", "cost_type");
+  const beneficiary = requireEnum(input.beneficiary, RULE_BENEFICIARIES, "household", "beneficiary");
+  const reimbursable = requireEnum(input.reimbursable, RULE_REIMBURSABLES, "no", "reimbursable");
+  const envelopeId =
+    input.envelope_id === undefined || input.envelope_id === null
+      ? null
+      : requireId(input.envelope_id, "envelope id");
+  const active = input.active === undefined ? true : input.active;
+  if (typeof active !== "boolean") {
+    throw new DomainError("validation_failed", "active must be a boolean");
+  }
+  const coherent = normalizeClassificationCoherence({
+    category_key: categoryKey,
+    nature,
+    recurring,
+    cost_type: costType,
+    beneficiary,
+    reimbursable,
+    envelope_id: envelopeId,
+  });
+  return {
+    account_id: accountId,
+    pattern,
+    category_key: coherent.category_key,
+    match,
+    nature: coherent.nature,
+    recurring: coherent.recurring,
+    cost_type: coherent.cost_type,
+    beneficiary: coherent.beneficiary,
+    reimbursable: coherent.reimbursable,
+    envelope_id: coherent.envelope_id,
+    active,
+  };
+}
+
+async function saveRuleCreate(
+  deps: FinancesDeps,
+  actorId: string,
+  input: NormalizedRuleCreate,
+): Promise<Rule> {
+  return run(deps, async (db) => {
+    const { rows } = await db.query(
+      `select a.id, a.archived_at, m.role
+         from module_finances.accounts a
+         join module_finances.members m
+           on m.account_id = a.id
+          and m.user_id = $2
+          and m.state = 'active'
+        where a.id = $1`,
+      [input.account_id, actorId],
+    );
+    const account = rows[0];
+    if (!account) throw new DomainError("not_found");
+    if (String(account.role) === "viewer") throw new DomainError("forbidden");
+    if (account.archived_at !== null && account.archived_at !== undefined) {
+      throw new DomainError("conflict", "The account is archived", { reason: "account_archived" });
+    }
+    await validateRuleClassification(db, input, true);
+    await validateRuleEnvelope(db, input.account_id, input.envelope_id);
+    const now = nowIso(deps);
+    try {
+      const inserted = await db.query(
+        `insert into module_finances.rules
+           (id, account_id, bank_account_id, origin, pattern, match, amount_minor,
+            category_key, nature, recurring, cost_type, beneficiary, reimbursable,
+            envelope_id, active, precedence, normalization_version, hits, last_hit_at,
+            learned_from, created_by, created_at, updated_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+                 $16, $17, $18, $19, $20::jsonb, $21, $22, $23)
+         returning id, account_id, bank_account_id, origin, pattern, match,
+                   amount_minor, category_key, nature, recurring, cost_type,
+                   beneficiary, reimbursable, envelope_id, active, precedence,
+                   normalization_version, hits, last_hit_at, learned_from,
+                   created_by, created_at, updated_at`,
+        [
+          randomUUID(),
+          input.account_id,
+          null,
+          "manual",
+          input.pattern,
+          input.match,
+          null,
+          input.category_key,
+          input.nature,
+          input.recurring,
+          input.cost_type,
+          input.beneficiary,
+          input.reimbursable,
+          input.envelope_id,
+          input.active,
+          0,
+          NORMALIZATION_VERSION,
+          0,
+          null,
+          null,
+          actorId,
+          now,
+          now,
+        ],
+      );
+      if (!inserted.rows[0]) throw new DomainError("internal");
+      return ruleFromRow(inserted.rows[0]);
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        (error as { code?: unknown }).code === "23505"
+      ) {
+        throw new DomainError("conflict", "A rule for that pattern already exists", {
+          reason: "duplicate_rule",
+        });
+      }
+      throw error;
+    }
+  });
+}
+
+/** Creates a manual rule in an active shared account (owner or member). */
+export async function createRule(
+  deps: RuleAdminDeps,
+  actorId: string,
+  input: RuleCreateInput,
+  options: { idempotencyKey?: string | null } = {},
+): Promise<Rule> {
+  const normalizedActor = requireId(actorId, "user id");
+  const normalized = normalizeCreateInput(normalizedActor, input);
+  const idempotencyKey = parseIdempotencyKey(options.idempotencyKey);
+  if (!idempotencyKey) {
+    return saveRuleCreate(deps, normalizedActor, normalized);
+  }
+  const store = deps.idempotencyStore ?? createPostgresIdempotencyStore(deps.db);
+  return withIdempotency(
+    store,
+    {
+      callerKind: "delegated",
+      callerId: normalizedActor,
+      endpoint: "finances/rules",
+      key: idempotencyKey,
+    },
+    normalized,
+    () => saveRuleCreate(deps, normalizedActor, normalized),
+  );
 }
 
 async function saveRuleUpdate(

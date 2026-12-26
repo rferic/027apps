@@ -32,6 +32,8 @@ const REASON_LABELS: Record<string, string> = {
   cannot_remove_self: "Use Leave group to exit your own group.",
   account_archived: "The group is archived.",
   duplicate_bank_account: "A bank account with that name already exists.",
+  duplicate_envelope: "An envelope with that name already exists.",
+  duplicate_rule: "A rule for that pattern already exists.",
   currency_not_enabled: "The currency is not enabled in this instance.",
   rule_not_manual: "Only manual rules can be deleted.",
   not_orphaned: "The group already has an owner.",

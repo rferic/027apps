@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Caller } from "@027apps/core/api/types.js";
-import { GET as listEnvelopes } from "./envelopes/route";
+import {
+  GET as listEnvelopes,
+  PATCH as updateEnvelopeRoute,
+  POST as createEnvelopeRoute,
+} from "./envelopes/route";
 import { GET as listMovementsRoute } from "./movements/route";
 
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
@@ -20,6 +24,10 @@ const movements = vi.hoisted(() => ({
   listImportOptions: vi.fn(),
   listMovements: vi.fn(),
 }));
+const envelopes = vi.hoisted(() => ({
+  createEnvelope: vi.fn(),
+  updateEnvelope: vi.fn(),
+}));
 
 vi.mock("@/lib/api/door", () => ({
   getInfra: async () => ({
@@ -35,9 +43,22 @@ vi.mock("@/lib/api/door", () => ({
 }));
 
 vi.mock("@027apps/finances/movements.js", () => movements);
+vi.mock("@027apps/finances/envelopes.js", () => ({
+  ...envelopes,
+  ENVELOPE_COLOR_SLOTS: ["teal", "indigo", "violet", "amber", "rose", "emerald", "sky", "slate"],
+}));
 
-function request(path: string): Request {
-  return new Request(`http://localhost/api/v1/finances${path}`);
+function request(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  headers: Record<string, string> = {},
+): Request {
+  return new Request(`http://localhost/api/v1/finances${path}`, {
+    method,
+    headers: { "content-type": "application/json", ...headers },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
 }
 
 beforeEach(() => {
@@ -59,6 +80,18 @@ beforeEach(() => {
     envelopes: [{ id: ENVELOPE, account_id: ACCOUNT, name: "Casa", color_slot: "teal" }],
   });
   movements.listMovements.mockResolvedValue({ movements: [], total: 0, totals: [] });
+  envelopes.createEnvelope.mockResolvedValue({
+    id: ENVELOPE,
+    account_id: ACCOUNT,
+    name: "Casa",
+    color_slot: "teal",
+  });
+  envelopes.updateEnvelope.mockResolvedValue({
+    id: ENVELOPE,
+    account_id: ACCOUNT,
+    name: "Coche",
+    color_slot: "amber",
+  });
 });
 
 describe("GET /finances/envelopes", () => {
@@ -73,6 +106,96 @@ describe("GET /finances/envelopes", () => {
     await expect(response.json()).resolves.toEqual({
       envelopes: [{ id: ENVELOPE, account_id: ACCOUNT, name: "Casa", color_slot: "teal" }],
     });
+  });
+});
+
+describe("POST and PATCH /finances/envelopes", () => {
+  it("requires read_write plus Idempotency-Key and validates the body", async () => {
+    infra.scopes = null;
+    expect(
+      (
+        await createEnvelopeRoute(
+          request("/envelopes", "POST", { account_id: ACCOUNT, name: "Casa" }, { "idempotency-key": "k1" }),
+        )
+      ).status,
+    ).toBe(403);
+    infra.scopes = ["finances:read"];
+    expect(
+      (
+        await updateEnvelopeRoute(
+          request("/envelopes", "PATCH", { id: ENVELOPE, name: "Coche" }, { "idempotency-key": "k1" }),
+        )
+      ).status,
+    ).toBe(403);
+    expect(envelopes.createEnvelope).not.toHaveBeenCalled();
+    expect(envelopes.updateEnvelope).not.toHaveBeenCalled();
+
+    infra.scopes = ["finances:read", "finances:read_write"];
+    const missingKey = await createEnvelopeRoute(
+      request("/envelopes", "POST", { account_id: ACCOUNT, name: "Casa" }),
+    );
+    expect(missingKey.status).toBe(400);
+    const invalid = await createEnvelopeRoute(
+      request(
+        "/envelopes",
+        "POST",
+        { account_id: ACCOUNT, name: "", color_slot: "cyan" },
+        { "idempotency-key": "k1" },
+      ),
+    );
+    expect(invalid.status).toBe(400);
+    await expect(invalid.json()).resolves.toMatchObject({
+      error: {
+        code: "validation_failed",
+        details: { fieldErrors: { name: expect.any(Array), color_slot: expect.any(Array) } },
+      },
+    });
+    const emptyPatch = await updateEnvelopeRoute(
+      request("/envelopes", "PATCH", { id: ENVELOPE }, { "idempotency-key": "k1" }),
+    );
+    expect(emptyPatch.status).toBe(400);
+    expect(envelopes.createEnvelope).not.toHaveBeenCalled();
+    expect(envelopes.updateEnvelope).not.toHaveBeenCalled();
+  });
+
+  it("creates with 201 and edits with 200 through the module use cases", async () => {
+    const created = await createEnvelopeRoute(
+      request(
+        "/envelopes",
+        "POST",
+        { account_id: ACCOUNT, name: "Casa", color_slot: "teal" },
+        { "idempotency-key": "k-create" },
+      ),
+    );
+    expect(created.status).toBe(201);
+    await expect(created.json()).resolves.toEqual({
+      envelope: { id: ENVELOPE, account_id: ACCOUNT, name: "Casa", color_slot: "teal" },
+    });
+    expect(envelopes.createEnvelope).toHaveBeenCalledWith(
+      expect.anything(),
+      session.userId,
+      { account_id: ACCOUNT, name: "Casa", color_slot: "teal" },
+      { idempotencyKey: "k-create" },
+    );
+
+    const updated = await updateEnvelopeRoute(
+      request(
+        "/envelopes",
+        "PATCH",
+        { id: ENVELOPE, name: "Coche", color_slot: "amber" },
+        { "idempotency-key": "k-update" },
+      ),
+    );
+    expect(updated.status).toBe(200);
+    await expect(updated.json()).resolves.toEqual({
+      envelope: { id: ENVELOPE, account_id: ACCOUNT, name: "Coche", color_slot: "amber" },
+    });
+    expect(envelopes.updateEnvelope).toHaveBeenCalledWith(
+      expect.anything(),
+      session.userId,
+      { id: ENVELOPE, name: "Coche", color_slot: "amber" },
+      { idempotencyKey: "k-update" },
+    );
   });
 });
 

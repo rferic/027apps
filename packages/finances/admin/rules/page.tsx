@@ -5,6 +5,7 @@ import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import { localizedCatalogue, type LocalizedCatalogue } from "../../src/catalogue";
 import { listConceptPatterns, type ConceptPatternView } from "../../src/concepts";
 import { listAccountsForPanel } from "../../src/accounts";
+import { listEnvelopes, type EnvelopeView } from "../../src/envelopes";
 import { listRules } from "../../src/rules-admin";
 import type { Rule } from "../../src/rules";
 
@@ -14,6 +15,7 @@ export interface FinancesRulesManagerInjection {
   catalogue: LocalizedCatalogue;
   concepts: ConceptPatternView[];
   conceptAuthors: Record<string, string>;
+  envelopes: EnvelopeView[];
   messages: TranslationMap;
   locale: Locale;
 }
@@ -57,9 +59,12 @@ export default async function FinancesRulesPage({
       </section>
     );
   }
-  const rules = await listRules({ db: context.db }, context.caller.userId, {
-    accountId: selected.id,
-  });
+  const [rules, envelopes] = await Promise.all([
+    listRules({ db: context.db }, context.caller.userId, {
+      accountId: selected.id,
+    }),
+    listEnvelopes({ db: context.db }, context.caller.userId, selected.id),
+  ]);
   const authorIds = [
     ...new Set(
       concepts
@@ -107,6 +112,7 @@ export default async function FinancesRulesPage({
           catalogue={catalogue}
           concepts={concepts}
           conceptAuthors={conceptAuthors}
+          envelopes={envelopes}
           messages={messages}
           locale={locale}
         />

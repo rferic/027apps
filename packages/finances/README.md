@@ -22,7 +22,8 @@ This applies to new edits and submissions only; stored data is not migrated.
 
 - **Panel:** new group name and bank account name/institution
   (`finances-accounts-panel.tsx`), the same fields in the import creation
-  dialogs (`finances-import-creation-dialogs.tsx`) and the editable member
+  dialogs (`finances-import-creation-dialogs.tsx`), the envelope name in the
+  envelopes page (`finances-envelopes-manager.tsx`) and the editable member
   display name (`member-profile-form.tsx`).
 - **PWA:** new group name and bank account name/institution in the home and
   import flows (`home-forms.tsx`, normalized again by the server actions in
@@ -33,8 +34,9 @@ This applies to new edits and submissions only; stored data is not migrated.
 
 Email addresses, amounts, dates, IBAN last four digits, search/filter fields,
 category keys, rule patterns and bank concepts are not changed. Beneficiary is a
-closed picker (no free-text input) and v1 has no envelope creation/edit form, so
-neither has a name field to normalize. Shared helpers: `capitalizeName` in
+closed picker (no free-text input) and Android/PWA have no envelope
+creation/edit form, so they have no envelope name field to normalize. Shared
+helpers: `capitalizeName` in
 `apps/admin/src/lib/name-case.ts` and `financesCapitalizeName` in
 `FinancesState.kt`.
 
@@ -155,9 +157,11 @@ first so demo data does not block the uninstall.
   correction), `movements` (`/panel/finances/movements`: filters, detail,
   classification correction), `recurring` (`/panel/finances/recurring`:
   recurring expenses and upcoming charges with estimated monthly/annual cost,
-  confirm/silence/restore), `budgets`, `rules` (edit/silence/delete manual
-  rules, plus the variable concepts section backed by `concept_patterns`),
-  `report` (filters,
+  confirm/silence/restore), `budgets`, `rules` (`/panel/finances/rules`: create
+  manual rules, edit/silence/delete them and the variable concepts section
+  backed by `concept_patterns`), `envelopes` (`/panel/finances/envelopes`: list
+  the group's report envelopes and create or edit their name and colour through
+  `POST/PATCH /envelopes`, viewer read-only), `report` (filters,
   spending by envelope/category/beneficiary, category drill-down, yearly cost
   per envelope, work/banca/income/internal blocks and CSV export) and
   `categories` (`/panel/finances/categories`: read-only, searchable list of the
@@ -310,10 +314,10 @@ first so demo data does not block the uninstall.
 - **REST API:** accounts and bank accounts, members and roles, statement
   extraction, import confirmation (with additive `budget_alerts`) and history,
   movement listing and correction, catalogue/categories, concept dictionary,
-  rules, monthly budgets, recurring expenses (list and status overrides),
-  report and CSV export, and read-only envelopes. See
-  `docs/api.md` for every route, scope, idempotency requirement and error
-  reason.
+  rules (including manual creation), monthly budgets, recurring expenses (list
+  and status overrides), report and CSV export, and report envelopes
+  (including creation and editing). See `docs/api.md` for every route, scope,
+  idempotency requirement and error reason.
 - **Privacy — the statement never persists:** files, copies and raw model
   responses are discarded in the request; only confirmed imports, movements and
   rule decisions are stored. The review token carries metadata only (account,
@@ -694,10 +698,17 @@ first so demo data does not block the uninstall.
   excludes `internal.*`, `trabajo.*`, `banca.*` and `income.*` from personal
   spending, reports work, banca, income and internal in their own blocks, and
   supports grouping by category, envelope or beneficiary.
-- **Envelopes in v1:** `GET /envelopes` exposes the account's active envelopes
-  to the clients and import review; creating or editing envelopes is not
-  exposed through the API in this sprint. The schema, RLS, seed/demo data and
+- **Envelopes:** `GET /envelopes` exposes the account's active envelopes to
+  the clients and import review; `POST /envelopes` and `PATCH /envelopes`
+  (panel `/panel/finances/envelopes`) create and edit them for owners/members
+  with `Idempotency-Key`, keeping viewers read-only. Android and PWA keep
+  consuming the envelope list read-only. The schema, RLS, seed/demo data and
   report filters support them.
+- **Manual rules:** `POST /rules` (panel `/panel/finances/rules`, owners and
+  members, `Idempotency-Key`) creates an account-scoped manual rule with the
+  same normalised pattern and classification coherence as learned rules;
+  Android and PWA keep their existing rule consumers and do not add a creation
+  form in this change.
 - **What is an envelope («sobre»)?** Envelopes are optional budget pots for a
   goal such as holidays or Christmas. A movement is assigned to one during
   review or with a rule; the report groups spending and the yearly cost by
