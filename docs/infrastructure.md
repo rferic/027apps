@@ -141,8 +141,8 @@ pierde la cuenta de GitHub, los secretos deben seguir siendo recuperables.
 
 ### Activación (puerta de usuario)
 
-Orden: **primero** las protecciones de `staging` y `main` (paso A de
-[`cicd.md`](flows/cicd.md#a-protecciones-del-repo-y-solo-después-keystore-y-secrets-de-github)),
+Orden: **primero** las protecciones de `staging` y `main` (ver
+[`cicd.md`, puerta de usuario (ejecutada)](flows/cicd.md#puerta-de-usuario-ejecutada)),
 igual que con el keystore. Sin ellas, cualquiera con escritura puede modificar el workflow
 y exfiltrar los secretos.
 
