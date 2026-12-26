@@ -3,7 +3,7 @@
 **Fecha:** 2026-11-08
 **Estado:** Aceptada
 **Decisora:** usuario (rferic), en conversación de diseño
-**Sustituye:** la rama placeholder `production`, la nota «*Production Branch* → `main` al cierre de sprint-08-core-base» ([`cicd.md`](../flows/cicd.md#b-conectar-vercel) paso 4 y [`infrastructure.md`](../infrastructure.md#9-producción--activación-sprint-13) paso 3), y la pausa de despliegue por falta de Core ([`cicd.md`](../flows/cicd.md#despliegues)).
+**Sustituye:** la rama placeholder `production`, la nota «*Production Branch* → `main` al cierre de sprint-08-core-base» ([`cicd.md`](../flows/cicd.md#despliegues) paso 4 y [`infrastructure.md`](../infrastructure.md#9-producción--activación-sprint-13) paso 3), y la pausa de despliegue por falta de Core ([`cicd.md`](../flows/cicd.md#despliegues)).
 **Base:** [`cicd.md`](../flows/cicd.md) · [`git.md`](../flows/git.md) · [`infrastructure.md`](../infrastructure.md) · [`release.md`](../flows/release.md)
 
 ## Contexto

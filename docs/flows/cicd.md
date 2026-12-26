@@ -5,12 +5,12 @@ Definición completa del flujo de integración y entrega de 027Apps. Se define e
 | Pieza | Estado |
 |---|---|
 | Gates de CI (`admin`, `android`, `guard-secrets`, `ai-docs`) | Implementado (`.github/workflows/ci.yml`) |
-| Release firmado de Android en tag `v*` | Implementado, pendiente de keystore (ver [Pendiente de ejecución](#pendiente-de-ejecución-puerta-de-usuario)) |
+| Release firmado de Android en tag `v*` | Activo: Environment `release` con los secrets del keystore y releases firmadas publicadas (p. ej. `v0.27.38`, `027apps-v0.27.38.apk`) (ver [Puerta de usuario (ejecutada)](#puerta-de-usuario-ejecutada)) |
 | Keep-alive diario | Activo (`.github/workflows/keep-alive.yml`) con `PROD_URL`; `workflow_dispatch` en verde el 2026-11-10 |
 | `commitlint` | Implementado (`.github/workflows/ci.yml`, config `.commitlintrc.json`); valida el título del PR |
-| Deploy Vercel (preview, `staging` y producción) | Definido en el [ADR 0010](../adr/0010-entornos-y-ramas.md); se activa en el sprint 13 (puertas de usuario: ver [paso B](#b-conectar-vercel)). Sustituye a la pausa por falta de Core (2026-10-25): el Core ya existe |
+| Deploy Vercel (preview, `staging` y producción) | Activo: preview por PR, `staging` en el alias de rama protegido y producción en `027apps.ericrf.com` (ver [Despliegues](#despliegues) y [ADR 0010](../adr/0010-entornos-y-ramas.md)) |
 | Migraciones Supabase | Implementado (`.github/workflows/migrations.yml`), inactivo hasta que existan los secrets y el Environment (ver [Migraciones Supabase](#migraciones-supabase)) |
-| Backup diario de la BD | Activo (`.github/workflows/backup.yml`) contra Backblaze B2 (bucket `027apps-backups-ericrf`, `us-east-005`); primer snapshot y simulacro de restauración verificados el 2026-11-10 (ver [paso C](#c-backups-bucket-y-secrets)) |
+| Backup diario de la BD | Activo (`.github/workflows/backup.yml`) contra Backblaze B2 (bucket `027apps-backups-ericrf`, `us-east-005`); primer snapshot y simulacro de restauración verificados el 2026-11-10 (ver [Backups](#backups)) |
 
 ## Principios
 
@@ -83,7 +83,7 @@ Reglas de manejo de secretos:
 
 **Quién despliega:** Vercel (integración Git), no GitHub Actions. **Qué lo verifica:** el check de Vercel en el PR y, en producción, el keep-alive.
 
-> **Modelo de entornos** ([ADR 0010](../adr/0010-entornos-y-ramas.md)): dos ramas desplegables con deploy automático al mergear. Sustituye a la rama placeholder `production` y a la pausa por falta de Core (2026-10-25); el Core ya existe. El paso B de [Pendiente de ejecución](#pendiente-de-ejecución-puerta-de-usuario) lista lo que debe hacer el usuario para activarlo.
+> **Modelo de entornos** ([ADR 0010](../adr/0010-entornos-y-ramas.md)): dos ramas desplegables con deploy automático al mergear. Sustituye a la rama placeholder `production` y a la pausa por falta de Core (2026-10-25); el Core ya existe. La [puerta de usuario](#puerta-de-usuario-ejecutada) ya está ejecutada.
 
 | Rama | Vercel | Dominio | Supabase |
 |---|---|---|---|
@@ -268,68 +268,21 @@ La app **no** se actualiza sola: cada usuario instala la nueva APK manualmente d
 
 ### Build de desarrollo pública
 
-Mientras no exista la primera release firmada, la **pre-release `dev-*`** es lo que descarga el botón «Descargar para Android» (vía `/download/android`, que la sirve sin salir de la web) con el APK de debug (`com.rferic.zero27apps.debug`, etiqueta «027Apps Dev»). Se etiqueta `dev-*`, no `v*`, para no disparar el job `release` (que exige un tag sobre `main` y el keystore). Se borra cuando exista la release firmada.
+El botón «Descargar para Android» (vía `/download/android`, que sirve el APK sin salir de la web) descarga la última release estable firmada (`v*`), p. ej. `v0.27.38`. Las **pre-releases `dev-*`** siguen disponibles para builds de debug (`com.rferic.zero27apps.debug`, etiqueta «027Apps Dev») y solo se ofrecen cuando no hay una release estable con APK. Se etiquetan `dev-*`, no `v*`, para no disparar el job `release` (que exige un tag sobre `main` y el keystore).
 
 ### Verificación de extremo a extremo (tag → instalación)
 
-1. Tag `v0.1.0-sprint1` → CI publica el Release con el APK firmado.
+1. Tag `vX.Y.Z` sobre `main` (la primera release firmada fue `v0.17.0`) → CI publica el Release con el APK firmado (`027apps-vX.Y.Z.apk`, p. ej. `027apps-v0.27.38.apk`).
 2. Descargar el APK desde el enlace del Release.
 3. `apksigner verify --print-certs` muestra el certificado propio (no el de debug).
 4. Instalar en un dispositivo/emulador; la app abre y muestra "027Apps".
 
-## Pendiente de ejecución (puerta de usuario)
+## Puerta de usuario (ejecutada)
 
-Estos pasos requieren al usuario y **no se han ejecutado**; el código que los consume ya está implementado y se omite o falla de forma controlada hasta que se hagan.
+Las puertas de setup ya están ejecutadas: el código que las consume está activo y no quedan pasos pendientes.
 
-### A. Protecciones del repo y, solo después, keystore y secrets de GitHub
+- **Rulesets**: `main-protection`, `protect-staging` y `tags-v-protection` activos (detalle en [`git.md` §5](git.md#5-protección-de-staging-y-main-puerta-de-usuario--admin)).
+- **Environment `release`**: existe con los secrets del keystore (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), fijados el 2026-11-01.
+- **Releases firmadas**: publicadas; la primera fue `v0.17.0` y la última de referencia, `v0.27.38` (`027apps-v0.27.38.apk`).
 
-**Orden obligatorio: las protecciones (1–2) van ANTES de subir cualquier secret de firma (4+).** Hasta que existan, cualquier colaborador con permiso de escritura podría empujar un tag `v*` sobre un commit arbitrario y exfiltrar el keystore a través del job `release`. La guarda de CI (ancestro de `main`) funciona sin ellas pero no las sustituye.
-
-1. **Protección de `staging` y `main`** (hecha y verificada el 2026-11-09, detalle en [`git.md` §5](git.md#5-protección-de-staging-y-main-puerta-de-usuario--admin)). En *Settings → Rules → Rulesets*, exige PR y los seis checks `admin`, `android`, `supabase`, `guard-secrets`, `commitlint`, `ai-docs` (y el check de Vercel cuando esté conectado); sin force-push ni borrado; en `main`, además, aprobación del propietario. Acción de administrador: no se puede hacer con `gh` sin acceso admin a la API (pasos exactos en [`git.md` §5](git.md#5-protección-de-staging-y-main-puerta-de-usuario--admin)).
-2. **Ruleset para tags** (*Settings → Rules → Rulesets*): target *Tags*, patrón `v*`, restringir creación (y actualización/borrado) a administradores del repo.
-3. **Environment `release`** (*Settings → Environments*): con *Required reviewers* (el propietario) y, opcionalmente, *Deployment branches and tags* limitado a `v*`. El job `release` ya declara `environment: release`; los secrets de firma deben guardarse **en ese Environment** (no a nivel de repositorio) para que solo ese job, tras aprobación, pueda leerlos.
-
-Detalle y comandos exactos del keystore en [`apps/android/keystore/README.md`](../../apps/android/keystore/README.md). Resumen:
-
-4. Generar el keystore en local:
-   ```bash
-   keytool -genkeypair -v -keystore 027apps-release.jks -alias 027apps \
-     -keyalg RSA -keysize 4096 -validity 10000
-   ```
-5. Guardar el `.jks`, el alias y las dos contraseñas en el gestor de contraseñas (**si se pierde, no habrá actualizaciones firmadas**).
-6. Subir los secrets al Environment `release` (solo cuando 1–3 estén hechos):
-   ```bash
-   gh secret set ANDROID_KEYSTORE_BASE64 --env release --repo rferic/027apps < <(base64 < 027apps-release.jks)
-   gh secret set ANDROID_KEYSTORE_PASSWORD --env release --repo rferic/027apps
-   gh secret set ANDROID_KEY_ALIAS --env release --repo rferic/027apps --body 027apps
-   gh secret set ANDROID_KEY_PASSWORD --env release --repo rferic/027apps
-   ```
-7. Borrar el `.jks` local.
-8. Opcional: `gh secret set PROD_URL --repo rferic/027apps --body https://<dominio-de-produccion>` para activar el keep-alive.
-9. Verificación (Step 6 de la Task 4): crear el tag `v0.1.0-sprint1`, comprobar el Release con el APK firmado, instalarlo y ver "027Apps".
-
-### B. Conectar Vercel
-
-> **Se activa en el sprint 13** ([ADR 0010](../adr/0010-entornos-y-ramas.md)): el proyecto Vercel ya existe en Hobby; los pasos 3–5 describen su configuración final. Detalle por tarea: preview y `staging` (task-05), producción (task-06). Son acciones del usuario en el dashboard.
-
-1. En Vercel: *Add New → Project → Import Git Repository* → `rferic/027apps`.
-2. **Root Directory:** `apps/admin`. Framework: Next.js (autodetectado). Con la raíz en `apps/admin`, Vercel instala con el `pnpm-lock.yaml` del monorepo (activar "Include source files outside of the Root Directory").
-3. Añadir env vars: scope **Preview** (todas las ramas, incluida `staging`) con los valores del proyecto Supabase de desarrollo `027apps-dev`, y scope **Production** con los de `027apps-prod`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (nunca con prefijo `NEXT_PUBLIC_`), `SETTINGS_ENCRYPTION_KEY` (distinta por entorno) y `SUPABASE_DB_URL`; las tres últimas, tipo *sensitive*.
-4. *Production Branch:* `main`. La rama placeholder `production` se **borra** de GitHub. `staging` hereda las variables de Preview (Hobby no permite branch tracking editable ni entornos custom). **Plan B (2026-11-10):** no se asigna `staging.027apps.ericrf.com`; staging se usa por el alias de rama protegido. Producción se asigna a `027apps.ericrf.com`.
-5. *Deployment Protection:* *Standard Protection* (protege previews y `staging`; deja pública producción). **No** usar *All Deployments*.
-6. Verificación: abrir un PR de prueba → aparece el preview de Vercel; un push a `staging` despliega staging y `/api/health` responde `{"status":"ok"}` (con *Protection Bypass for Automation*); `curl -I` al alias de rama (`https://027apps-git-staging-eric-rf.vercel.app`) **sin cookie** devuelve `302` al login de Vercel, nunca 200. **Plan B aplicado (2026-11-10):** no se asigna dominio custom a staging (Hobby no lo protege). El merge `staging → main` despliega producción.
-7. La protección de `staging` y `main` se hace en el paso A (antes del keystore); añade aquí el check de Vercel a los checks requeridos.
-
-### C. Backups (bucket y secrets)
-
-Después del paso A, por el mismo motivo que el keystore. Detalle en
-[`docs/infrastructure.md`](../infrastructure.md#activación-puerta-de-usuario).
-
-1. Bucket privado en Cloudflare R2 o Backblaze B2, y token S3 con alcance a ese bucket.
-2. `RESTIC_PASSWORD` (`openssl rand -base64 48`) al gestor de contraseñas y a una copia en papel.
-   Sin ella no se puede descifrar ningún backup.
-3. `SUPABASE_DB_URL` con la cadena del **session pooler** (IPv4) y la contraseña de la BD.
-4. Cargar `SUPABASE_DB_URL`, `RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID` y
-   `AWS_SECRET_ACCESS_KEY` (comandos en el runbook); `BACKUP_S3_REGION` si no es R2.
-5. Verificación: *Actions → Backup → Run workflow* deja un snapshot en el repo; después,
-   simulacro de restauración (§6 del runbook) antes de marcar la tarea como terminada.
+Los Environments `staging` y `production`, Vercel y los backups ya estaban activos (ver [Despliegues](#despliegues) y [Backups](#backups)). El detalle del keystore vive en [`apps/android/keystore/README.md`](../../apps/android/keystore/README.md).
