@@ -2,7 +2,7 @@
 id: sprint-22-task-15
 titulo: Consumo del proveedor en el panel
 area: web + core
-estado: test · implementada, pendiente de revisión y auditoría de seguridad
+estado: parcial · implementación mergeada en staging (PR #609); pendiente validar con token real de Vercel y confirmar asunciones del propietario
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -57,7 +57,7 @@ gráfica a cero; solo `super_admin` entra; el token nunca aparece en la respuest
 **Hecho cuando:** el propietario ve en el panel el consumo del día y decide con eso si el vivo sigue
 encendido, sin salir de la app.
 
-## Implementación (2026-12-26, pendiente de revisión)
+## Implementación (2026-12-26)
 
 - **Sección** `/panel/settings/provider` (entrada «Provider usage» en Ajustes, solo `super_admin`):
   estado del proveedor, credenciales y gráficas; tres tarjetas sobre superficie del panel y copy en
@@ -91,3 +91,10 @@ encendido, sin salir de la app.
     usan el adaptador falso y `fetch` inyectado; la respuesta real de Hobby/facturación y la forma
     exacta de `POST /v1/usage-metrics/query` quedan por validar con el token del propietario antes
     de dar por buena la tarea.
+
+**Estado en staging (PR #609, sprint 29).** Mergeada en `staging` el 2026-12-26. Queda **parcial**:
+sin un token real de Vercel no se validó la respuesta real del plan Hobby ni la forma exacta de
+`POST /v1/usage-metrics/query`, y las asunciones de arriba siguen pendientes de confirmación del
+propietario (sección solo `super_admin`; token de solo lectura de equipo/proyecto sin `teamId`). La
+landing y `docs/ai/landing.md` mantienen el consumo del proveedor como `planned` y no lo anuncian;
+el seguimiento queda en el [sprint 29](../sprint-29-finanzas-y-landing/README.md).

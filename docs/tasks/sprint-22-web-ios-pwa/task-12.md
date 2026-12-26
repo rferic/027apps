@@ -2,7 +2,7 @@
 id: sprint-22-task-12
 titulo: Push web (puerta aparte)
 area: web + core
-estado: parcial · implementación y pruebas en local; falta verificación en iPhone real
+estado: parcial · implementación y pruebas en local (PR #606 en staging); falta verificación en iPhone físico
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 fuente: docs/tasks/sprint-22-web-ios-pwa/README.md
@@ -54,5 +54,7 @@ verde. `pnpm test` en la raíz falla solo en dos tests de `packages/finances`, p
 toca; `packages/db-tests` no se pudo ejecutar en este worktree (falta `.env.local`).
 
 **Parcial:** falta la puerta de «Hecho cuando»: un recordatorio real de NotNow en un iPhone con la
-PWA instalada, permiso concedido y VAPID de producción. Por eso la landing y `docs/ai/landing.md`
-siguen mostrando el push web como `planned` y no se afirma como disponible.
+PWA instalada, permiso concedido y VAPID de producción. El propietario no tiene iPhone físico, así
+que la verificación no se puede hacer por ahora. Por eso la landing y `docs/ai/landing.md` siguen
+mostrando el push web como `planned` y no se afirma como disponible; el seguimiento queda en el
+[sprint 29](../sprint-29-finanzas-y-landing/README.md) (PR #606).

@@ -7,5 +7,3 @@ aquí.
 
 | # | Título | Área | Anotado | Origen |
 |---|---|---|---|---|
-| 1 | Finanzas: alta y edición de sobres | panel + API | 2026-12-15 | cierre sprint 26: `GET /envelopes` existe y el informe, la revisión y los filtros usan sobres, pero `POST/PATCH /envelopes` del §11.1 no se implementaron; los sobres llegan por la semilla/demo |
-| 2 | Finanzas: alta manual de reglas | panel + API | 2026-12-15 | cierre sprint 26: `POST /rules` del §11.1 no existe en v1; las reglas nacen de la confirmación y se editan/silencian/borran por `PATCH`/`DELETE` |
