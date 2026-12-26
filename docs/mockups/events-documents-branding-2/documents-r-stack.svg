@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Papers">
+  <!-- R · Pila de hojas maciza: hoja trasera con opacidad y hoja frontal sólida con ranura recortada. Una tinta. -->
+<rect x="4.2" y="3.6" width="13.4" height="15.8" rx="2.8" opacity=".45"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.00 5.60H16.80A2.80 2.80 0 0 1 19.60 8.40V18.00A2.80 2.80 0 0 1 16.80 20.80H10.00A2.80 2.80 0 0 1 7.20 18.00V8.40A2.80 2.80 0 0 1 10.00 5.60Z M11.30 9.20H15.50A1.30 1.30 0 0 1 16.80 10.50V10.50A1.30 1.30 0 0 1 15.50 11.80H11.30A1.30 1.30 0 0 1 10.00 10.50V10.50A1.30 1.30 0 0 1 11.30 9.20Z"/>
+</svg>
