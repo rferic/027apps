@@ -257,7 +257,9 @@ and `VAPID_SUBJECT` from the environment).
 
 On iOS the PWA must be added to the Home Screen first and permission granted after installing
 (iOS 16.4+). The subscription is stored as a `web` device (`/api/v1/devices`), sharing the per-kind
-mute switches and `push_enabled` master switch with the Android app.
+mute switches and `push_enabled` master switch with the Android app. Only the standard browser push
+services are accepted as delivery endpoints (FCM, Mozilla, Apple and Windows Notification Service);
+a subscription pointing at any other host is refused.
 
 **Verify:** the settings screen says notifications are enabled for this browser and the device
 appears as `Web` in the notification list. Real delivery on an iPhone still needs a physical

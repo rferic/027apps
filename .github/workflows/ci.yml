@@ -71,7 +71,8 @@ jobs:
           # Supabase personal access tokens and sb_secret_ keys, any JWT (anon/service keys),
           # non-empty service-role assignments, PEM private key blocks (header + payload),
           # 027Apps machine keys (027_svc_/027_usr_) and a hardcoded master key.
-          # PROVIDER_TOKEN_KEY encrypts the panel-saved Vercel token; same rule.
+          # PROVIDER_TOKEN_KEY encrypts the panel-saved Vercel token and
+          # VAPID_PRIVATE_KEY signs Web Push assertions; same rule.
           # SERVICE_ROLE_KEY/SETTINGS_ENCRYPTION_KEY assignments must be a literal
           # value: references like `process.env.SUPABASE_SERVICE_ROLE_KEY` contain a
           # dot, which the value class excludes, so passing env vars is not flagged.
@@ -84,7 +85,7 @@ jobs:
             -e 'SERVICE_ROLE_KEY[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9_-]{20,}' \
             -e '027_(svc|usr)_[A-Za-z0-9_-]{20,}' \
             -e '027_(inv|mig|join)_[A-Za-z0-9_-]{32,}' \
-            -e '(SETTINGS_ENCRYPTION_KEY|PROVIDER_TOKEN_KEY)[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/=]{20,}' || true)
+            -e '(SETTINGS_ENCRYPTION_KEY|PROVIDER_TOKEN_KEY|VAPID_PRIVATE_KEY)[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/=_-]{20,}' || true)
           if [ -n "$hits" ]; then
             echo "::error::Secret-like values found in:"; echo "$hits"; fail=1
           fi
@@ -255,7 +256,7 @@ jobs:
             echo "::notice::Signing secrets not available (fork): release skipped."
             echo "signed=false" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::Signing secrets missing: see docs/flows/cicd.md (execution pending)."
+            echo "::error::Signing secrets missing: see docs/flows/cicd.md#puerta-de-usuario-ejecutada."
             exit 1
           fi
 

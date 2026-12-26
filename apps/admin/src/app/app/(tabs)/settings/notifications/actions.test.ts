@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -27,11 +28,14 @@ const USER = {
   theme: "system" as const,
 };
 
+const USER_AGENT = createECDH("prime256v1");
+USER_AGENT.generateKeys();
+
 const SUBSCRIPTION = {
-  endpoint: "https://push.example.test/subscriptions/abc",
+  endpoint: "https://fcm.googleapis.com/fcm/send/abc",
   expirationTime: null,
   keys: {
-    p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 5)]).toString("base64url"),
+    p256dh: USER_AGENT.getPublicKey().toString("base64url"),
     auth: Buffer.alloc(16, 2).toString("base64url"),
   },
 };

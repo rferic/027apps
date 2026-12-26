@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { QueryClient } from "../api/rate-limit-storage";
 import type { Caller } from "../api/types";
@@ -10,11 +11,18 @@ import {
 
 const SESSION: Caller = { kind: "session", userId: "u-1", role: "user" };
 
+const UA_KEYS = createECDH("prime256v1");
+UA_KEYS.generateKeys();
+
+function userAgentPublicKey(): string {
+  return UA_KEYS.getPublicKey().toString("base64url");
+}
+
 const SUBSCRIPTION = {
-  endpoint: "https://push.example.test/subscriptions/abc",
+  endpoint: "https://fcm.googleapis.com/fcm/send/abc",
   expirationTime: null,
   keys: {
-    p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString("base64url"),
+    p256dh: userAgentPublicKey(),
     auth: Buffer.alloc(16, 3).toString("base64url"),
   },
 };
@@ -83,6 +91,22 @@ describe("web push subscription as a device platform", () => {
       registerDevice(h.deps, SESSION, { platform: "web" }),
     ).rejects.toMatchObject({ code: "validation_failed" });
     expect(h.queries).toHaveLength(0);
+
+    const offCurve = {
+      ...SUBSCRIPTION,
+      keys: {
+        ...SUBSCRIPTION.keys,
+        p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString("base64url"),
+      },
+    };
+    await expect(
+      registerDevice(h.deps, SESSION, { platform: "web", push_token: JSON.stringify(offCurve) }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
+    const foreign = { ...SUBSCRIPTION, endpoint: "https://attacker.example/collect" };
+    await expect(
+      registerDevice(h.deps, SESSION, { platform: "web", push_token: JSON.stringify(foreign) }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
+    expect(h.queries).toHaveLength(0);
   });
 
   it("accepts web in the API schema without changing the native platforms", () => {
@@ -93,7 +117,7 @@ describe("web push subscription as a device platform", () => {
 
   it("revokes only the caller's web device whose subscription endpoint matches", async () => {
     const other = JSON.stringify({
-      endpoint: "https://push.example.test/subscriptions/other",
+      endpoint: "https://fcm.googleapis.com/fcm/send/other",
       keys: SUBSCRIPTION.keys,
     });
     const h = harness([

@@ -65,21 +65,51 @@ function decodeBase64url(value: string): Buffer | null {
   }
 }
 
+/**
+ * Browser push services this server is willing to POST to. The endpoint comes
+ * from the client, so accepting any https URL would be a blind SSRF (A10);
+ * every shipping browser uses one of these services. Windows Notification
+ * Service hostnames are per-region (`wns2-...notify.windows.com`).
+ */
+const PUSH_SERVICE_HOSTS = new Set([
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "web.push.apple.com",
+]);
+
+function isPushServiceHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return PUSH_SERVICE_HOSTS.has(host) || host.endsWith(".notify.windows.com");
+}
+
 function validEndpoint(value: unknown): value is string {
   if (typeof value !== "string" || value.length === 0 || value.length > 2048) return false;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname.length > 0;
+    return url.protocol === "https:" && isPushServiceHost(url.hostname);
   } catch {
     return false;
   }
 }
 
-/** 65-byte uncompressed P-256 point starting with 0x04. */
+/** A P-256 point must be on the curve or ECDH throws on every send. */
+function isOnCurve(bytes: Buffer): boolean {
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.generateKeys();
+    ecdh.computeSecret(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 65-byte uncompressed P-256 point starting with 0x04, on the curve. */
 function validPublicKey(value: string): Buffer | null {
   const bytes = decodeBase64url(value);
   if (!bytes || bytes.length !== 65 || bytes[0] !== 0x04) return null;
-  return bytes;
+  return isOnCurve(bytes) ? bytes : null;
 }
 
 function validAuthSecret(value: string): Buffer | null {
@@ -283,15 +313,22 @@ export function createWebPushPush(
     if (!subscription) return { token, error: "INVALID_ARGUMENT" };
     const uaPublic = validPublicKey(subscription.keys.p256dh)!;
     const authSecret = validAuthSecret(subscription.keys.auth)!;
-    const body = encryptPayload(uaPublic, authSecret, Buffer.from(JSON.stringify(data), "utf8"));
-    if (!body) return { token, error: "INVALID_ARGUMENT" };
-
-    const assertion = vapidAssertion(
-      config,
-      keyObject,
-      subscription.endpoint,
-      Math.floor(now() / 1000),
-    );
+    let body: Buffer | null = null;
+    let assertion: string;
+    try {
+      body = encryptPayload(uaPublic, authSecret, Buffer.from(JSON.stringify(data), "utf8"));
+      if (!body) return { token, error: "INVALID_ARGUMENT" };
+      assertion = vapidAssertion(
+        config,
+        keyObject,
+        subscription.endpoint,
+        Math.floor(now() / 1000),
+      );
+    } catch {
+      // A stored row can predate the registration checks or be edited through
+      // RLS: never let one bad subscription abort the whole delivery batch.
+      return { token, error: "INVALID_ARGUMENT" };
+    }
     try {
       const res = await fetchFn(subscription.endpoint, {
         method: "POST",
