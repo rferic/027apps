@@ -9,7 +9,7 @@ const MESSAGES = {
   "This account is deactivated. Contact an administrator.":
     "Esta cuenta está desactivada. Contacta con un administrador.",
   "Use the email address this invitation was sent to.":
-    "Usa la dirección de email a la que se envió esta invitación.",
+    "Usa la dirección de correo a la que se envió esta invitación.",
   "Too many attempts. Wait a minute and try again.":
     "Demasiados intentos. Espera un minuto y vuelve a intentarlo.",
   "We couldn't redeem this invitation. Check your connection and try again.":

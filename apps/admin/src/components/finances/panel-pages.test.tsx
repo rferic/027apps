@@ -410,7 +410,7 @@ describe("Finances panel pages", () => {
     expect(html).toContain("Cuenta nómina");
     expect(html).toContain("OpenAI primary · gpt-5");
     expect(html).toContain("No se puede comprobar (revisado)");
-    expect(html).toContain("Aquí no se guarda ni se muestra ningún fichero de extracto");
+    expect(html).toContain("Aquí no se guarda ni se muestra ningún archivo de extracto");
   });
 
   it("renders rules with the warning and injects rules plus concepts", async () => {
