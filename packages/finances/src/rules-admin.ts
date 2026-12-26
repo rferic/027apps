@@ -197,7 +197,7 @@ async function validateRuleEnvelope(
 ): Promise<void> {
   if (envelopeId === null) return;
   const { rows } = await db.query(
-    "select id from module_finances.envelopes where account_id = $1 and id = $2 limit 1",
+    "select id from module_finances.envelopes where account_id = $1 and id = $2 and archived_at is null limit 1",
     [accountId, envelopeId],
   );
   if (!rows[0]) {

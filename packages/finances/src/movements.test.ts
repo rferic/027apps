@@ -221,15 +221,6 @@ describe("movement correction", () => {
     );
     expect(unknown.details).toMatchObject({ reason: "invalid_category" });
 
-    const badTransfer = fakeDb();
-    const transfer = await domainError(() =>
-      correctMovement({ db: badTransfer.db }, USER, MOVEMENT, {
-        category_key: "internal.transfer",
-        nature: "one_off",
-      }),
-    );
-    expect(transfer.details).toMatchObject({ reason: "invalid_nature_for_category" });
-
     const badReimbursable = fakeDb();
     const reimbursable = await domainError(() =>
       correctMovement({ db: badReimbursable.db }, USER, MOVEMENT, { reimbursable: "yes" }),
@@ -241,6 +232,23 @@ describe("movement correction", () => {
       correctMovement({ db: badEnvelope.db }, USER, MOVEMENT, { envelope_id: ENVELOPE }),
     );
     expect(envelope.details).toMatchObject({ reason: "invalid_envelope" });
+  });
+
+  it("normalises an internal transfer to the transfer nature", async () => {
+    const { db, statements } = fakeDb();
+    const view = await correctMovement({ db }, USER, MOVEMENT, {
+      category_key: "internal.transfer",
+      nature: "one_off",
+    });
+    expect(view).toMatchObject({
+      category_key: "internal.transfer",
+      nature: "transfer",
+    });
+    const update = statements.find((entry) =>
+      entry.sql.includes("update module_finances.movements"),
+    );
+    expect(update?.params[1]).toBe("internal.transfer");
+    expect(update?.params[2]).toBe("transfer");
   });
 
   it("does not write a decision when nothing changes", async () => {

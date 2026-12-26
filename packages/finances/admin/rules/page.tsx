@@ -16,6 +16,7 @@ export interface FinancesRulesManagerInjection {
   concepts: ConceptPatternView[];
   conceptAuthors: Record<string, string>;
   envelopes: EnvelopeView[];
+  canEdit: boolean;
   messages: TranslationMap;
   locale: Locale;
 }
@@ -84,6 +85,7 @@ export default async function FinancesRulesPage({
     }
   }
   const accountOptions = [{ id: selected.id, name: selected.name }];
+  const canEdit = selected.role !== "viewer";
 
   return (
     <section aria-labelledby="finances-rules-page-title" className="flex flex-col gap-4">
@@ -113,6 +115,7 @@ export default async function FinancesRulesPage({
           concepts={concepts}
           conceptAuthors={conceptAuthors}
           envelopes={envelopes}
+          canEdit={canEdit}
           messages={messages}
           locale={locale}
         />

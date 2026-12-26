@@ -52,6 +52,7 @@ function fakeDb(options: {
   category?: boolean;
   accountArchived?: boolean;
   envelope?: boolean;
+  envelopeArchived?: boolean;
   duplicate?: boolean;
   insertedRule?: Record<string, unknown>;
 } = {}): { db: QueryClient; statements: { sql: string; params: unknown[] }[] } {
@@ -78,6 +79,7 @@ function fakeDb(options: {
         return { rows: options.category === false ? [] : [{ key: params[0] }] };
       }
       if (sql.includes("from module_finances.envelopes")) {
+        if (sql.includes("archived_at is null") && options.envelopeArchived) return { rows: [] };
         return { rows: options.envelope === false ? [] : [{ id: params[1] }] };
       }
       if (sql.includes("insert into module_finances.rules")) {
@@ -323,6 +325,22 @@ describe("rules administration", () => {
     );
     expect(envelopeError.code).toBe("validation_failed");
     expect(envelopeError.details).toMatchObject({ reason: "invalid_envelope" });
+
+    const archivedEnvelope = fakeDb({ envelopeArchived: true });
+    const archivedEnvelopeError = await domainError(() =>
+      createRule({ db: archivedEnvelope.db }, USER, {
+        account_id: ACCOUNT,
+        pattern: "mercadona",
+        category_key: "food.groceries",
+        envelope_id: ENVELOPE,
+      }),
+    );
+    expect(archivedEnvelopeError.code).toBe("validation_failed");
+    expect(archivedEnvelopeError.details).toMatchObject({ reason: "invalid_envelope" });
+    const envelopeQuery = archivedEnvelope.statements.find((entry) =>
+      entry.sql.includes("from module_finances.envelopes"),
+    );
+    expect(envelopeQuery?.sql).toContain("archived_at is null");
 
     const reimbursement = fakeDb();
     const reimbursableError = await domainError(() =>

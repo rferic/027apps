@@ -583,16 +583,6 @@ describe("bulk movement reclassification", () => {
     expect(categoryError.code).toBe("validation_failed");
     expect(categoryError.details).toMatchObject({ reason: "invalid_category" });
 
-    const badTransfer = fakeDb({ role: "owner" });
-    const transferError = await domainError(() =>
-      bulkUpdateMovements(badTransfer.deps, USER, {
-        account_id: ACCOUNT,
-        filters: {},
-        changes: { category_key: "internal.transfer", nature: "one_off" },
-      }),
-    );
-    expect(transferError.details).toMatchObject({ reason: "invalid_nature_for_category" });
-
     const badReimbursable = fakeDb({ role: "owner" });
     const reimbursableError = await domainError(() =>
       bulkUpdateMovements(badReimbursable.deps, USER, {
@@ -615,10 +605,24 @@ describe("bulk movement reclassification", () => {
     );
     expect(envelopeError.details).toMatchObject({ reason: "invalid_envelope" });
 
-    for (const fake of [invalidCategory, badTransfer, badReimbursable, badEnvelope]) {
+    for (const fake of [invalidCategory, badReimbursable, badEnvelope]) {
       expect(fake.state.writes).toBe(0);
       expect(fake.state.decisions).toHaveLength(0);
     }
+  });
+
+  it("normalises an internal transfer to the transfer nature", async () => {
+    const { state, deps } = fakeDb({ role: "owner" });
+    const result = await bulkUpdateMovements(deps, USER, {
+      account_id: ACCOUNT,
+      filters: {},
+      changes: { category_key: "internal.transfer", nature: "one_off" },
+    });
+    expect(result).toMatchObject({ matched_count: 1, updated_count: 1 });
+    expect(state.rows[0]).toMatchObject({
+      category_key: "internal.transfer",
+      nature: "transfer",
+    });
   });
 
   it("updates the active exact account rule once all affected movements share one concept", async () => {

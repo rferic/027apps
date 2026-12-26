@@ -447,16 +447,27 @@ describe("Finances panel pages", () => {
     const html = renderToStaticMarkup(
       await RulesPage({
         context: context(db, { account: ACCOUNT }),
-        Manager: ({ rules, concepts, conceptAuthors, envelopes }) => (
+        Manager: ({ rules, concepts, conceptAuthors, envelopes, canEdit }) => (
           <p>
-            manager:{rules.length}:{concepts.length}:{conceptAuthors[USER]}:{envelopes.length}
+            manager:{rules.length}:{concepts.length}:{conceptAuthors[USER]}:{envelopes.length}:
+            {String(canEdit)}
           </p>
         ),
       }),
     );
     expect(html).toContain("Reglas");
     expect(html).toContain("Cambiar una regla solo afecta a las importaciones futuras");
-    expect(html).toContain("manager:1:1:Ana:1");
+    expect(html).toContain("manager:1:1:Ana:1:true");
+
+    const viewer = renderToStaticMarkup(
+      await RulesPage({
+        context: context(fakeDb({ accounts: [accountRow({ role: "viewer" })] }).db, {
+          account: ACCOUNT,
+        }),
+        Manager: ({ canEdit }) => <p>canEdit:{String(canEdit)}</p>,
+      }),
+    );
+    expect(viewer).toContain("canEdit:false");
   });
 
   it("renders the envelopes page for the selected group and passes role and list to the manager", async () => {
