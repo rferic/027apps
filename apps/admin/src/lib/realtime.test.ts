@@ -1,5 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { generateVapidKeys } from "@027apps/core/push/web-push.js";
 import { diagnosePush, outboxDepsFromSettings } from "@/lib/realtime";
+
+// Every test starts with web push unconfigured; the web cases set the env.
+beforeEach(() => {
+  vi.stubEnv("VAPID_PUBLIC_KEY", "");
+  vi.stubEnv("VAPID_PRIVATE_KEY", "");
+  vi.stubEnv("VAPID_SUBJECT", "");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const SERVICE_ACCOUNT = JSON.stringify({
   project_id: "demo-project",
@@ -97,5 +108,63 @@ describe("diagnosePush", () => {
         },
       }),
     ).toBe("invalid");
+  });
+});
+
+
+describe("web push from the environment", () => {
+  function withVapid() {
+    const keys = generateVapidKeys();
+    vi.stubEnv("VAPID_PUBLIC_KEY", keys.publicKey);
+    vi.stubEnv("VAPID_PRIVATE_KEY", keys.privateKey);
+    vi.stubEnv("VAPID_SUBJECT", "mailto:ops@example.test");
+    return keys;
+  }
+
+  it("builds a web-only sender when there is no FCM account", async () => {
+    withVapid();
+    const deps = await outboxDepsFromSettings({
+      db: dbWith([]),
+      encryption: null,
+      url: "https://example.test",
+      serviceKey: "service-key",
+    });
+
+    expect(deps.push).toBeDefined();
+    expect(typeof deps.push?.sendWeb).toBe("function");
+    await expect(deps.push!.send(["fcm-token"], { key: "push.x" })).resolves.toEqual([]);
+  });
+
+  it("carries both senders when FCM and VAPID are configured", async () => {
+    withVapid();
+    const deps = await outboxDepsFromSettings({
+      db: dbWith([{ value_encrypted: "v1:iv:tag:cipher" }]),
+      encryption: { async decrypt() { return SERVICE_ACCOUNT; } },
+      url: "https://example.test",
+      serviceKey: "service-key",
+    });
+
+    expect(typeof deps.push?.send).toBe("function");
+    expect(typeof deps.push?.sendWeb).toBe("function");
+  });
+
+  it("reports push ok when only VAPID is configured", async () => {
+    expect(await diagnosePush(dbWith([]), null)).toBe("not_configured");
+    withVapid();
+    expect(await diagnosePush(dbWith([]), null)).toBe("ok");
+  });
+
+  it("ignores a half-configured VAPID pair", async () => {
+    const keys = generateVapidKeys();
+    vi.stubEnv("VAPID_PUBLIC_KEY", keys.publicKey);
+    const deps = await outboxDepsFromSettings({
+      db: dbWith([]),
+      encryption: null,
+      url: "https://example.test",
+      serviceKey: "service-key",
+    });
+
+    expect(deps.push).toBeUndefined();
+    expect(await diagnosePush(dbWith([]), null)).toBe("not_configured");
   });
 });

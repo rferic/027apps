@@ -72,6 +72,17 @@ describe("/app/settings/devices", () => {
     expect((html.match(/>Remove<\/button>/g) ?? []).length).toBe(1);
   });
 
+  it("labels a browser subscription as Web", async () => {
+    loadAppDevicesMock.mockResolvedValue([
+      { ...device("d-web", null), platform: "web" as const, push_token: "{}" },
+    ]);
+
+    const html = renderToStaticMarkup(await AppDevicesPage());
+
+    expect(html).toContain("Web");
+    expect(html).toContain("Remove");
+  });
+
   it("keeps the section honest when there is no push device", async () => {
     loadAppDevicesMock.mockResolvedValue([]);
 

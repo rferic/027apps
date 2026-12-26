@@ -659,7 +659,7 @@ export const deviceSchema = component(
     .object({
       id: z.uuid(),
       user_id: z.uuid(),
-      platform: z.enum(["android", "ios"]),
+      platform: z.enum(["android", "ios", "web"]),
       push_token: z.string().nullable(),
       push_enabled: z.boolean(),
       last_seen_at: isoDate,

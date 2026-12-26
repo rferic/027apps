@@ -21,7 +21,8 @@ y [`docs/superpowers/specs/2026-10-26-backups.md`](superpowers/specs/2026-10-26-
 | **Supabase `027apps-dev`** (cloud) | **Project ref `wrigkwhrihawvwiciouy`** (`https://wrigkwhrihawvwiciouy.supabase.co`, eu-west) | Env vars solo en Vercel y en el gestor del propietario (nunca en git) | Se recupera con `supabase link --project-ref wrigkwhrihawvwiciouy` + migraciones |
 | **Supabase `027apps-prod`** (cloud) | **Project ref `pmsxqwcvsvtiipgfgwdt`** (`https://pmsxqwcvsvtiipgfgwdt.supabase.co`, **eu-west-2**, creado 2026-11-09; 19 migraciones aplicadas; contraseña en el gestor) | Env vars solo en Vercel Production y en el gestor (nunca en git); sin secretos compartidos con dev | Se recupera desde el backup + migraciones `supabase link --project-ref pmsxqwcvsvtiipgfgwdt` |
 | Resend | Email transaccional de Auth (invitaciones, resets) | Free: 100 emails/día (3.000/mes) | Se recrea la cuenta y el dominio; el DNS sigue en Vercel |
-| Firebase (FCM) | Push | Free (opcional) | Se recrea el proyecto; los valores van en settings |
+| Firebase (FCM) | Push (Android) | Free (opcional) | Se recrea el proyecto; los valores van en settings |
+| VAPID (Web Push) | Push (PWA instalada en iPhone) | Free (opcional) | Par de claves en variables de entorno `VAPID_*`; `pnpm vapid:generate` |
 | Cloudflare R2 (o Backblaze B2) | Backups cifrados de la BD | R2: 10 GB gratis, sin coste de egress | **Punto único de los backups**: ver copia secundaria (§8) |
 | healthchecks.io (opcional) | Vigilancia de que el backup corre | Free | Se pierde la alerta proactiva; queda el email de fallo de GitHub |
 

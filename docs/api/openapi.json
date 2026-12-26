@@ -2939,7 +2939,8 @@
           "platform": {
             "enum": [
               "android",
-              "ios"
+              "ios",
+              "web"
             ],
             "type": "string"
           },
@@ -3007,7 +3008,8 @@
                 "platform": {
                   "enum": [
                     "android",
-                    "ios"
+                    "ios",
+                    "web"
                   ],
                   "type": "string"
                 },
@@ -3064,7 +3066,8 @@
           "platform": {
             "enum": [
               "android",
-              "ios"
+              "ios",
+              "web"
             ],
             "type": "string"
           },
@@ -3110,7 +3113,8 @@
               "platform": {
                 "enum": [
                   "android",
-                  "ios"
+                  "ios",
+                  "web"
                 ],
                 "type": "string"
               },

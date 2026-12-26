@@ -19,11 +19,16 @@ export interface HooksPort {
   run(event: OutboxEvent): Promise<string[]>;
 }
 
+export type PushResult = {
+  token: string;
+  error?: "UNREGISTERED" | "INVALID_ARGUMENT" | "RETRY";
+};
+
 export interface PushPort {
-  send(
-    tokens: string[],
-    data: Record<string, string>,
-  ): Promise<{ token: string; error?: "UNREGISTERED" | "INVALID_ARGUMENT" | "RETRY" }[]>;
+  /** FCM tokens of the android and ios devices. */
+  send(tokens: string[], data: Record<string, string>): Promise<PushResult[]>;
+  /** Web Push subscription JSON of the web devices; absent when VAPID is unset. */
+  sendWeb?(subscriptions: string[], data: Record<string, string>): Promise<PushResult[]>;
 }
 
 export interface RealtimeDeps {
@@ -181,7 +186,10 @@ function reachable(param: number): string {
              where m.device_id = d.id and m.kind = $${param}))`;
 }
 
-async function recipients(deps: RealtimeDeps, event: OutboxEvent): Promise<string[]> {
+async function recipients(
+  deps: RealtimeDeps,
+  event: OutboxEvent,
+): Promise<{ token: string; platform: string }[]> {
   const db = deps.db;  let rows: Record<string, unknown>[];
   // A device only receives what its master switch and mutes allow. The kind is
   // resolved here, not in the client: the server must never spend FCM quota on
@@ -189,7 +197,7 @@ async function recipients(deps: RealtimeDeps, event: OutboxEvent): Promise<strin
   const kind = notificationKind(event.type);
   if (event.target === "admins") {
     ({ rows } = await db.query(
-      `select distinct d.push_token from public.devices d
+      `select distinct d.push_token, d.platform from public.devices d
          join public.profiles p on p.id = d.user_id
         where p.role in ('admin', 'super_admin')
           and p.deactivated_at is null
@@ -198,7 +206,7 @@ async function recipients(deps: RealtimeDeps, event: OutboxEvent): Promise<strin
     ));
   } else if (event.target === "all") {
     ({ rows } = await db.query(
-      `select distinct d.push_token from public.devices d
+      `select distinct d.push_token, d.platform from public.devices d
          join public.profiles p on p.id = d.user_id
         where p.deactivated_at is null
           ${reachable(1)}`,
@@ -209,7 +217,7 @@ async function recipients(deps: RealtimeDeps, event: OutboxEvent): Promise<strin
     // access mirrors the rest of the platform (active module and admin,
     // public module or an active grant). A null module key is a Core notice.
     ({ rows } = await db.query(
-      `select distinct d.push_token from public.devices d
+      `select distinct d.push_token, d.platform from public.devices d
          join public.profiles p on p.id = d.user_id
         where d.user_id = $1 and p.deactivated_at is null
           and ($3::text is null or exists (
@@ -255,7 +263,7 @@ async function recipients(deps: RealtimeDeps, event: OutboxEvent): Promise<strin
       : null;
     try {
       ({ rows } = await db.query(
-        `select distinct d.push_token
+        `select distinct d.push_token, d.platform
            from public.devices d
            join public.profiles p on p.id = d.user_id
           where p.deactivated_at is null
@@ -275,7 +283,12 @@ async function recipients(deps: RealtimeDeps, event: OutboxEvent): Promise<strin
       rows = [];
     }
   }
-  return rows.map((row) => String(row.push_token));
+  return rows.map((row) => ({
+    token: String(row.push_token),
+    // A row from the database always names its platform; a fake/legacy row
+    // without one is treated as a native token, never silently as web.
+    platform: row.platform === undefined || row.platform === null ? "android" : String(row.platform),
+  }));
 }
 
 async function markPublished(db: QueryClient, eventId: string): Promise<void> {
@@ -361,8 +374,8 @@ export async function publishPending(
       }
 
       if (event.notify?.includes("push") && deps.push) {
-        const tokens = await recipients(deps, event);
-        if (tokens.length > 0) {
+        const targets = await recipients(deps, event);
+        if (targets.length > 0) {
           // Only the context a notification needs: the client composes the text
           // and decides whether an amount may be shown (its privacy switch).
           const resource = (event.resource ?? {}) as Record<string, unknown>;
@@ -414,6 +427,8 @@ export async function publishPending(
               ...(amount !== undefined ? { amount: String(amount) } : {}),
               ...(text(resource.currency) ? { currency: text(resource.currency)! } : {}),
               ...(text(resource.movement_id) ? { resource_id: text(resource.movement_id)! } : {}),
+              // The id a NotNow push opens: the task screen, not only its list.
+              ...(text(resource.task_id) ? { task_id: text(resource.task_id)! } : {}),
               ...(text(resource.group_id) ? { target: text(resource.group_id)! } : {}),
               // The previous month (`YYYY-MM`) a missing-statement reminder
               // names; the client formats it in the device language.
@@ -425,7 +440,17 @@ export async function publishPending(
             };
           }
 
-          const results = await deps.push.send(tokens, data);
+          const native = targets.filter((target) => target.platform !== "web").map((target) => target.token);
+          const web = targets.filter((target) => target.platform === "web").map((target) => target.token);
+          const results: PushResult[] = [];
+          if (native.length > 0) {
+            results.push(...(await deps.push.send(native, data)));
+          }
+          // A web subscription without a configured VAPID sender is left
+          // untouched: the device still has no permission to receive here.
+          if (web.length > 0 && deps.push.sendWeb) {
+            results.push(...(await deps.push.sendWeb(web, data)));
+          }
           const invalid = results
             .filter((result) => result.error === "UNREGISTERED" || result.error === "INVALID_ARGUMENT")
             .map((result) => result.token);
