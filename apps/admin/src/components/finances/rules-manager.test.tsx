@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TranslationMap } from "@027apps/i18n/types.js";
 import { localizedCatalogue } from "@027apps/finances/catalogue.js";
+import type { ConceptPatternView } from "@027apps/finances/concepts.js";
 import type { Rule } from "@027apps/finances/rules.js";
 import { FinancesRulesManager } from "./rules-manager";
 
@@ -14,6 +15,7 @@ import { FinancesRulesManager } from "./rules-manager";
 const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const ENVELOPE = "77777777-7777-4777-8777-777777777777";
 const RULE = "66666666-6666-4666-8666-666666666666";
+const CONCEPT = "88888888-8888-4888-8888-888888888888";
 const USER = "33333333-3333-4333-8333-333333333333";
 const messages = JSON.parse(
   readFileSync(resolve(process.cwd(), "../../packages/finances/locales/es.json"), "utf8"),
@@ -148,6 +150,34 @@ function renderManager() {
   );
 }
 
+const concept: ConceptPatternView = {
+  id: CONCEPT,
+  pattern: "bizum",
+  match: "prefix",
+  category_variable: true,
+  reason: "Generic bank pattern: the category is variable by default.",
+  source: "seed",
+  updated_by: USER,
+  created_at: "2026-12-14T09:00:00.000Z",
+  updated_at: "2026-12-14T10:00:00.000Z",
+};
+
+function renderManagerWithRule(canEdit: boolean) {
+  render(
+    <FinancesRulesManager
+      rules={[createdRule()]}
+      accounts={[{ id: ACCOUNT, name: "Familia" }]}
+      catalogue={catalogue}
+      concepts={[concept]}
+      conceptAuthors={{ [USER]: "Ana" }}
+      envelopes={[{ id: ENVELOPE, account_id: ACCOUNT, name: "Coche", color_slot: "teal" }]}
+      messages={messages}
+      locale="es"
+      canEdit={canEdit}
+    />,
+  );
+}
+
 describe("FinancesRulesManager manual rule creation", () => {
   it("opens an empty create-rule dialog with the shared classification fields", () => {
     renderManager();
@@ -236,5 +266,24 @@ describe("FinancesRulesManager manual rule creation", () => {
 
     expect(container?.textContent).toContain("pattern must be 1..160 characters");
     expect(container!.querySelector("dialog[open]")).not.toBeNull();
+  });
+});
+
+describe("FinancesRulesManager viewer role", () => {
+  it("hides create, edit, silence and delete actions for a viewer", () => {
+    renderManagerWithRule(false);
+    expect(byTestId(`finances-rule-${RULE}`)?.textContent).toContain("mercadona");
+    expect(byTestId("finances-new-rule")).toBeNull();
+    expect(byTestId(`finances-edit-rule-${RULE}`)).toBeNull();
+    expect(byTestId(`finances-toggle-rule-${RULE}`)).toBeNull();
+    expect(byTestId(`finances-delete-rule-${RULE}`)).toBeNull();
+  });
+
+  it("keeps create, edit, silence and delete actions for an editor", () => {
+    renderManagerWithRule(true);
+    expect(byTestId("finances-new-rule")).not.toBeNull();
+    expect(byTestId(`finances-edit-rule-${RULE}`)).not.toBeNull();
+    expect(byTestId(`finances-toggle-rule-${RULE}`)).not.toBeNull();
+    expect(byTestId(`finances-delete-rule-${RULE}`)).not.toBeNull();
   });
 });

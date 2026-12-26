@@ -38,6 +38,7 @@ export interface FinancesRulesManagerProps {
   concepts: ConceptPatternView[];
   conceptAuthors: Record<string, string>;
   envelopes?: EnvelopeOption[];
+  canEdit?: boolean;
   messages: TranslationMap;
   locale: Locale;
 }
@@ -114,6 +115,7 @@ export function FinancesRulesManager({
   concepts: initialConcepts,
   conceptAuthors,
   envelopes = [],
+  canEdit = true,
   messages,
   locale,
 }: FinancesRulesManagerProps) {
@@ -301,14 +303,16 @@ export function FinancesRulesManager({
           <h2 id="finances-rules-title" className="text-sm font-bold">
             {tr("Rules")}
           </h2>
-          <Button
-            type="button"
-            className="min-h-11"
-            data-testid="finances-new-rule"
-            onClick={openCreate}
-          >
-            {tr("New rule")}
-          </Button>
+          {canEdit ? (
+            <Button
+              type="button"
+              className="min-h-11"
+              data-testid="finances-new-rule"
+              onClick={openCreate}
+            >
+              {tr("New rule")}
+            </Button>
+          ) : null}
         </div>
         {rules.length === 0 ? (
           <p role="status" className="rounded-card border border-border bg-surface p-4 text-xs text-muted-foreground">
@@ -326,7 +330,9 @@ export function FinancesRulesManager({
                   <th scope="col" className="px-2 py-2">{tr("Origin")}</th>
                   <th scope="col" className="px-2 py-2">{tr("Hits")}</th>
                   <th scope="col" className="px-2 py-2">{tr("Status")}</th>
-                  <th scope="col" className="px-2 py-2">{tr("Actions")}</th>
+                  {canEdit ? (
+                    <th scope="col" className="px-2 py-2">{tr("Actions")}</th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -348,40 +354,42 @@ export function FinancesRulesManager({
                       </Badge>
                     </td>
                     <td className="px-2 py-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          className="min-h-11"
-                          data-testid={`finances-edit-rule-${rule.id}`}
-                          disabled={busy}
-                          onClick={() => openEdit(rule)}
-                        >
-                          {tr("Edit")}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          className="min-h-11"
-                          data-testid={`finances-toggle-rule-${rule.id}`}
-                          disabled={busy}
-                          onClick={() => void toggleActive(rule)}
-                        >
-                          {rule.active ? tr("Silence") : tr("Activate")}
-                        </Button>
-                        {rule.origin === "manual" ? (
+                      {canEdit ? (
+                        <div className="flex flex-wrap gap-1.5">
                           <Button
                             type="button"
-                            variant="destructive"
+                            variant="secondary"
                             className="min-h-11"
-                            data-testid={`finances-delete-rule-${rule.id}`}
+                            data-testid={`finances-edit-rule-${rule.id}`}
                             disabled={busy}
-                            onClick={() => openDelete(rule)}
+                            onClick={() => openEdit(rule)}
                           >
-                            {tr("Delete")}
+                            {tr("Edit")}
                           </Button>
-                        ) : null}
-                      </div>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="min-h-11"
+                            data-testid={`finances-toggle-rule-${rule.id}`}
+                            disabled={busy}
+                            onClick={() => void toggleActive(rule)}
+                          >
+                            {rule.active ? tr("Silence") : tr("Activate")}
+                          </Button>
+                          {rule.origin === "manual" ? (
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              className="min-h-11"
+                              data-testid={`finances-delete-rule-${rule.id}`}
+                              disabled={busy}
+                              onClick={() => openDelete(rule)}
+                            >
+                              {tr("Delete")}
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

@@ -158,8 +158,9 @@ first so demo data does not block the uninstall.
   classification correction), `recurring` (`/panel/finances/recurring`:
   recurring expenses and upcoming charges with estimated monthly/annual cost,
   confirm/silence/restore), `budgets`, `rules` (`/panel/finances/rules`: create
-  manual rules, edit/silence/delete them and the variable concepts section
-  backed by `concept_patterns`), `envelopes` (`/panel/finances/envelopes`: list
+  manual rules and edit/silence/delete them as owner or member, the variable
+  concepts section backed by `concept_patterns`, viewer read-only),
+  `envelopes` (`/panel/finances/envelopes`: list
   the group's report envelopes and create or edit their name and colour through
   `POST/PATCH /envelopes`, viewer read-only), `report` (filters,
   spending by envelope/category/beneficiary, category drill-down, yearly cost
