@@ -53,7 +53,7 @@ interface UserAgent {
   decrypt(body: Buffer): string;
 }
 
-function userAgent(endpoint = "https://push.example.test/subscriptions/abc"): UserAgent {
+function userAgent(endpoint = "https://fcm.googleapis.com/fcm/send/abc"): UserAgent {
   const ua = createECDH("prime256v1");
   ua.generateKeys();
   const publicKey = ua.getPublicKey();
@@ -131,7 +131,7 @@ describe("parseWebPushSubscription", () => {
   it("rejects a non-https endpoint, missing keys or truncated key material", () => {
     const ua = userAgent();
     expect(
-      parseWebPushSubscription({ ...ua.subscription, endpoint: "http://push.example.test/x" }),
+      parseWebPushSubscription({ ...ua.subscription, endpoint: "http://fcm.googleapis.com/x" }),
     ).toBeNull();
     expect(parseWebPushSubscription({ endpoint: ua.subscription.endpoint })).toBeNull();
     expect(
@@ -143,6 +143,37 @@ describe("parseWebPushSubscription", () => {
     expect(parseWebPushSubscription("not-json")).toBeNull();
     // A subscription is not an FCM token: arbitrary strings never pass.
     expect(parseWebPushSubscription("fcm-token-0001")).toBeNull();
+  });
+
+  it("refuses an endpoint outside the browser push services (A10)", () => {
+    const ua = userAgent();
+    for (const endpoint of [
+      "https://attacker.example/collect",
+      "https://fcm.googleapis.com.attacker.example/x",
+      "https://169.254.169.254/latest/meta-data",
+      "http://fcm.googleapis.com/fcm/send/abc",
+    ]) {
+      expect(parseWebPushSubscription({ ...ua.subscription, endpoint })).toBeNull();
+    }
+    for (const endpoint of [
+      "https://fcm.googleapis.com/fcm/send/abc",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      "https://web.push.apple.com/abc",
+      "https://wns2-bl2p.notify.windows.com/w/?token=abc",
+    ]) {
+      expect(parseWebPushSubscription({ ...ua.subscription, endpoint })).not.toBeNull();
+    }
+  });
+
+  it("refuses a 65-byte P-256 point that is not on the curve", () => {
+    const ua = userAgent();
+    const offCurve = base64url(Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]));
+    expect(
+      parseWebPushSubscription({
+        ...ua.subscription,
+        keys: { ...ua.subscription.keys, p256dh: offCurve },
+      }),
+    ).toBeNull();
   });
 });
 
@@ -196,7 +227,7 @@ describe("createWebPushPush", () => {
       exp: number;
       sub: string;
     };
-    expect(parsedClaims.aud).toBe("https://push.example.test");
+    expect(parsedClaims.aud).toBe("https://fcm.googleapis.com");
     expect(parsedClaims.sub).toBe("mailto:ops@example.test");
     expect(parsedClaims.exp).toBeGreaterThan(Math.floor(Date.UTC(2026, 11, 26, 10, 0, 0) / 1000));
     // Verify the ES256 signature against the raw P-256 VAPID public key.
@@ -217,10 +248,10 @@ describe("createWebPushPush", () => {
   });
 
   it("maps push-service answers to the outbox result shape", async () => {
-    const tokens = [userAgent("https://push.example.test/gone").token,
-      userAgent("https://push.example.test/bad").token,
-      userAgent("https://push.example.test/busy").token,
-      userAgent("https://push.example.test/unauthorized").token];
+    const tokens = [userAgent("https://fcm.googleapis.com/gone").token,
+      userAgent("https://fcm.googleapis.com/bad").token,
+      userAgent("https://fcm.googleapis.com/busy").token,
+      userAgent("https://fcm.googleapis.com/unauthorized").token];
     const { fetchFn } = fakeFetch([
       { status: 410 },
       { status: 400 },
@@ -255,9 +286,33 @@ describe("createWebPushPush", () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
+  it("rejects a stored subscription whose point is off-curve or whose endpoint is foreign without aborting the batch", async () => {
+    const ua = userAgent();
+    const offCurve = base64url(Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]));
+    const offCurveToken = serializeWebPushSubscription({
+      endpoint: ua.subscription.endpoint,
+      keys: { ...ua.subscription.keys, p256dh: offCurve },
+    });
+    const foreignToken = serializeWebPushSubscription({
+      ...ua.subscription,
+      endpoint: "https://attacker.example/collect",
+    });
+    const { fetchFn } = fakeFetch([{ status: 201 }]);
+    const push = createWebPushPush(keys, fetchFn)!;
+
+    const results = await push.send([offCurveToken, foreignToken, ua.token], { key: "push.x" });
+
+    expect(results).toEqual([
+      { token: offCurveToken, error: "INVALID_ARGUMENT" },
+      { token: foreignToken, error: "INVALID_ARGUMENT" },
+      { token: ua.token },
+    ]);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a bounded concurrency while sending many subscriptions", async () => {
     const agents = Array.from({ length: 25 }, (_, index) =>
-      userAgent(`https://push.example.test/${index}`),
+      userAgent(`https://fcm.googleapis.com/${index}`),
     );
     let active = 0;
     let peak = 0;

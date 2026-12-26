@@ -146,9 +146,10 @@ iOS. En iPhone la entrada a la app está en el hero y en la sección iPhone, y l
 vive en `/app` y en `/login`, nunca en una barra fija sobre la landing.
 
 **Push web y consumo del proveedor siguen `planned`** y no se presentan como disponibles. El push
-web depende de instalar la PWA en iPhone y conceder permiso después (iOS 16.4+), y el consumo del
-proveedor es una sección del panel para `super_admin` que aún no existe. La landing no promete
-ninguno de los dos.
+web está implementado y depende de instalar la PWA en iPhone y conceder permiso después (iOS
+16.4+); falta la verificación en un iPhone real. El consumo del proveedor es una sección del panel
+para `super_admin` ya implementada, pendiente de la verificación con el token real del propietario.
+La landing no promete ninguno de los dos hasta cerrar esas puertas.
 
 **Las tres páginas usan capturas reales** de la app y el panel: veintisiete pantallas, cada
 una en claro y oscuro (54 PNG), servidas desde `apps/admin/public/showcase/` (ver su `README.md`).
