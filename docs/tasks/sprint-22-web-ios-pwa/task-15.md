@@ -76,7 +76,10 @@ encendido, sin salir de la app.
 - **Caché**: 60 min para lecturas con éxito (`ok`, `no_billing`, `no_data`) y 5 min para fallos,
   con `readAt` visible en la interfaz; guardar o borrar credencial la invalida.
 - **Hobby**: cargos vacíos con métricas de uso se muestran como «sin facturación» con las métricas
-  en lugar de una gráfica de euros a cero. `no_data` se distingue cuando tampoco hay uso.
+  en lugar de una gráfica de euros a cero. `no_data` se distingue cuando tampoco hay uso. La API
+  real de Hobby contesta `404` con `error.code = "costs_not_found"` a `GET /v1/billing/charges`;
+  el adaptador lo trata igual que `402`/cuerpo vacío (`no_billing`, token válido en `verify()`), y
+  cualquier otro `404` sigue siendo `provider_error` sin echar el cuerpo atrás.
 - **Tests**: `packages/core/src/provider/{usage,api,vercel}.test.ts`,
   `apps/admin/src/components/provider-consumption-panel.test.tsx`,
   `apps/admin/src/app/(panel)/panel/settings/provider/page.test.tsx`,
@@ -87,10 +90,12 @@ encendido, sin salir de la app.
     instancia» separado: hoy ese rol no existe en el modelo.
   - Token de solo lectura de Vercel con alcance de equipo/proyecto; la petición no envía `teamId`
     (la API lo infiere del token si aplica). Un token de proyecto puede no ver facturación.
-  - No se hizo la llamada real con un token de Vercel válido (no hay token disponible): los tests
-    usan el adaptador falso y `fetch` inyectado; la respuesta real de Hobby/facturación y la forma
-    exacta de `POST /v1/usage-metrics/query` quedan por validar con el token del propietario antes
-    de dar por buena la tarea.
+  - La llamada real con el token del propietario (cuenta `eric-rf`, plan Hobby, 2026-12-26) devolvió
+    `GET /v1/billing/charges` → `404` `{"error":{"code":"costs_not_found","message":"Costs not found"}}`
+    (también con `teamId`) y `POST /v1/usage-metrics/query` → `200` con `results.totalValue`
+    numérico (probado `function_invocations` → `470`), forma compatible con el parser. El
+    adaptador ya mapea `404 costs_not_found` a `no_billing`; los tests usan esas respuestas como
+    fixtures sin token real.
 
 **Estado en staging (PR #609, sprint 29).** Mergeada en `staging` el 2026-12-26. Queda **parcial**:
 sin un token real de Vercel no se validó la respuesta real del plan Hobby ni la forma exacta de
@@ -98,3 +103,8 @@ sin un token real de Vercel no se validó la respuesta real del plan Hobby ni la
 propietario (sección solo `super_admin`; token de solo lectura de equipo/proyecto sin `teamId`). La
 landing y `docs/ai/landing.md` mantienen el consumo del proveedor como `planned` y no lo anuncian;
 el seguimiento queda en el [sprint 29](../sprint-29-finanzas-y-landing/README.md).
+
+**Corrección Hobby (2026-12-26).** El adaptador trata `404` con `error.code = "costs_not_found"`
+como `no_billing` (leyendo el cuerpo de forma segura, sin eco) y conserva `402`, `401`/`403`, `5xx`
+y el resto de estados; `verify()` acepta el token de Hobby y `read()` devuelve `no_billing` con las
+métricas de uso. Tests con fixtures de las respuestas reales en `vercel.test.ts`.

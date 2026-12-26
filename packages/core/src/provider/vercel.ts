@@ -4,7 +4,9 @@
  * Reads two documented/plan-exposed sources with the stored read-only token:
  * - `GET /v1/billing/charges`: FOCUS v1.3 newline-delimited daily charges, up
  *   to one year per request. An empty 200 body means the plan/range has no
- *   recorded charges (Hobby never bills), and 402 means the plan has no billing.
+ *   recorded charges (Hobby never bills), 402 means the plan has no billing,
+ *   and a 404 whose error code is `costs_not_found` (Hobby's real answer) also
+ *   means no billing. Any other 404 is a provider error.
  * - `POST /v1/usage-metrics/query`: the usage metrics the plan exposes (the
  *   same endpoint the Vercel CLI reads), one query per known metric. A metric
  *   the plan does not expose is skipped, never promoted to a provider error.
@@ -121,6 +123,20 @@ function statusErrorCode(status: number): string {
   return "provider_unavailable";
 }
 
+/** Reads only the provider error code; the body is consumed and never echoed. */
+async function readErrorCode(response: Response): Promise<string | null> {
+  try {
+    const parsed: unknown = JSON.parse(await response.text());
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const error = (parsed as Record<string, unknown>).error;
+    if (typeof error !== "object" || error === null) return null;
+    const code = (error as Record<string, unknown>).code;
+    return typeof code === "string" ? code : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchCharges(
   fetcher: typeof fetch,
   timeoutMs: number,
@@ -145,6 +161,10 @@ async function fetchCharges(
     return { kind: "invalid_credentials" };
   }
   if (response.status === 402) return { kind: "no_billing" };
+  if (response.status === 404) {
+    if ((await readErrorCode(response)) === "costs_not_found") return { kind: "no_billing" };
+    return { kind: "error", errorCode: statusErrorCode(response.status) };
+  }
   if (response.status !== 200) {
     return { kind: "error", errorCode: statusErrorCode(response.status) };
   }
