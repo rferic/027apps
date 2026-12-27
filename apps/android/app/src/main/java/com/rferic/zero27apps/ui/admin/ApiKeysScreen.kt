@@ -47,6 +47,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -98,14 +99,14 @@ fun ApiKeysScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(strings.adminKeys, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            SelectableText(strings.adminKeys, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 44.dp)) {
                 Text(strings.adminKeyNew)
             }
         }
 
         when {
-            error != null -> Text(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+            error != null -> SelectableText(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
             loading || keys.isEmpty() -> LoadingState(loading = loading, empty = strings.adminKeysEmpty)
             else -> LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -163,8 +164,8 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(ApiKeys.display(key), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(
+                SelectableText(ApiKeys.display(key), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(
                     ApiKeys.meta(key, strings, Locale.getDefault(), ZoneId.systemDefault()),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -175,7 +176,7 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
                     Text(strings.adminRevoke, color = palette.destructive)
                 }
             } else {
-                Text(strings.adminStatusRevoked, fontSize = 10.sp, color = palette.mutedForeground)
+                SelectableText(strings.adminStatusRevoked, fontSize = 10.sp, color = palette.mutedForeground)
             }
         }
     }
@@ -183,8 +184,8 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
     if (confirming) {
         AppAlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text(strings.adminRevoke) },
-            text = { Text(key.name) },
+            title = { SelectableText(strings.adminRevoke) },
+            text = { SelectableText(key.name) },
             confirmButton = {
                 DialogConfirmButton(
                     label = strings.adminRevoke,
@@ -218,7 +219,7 @@ private fun CreateApiKeyDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.adminKeyNew) },
+        title = { SelectableText(strings.adminKeyNew) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -237,9 +238,9 @@ private fun CreateApiKeyDialog(
                         }
                     }
                 }
-                Text(strings.adminKeyScopes, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(strings.adminKeyScopes, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 for ((group, list) in grouped) {
-                    Text(group, fontSize = 10.sp, color = LocalPalette.current.mutedForeground)
+                    SelectableText(group, fontSize = 10.sp, color = LocalPalette.current.mutedForeground)
                     for (item in list) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
@@ -248,11 +249,11 @@ private fun CreateApiKeyDialog(
                                     chosen = if (on) chosen + item else chosen - item
                                 },
                             )
-                            Text(item, fontSize = 11.sp)
+                            SelectableText(item, fontSize = 11.sp)
                         }
                     }
                 }
-                failure?.let { Text(it, color = LocalPalette.current.destructive, fontSize = 11.sp) }
+                failure?.let { SelectableText(it, color = LocalPalette.current.destructive, fontSize = 11.sp) }
             }
         },
         confirmButton = {
@@ -288,11 +289,11 @@ private fun ShowSecretDialog(secret: String, onDismiss: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.adminKeyNew) },
+        title = { SelectableText(strings.adminKeyNew) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(strings.adminKeySecretOnce, fontSize = 12.sp)
-                Text(
+                SelectableText(strings.adminKeySecretOnce, fontSize = 12.sp)
+                SelectableText(
                     secret,
                     fontSize = 11.sp,
                     modifier = Modifier

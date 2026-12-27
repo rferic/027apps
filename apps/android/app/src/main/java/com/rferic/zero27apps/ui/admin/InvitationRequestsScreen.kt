@@ -38,6 +38,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -79,11 +80,11 @@ fun InvitationRequestsScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(strings.adminRequests, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            SelectableText(strings.adminRequests, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
 
         when {
-            error != null -> Text(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+            error != null -> SelectableText(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
             loading || requests.isEmpty() -> LoadingState(loading = loading, empty = strings.adminRequestsEmpty)
             else -> LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -135,8 +136,8 @@ private fun RequestRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(AdminHome.who(request), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(
+                SelectableText(AdminHome.who(request), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(
                     "+${request.amount}" + (request.reason?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -152,7 +153,7 @@ private fun RequestRow(
     if (rejecting) {
         AppAlertDialog(
             onDismissRequest = { rejecting = false },
-            title = { Text(strings.adminRequestReject) },
+            title = { SelectableText(strings.adminRequestReject) },
             text = {
                 OutlinedTextField(
                     value = reason,

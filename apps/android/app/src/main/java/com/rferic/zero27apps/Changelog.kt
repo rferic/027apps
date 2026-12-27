@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.43",
+            date = "2026-12-27",
+            notes = mapOf(
+                "en" to listOf("Read-only text across the app can now be selected with a long press and copied: Papers document details (number, issuer, subject, dates and state), Dates, Finances, OweNo balances, NotNow task details and Settings and Administration values and statuses. Lists and rows that respond to a tap keep their tap; no Copy button is added."),
+                "es" to listOf("El texto de solo lectura de la app ya se puede seleccionar con una pulsación larga y copiar: la ficha de los documentos de Papeles (número, emisor, asunto, fechas y estado), Fechas, Finanzas, los balances de OweNo, el detalle de tareas de NotNow y los valores y estados de Ajustes y Administración. Las listas y filas que responden a un toque conservan su toque; no se añade ningún botón «Copiar»."),
+                "ca" to listOf("El text de només lectura de l'app ja es pot seleccionar amb una pulsació llarga i copiar: la fitxa dels documents de Papers (número, emissor, assumpte, dates i estat), Dates, Finances, els balanços d'OweNo, el detall de tasques de NotNow i els valors i estats d'Ajustos i Administració. Les llistes i files que responen a un toc conserven el seu toc; no s'afegeix cap botó «Copiar»."),
+                "gl" to listOf("O texto de só lectura da app xa se pode seleccionar cunha pulsación longa e copiar: a ficha dos documentos de Papers (número, emisor, asunto, datas e estado), Datas, Finanzas, os balances de OweNo, o detalle de tarefas de NotNow e os valores e estados de Axustes e Administración. As listas e filas que responden a un toque conservan o seu toque; non se engade ningún botón «Copiar»."),
+                "eu" to listOf("Aplikazioko testu irakurtzeko soilik hautatu daiteke orain luze sakatuta eta kopiatu: Paperak dokumentuen fitxa (zenbakia, igorlea, gaia, datak eta egoera), Datak, Finantzak, OweNoren balantzeak, NotNowren zereginen xehetasuna eta Ezarpen eta Administrazioaren balioak eta egoerak. Ukipenari erantzuten dioten zerrendek eta ilarak ukipen bera mantentzen dute; ez da «Kopiatu» botoirik gehitzen."),
+                "pt" to listOf("O texto só de leitura da app já pode ser selecionado com uma pressão longa e copiado: a ficha dos documentos de Papers (número, emissor, assunto, datas e estado), Datas, Finanças, os saldos do OweNo, o detalhe de tarefas do NotNow e os valores e estados de Definições e Administração. As listas e linhas que respondem a um toque mantêm o seu toque; não se acrescenta nenhum botão «Copiar»."),
+                "fr" to listOf("Le texte en lecture seule de l'application peut désormais être sélectionné par un appui long et copié : la fiche des documents de Papiers (numéro, émetteur, objet, dates et état), Dates, Finances, les soldes d'OweNo, le détail des tâches de NotNow et les valeurs et états de Réglages et Administration. Les listes et lignes qui réagissent à un appui conservent leur appui ; aucun bouton « Copier » n'est ajouté."),
+                "it" to listOf("Il testo di sola lettura dell'app può ora essere selezionato con una pressione prolungata e copiato: la scheda dei documenti di Carte (numero, emittente, oggetto, date e stato), Date, Finanze, i saldi di OweNo, il dettaglio delle attività di NotNow e i valori e stati di Impostazioni e Amministrazione. Gli elenchi e le righe che rispondono a un tocco mantengono il loro tocco; non viene aggiunto alcun pulsante «Copia»."),
+                "de" to listOf("Schreibgeschützter Text in der App kann jetzt per langem Drücken ausgewählt und kopiert werden: die Dokumentdetails in Papiere (Nummer, Aussteller, Betreff, Daten und Status), Termine, Finanzen, die Salden in OweNo, die Aufgabendetails in NotNow sowie Werte und Status in Einstellungen und Verwaltung. Listen und Zeilen, die auf Tippen reagieren, behalten ihr Tippverhalten; es wird keine Schaltfläche „Kopieren“ hinzugefügt."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.42",
             date = "2026-12-27",
             notes = mapOf(

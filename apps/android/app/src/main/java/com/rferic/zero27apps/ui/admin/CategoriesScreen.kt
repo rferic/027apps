@@ -42,6 +42,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -92,7 +93,7 @@ fun CategoriesScreen(
             IconButton(onClick = { if (open != null) open = null else onBack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(
+            SelectableText(
                 open?.name ?: strings.adminAccess,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -105,7 +106,7 @@ fun CategoriesScreen(
 
         val current = open
         when {
-            error != null -> Text(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+            error != null -> SelectableText(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
             current != null -> CategoryDetail(
                 api = api,
                 category = current,
@@ -211,8 +212,8 @@ private fun CategoryRow(
     if (confirmingDelete) {
         AppAlertDialog(
             onDismissRequest = { confirmingDelete = false },
-            title = { Text(strings.todoDelete) },
-            text = { Text(category.name) },
+            title = { SelectableText(strings.todoDelete) },
+            text = { SelectableText(category.name) },
             confirmButton = {
                 DialogConfirmButton(
                     label = strings.todoDelete,
@@ -279,17 +280,17 @@ private fun CategoryDetail(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (failure != null) Text(failure!!, color = palette.destructive, fontSize = 12.sp)
+        if (failure != null) SelectableText(failure!!, color = palette.destructive, fontSize = 12.sp)
 
-        Text(strings.adminCategoryMembers, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        SelectableText(strings.adminCategoryMembers, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         if (members.isEmpty()) {
-            Text(strings.adminCategoryMemberEmpty, fontSize = 12.sp, color = palette.mutedForeground)
+            SelectableText(strings.adminCategoryMemberEmpty, fontSize = 12.sp, color = palette.mutedForeground)
         } else {
             for (member in members) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(member.displayName, fontSize = 13.sp)
-                        Text(adminRoleLabel(member.role, strings), fontSize = 10.sp, color = palette.mutedForeground)
+                        SelectableText(member.displayName, fontSize = 13.sp)
+                        SelectableText(adminRoleLabel(member.role, strings), fontSize = 10.sp, color = palette.mutedForeground)
                     }
                     TextButton(
                         enabled = !busy,
@@ -318,11 +319,11 @@ private fun CategoryDetail(
         val candidates = Categories.addable(people, members)
         if (Categories.canSearch(search) && !searching) {
             if (candidates.isEmpty()) {
-                Text(strings.adminPeopleEmpty, fontSize = 11.sp, color = palette.mutedForeground)
+                SelectableText(strings.adminPeopleEmpty, fontSize = 11.sp, color = palette.mutedForeground)
             } else {
                 for (person in candidates) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(person.displayName, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        SelectableText(person.displayName, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         AdminChip(strings.add, selected = false) {
                             scope.launch {
                                 busy = true
@@ -338,13 +339,13 @@ private fun CategoryDetail(
             }
         }
 
-        Text(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        SelectableText(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         for (module in active) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(module.name, fontSize = 13.sp)
+                    SelectableText(module.name, fontSize = 13.sp)
                     if (!module.delegable) {
-                        Text(
+                        SelectableText(
                             strings.adminNotDelegable,
                             fontSize = 10.sp,
                             color = palette.mutedForeground,
@@ -369,7 +370,7 @@ private fun CategoryDetail(
             }
         }
         if (active.isEmpty()) {
-            Text("—", fontSize = 12.sp, color = palette.mutedForeground)
+            SelectableText("—", fontSize = 12.sp, color = palette.mutedForeground)
         }
     }
 }
@@ -385,7 +386,7 @@ private fun CategoryDialog(
     var name by rememberSaveable { mutableStateOf(initialName) }
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { SelectableText(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -396,7 +397,7 @@ private fun CategoryDialog(
                     label = { Text(strings.adminCategoryName) },
                 )
                 if (initialName.isEmpty() && name.isNotBlank()) {
-                    Text(
+                    SelectableText(
                         "${strings.adminCategorySlug}: ${Categories.slug(name)}",
                         fontSize = 11.sp,
                         color = LocalPalette.current.mutedForeground,

@@ -35,6 +35,7 @@ import com.rferic.zero27apps.data.AiConnectorDto
 import com.rferic.zero27apps.data.AiModelOptionDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppSheet
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.AiText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -120,14 +121,14 @@ internal fun FinancesAiEditorSheet(
         onSecondary = { if (!saving) onDismiss() },
     ) {
         setting.help?.takeIf { it.isNotBlank() }?.let {
-            Text(it, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(it, fontSize = 11.sp, color = palette.mutedForeground)
         }
 
         connectorsError?.let {
-            Text(it, fontSize = 12.sp, color = palette.destructive, fontWeight = FontWeight.SemiBold)
+            SelectableText(it, fontSize = 12.sp, color = palette.destructive, fontWeight = FontWeight.SemiBold)
         }
         if (connectors != null && connectors.isEmpty()) {
-            Text(
+            SelectableText(
                 strings.aiFinancesNoConnectors,
                 fontSize = 12.sp,
                 color = palette.mutedForeground,
@@ -185,7 +186,7 @@ internal fun FinancesAiEditorSheet(
         }
 
         if (savedNotice) {
-            Text(
+            SelectableText(
                 strings.aiFinancesSaved,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -193,7 +194,7 @@ internal fun FinancesAiEditorSheet(
             )
         }
         error?.let {
-            Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
+            SelectableText(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
         }
     }
 }
@@ -401,13 +402,13 @@ private fun FinancesAiChoiceEditor(
         }
 
         if (loading) {
-            Text(strings.aiFinancesLoadingModels, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(strings.aiFinancesLoadingModels, fontSize = 11.sp, color = palette.mutedForeground)
         }
         if (loadFailed) {
-            Text(strings.aiFinancesModelsFailed, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(strings.aiFinancesModelsFailed, fontSize = 11.sp, color = palette.mutedForeground)
         }
         if (!loading && source == "curated" && !loadFailed) {
-            Text(strings.aiFinancesCurated, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(strings.aiFinancesCurated, fontSize = 11.sp, color = palette.mutedForeground)
         }
 
         if (showIdentifier) {
@@ -421,7 +422,7 @@ private fun FinancesAiChoiceEditor(
         }
 
         if (needsManualPrice) {
-            Text(
+            SelectableText(
                 strings.aiFinancesManualPriceNotice,
                 fontSize = 11.sp,
                 color = palette.mutedForeground,
@@ -437,7 +438,7 @@ private fun FinancesAiChoiceEditor(
             Text(strings.aiAdvancedOptions)
         }
         if (advancedOpen) {
-            Text(strings.aiFinancesPricesNote, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(strings.aiFinancesPricesNote, fontSize = 11.sp, color = palette.mutedForeground)
             OutlinedTextField(
                 value = choice.inputPriceEuros,
                 onValueChange = { onChange(choice.copy(inputPriceEuros = it)) },
@@ -482,7 +483,7 @@ private fun AiSelectBox(
 ) {
     val palette = LocalPalette.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
+        SelectableText(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
         Row(
             modifier = Modifier
                 .fillMaxWidth()

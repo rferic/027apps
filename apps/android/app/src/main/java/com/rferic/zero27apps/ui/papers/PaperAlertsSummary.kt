@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.screens.paperLinkStatusLabel
 import com.rferic.zero27apps.ui.screens.paperNormalizeAlertDays
@@ -51,13 +52,13 @@ internal fun PaperAlertsSummary(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
+            SelectableText(
                 strings.paperAlerts,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.foreground,
             )
-            Text(
+            SelectableText(
                 if (alertsEnabled) strings.paperAlertsOn else strings.paperAlertsOff,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -65,14 +66,14 @@ internal fun PaperAlertsSummary(
                 modifier = Modifier.testTag("paper-detail-alerts-state"),
             )
         }
-        Text(
+        SelectableText(
             strings.paperCreateEventHelp,
             fontSize = 11.sp,
             color = palette.mutedForeground,
             modifier = Modifier.testTag("paper-alerts-help"),
         )
         if (alertsEnabled) {
-            Text(
+            SelectableText(
                 strings.paperReminders,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -101,7 +102,7 @@ internal fun PaperAlertsSummary(
             }
         }
         status?.let { label ->
-            Text(
+            SelectableText(
                 label,
                 fontSize = 11.sp,
                 color = palette.mutedForeground,
@@ -109,7 +110,7 @@ internal fun PaperAlertsSummary(
             )
         }
         if (linkStatus == "dismissed") {
-            Text(
+            SelectableText(
                 strings.paperEventDismissedHint,
                 fontSize = 11.sp,
                 color = palette.mutedForeground,
@@ -117,7 +118,7 @@ internal fun PaperAlertsSummary(
             )
         }
         if (alertsEnabled && notificationsBlocked) {
-            Text(
+            SelectableText(
                 strings.notificationsPermissionBlocked,
                 fontSize = 11.sp,
                 color = palette.warning,

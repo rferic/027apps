@@ -63,6 +63,8 @@ import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.SelectableText
+import com.rferic.zero27apps.ui.components.SelectableTextContainer
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
@@ -1110,7 +1112,7 @@ internal fun CategoryDetailBody(
     FinancesSectionTitle(strings.financesSubcategories)
     FinancesCard {
         if (group == null || group.leaves.isEmpty()) {
-            Text(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
+            SelectableText(strings.financesNoData, fontSize = 12.sp, color = palette.mutedForeground)
         } else {
             for (leaf in group.leaves) {
                 Column(
@@ -1212,17 +1214,19 @@ internal fun LeafDetailBody(
                 iconSize = 16.dp,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(leafLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(groupLabel, fontSize = 11.sp, color = palette.mutedForeground)
+                SelectableText(leafLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                SelectableText(groupLabel, fontSize = 11.sp, color = palette.mutedForeground)
             }
-            FinancesAmount(
-                amountMinor = totalMinor,
-                currency = currency,
-                locale = locale,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.testTag("finances-report-leaf-total"),
-            )
+            SelectableTextContainer {
+                FinancesAmount(
+                    amountMinor = totalMinor,
+                    currency = currency,
+                    locale = locale,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.testTag("finances-report-leaf-total"),
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2218,14 +2222,16 @@ private fun ReportAmountLine(
 ) {
     val palette = LocalPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
-        FinancesAmount(
-            amountMinor = amountMinor,
-            currency = currency,
-            locale = locale,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
+        SelectableText(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
+        SelectableTextContainer {
+            FinancesAmount(
+                amountMinor = amountMinor,
+                currency = currency,
+                locale = locale,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
@@ -2239,14 +2245,16 @@ private fun ReportEntryLine(
 ) {
     val palette = LocalPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        FinancesAmount(
-            amountMinor = amountMinor,
-            currency = currency,
-            locale = locale,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (amountMinor < 0) palette.destructive else palette.foreground,
-        )
+        SelectableText(label, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        SelectableTextContainer {
+            FinancesAmount(
+                amountMinor = amountMinor,
+                currency = currency,
+                locale = locale,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (amountMinor < 0) palette.destructive else palette.foreground,
+            )
+        }
     }
 }

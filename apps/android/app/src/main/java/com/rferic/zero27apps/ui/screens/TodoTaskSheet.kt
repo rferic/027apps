@@ -79,6 +79,7 @@ import com.rferic.zero27apps.ui.components.DockAction
 import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.DockActionStyle
 import com.rferic.zero27apps.ui.components.EmojiPicker
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
@@ -451,7 +452,7 @@ fun TodoTaskDetailSheet(
         // text button at the bottom next to "Cerrar".
         title = {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                SelectableText(
                     if (editing) strings.edit else task.title,
                     modifier = Modifier.weight(1f),
                     maxLines = 2,
@@ -557,7 +558,7 @@ fun TodoTaskDetailSheet(
                                 )
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
-                            Text(
+                            SelectableText(
                                 if (task.done) strings.todoPeriodDone else strings.todoTaskPending,
                                 color = if (task.done) palette.success else palette.mutedForeground,
                                 fontSize = 11.sp,
@@ -567,7 +568,7 @@ fun TodoTaskDetailSheet(
                         Spacer(Modifier.width(8.dp))
                         Text("·", color = palette.mutedForeground, fontSize = 12.sp)
                         Spacer(Modifier.width(8.dp))
-                        Text(
+                        SelectableText(
                             when {
                                 task.free -> strings.todoFree
                                 task.assigneeId == userId -> strings.todoMine
@@ -611,16 +612,16 @@ fun TodoTaskDetailSheet(
 
                     task.notes?.takeIf { it.isNotBlank() }?.let { text ->
                         TodoSectionLabel(strings.todoNotes)
-                        Text(text, color = palette.foreground, fontSize = 13.sp)
+                        SelectableText(text, color = palette.foreground, fontSize = 13.sp)
                     }
 
                     TodoSectionLabel(strings.todoHistory)
                     if (detail.occurrences.isEmpty()) {
-                        Text(strings.todoHistoryEmpty, color = palette.mutedForeground, fontSize = 11.sp)
+                        SelectableText(strings.todoHistoryEmpty, color = palette.mutedForeground, fontSize = 11.sp)
                     }
                     detail.occurrences.take(12).forEach { occurrence ->
                         Row(Modifier.fillMaxWidth()) {
-                            Text(
+                            SelectableText(
                                 "${occurrence.periodStart} → ${occurrence.periodEnd}",
                                 color = palette.mutedForeground,
                                 fontSize = 11.sp,
@@ -737,13 +738,13 @@ fun TodoTaskDetailSheet(
 private fun TodoDetailRow(label: String, value: String, valueColor: Color? = null) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth()) {
-        Text(
+        SelectableText(
             label,
             color = palette.mutedForeground,
             fontSize = 12.sp,
             modifier = Modifier.width(104.dp),
         )
-        Text(
+        SelectableText(
             value,
             color = valueColor ?: palette.foreground,
             fontSize = 13.sp,

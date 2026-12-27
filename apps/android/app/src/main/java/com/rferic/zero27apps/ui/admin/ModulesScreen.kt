@@ -56,6 +56,7 @@ import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -117,7 +118,7 @@ fun ModulesScreen(
                 )
                 Spacer(Modifier.width(10.dp))
             }
-            Text(
+            SelectableText(
                 if (current == null) strings.adminModules else current.name,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -131,7 +132,7 @@ fun ModulesScreen(
         }
 
         when {
-            error != null -> Text(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+            error != null -> SelectableText(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
             loading -> LoadingState(loading = true, empty = strings.adminModules)
             current == null -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -271,7 +272,7 @@ private fun ModuleDetail(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (failure != null) Text(failure!!, color = palette.destructive, fontSize = 12.sp)
+        if (failure != null) SelectableText(failure!!, color = palette.destructive, fontSize = 12.sp)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (Modules.canActivate(module.state)) {
@@ -289,7 +290,7 @@ private fun ModuleDetail(
         }
 
         if (screens.isNotEmpty()) {
-            Text(strings.adminModuleScreens, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            SelectableText(strings.adminModuleScreens, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (screen in screens) {
                     ModuleScreenRow(screen = screen, onClick = { screenNotice = screen })
@@ -297,9 +298,9 @@ private fun ModuleDetail(
             }
         }
 
-        Text(strings.adminModuleSettings, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        SelectableText(strings.adminModuleSettings, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         if (settings.isEmpty()) {
-            Text("—", fontSize = 12.sp, color = palette.mutedForeground)
+            SelectableText("—", fontSize = 12.sp, color = palette.mutedForeground)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (setting in settings.sortedBy { it.sortOrder }) {
@@ -318,15 +319,15 @@ private fun ModuleDetail(
             }
         }
 
-        Text(strings.adminJobs, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        SelectableText(strings.adminJobs, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         if (runs.isEmpty()) {
-            Text("—", fontSize = 12.sp, color = palette.mutedForeground)
+            SelectableText("—", fontSize = 12.sp, color = palette.mutedForeground)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (run in runs.take(10)) {
                     Row(Modifier.fillMaxWidth()) {
-                        Text(run.jobKey, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(
+                        SelectableText(run.jobKey, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        SelectableText(
                             "${runLabel(run.status, strings)} · ${run.durationMs} ms",
                             fontSize = 11.sp,
                             color = if (run.status == "error") palette.destructive else palette.mutedForeground,
@@ -347,12 +348,12 @@ private fun ModuleDetail(
     if (notice != null) {
         AppAlertDialog(
             onDismissRequest = { screenNotice = null },
-            title = { Text(notice.title) },
+            title = { SelectableText(notice.title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(strings.adminModuleScreenPending, fontSize = 12.sp)
+                    SelectableText(strings.adminModuleScreenPending, fontSize = 12.sp)
                     notice.apiRoute?.let {
-                        Text("API · $it", fontSize = 11.sp, color = palette.mutedForeground)
+                        SelectableText("API · $it", fontSize = 11.sp, color = palette.mutedForeground)
                     }
                 }
             },
@@ -464,14 +465,14 @@ private fun EditSettingDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(setting.label.ifBlank { setting.key }) },
+        title = { SelectableText(setting.label.ifBlank { setting.key }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                setting.help?.let { Text(it, fontSize = 11.sp) }
+                setting.help?.let { SelectableText(it, fontSize = 11.sp) }
                 when (kind) {
                     Modules.SettingKind.BOOLEAN -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(checked = flag, onCheckedChange = { flag = it })
-                        Text(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
+                        SelectableText(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
                     }
                     Modules.SettingKind.SELECT -> SettingSelect(
                         value = text,

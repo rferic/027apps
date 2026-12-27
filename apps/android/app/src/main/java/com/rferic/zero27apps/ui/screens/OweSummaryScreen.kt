@@ -49,6 +49,7 @@ import com.rferic.zero27apps.data.OweBalanceDto
 import com.rferic.zero27apps.data.OweCategoryTotalDto
 import com.rferic.zero27apps.data.OweGroupSummaryDto
 import com.rferic.zero27apps.ui.components.PrivacyEye
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.privacy.maskedMoney
@@ -97,7 +98,7 @@ fun OweSummaryScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(
+            SelectableText(
                 strings.summary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -158,8 +159,8 @@ private fun SummaryBody(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(strings.thisMonth.uppercase(), fontSize = 11.sp, letterSpacing = 1.2.sp, color = palette.mutedForeground)
-            Text(
+            SelectableText(strings.thisMonth.uppercase(), fontSize = 11.sp, letterSpacing = 1.2.sp, color = palette.mutedForeground)
+            SelectableText(
                 maskedMoney(masked, total, currency, locale),
                 fontSize = 38.sp,
                 fontWeight = FontWeight.Bold,
@@ -167,18 +168,18 @@ private fun SummaryBody(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (delta != null) {
-                    Text(
+                    SelectableText(
                         (if (delta > 0) "↑ " else "↓ ") + "${kotlin.math.abs(delta)} %",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (delta > 0) palette.destructive else palette.accent,
                     )
-                    Text(strings.vsLastMonth, fontSize = 12.sp, color = palette.mutedForeground)
+                    SelectableText(strings.vsLastMonth, fontSize = 12.sp, color = palette.mutedForeground)
                 } else {
-                    Text(strings.firstMonth, fontSize = 12.sp, color = palette.mutedForeground)
+                    SelectableText(strings.firstMonth, fontSize = 12.sp, color = palette.mutedForeground)
                 }
             }
-            Text(
+            SelectableText(
                 when (settlementCount) {
                     0 -> strings.settledUp
                     1 -> strings.pendingTransferOne
@@ -284,7 +285,7 @@ private fun CategoryReport(
                 }
             }
         }
-        Text(
+        SelectableText(
             maskedMoney(masked, total, currency, locale),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -294,13 +295,13 @@ private fun CategoryReport(
                 if (total > 0) ((entry.total.toDouble() / total) * 100).roundToInt() else 0
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    SelectableText(
                         entry.name.ifEmpty { strings.noCategory },
                         modifier = Modifier.weight(1f),
                         fontSize = 12.sp,
                         maxLines = 1,
                     )
-                    Text(
+                    SelectableText(
                         "${maskedMoney(masked, entry.total, currency, locale)} · $percent %",
                         fontSize = 11.sp,
                         color = palette.mutedForeground,
@@ -352,8 +353,8 @@ private fun PeopleReport(people: List<PersonRow>, currency: String, locale: Stri
         for (person in people) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(person.name, modifier = Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
+                    SelectableText(person.name, modifier = Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    SelectableText(
                         signedMoney(person.net, currency, locale, masked),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -393,7 +394,7 @@ private fun LegendDot(color: Color, label: String) {
     val palette = LocalPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(9.dp).background(color, RoundedCornerShape(3.dp)))
-        Text(label, fontSize = 11.sp, color = palette.mutedForeground, modifier = Modifier.padding(start = 6.dp))
+        SelectableText(label, fontSize = 11.sp, color = palette.mutedForeground, modifier = Modifier.padding(start = 6.dp))
     }
 }
 
@@ -439,7 +440,7 @@ private fun MonthColumns(months: List<MonthBar>, accent: Color, locale: String) 
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         for (label in labels) {
-            Text(
+            SelectableText(
                 label,
                 modifier = Modifier.weight(1f),
                 fontSize = 10.sp,
@@ -460,7 +461,7 @@ private fun EmptyCard(text: String) {
             .border(1.dp, palette.border, RoundedCornerShape(24.dp))
             .padding(24.dp),
     ) {
-        Text(text, fontSize = 13.sp, color = palette.mutedForeground)
+        SelectableText(text, fontSize = 13.sp, color = palette.mutedForeground)
     }
 }
 
