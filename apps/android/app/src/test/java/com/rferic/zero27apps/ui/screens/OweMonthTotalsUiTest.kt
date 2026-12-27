@@ -25,6 +25,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,27 +80,33 @@ class OweMonthTotalsUiTest {
                 """"currency":"${movement.currency}","paid_by":"${movement.paidBy}","occurred_on":"${movement.occurredOn}",""" +
                 """"shares":[${movement.shares.joinToString(",") { """{"memberId":"${it.memberId}","amount_minor":${it.amountMinor}}""" }}]}"""
         }
-        val engine = MockEngine { request ->
-            val path = request.url.encodedPath
-            val body = when {
-                path == "/api/v1/owe-no/groups" ->
-                    """{"groups":[{"id":"g1","name":"Viaje","currency":"EUR","members":2,"role":"active"}]}"""
-                path == "/api/v1/owe-no/groups/g1" ->
-                    """{"group":{"id":"g1","name":"Viaje","currency":"EUR","members":2,"role":"active"},""" +
-                        """"members":[{"id":"m-me","display_name":"Eric","state":"active","user_id":"u-me"},""" +
-                        """{"id":"m-ana","display_name":"Ana","state":"active","user_id":"u-ana"}]}"""
-                path == "/api/v1/owe-no/groups/g1/movements" -> """{"movements":$movementsJson}"""
-                path == "/api/v1/owe-no/groups/g1/summary" -> """{"summary":{}}"""
-                path == "/api/v1/owe-no/groups/g1/balances" -> """{"balances":[]}"""
-                path == "/api/v1/owe-no/groups/g1/settlement" -> """{"exact":true,"transfers":[]}"""
-                path == "/api/v1/owe-no/groups/g1/categories" -> """{"categories":[]}"""
-                else -> "{}"
+        val engine = MockEngine.create {
+            // Unconfined answers on the caller's dispatcher: Robolectric Compose
+            // tests then see the loaded state on the next frame instead of racing
+            // a worker thread.
+            dispatcher = Dispatchers.Unconfined
+            addHandler { request ->
+                val path = request.url.encodedPath
+                val body = when {
+                    path == "/api/v1/owe-no/groups" ->
+                        """{"groups":[{"id":"g1","name":"Viaje","currency":"EUR","members":2,"role":"active"}]}"""
+                    path == "/api/v1/owe-no/groups/g1" ->
+                        """{"group":{"id":"g1","name":"Viaje","currency":"EUR","members":2,"role":"active"},""" +
+                            """"members":[{"id":"m-me","display_name":"Eric","state":"active","user_id":"u-me"},""" +
+                            """{"id":"m-ana","display_name":"Ana","state":"active","user_id":"u-ana"}]}"""
+                    path == "/api/v1/owe-no/groups/g1/movements" -> """{"movements":$movementsJson}"""
+                    path == "/api/v1/owe-no/groups/g1/summary" -> """{"summary":{}}"""
+                    path == "/api/v1/owe-no/groups/g1/balances" -> """{"balances":[]}"""
+                    path == "/api/v1/owe-no/groups/g1/settlement" -> """{"exact":true,"transfers":[]}"""
+                    path == "/api/v1/owe-no/groups/g1/categories" -> """{"categories":[]}"""
+                    else -> "{}"
+                }
+                respond(
+                    content = body,
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
             }
-            respond(
-                content = body,
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
         }
         val api = ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
         compose.setContent {
@@ -117,15 +124,17 @@ class OweMonthTotalsUiTest {
                 }
             }
         }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText("Este mes", substring = true, useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty()
-        }
     }
 
     private fun assertMonthLine(expensesMinor: Long, paymentsMinor: Long) {
-        compose.onNodeWithText(expectedLine(expensesMinor, paymentsMinor), useUnmergedTree = true)
-            .assertExists()
+        val expected = expectedLine(expensesMinor, paymentsMinor)
+        // Wait for the month line itself to render, not just for the screen's
+        // shell: the assertion below checks the same node.
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(expected, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(expected, useUnmergedTree = true).assertExists()
     }
 
     @Test
