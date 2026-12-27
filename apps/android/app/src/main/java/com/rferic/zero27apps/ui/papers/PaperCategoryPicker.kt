@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.ui.components.AppSheet
@@ -33,10 +34,12 @@ import com.rferic.zero27apps.ui.screens.searchPaperCategories
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
 /**
- * Searchable category picker for the Papers form: a bottom sheet with a search
- * field that filters the catalogue by category and group label (accents and
- * case ignored), showing each matching group and its categories with colour
- * and icon. Tapping a category selects it and closes the sheet.
+ * Searchable category picker for the Papers form and list filter: a bottom
+ * sheet with a search field that filters the catalogue by category and group
+ * label (accents and case ignored), showing each matching group and its
+ * categories with colour and icon. Tapping a category selects it and closes the
+ * sheet. With [showAllOption] the sheet starts with an "all categories" row at
+ * the very top that clears the filter through [onSelectAll].
  */
 @Composable
 internal fun PaperCategoryPickerSheet(
@@ -45,6 +48,8 @@ internal fun PaperCategoryPickerSheet(
     selectedKey: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    showAllOption: Boolean = false,
+    onSelectAll: (() -> Unit)? = null,
 ) {
     val strings = LocalStrings.current
     val palette = LocalPalette.current
@@ -56,6 +61,38 @@ internal fun PaperCategoryPickerSheet(
         onDismissRequest = onDismiss,
         title = strings.paperSelectCategory,
     ) {
+        if (showAllOption) {
+            val allSelected = selectedKey.isEmpty()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .background(
+                        if (allSelected) palette.accent.copy(alpha = 0.10f) else Color.Transparent,
+                        RoundedCornerShape(12.dp),
+                    )
+                    .clickable { onSelectAll?.invoke() }
+                    .testTag("paper-category-all")
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    strings.documentAllCategories,
+                    fontSize = 14.sp,
+                    fontWeight = if (allSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = palette.foreground,
+                    modifier = Modifier.weight(1f),
+                )
+                if (allSelected) {
+                    Icon(
+                        Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = palette.accent,
+                    )
+                }
+            }
+        }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
