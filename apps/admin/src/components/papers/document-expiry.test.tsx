@@ -35,13 +35,13 @@ describe("panel expiry badge", () => {
     const today = renderToStaticMarkup(
       <DocumentExpiryBadge expiry={expiryOf("2026-12-20")} locale="es" />,
     );
-    expect(today).toContain("Caduca hoy");
+    expect(today).toContain("Vence hoy");
     expect(today).toContain("≤ 7 días");
 
     const expired = renderToStaticMarkup(
       <DocumentExpiryBadge expiry={expiryOf("2026-12-17")} locale="es" />,
     );
-    expect(expired).toContain("Caducado hace 3 días");
+    expect(expired).toContain("Vencido hace 3 días");
     expect(expired).not.toContain("≤");
 
     const ok = renderToStaticMarkup(
@@ -52,7 +52,7 @@ describe("panel expiry badge", () => {
     const none = renderToStaticMarkup(
       <DocumentExpiryBadge expiry={expiryOf(null)} locale="es" />,
     );
-    expect(none).toContain("Sin caducidad");
+    expect(none).toContain("Sin vencimiento");
     expect(none).toContain('data-expiry-status="none"');
   });
 });
@@ -80,14 +80,14 @@ describe("panel due-soon block", () => {
     expect(html).toContain('data-category-color="sky"');
     expect(html).toContain('data-category-icon="id-card"');
     expect(html).toContain("Pasaporte de Ana");
-    expect(html).toContain("Caduca en 5 días");
+    expect(html).toContain("Vence en 5 días");
     expect(html).toContain("≤ 7 días");
     expect(visibleText(html)).not.toMatch(FORBIDDEN);
 
     const anchor = html.slice(html.indexOf("<a "), html.indexOf("</a>") + 4);
     expect(anchor).toContain('href="/panel/papers/papers?document=one"');
     expect(anchor).toContain("Pasaporte de Ana");
-    expect(anchor).toContain("Caduca en 5 días");
+    expect(anchor).toContain("Vence en 5 días");
   });
 
   it("renders nothing when there is nothing due soon", () => {
@@ -147,7 +147,7 @@ describe("panel document detail facts", () => {
     expect(html).toContain("Pasaporte de Ana");
     expect(html).toContain('data-due-soon="true"');
     expect(html).toContain("Por vencer");
-    expect(html).toContain("Caduca en 5 días");
+    expect(html).toContain("Vence en 5 días");
     expect(visibleText(html)).not.toMatch(FORBIDDEN);
     expect(html).not.toContain("data-alerts-summary");
   });
@@ -162,7 +162,7 @@ describe("panel document detail facts", () => {
         alertsSummary={slot}
       />,
     );
-    expect(withoutExpiry).toContain("Sin caducidad");
+    expect(withoutExpiry).toContain("Sin vencimiento");
     expect(withoutExpiry).not.toContain("data-alerts-summary");
     expect(withoutExpiry).not.toContain("Enable switch");
     expect(visibleText(withoutExpiry)).not.toMatch(FORBIDDEN);

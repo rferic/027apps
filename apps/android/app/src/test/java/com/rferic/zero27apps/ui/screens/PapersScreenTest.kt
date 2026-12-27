@@ -662,11 +662,11 @@ class PapersScreenTest {
         awaitText("Número o referencia")
         awaitText("Alertas")
         awaitText("Alertas activadas")
-        awaitText("Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.")
+        awaitText("Activa las alertas para que Fechas te avise antes del vencimiento. Cada día de la lista es un recordatorio.")
         awaitText("Recordatorios")
-        awaitText("60 días antes de caducar")
-        awaitText("30 días antes de caducar")
-        awaitText("7 días antes de caducar")
+        awaitText("60 días antes de vencer")
+        awaitText("30 días antes de vencer")
+        awaitText("7 días antes de vencer")
         awaitText("Vinculado a un evento")
         awaitText("Android tiene las notificaciones bloqueadas para esta app.")
         awaitText("Abrir ajustes de Android")
@@ -824,7 +824,7 @@ class PapersScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Aceptar").performClick()
         awaitText("Alertas")
-        awaitText("Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.")
+        awaitText("Activa las alertas para que Fechas te avise antes del vencimiento. Cada día de la lista es un recordatorio.")
     }
 
     @Test
@@ -861,11 +861,11 @@ class PapersScreenTest {
             compose.onAllNodesWithTag("papers-detail").fetchSemanticsNodes().isNotEmpty()
         }
         awaitText("Alertas activadas")
-        awaitText("60 días antes de caducar")
-        awaitText("30 días antes de caducar")
-        awaitText("14 días antes de caducar")
+        awaitText("60 días antes de vencer")
+        awaitText("30 días antes de vencer")
+        awaitText("14 días antes de vencer")
         assertTrue(
-            compose.onAllNodesWithText("7 días antes de caducar").fetchSemanticsNodes().isEmpty(),
+            compose.onAllNodesWithText("7 días antes de vencer").fetchSemanticsNodes().isEmpty(),
         )
         assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
     }
@@ -903,7 +903,7 @@ class PapersScreenTest {
         }
         awaitText("Alertas activadas")
         awaitText("Vinculado a un evento")
-        awaitText("60 días antes de caducar")
+        awaitText("60 días antes de vencer")
         assertTrue(
             api.bodies.any {
                 it.first == "PATCH" && it.second.contains("\"alerts_enabled\":true")
@@ -1197,7 +1197,7 @@ class PapersScreenTest {
         compose.onNodeWithTag("papers-sort-select").assertExists().assertHeightIsAtLeast(44.dp)
         compose.onNodeWithTag("papers-group-select").assertExists().assertHeightIsAtLeast(44.dp)
         compose.onNodeWithTag("papers-category-select").assertExists().assertHeightIsAtLeast(44.dp)
-        awaitText("Fecha de caducidad")
+        awaitText("Fecha de vencimiento")
         awaitText("Todos los grupos")
         awaitText("Todas las categorías")
 
@@ -1214,7 +1214,7 @@ class PapersScreenTest {
 
         compose.onNodeWithTag("papers-sort-select").performClick()
         compose.onNodeWithTag("papers-sort-expiry").performClick()
-        awaitText("Fecha de caducidad")
+        awaitText("Fecha de vencimiento")
     }
 
     @Test
@@ -1363,7 +1363,7 @@ class PapersScreenTest {
         assertTrue(compose.onAllNodesWithTag("papers-category-select").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("Todos los grupos").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("Todas las categorías").fetchSemanticsNodes().isEmpty())
-        awaitText("Fecha de caducidad")
+        awaitText("Fecha de vencimiento")
 
         compose.onNodeWithTag("papers-sort-select").performClick()
         compose.onNodeWithTag("papers-sort-category").performClick()
@@ -1469,7 +1469,7 @@ class PapersScreenTest {
         awaitText("dni-2024.jpg")
         compose.onNodeWithTag("paper-renew-button").performClick()
         awaitText("Paso 1 de 2")
-        awaitText("Nueva fecha de caducidad")
+        awaitText("Nueva fecha de vencimiento")
         compose.onNodeWithText("Continuar").performClick()
         awaitText("Paso 2 de 2")
         awaitText("¿Cambia el número?")

@@ -123,9 +123,9 @@ class PapersHomeWidgetTest {
                 .fetchSemanticsNodes().isEmpty(),
         )
         compose.onNodeWithText("Pasaporte", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Caduca hoy", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Caduca en 2 días", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Caduca en 12 días", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Vence hoy", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Vence en 2 días", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Vence en 12 días", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -133,14 +133,14 @@ class PapersHomeWidgetTest {
         render(
             data = """{"value":"0","label":"No expiry date"}""",
             documents = listOf(
-                doc("expired", -5, "Pasaporte caducado"),
+                doc("expired", -5, "Pasaporte vencido"),
                 doc("no-expiry", null, "Sin fecha", expiresOn = null),
                 doc("archived", 3, "Archivado", archivedAt = "2026-12-01"),
             ),
         )
 
         compose.onNodeWithText("Próxima renovación", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Sin caducidad", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Sin vencimiento", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("papers-home-card").assertExists()
         assertTrue(
             compose.onAllNodesWithText("0", useUnmergedTree = true)
@@ -220,6 +220,6 @@ class PapersHomeWidgetTest {
             compose.onAllNodesWithTag("papers-home-renewal-old", useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
-        compose.onNodeWithText("Caduca en 1 día", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Vence en 1 día", useUnmergedTree = true).assertExists()
     }
 }

@@ -126,7 +126,7 @@ describe("moduleStatus", () => {
         "papers",
         {
           "Next renewal": "Próxima renovación",
-          "No expiry date": "Sin caducidad",
+          "No expiry date": "Sin vencimiento",
           "Identity card": "DNI",
         },
       ],
@@ -156,7 +156,7 @@ describe("moduleStatus", () => {
     expect(later.text).toBe("Próxima renovación: DNI · 45 días");
     expect(later.urgent).toBe(false);
     expect(later.news).toBe(false);
-    expect(never.text).toBe("Sin caducidad");
+    expect(never.text).toBe("Sin vencimiento");
   });
 
   it("falls back to the widget's own detail or label for a module without bespoke copy", () => {
@@ -218,7 +218,7 @@ describe("filterModuleRows", () => {
     locale: "es",
     tr,
     translations: new Map([
-      ["papers", { "Next renewal": "Próxima renovación", "No expiry date": "Sin caducidad" }],
+      ["papers", { "Next renewal": "Próxima renovación", "No expiry date": "Sin vencimiento" }],
     ]),
   });
 

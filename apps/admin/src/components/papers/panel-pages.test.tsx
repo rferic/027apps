@@ -134,7 +134,7 @@ describe("documents panel overview", () => {
     expect(html).toContain("DNI");
     expect(html).toContain("Pasaporte de Ana");
     expect(html).toContain("Ana");
-    expect(html).toContain("Caduca en 5 días");
+    expect(html).toContain("Vence en 5 días");
     expect(html).toContain('data-days-left="5"');
     expect(html).toContain("Los archivos solo se guardan en la app Android");
     expect(html).not.toContain("<input type=\"file\"");
@@ -145,7 +145,7 @@ describe("documents panel overview", () => {
     const anchor = dueSoon.slice(dueSoon.indexOf("<a "), dueSoon.indexOf("</a>") + 4);
     expect(anchor).toContain(`href="/panel/papers/papers?document=${DOCUMENT}"`);
     expect(anchor).toContain("Pasaporte de Ana");
-    expect(anchor).toContain("Caduca en 5 días");
+    expect(anchor).toContain("Vence en 5 días");
   });
 
   it("lists in-progress and expired documents without a due-soon block when empty", async () => {
@@ -156,7 +156,7 @@ describe("documents panel overview", () => {
     expect(html).not.toContain('data-due-soon="true"');
     expect(html).toContain("Coche de Ana");
     expect(html).toContain("Seguro de vehículo");
-    expect(html).toContain("Caducado hace 10 días");
+    expect(html).toContain("Vencido hace 10 días");
     expect(visible(html)).not.toMatch(FORBIDDEN);
   });
 });
@@ -188,9 +188,9 @@ describe("documents panel list", () => {
     expect(html).toContain('data-document-row="' + DOCUMENT + '"');
     expect(html).toContain("•••• 1234");
     expect(html).not.toContain("12345678Z");
-    expect(html).toContain("Caduca en 5 días");
+    expect(html).toContain("Vence en 5 días");
     expect(html).toContain('data-days-left="5"');
-    expect(html).toContain("Sin caducidad");
+    expect(html).toContain("Sin vencimiento");
     expect(html).toContain("Los archivos solo se guardan en la app Android");
     expect(html).not.toContain('<input type="file"');
     expect(visible(html)).not.toMatch(FORBIDDEN);
@@ -351,7 +351,7 @@ describe("documents panel create and edit forms", () => {
     expect(withExpiry).toContain('name="alerts_enabled"');
     expect(withExpiry).toContain("Alertas");
     expect(withExpiry).toContain(
-      "Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.",
+      "Activa las alertas para que Fechas te avise antes del vencimiento. Cada día de la lista es un recordatorio.",
     );
     expect(withExpiry).not.toContain('data-alert-days="true"');
     expect(withExpiry).toContain('name="expires_on"');
@@ -406,11 +406,11 @@ describe("documents panel read-only alerts summary on detail", () => {
     expect(html).toContain('data-alerts-state="on"');
     expect(html).toContain("Alertas activadas");
     expect(html).toContain(
-      "Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.",
+      "Activa las alertas para que Fechas te avise antes del vencimiento. Cada día de la lista es un recordatorio.",
     );
     expect(html).toContain("Recordatorios");
     expect(html).toContain('data-alert-reminder="60"');
-    expect(html).toContain("60 días antes de caducar");
+    expect(html).toContain("60 días antes de vencer");
     expect(html).toContain('data-alert-reminder="30"');
     expect(html).toContain('data-alert-reminder="7"');
     expect(html).toContain('data-link-status="linked"');

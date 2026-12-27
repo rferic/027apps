@@ -155,7 +155,7 @@ class ModuleStatusTest {
         assertTrue(soon.news)
         assertEquals("Próxima renovación: DNI · 45 días", later.text)
         assertFalse(later.news)
-        assertEquals("Sin caducidad", never.text)
+        assertEquals("Sin vencimiento", never.text)
     }
 
     @Test

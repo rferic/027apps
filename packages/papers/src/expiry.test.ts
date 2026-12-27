@@ -79,23 +79,23 @@ describe("documents expiry projection", () => {
 
   it("labels the status and band in the nine locales without inventing a stored column", () => {
     expect(expiryLabel(projectionFor(null), "en")).toBe("No expiry date");
-    expect(expiryLabel(projectionFor(null), "es")).toBe("Sin caducidad");
+    expect(expiryLabel(projectionFor(null), "es")).toBe("Sin vencimiento");
     expect(expiryLabel(projectionFor("2026-12-20"), "en")).toBe("Expires today");
-    expect(expiryLabel(projectionFor("2026-12-20"), "es")).toBe("Caduca hoy");
+    expect(expiryLabel(projectionFor("2026-12-20"), "es")).toBe("Vence hoy");
     expect(expiryLabel(projectionFor("2026-12-25"), "en")).toBe("Expires in 5 days");
-    expect(expiryLabel(projectionFor("2026-12-25"), "es")).toBe("Caduca en 5 días");
+    expect(expiryLabel(projectionFor("2026-12-25"), "es")).toBe("Vence en 5 días");
     expect(expiryLabel(projectionFor("2026-12-21"), "en")).toBe("Expires in 1 day");
-    expect(expiryLabel(projectionFor("2026-12-21"), "es")).toBe("Caduca en 1 día");
+    expect(expiryLabel(projectionFor("2026-12-21"), "es")).toBe("Vence en 1 día");
     expect(
       expiryLabel(projectionFor("2026-12-25"), "es", { document: "Pasaporte" }),
-    ).toBe("Pasaporte caduca en 5 días");
+    ).toBe("Pasaporte vence en 5 días");
     expect(
       expiryLabel(projectionFor("2026-12-21"), "es", { document: "Pasaporte" }),
-    ).toBe("Pasaporte caduca en 1 día");
+    ).toBe("Pasaporte vence en 1 día");
     expect(expiryLabel(projectionFor("2026-12-17"), "en")).toBe("Expired 3 days ago");
-    expect(expiryLabel(projectionFor("2026-12-17"), "es")).toBe("Caducado hace 3 días");
+    expect(expiryLabel(projectionFor("2026-12-17"), "es")).toBe("Vencido hace 3 días");
     expect(expiryLabel(projectionFor("2026-12-19"), "en")).toBe("Expired 1 day ago");
-    expect(expiryLabel(projectionFor("2026-12-19"), "es")).toBe("Caducado hace 1 día");
+    expect(expiryLabel(projectionFor("2026-12-19"), "es")).toBe("Vencido hace 1 día");
     expect(expiryLabel(projectionFor("2027-06-01"), "en")).toBe("Up to date");
     expect(expiryLabel(projectionFor("2027-06-01"), "es")).toBe("Al día");
     expect(bandLabel(projectionFor("2026-12-25"), "en")).toBe("≤ 7 days");

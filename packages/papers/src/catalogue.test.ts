@@ -129,7 +129,7 @@ describe("papers category catalogue", () => {
     const groups = specTable("**Grupos (10).**");
     const categories = specTable("**Categorías (39).**");
     const states = specTable("| `state` | en | es |");
-    const expiry = specTable("| Caducidad (en) |");
+    const expiry = specTable("| Vencimiento (en) |");
     expect(groups).toHaveLength(10);
     expect(categories).toHaveLength(39);
     expect(states).toHaveLength(3);

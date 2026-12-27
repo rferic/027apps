@@ -184,7 +184,7 @@ describe("WidgetCards", () => {
         "papers",
         {
           "Next renewal": "Próxima renovación",
-          "No expiry date": "Sin caducidad",
+          "No expiry date": "Sin vencimiento",
           Passport: "Pasaporte",
         },
       ],
