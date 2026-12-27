@@ -25,6 +25,7 @@ import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.DockAction
 import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.DockActionStyle
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.SheetAction
 import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
@@ -1522,7 +1523,7 @@ private fun ActivityTab(
                 "{amount}",
                 maskedMoney(privacyMasked, totals.settlementsMinor, detail.group.currency, locale),
             )
-            Text(
+            SelectableText(
                 strings.monthTotal
                     .replace("{expenses}", expenses)
                     .replace("{payments}", payments),
@@ -1572,7 +1573,7 @@ private fun ActivityTab(
         )
     }
     if (detail.members.count { it.state == "active" } <= 1) {
-        Text(strings.aloneInGroup, fontSize = 12.sp, color = palette.mutedForeground)
+        SelectableText(strings.aloneInGroup, fontSize = 12.sp, color = palette.mutedForeground)
     }
 }
 
@@ -1999,7 +2000,7 @@ private fun Balances(
     // A row of zeroes is noise: the card lists only who owes or is owed.
     val pending = balances.filter { it.amountMinor != 0L }
     if (pending.isEmpty()) {
-        Text(strings.settleEmpty, fontSize = 13.sp, color = palette.mutedForeground)
+        SelectableText(strings.settleEmpty, fontSize = 13.sp, color = palette.mutedForeground)
         return
     }
     Column(
@@ -2013,8 +2014,8 @@ private fun Balances(
         val mine = balances.firstOrNull { it.memberId == myMemberId }?.amountMinor ?: 0L
         for (balance in pending) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(balance.displayName, modifier = Modifier.weight(1f), fontSize = 13.sp)
-                Text(
+                SelectableText(balance.displayName, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                SelectableText(
                     when {
                         balance.memberId == myMemberId && balance.amountMinor >= 0 ->
                             strings.owedToYou.replace("{amount}", money(balance.amountMinor))

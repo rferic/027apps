@@ -47,6 +47,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -163,8 +164,8 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(ApiKeys.display(key), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(
+                SelectableText(ApiKeys.display(key), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(
                     ApiKeys.meta(key, strings, Locale.getDefault(), ZoneId.systemDefault()),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -175,7 +176,7 @@ private fun ApiKeyRow(key: AdminApiKeyDto, onRevoke: () -> Unit) {
                     Text(strings.adminRevoke, color = palette.destructive)
                 }
             } else {
-                Text(strings.adminStatusRevoked, fontSize = 10.sp, color = palette.mutedForeground)
+                SelectableText(strings.adminStatusRevoked, fontSize = 10.sp, color = palette.mutedForeground)
             }
         }
     }

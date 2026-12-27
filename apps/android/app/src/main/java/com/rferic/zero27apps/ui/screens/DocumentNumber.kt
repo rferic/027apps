@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -87,7 +88,7 @@ fun DocumentNumberReveal(
     val masked = maskedDocumentNumber(numberLast4)
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
+        SelectableText(
             label,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -97,7 +98,7 @@ fun DocumentNumberReveal(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
+            SelectableText(
                 text = number ?: masked ?: emptyLabel,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,

@@ -96,9 +96,9 @@ fun AppSheet(
                     .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                SelectableText(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 if (subtitle != null) {
-                    Text(subtitle, fontSize = 12.sp, color = palette.mutedForeground)
+                    SelectableText(subtitle, fontSize = 12.sp, color = palette.mutedForeground)
                 }
                 content()
             }

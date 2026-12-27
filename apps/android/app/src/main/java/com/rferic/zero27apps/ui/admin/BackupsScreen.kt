@@ -44,6 +44,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
@@ -312,11 +313,11 @@ private fun Stat(
             .border(1.dp, palette.border, RoundedCornerShape(14.dp))
             .padding(12.dp),
     ) {
-        Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        SelectableText(value, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, fontSize = 10.sp, color = palette.mutedForeground)
+            SelectableText(label, fontSize = 10.sp, color = palette.mutedForeground)
             if (stale) {
-                Text(strings.adminBackupStale, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
+                SelectableText(strings.adminBackupStale, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
             }
         }
     }
@@ -340,22 +341,22 @@ private fun RunRow(run: AdminBackupRunDto) {
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(whenText(run.claimedAt), fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text(
+            SelectableText(whenText(run.claimedAt), fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            SelectableText(
                 statusLabel(run.status, strings),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = statusColor,
             )
         }
-        Text(
+        SelectableText(
             "${triggerLabel(run.trigger, strings)} · v${run.schemaVersion ?: "—"} · " +
                 "${Backups.formatBytes(run.sizeBytes)} · ${Backups.formatDuration(run.durationMs)}",
             fontSize = 11.sp,
             color = palette.mutedForeground,
         )
-        run.snapshotId?.let { Text(it.take(12), fontSize = 10.sp, color = palette.mutedForeground) }
-        run.error?.let { Text(it, fontSize = 10.sp, color = palette.destructive) }
+        run.snapshotId?.let { SelectableText(it.take(12), fontSize = 10.sp, color = palette.mutedForeground) }
+        run.error?.let { SelectableText(it, fontSize = 10.sp, color = palette.destructive) }
     }
 }
 

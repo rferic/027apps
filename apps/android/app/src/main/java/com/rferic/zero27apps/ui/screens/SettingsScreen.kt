@@ -45,6 +45,7 @@ import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.data.UserDto
 import com.rferic.zero27apps.ui.InstancePickerDialog
 import com.rferic.zero27apps.ui.UpdateState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
@@ -153,8 +154,8 @@ fun SettingsScreen(
                 )
             }
             Column {
-                Text(user.displayName, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text(settingsRoleLabel(user.role, strings), color = palette.mutedForeground, fontSize = 12.sp)
+                SelectableText(user.displayName, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                SelectableText(settingsRoleLabel(user.role, strings), color = palette.mutedForeground, fontSize = 12.sp)
             }
         }
 
@@ -220,7 +221,7 @@ fun SettingsScreen(
             Text(strings.version, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             // The build string gets its own full-width line so it never wraps into
             // the status or the action next to it.
-            Text(
+            SelectableText(
                 "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" +
                     if (BuildConfig.DEBUG) " · ${strings.debugBuild}" else "",
                 color = palette.mutedForeground,
@@ -228,7 +229,7 @@ fun SettingsScreen(
             )
             when (update) {
                 is UpdateState.Available -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    SelectableText(
                         strings.newVersion.replace("{version}", update.version),
                         modifier = Modifier.weight(1f),
                         fontSize = 12.sp,
@@ -237,11 +238,11 @@ fun SettingsScreen(
                     )
                     DockActionButton(primaryDockAction(strings.updateInstall, onInstallUpdate))
                 }
-                UpdateState.Downloading -> Text(strings.updateDownloading, fontSize = 12.sp, color = palette.mutedForeground)
-                UpdateState.Installing -> Text(strings.updateInstalling, fontSize = 12.sp, color = palette.mutedForeground)
-                UpdateState.Checking -> Text(strings.checking, fontSize = 12.sp, color = palette.mutedForeground)
+                UpdateState.Downloading -> SelectableText(strings.updateDownloading, fontSize = 12.sp, color = palette.mutedForeground)
+                UpdateState.Installing -> SelectableText(strings.updateInstalling, fontSize = 12.sp, color = palette.mutedForeground)
+                UpdateState.Checking -> SelectableText(strings.checking, fontSize = 12.sp, color = palette.mutedForeground)
                 UpdateState.UpToDate -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    SelectableText(
                         strings.upToDate,
                         modifier = Modifier.weight(1f),
                         fontSize = 12.sp,
@@ -255,7 +256,7 @@ fun SettingsScreen(
                         TextButton(onClick = onCheckUpdates) { Text(strings.recheck, fontSize = 12.sp) }
                     }
                 }
-                UpdateState.Failed -> Text(strings.updateFailed, fontSize = 12.sp, color = palette.destructive)
+                UpdateState.Failed -> SelectableText(strings.updateFailed, fontSize = 12.sp, color = palette.destructive)
                 UpdateState.None -> TextButton(onClick = onCheckUpdates) { Text(strings.checkUpdates, fontSize = 12.sp) }
             }
         }
@@ -403,7 +404,7 @@ fun SettingsScreen(
         Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
             BrandWordmark(height = 18.dp)
         }
-        Text(strings.sessionNote, color = palette.mutedForeground, fontSize = 12.sp)
+        SelectableText(strings.sessionNote, color = palette.mutedForeground, fontSize = 12.sp)
     }
 
     if (showChangelog) {
@@ -417,14 +418,14 @@ fun SettingsScreen(
             content = {
                 for (entry in com.rferic.zero27apps.Changelog.entries) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
+                        SelectableText(
                             "v${entry.version} · ${entry.date}",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (entry.version == BuildConfig.VERSION_NAME) palette.accent else palette.foreground,
                         )
                         for (note in com.rferic.zero27apps.Changelog.notesFor(entry, locale)) {
-                            Text("• $note", fontSize = 12.sp, color = palette.mutedForeground)
+                            SelectableText("• $note", fontSize = 12.sp, color = palette.mutedForeground)
                         }
                     }
                 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.papers.PaperAttachmentBadge
@@ -394,14 +395,14 @@ internal fun DocumentDetailFacts(
             icon = groupIcon,
             group = true,
         )
-        Text(
+        SelectableText(
             paperDocumentName(title, categoryLabel),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = palette.foreground,
         )
         subject?.takeIf { it.isNotBlank() }?.let {
-            Text(it, fontSize = 14.sp, color = palette.mutedForeground)
+            SelectableText(it, fontSize = 14.sp, color = palette.mutedForeground)
         }
         DocumentExpiryBadge(projection)
         if (attachmentsCount > 0) {
@@ -411,7 +412,7 @@ internal fun DocumentDetailFacts(
             )
         }
         if (isDueSoon(projection)) {
-            Text(
+            SelectableText(
                 text = "${strings.documentExpiringSoon} · ${expiryLabel(projection, strings)}",
                 fontSize = 12.sp,
                 color = palette.mutedForeground,
