@@ -86,10 +86,10 @@ class AppStringsTest {
             )
         }
         assertEquals(
-            "Activa las alertas para que Fechas te avise antes de la caducidad. Cada día de la lista es un recordatorio.",
+            "Activa las alertas para que Fechas te avise antes del vencimiento. Cada día de la lista es un recordatorio.",
             AppStrings.es.paperCreateEventHelp,
         )
         assertEquals("Recordatorios", AppStrings.es.paperReminders)
-        assertEquals("{days} días antes de caducar", AppStrings.es.paperReminderDaysValue)
+        assertEquals("{days} días antes de vencer", AppStrings.es.paperReminderDaysValue)
     }
 }

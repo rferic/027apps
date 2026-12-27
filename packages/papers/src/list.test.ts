@@ -154,7 +154,7 @@ describe("documents list projection", () => {
         expiry_status: "due_30",
         band_days: 30,
       },
-      expiry_label: "Caduca en 26 días",
+      expiry_label: "Vence en 26 días",
       band_label: "≤ 30 días",
     });
   });

@@ -23,7 +23,7 @@ describe("PWA expiry badge", () => {
       <DocumentExpiryBadge expiry={expiryOf("2027-01-15")} locale="es" />,
     );
     expect(html).toContain("app-doc-expiry");
-    expect(html).toContain("Caduca en 26 días");
+    expect(html).toContain("Vence en 26 días");
     expect(html).toContain("≤ 30 días");
     expect(html).toContain('data-expiry-status="due_30"');
     expect(html).not.toMatch(FORBIDDEN);
@@ -140,7 +140,7 @@ describe("PWA document detail facts", () => {
         alertsSummary={slot}
       />,
     );
-    expect(hidden).toContain("Sin caducidad");
+    expect(hidden).toContain("Sin vencimiento");
     expect(hidden).not.toContain("data-alerts-summary");
     expect(hidden).not.toContain("Cambiar");
     expect(hidden).not.toMatch(FORBIDDEN);

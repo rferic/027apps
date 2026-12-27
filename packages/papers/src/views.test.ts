@@ -45,7 +45,7 @@ describe("document views", () => {
       days_left: 26,
       expiry_status: "due_30",
       band_days: 30,
-      expiry_label: "Caduca en 26 días",
+      expiry_label: "Vence en 26 días",
       band_label: "≤ 30 días",
       alerts_enabled: true,
       number_last4: "678Z",

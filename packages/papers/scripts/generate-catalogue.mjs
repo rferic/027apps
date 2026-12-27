@@ -207,7 +207,7 @@ const markdown = readFileSync(SPEC, "utf8");
 const groupRows = parseTable(markdown, "**Grupos (10).**");
 const categoryRows = parseTable(markdown, "**Categorías (39).**", 2);
 const stateRows = parseTable(markdown, "| `state` | en | es |");
-const expiryRows = parseTable(markdown, "| Caducidad (en) |");
+const expiryRows = parseTable(markdown, "| Vencimiento (en) |");
 
 if (groupRows.length !== EXPECTED_GROUPS) {
   throw new Error(`expected ${EXPECTED_GROUPS} groups, parsed ${groupRows.length}`);
@@ -303,7 +303,7 @@ const EXPIRY_UI_COPY = [
     key: "Expires in {days} days",
     labels: {
       en: "Expires in {days} days",
-      es: "Caduca en {days} días",
+      es: "Vence en {days} días",
       ca: "Caduca en {days} dies",
       it: "Scade tra {days} giorni",
       fr: "Expire dans {days} jours",
@@ -317,7 +317,7 @@ const EXPIRY_UI_COPY = [
     key: "Expires in 1 day",
     labels: {
       en: "Expires in 1 day",
-      es: "Caduca en 1 día",
+      es: "Vence en 1 día",
       ca: "Caduca en 1 dia",
       it: "Scade tra 1 giorno",
       fr: "Expire dans 1 jour",
@@ -331,7 +331,7 @@ const EXPIRY_UI_COPY = [
     key: "{document} expires in 1 day",
     labels: {
       en: "{document} expires in 1 day",
-      es: "{document} caduca en 1 día",
+      es: "{document} vence en 1 día",
       ca: "{document} caduca en 1 dia",
       it: "{document} scade tra 1 giorno",
       fr: "{document} expire dans 1 jour",
@@ -345,7 +345,7 @@ const EXPIRY_UI_COPY = [
     key: "Expired 1 day ago",
     labels: {
       en: "Expired 1 day ago",
-      es: "Caducado hace 1 día",
+      es: "Vencido hace 1 día",
       ca: "Caducat fa 1 dia",
       it: "Scaduto da 1 giorno",
       fr: "Expiré depuis 1 jour",
@@ -359,7 +359,7 @@ const EXPIRY_UI_COPY = [
     key: "1 day before expiry",
     labels: {
       en: "1 day before expiry",
-      es: "1 día antes de caducar",
+      es: "1 día antes de vencer",
       ca: "1 dia abans de caducar",
       it: "1 giorno prima della scadenza",
       fr: "1 jour avant l'expiration",

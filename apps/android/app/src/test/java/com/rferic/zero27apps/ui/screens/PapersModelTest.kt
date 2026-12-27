@@ -89,7 +89,7 @@ class PapersModelTest {
         assertEquals(5, due.daysLeft)
         assertEquals(ExpiryStatus.DUE_7, due.status)
         assertEquals(7, due.bandDays)
-        assertEquals("Caduca en 5 días", expiryLabel(due, es))
+        assertEquals("Vence en 5 días", expiryLabel(due, es))
         assertEquals("≤ 7 días", bandLabel(due, es))
 
         val expired = paperExpiryProjection(
@@ -418,9 +418,9 @@ class PapersModelTest {
             AppStrings.pt,
         )
         assertEquals("30 days before expiry", paperReminderDayLabel(30, AppStrings.en))
-        assertEquals("30 días antes de caducar", paperReminderDayLabel(30, AppStrings.es))
+        assertEquals("30 días antes de vencer", paperReminderDayLabel(30, AppStrings.es))
         assertEquals("1 day before expiry", paperReminderDayLabel(1, AppStrings.en))
-        assertEquals("1 día antes de caducar", paperReminderDayLabel(1, AppStrings.es))
+        assertEquals("1 día antes de vencer", paperReminderDayLabel(1, AppStrings.es))
         for (locale in locales) {
             val label = paperReminderDayLabel(7, locale)
             assertTrue("label lost the day: $label", label.contains("7"))
@@ -973,7 +973,7 @@ class PapersModelTest {
             ),
         )
         assertEquals(
-            "Elige una fecha de caducidad válida.",
+            "Elige una fecha de vencimiento válida.",
             paperRenewalIssueLabel(PaperRenewalIssue.INVALID_DATE, es),
         )
         assertEquals(

@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.42",
+            date = "2026-12-27",
+            notes = mapOf(
+                "en" to listOf("Papers now calls expiry «vencimiento» in Spanish: «Vencimiento», «vence» and «vencido» replace «caducidad», «caduca» and «caducado» across dates, states, filters, reminders and errors in the Spanish app, panel and PWA; the other languages keep their natural term."),
+                "es" to listOf("Papeles usa ahora «vencimiento» en todo el texto en español: «Vencimiento», «vence» y «vencido» sustituyen a «caducidad», «caduca» y «caducado» en fechas, estados, filtros, recordatorios y errores de la app, el panel y la PWA; el resto de idiomas conservan su término natural."),
+                "ca" to listOf("Papers fa servir ara «vencimiento» a tot el text en castellà: «Vencimiento», «vence» i «vencido» substitueixen «caducidad», «caduca» i «caducado» en dates, estats, filtres, recordatoris i errors de l'app, el panell i la PWA; la resta d'idiomes conserven el seu terme natural."),
+                "gl" to listOf("Papeis usa agora «vencimiento» en todo o texto en castelán: «Vencimiento», «vence» e «vencido» substitúen «caducidad», «caduca» e «caducado» en datas, estados, filtros, recordatorios e erros da app, o panel e a PWA; o resto de idiomas conservan o seu termo natural."),
+                "eu" to listOf("Paperek «vencimiento» erabiltzen du orain gaztelaniazko testu guztian: «Vencimiento», «vence» eta «vencido» direk «caducidad», «caduca» eta «caducado» ordezkatzen dituzte app, panel eta PWAko datetan, egoeratan, iragazkietan, gogorarazpenetan eta erroreetan; gainerako hizkuntzek beren termino naturala mantentzen dute."),
+                "pt" to listOf("Papéis usa agora «vencimiento» em todo o texto em espanhol: «Vencimiento», «vence» e «vencido» substituem «caducidad», «caduca» e «caducado» em datas, estados, filtros, recordatórios e erros da app, do painel e da PWA; as outras línguas mantêm o seu termo natural."),
+                "fr" to listOf("Papiers utilise désormais « vencimiento » dans tout le texte espagnol : « Vencimiento », « vence » et « vencido » remplacent « caducidad », « caduca » et « caducado » dans les dates, états, filtres, rappels et erreurs de l'application, du panneau et de la PWA ; les autres langues conservent leur terme naturel."),
+                "it" to listOf("Documenti usa ora «vencimiento» in tutto il testo spagnolo: «Vencimiento», «vence» e «vencido» sostituiscono «caducidad», «caduca» e «caducado» in date, stati, filtri, promemoria ed errori di app, pannello e PWA; le altre lingue mantengono il loro termine naturale."),
+                "de" to listOf("Papiere verwendet im spanischen Text jetzt durchgängig „vencimiento“: „Vencimiento“, „vence“ und „vencido“ ersetzen „caducidad“, „caduca“ und „caducado“ in Daten, Zuständen, Filtern, Erinnerungen und Fehlermeldungen von App, Panel und PWA; die übrigen Sprachen behalten ihren natürlichen Begriff."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.41",
             date = "2026-12-27",
             notes = mapOf(

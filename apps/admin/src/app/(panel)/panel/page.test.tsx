@@ -41,9 +41,9 @@ vi.mock("@/lib/module-messages", () => ({
     "Next: {title}": "Próximo: {title}",
     "Next renewal": "Próxima renovación",
     "Renewals in window": "Renovaciones en ventana",
-    "No expiry date": "Sin caducidad",
+    "No expiry date": "Sin vencimiento",
     "In progress {in_progress} · Expired {expired}":
-      "En trámite {in_progress} · Caducados {expired}",
+      "En trámite {in_progress} · Vencidos {expired}",
     Passport: "Pasaporte",
   }),
 }));
@@ -376,7 +376,7 @@ describe("DashboardPage", () => {
     expect(html).toContain("Próxima renovación");
     expect(html).toContain("Pasaporte");
     expect(html).toContain("Renovaciones en ventana");
-    expect(html).toContain("En trámite 1 · Caducados 1");
+    expect(html).toContain("En trámite 1 · Vencidos 1");
     expect(html).not.toContain("Next renewal");
     expect(html).not.toContain("Passport");
     expect(html).not.toContain("Renewals in window");

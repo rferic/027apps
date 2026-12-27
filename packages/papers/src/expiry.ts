@@ -11,7 +11,7 @@ import { isCalendarDate, localDate } from "./renewals";
 /**
  * Expiry as a read-time projection (spec 2026-12-14 §6).
  *
- * `caducado`, `por vencer` and `al día` are derived from `expires_on` and
+ * `vencido`, `por vencer` and `al día` are derived from `expires_on` and
  * today; they are never stored, never written by a job and never trigger
  * anything. The 60/30/7 thresholds are visual labels and list ordering only.
  * Nothing here mentions events or promises notifications.
