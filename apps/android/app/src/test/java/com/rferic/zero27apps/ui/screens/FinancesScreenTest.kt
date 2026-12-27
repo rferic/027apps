@@ -31,6 +31,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -76,16 +79,16 @@ class FinancesScreenTest {
 
     @Test
     fun bankAccountsTabAddsABankAccountAndChooserCreatesAGroup() {
-        var hasBank = false
-        var hasSecondAccount = false
+        val hasBank = AtomicBoolean(false)
+        val hasSecondAccount = AtomicBoolean(false)
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
             val body: String
             val status: HttpStatusCode
             when {
                 request.method == HttpMethod.Get && path == "/api/v1/finances/accounts" -> {
-                    val banks = if (hasBank) """[{"id":"b1","name":"Nómina","kind":"checking","currency":"EUR"}]""" else "[]"
-                    val second = if (hasSecondAccount) {
+                    val banks = if (hasBank.get()) """[{"id":"b1","name":"Nómina","kind":"checking","currency":"EUR"}]""" else "[]"
+                    val second = if (hasSecondAccount.get()) {
                         """{"id":"a2","name":"Personal","base_currency":"EUR","role":"owner","bank_accounts":[]}"""
                     } else {
                         ""
@@ -96,12 +99,12 @@ class FinancesScreenTest {
                     status = HttpStatusCode.OK
                 }
                 request.method == HttpMethod.Post && path == "/api/v1/finances/accounts/a1/bank-accounts" -> {
-                    hasBank = true
+                    hasBank.set(true)
                     body = """{"bank_account":{"id":"b1","name":"Nómina","kind":"checking","currency":"EUR"}}"""
                     status = HttpStatusCode.Created
                 }
                 request.method == HttpMethod.Post && path == "/api/v1/finances/accounts" -> {
-                    hasSecondAccount = true
+                    hasSecondAccount.set(true)
                     body = """{"account":{"id":"a2","name":"Personal","base_currency":"EUR","role":"owner","bank_accounts":[]}}"""
                     status = HttpStatusCode.Created
                 }
@@ -150,8 +153,9 @@ class FinancesScreenTest {
         compose.waitForIdle()
         clickDialogAction("Añadir cuenta bancaria")
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText("Nómina").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("finances-bank-b1").fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithText("Nómina").assertExists()
 
         backToGroups()
         compose.onNodeWithText("Nuevo grupo").performClick()
@@ -161,16 +165,17 @@ class FinancesScreenTest {
         compose.waitForIdle()
         clickDialogAction("Crear grupo")
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText("Personal").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("finances-change-group").fetchSemanticsNodes().isNotEmpty()
         }
-        assertTrue(hasSecondAccount)
+        compose.onNodeWithText("Personal").assertExists()
+        assertTrue(hasSecondAccount.get())
     }
 
     @Test
     fun bankAccountsAndGroupFormsCapitalizeNamesBeforeSubmitting() {
-        val bodies = mutableListOf<String>()
-        var hasBank = false
-        var hasSecondAccount = false
+        val bodies = CopyOnWriteArrayList<String>()
+        val hasBank = AtomicBoolean(false)
+        val hasSecondAccount = AtomicBoolean(false)
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
             val body: String
@@ -182,12 +187,12 @@ class FinancesScreenTest {
             }
             when {
                 request.method == HttpMethod.Get && path == "/api/v1/finances/accounts" -> {
-                    val banks = if (hasBank) {
+                    val banks = if (hasBank.get()) {
                         """[{"id":"b1","name":"Cuenta Nómina","kind":"checking","currency":"EUR"}]"""
                     } else {
                         "[]"
                     }
-                    val second = if (hasSecondAccount) {
+                    val second = if (hasSecondAccount.get()) {
                         ""","{"id":"a2","name":"Familia","base_currency":"EUR","role":"owner","bank_accounts":[]}"""
                     } else {
                         ""
@@ -196,12 +201,12 @@ class FinancesScreenTest {
                     status = HttpStatusCode.OK
                 }
                 request.method == HttpMethod.Post && path == "/api/v1/finances/accounts/a1/bank-accounts" -> {
-                    hasBank = true
+                    hasBank.set(true)
                     body = """{"bank_account":{"id":"b1","name":"Cuenta Nómina","institution":"IBERDROLA","kind":"checking","currency":"EUR"}}"""
                     status = HttpStatusCode.Created
                 }
                 request.method == HttpMethod.Post && path == "/api/v1/finances/accounts" -> {
-                    hasSecondAccount = true
+                    hasSecondAccount.set(true)
                     body = """{"account":{"id":"a2","name":"Familia","base_currency":"EUR","role":"owner","bank_accounts":[]}}"""
                     status = HttpStatusCode.Created
                 }
@@ -249,7 +254,9 @@ class FinancesScreenTest {
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("IBERDROLA")
         compose.waitForIdle()
         clickDialogAction("Añadir cuenta bancaria")
-        compose.waitUntil(timeoutMillis = 5_000) { hasBank }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("finances-bank-b1").fetchSemanticsNodes().isNotEmpty()
+        }
 
         backToGroups()
         compose.onNodeWithText("Nuevo grupo").performClick()
@@ -257,7 +264,10 @@ class FinancesScreenTest {
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("familia")
         compose.waitForIdle()
         clickDialogAction("Crear grupo")
-        compose.waitUntil(timeoutMillis = 5_000) { hasSecondAccount }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("finances-change-group").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Familia").assertExists()
 
         val bankBody = bodies.first { it.contains("institution") }
         assertTrue(bankBody.contains("\"name\":\"Cuenta Nómina\""))
@@ -269,7 +279,7 @@ class FinancesScreenTest {
     @Test
     fun bankAccountsTabTogglesTheBankAccountReminder() {
         var reminderEnabled = true
-        var patchBody: String? = null
+        val patchBody = AtomicReference<String?>(null)
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
             val body: String
@@ -284,9 +294,11 @@ class FinancesScreenTest {
                 }
                 request.method == HttpMethod.Patch &&
                     path == "/api/v1/finances/accounts/a1/bank-accounts/b1" -> {
-                    patchBody = (request.body as io.ktor.http.content.OutgoingContent.ByteArrayContent)
-                        .bytes()
-                        .decodeToString()
+                    patchBody.set(
+                        (request.body as io.ktor.http.content.OutgoingContent.ByteArrayContent)
+                            .bytes()
+                            .decodeToString(),
+                    )
                     reminderEnabled = false
                     body =
                         """{"bank_account":{"id":"b1","name":"Nómina","kind":"checking","currency":"EUR",
@@ -326,8 +338,8 @@ class FinancesScreenTest {
         openBankAccountsTab()
         compose.onNodeWithText("Recordatorio de extracto pendiente").assertExists()
         compose.onNodeWithTag("finances-bank-reminder-b1").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { patchBody != null }
-        assertTrue(patchBody!!.contains("\"statement_reminder_enabled\":false"))
+        compose.waitUntil(timeoutMillis = 5_000) { patchBody.get() != null }
+        assertTrue(patchBody.get()!!.contains("\"statement_reminder_enabled\":false"))
     }
 
     @Test
