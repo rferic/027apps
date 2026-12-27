@@ -529,7 +529,12 @@ class Strings(private val values: Map<String, String>) {
     val noteOne: String get() = values.getValue("noteOne")
     val noteMany: String get() = values.getValue("noteMany")
     val notesTitle: String get() = values.getValue("notesTitle")
+    /** "{expenses} · {payments}", the activity tab's month line. */
     val monthTotal: String get() = values.getValue("monthTotal")
+    /** "{amount} in expenses", the spending side of the month line. */
+    val monthExpenses: String get() = values.getValue("monthExpenses")
+    /** "{amount} in payments", the settlement side of the month line. */
+    val monthPayments: String get() = values.getValue("monthPayments")
     val splitExact: String get() = values.getValue("splitExact")
     val save: String get() = values.getValue("save")
     val settle: String get() = values.getValue("settle")
@@ -1926,7 +1931,9 @@ object AppStrings {
         "noteOne" to "note",
         "noteMany" to "notes",
         "notesTitle" to "Notes",
-        "monthTotal" to "This month: {amount}",
+        "monthTotal" to "This month: {expenses} · {payments}",
+        "monthExpenses" to "{amount} in expenses",
+        "monthPayments" to "{amount} in payments",
         "splitExact" to "Exact amounts",
         "save" to "Save",
         "settle" to "Settle up",
@@ -3090,7 +3097,9 @@ object AppStrings {
         "noteOne" to "nota",
         "noteMany" to "notas",
         "notesTitle" to "Notas",
-        "monthTotal" to "Este mes: {amount}",
+        "monthTotal" to "Este mes: {expenses} · {payments}",
+        "monthExpenses" to "{amount} en gastos",
+        "monthPayments" to "{amount} en pagos",
         "splitExact" to "Importes exactos",
         "save" to "Guardar",
         "settle" to "Liquidar",
@@ -4254,7 +4263,9 @@ object AppStrings {
         "noteOne" to "nota",
         "noteMany" to "notes",
         "notesTitle" to "Notes",
-        "monthTotal" to "Aquest mes: {amount}",
+        "monthTotal" to "Aquest mes: {expenses} · {payments}",
+        "monthExpenses" to "{amount} en despeses",
+        "monthPayments" to "{amount} en pagaments",
         "splitExact" to "Imports exactes",
         "save" to "Desa",
         "settle" to "Liquida",
@@ -5418,7 +5429,9 @@ object AppStrings {
         "noteOne" to "nota",
         "noteMany" to "notas",
         "notesTitle" to "Notas",
-        "monthTotal" to "Este mes: {amount}",
+        "monthTotal" to "Este mes: {expenses} · {payments}",
+        "monthExpenses" to "{amount} en gastos",
+        "monthPayments" to "{amount} en pagamentos",
         "splitExact" to "Importes exactos",
         "save" to "Gardar",
         "settle" to "Liquidar",
@@ -6582,7 +6595,9 @@ object AppStrings {
         "noteOne" to "ohar",
         "noteMany" to "ohar",
         "notesTitle" to "Oharrak",
-        "monthTotal" to "Hilabete honetan: {amount}",
+        "monthTotal" to "Hilabete honetan: {expenses} · {payments}",
+        "monthExpenses" to "{amount} gastuetan",
+        "monthPayments" to "{amount} ordainketetan",
         "splitExact" to "Zenbateko zehatzak",
         "save" to "Gorde",
         "settle" to "Likidatu",
@@ -7746,7 +7761,9 @@ object AppStrings {
         "noteOne" to "note",
         "noteMany" to "notes",
         "notesTitle" to "Notes",
-        "monthTotal" to "Ce mois-ci : {amount}",
+        "monthTotal" to "Ce mois-ci : {expenses} · {payments}",
+        "monthExpenses" to "{amount} en dépenses",
+        "monthPayments" to "{amount} en règlements",
         "splitExact" to "Montants exacts",
         "save" to "Enregistrer",
         "settle" to "Régler",
@@ -8910,7 +8927,9 @@ object AppStrings {
         "noteOne" to "Notiz",
         "noteMany" to "Notizen",
         "notesTitle" to "Notizen",
-        "monthTotal" to "Dieser Monat: {amount}",
+        "monthTotal" to "Dieser Monat: {expenses} · {payments}",
+        "monthExpenses" to "{amount} an Ausgaben",
+        "monthPayments" to "{amount} an Ausgleichen",
         "splitExact" to "Genaue Beträge",
         "save" to "Speichern",
         "settle" to "Ausgleichen",
@@ -10074,7 +10093,9 @@ object AppStrings {
         "noteOne" to "nota",
         "noteMany" to "note",
         "notesTitle" to "Note",
-        "monthTotal" to "Questo mese: {amount}",
+        "monthTotal" to "Questo mese: {expenses} · {payments}",
+        "monthExpenses" to "{amount} in spese",
+        "monthPayments" to "{amount} in regolamenti",
         "splitExact" to "Importi esatti",
         "save" to "Salva",
         "settle" to "Salda",
@@ -11238,7 +11259,9 @@ object AppStrings {
         "noteOne" to "nota",
         "noteMany" to "notas",
         "notesTitle" to "Notas",
-        "monthTotal" to "Este mês: {amount}",
+        "monthTotal" to "Este mês: {expenses} · {payments}",
+        "monthExpenses" to "{amount} em despesas",
+        "monthPayments" to "{amount} em pagamentos",
         "splitExact" to "Valores exatos",
         "save" to "Guardar",
         "settle" to "Acertar contas",

@@ -25,8 +25,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.time.LocalDate
 import java.time.YearMonth
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,14 +33,15 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The «This month» line on the activity tab is the month's net: its expenses
- * minus its settlements, formatted with the group's currency and locale, and
- * negative when the month received more settlements than expenses.
+ * The «This month» line on the activity tab shows both figures of the month,
+ * each with its own label: the expenses and the settlements (payments), with
+ * the group's currency and locale format. Both read zero when the month has
+ * no movements, and other months never count.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "es-rES-w390dp-h844dp-xxhdpi", sdk = [35], application = Application::class)
-class OweMonthNetUiTest {
+class OweMonthTotalsUiTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -68,8 +67,11 @@ class OweMonthNetUiTest {
         shares = listOf(OweShareDto(memberId = receiver, amountMinor = amountMinor)),
     )
 
-    private fun expectedLine(netMinor: Long): String =
-        strings.monthTotal.replace("{amount}", maskedMoney(false, netMinor, "EUR", "es"))
+    private fun expectedLine(expensesMinor: Long, paymentsMinor: Long): String {
+        val expenses = maskedMoney(false, expensesMinor, "EUR", "es")
+        val payments = maskedMoney(false, paymentsMinor, "EUR", "es")
+        return "Este mes: $expenses en gastos · $payments en pagos"
+    }
 
     private fun renderActivity(movements: List<OweMovementDto>) {
         val movementsJson = movements.joinToString(prefix = "[", postfix = "]") { movement ->
@@ -121,12 +123,13 @@ class OweMonthNetUiTest {
         }
     }
 
-    private fun assertMonthLine(netMinor: Long) {
-        compose.onNodeWithText(expectedLine(netMinor), useUnmergedTree = true).assertExists()
+    private fun assertMonthLine(expensesMinor: Long, paymentsMinor: Long) {
+        compose.onNodeWithText(expectedLine(expensesMinor, paymentsMinor), useUnmergedTree = true)
+            .assertExists()
     }
 
     @Test
-    fun `expenses minus a partial settlement in the month show the net`() {
+    fun `expenses and a partial payment in the month show both figures labeled`() {
         renderActivity(
             listOf(
                 movement("e1", "expense", 410_000, "$month-20", paidBy = "m-ana", receiver = "m-me"),
@@ -134,11 +137,11 @@ class OweMonthNetUiTest {
             ),
         )
 
-        assertMonthLine(350_000)
+        assertMonthLine(410_000, 60_000)
     }
 
     @Test
-    fun `only expenses in the month add up to their total`() {
+    fun `only expenses in the month show zero payments`() {
         renderActivity(
             listOf(
                 movement("e1", "expense", 300_000, "$month-05", paidBy = "m-ana", receiver = "m-me"),
@@ -146,7 +149,7 @@ class OweMonthNetUiTest {
             ),
         )
 
-        assertMonthLine(410_000)
+        assertMonthLine(410_000, 0)
     }
 
     @Test
@@ -159,11 +162,11 @@ class OweMonthNetUiTest {
             ),
         )
 
-        assertMonthLine(100_000)
+        assertMonthLine(100_000, 0)
     }
 
     @Test
-    fun `no movements in the month show zero`() {
+    fun `no movements in the month show both figures at zero`() {
         renderActivity(
             listOf(
                 movement("e-old", "expense", 410_000, "$previousMonth-10", paidBy = "m-ana", receiver = "m-me"),
@@ -171,21 +174,6 @@ class OweMonthNetUiTest {
             ),
         )
 
-        assertMonthLine(0)
-    }
-
-    @Test
-    fun `a negative net keeps its minus sign`() {
-        val net = -100_000L
-        renderActivity(
-            listOf(
-                movement("s1", "settlement", 100_000, "$month-12"),
-            ),
-        )
-
-        val amount = maskedMoney(false, net, "EUR", "es")
-        assertTrue(amount.startsWith("-"))
-        assertMonthLine(net)
-        assertEquals(strings.monthTotal.replace("{amount}", amount), "Este mes: $amount")
+        assertMonthLine(0, 0)
     }
 }
