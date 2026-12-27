@@ -250,6 +250,22 @@ internal fun equalShare(total: Long, chosen: Int, index: Int): Long {
     return base + if (index < (total % chosen).toInt()) 1 else 0
 }
 
+/**
+ * Net of the month (`YYYY-MM`): its expenses minus its settlements. A partial
+ * settlement returns part of what was spent, so it reduces the month's total;
+ * movements from other months and unknown kinds do not contribute.
+ */
+internal fun monthNetMinor(movements: List<OweMovementDto>, month: String): Long =
+    movements
+        .filter { it.occurredOn.take(7) == month }
+        .sumOf {
+            when (it.kind) {
+                "expense" -> it.amountMinor
+                "settlement" -> -it.amountMinor
+                else -> 0L
+            }
+        }
+
 /** ISO calendar day, rendered with the profile locale; unknown values pass through. */
 internal fun formatDay(raw: String, locale: String): String =
     runCatching { java.time.LocalDate.parse(raw) }
@@ -1490,9 +1506,7 @@ private fun ActivityTab(
     var query by remember { mutableStateOf("") }
     val myMemberId = detail.members.firstOrNull { it.userId == store.userId }?.id
     val month = LocalDate.now().toString().take(7)
-    val monthTotal = store.movements
-        .filter { it.kind == "expense" && it.occurredOn.take(7) == month }
-        .sumOf { it.amountMinor }
+    val monthTotal = monthNetMinor(store.movements, month)
     if (store.movements.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

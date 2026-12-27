@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.40",
+            date = "2026-12-27",
+            notes = mapOf(
+                "en" to listOf("The “This month” line on OweNo's Activity tab now shows the month's net: the month's expenses minus its settlements, so a €41 expense with a €6 partial payment reads €35; the amount is negative when the month's settlements exceed its expenses."),
+                "es" to listOf("La línea «Este mes» de la pestaña Actividad de OweNo muestra ahora el neto del mes: los gastos del mes menos sus liquidaciones, de modo que un gasto de 41 € con un pago parcial de 6 € pasa a leer 35 €; el importe sale en negativo cuando las liquidaciones del mes superan sus gastos."),
+                "ca" to listOf("La línia «Aquest mes» de la pestanya Activitat d'OweNo mostra ara el net del mes: les despeses del mes menys les seves liquidacions, de manera que una despesa de 41 € amb un pagament parcial de 6 € passa a llegir-se 35 €; l'import surt en negatiu quan les liquidacions del mes superen les despeses."),
+                "gl" to listOf("A liña «Este mes» da pestana Actividade de OweNo amosa agora o neto do mes: os gastos do mes menos as súas liquidacións, de modo que un gasto de 41 € cun pago parcial de 6 € pasa a lerse 35 €; o importe sae en negativo cando as liquidacións do mes superan os gastos."),
+                "eu" to listOf("OweNoko Jarduera fitxako «Hilabete honetan» lerroak hilabeteko garbia erakusten du orain: hilabeteko gastuak ken haren likidazioak, beraz 41 €-ko gastu batek eta 6 €-ko ordainketa partzial batek 35 € irakurtzen dute; zenbatekoa negatiboa da hilabeteko likidazioek gastuak gainditzen dituztenean."),
+                "pt" to listOf("A linha «Este mês» do separador Atividade do OweNo mostra agora o líquido do mês: as despesas do mês menos as suas liquidações, pelo que uma despesa de 41 € com um pagamento parcial de 6 € passa a ler-se 35 €; o valor fica negativo quando as liquidações do mês superam as despesas."),
+                "fr" to listOf("La ligne « Ce mois-ci » de l'onglet Activité d'OweNo affiche désormais le net du mois : les dépenses du mois moins ses règlements, ainsi une dépense de 41 € avec un paiement partiel de 6 € affiche 35 € ; le montant devient négatif lorsque les règlements du mois dépassent les dépenses."),
+                "it" to listOf("La riga « Questo mese » della scheda Attività di OweNo mostra ora il netto del mese: le spese del mese meno i suoi regolamenti, così una spesa di 41 € con un pagamento parziale di 6 € mostra 35 €; l'importo è negativo quando i regolamenti del mese superano le spese."),
+                "de" to listOf("Die Zeile „Dieser Monat“ im OweNo-Tab „Aktivität“ zeigt jetzt den Monatsnettobetrag: die Ausgaben des Monats minus seine Ausgleiche, sodass eine Ausgabe von 41 € mit einer Teilzahlung von 6 € nun 35 € anzeigt; der Betrag ist negativ, wenn die Ausgleiche des Monats die Ausgaben übersteigen."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.39",
             date = "2026-12-26",
             notes = mapOf(
