@@ -702,7 +702,7 @@ fun OweNoScreen(
             ModuleLogo(moduleIconUrl, moduleIconHeaders, 28.dp, moduleName)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(
+                SelectableText(
                     store.detail?.group?.name ?: moduleName,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
@@ -718,7 +718,7 @@ fun OweNoScreen(
                         pending == 1 -> " · ${strings.pendingInvite}"
                         else -> " · ${strings.pendingCount.replace("{count}", pending.toString())}"
                     }
-                    Text(base + extra, fontSize = 12.sp, color = palette.mutedForeground)
+                    SelectableText(base + extra, fontSize = 12.sp, color = palette.mutedForeground)
                 }
             }
             if (store.detail?.group?.createdBy != null && store.detail?.group?.createdBy == store.userId) {
@@ -762,7 +762,7 @@ fun OweNoScreen(
         }
 
         store.error?.let {
-            Text(
+            SelectableText(
                 if (it.contains("network", ignoreCase = true)) strings.failureNetwork else strings.actionFailed,
                 color = palette.destructive,
                 fontSize = 12.sp,
@@ -945,7 +945,7 @@ fun OweNoScreen(
             },
             content = {
                 if (store.groups.isEmpty()) {
-                    Text(strings.noGroups, fontSize = 12.sp, color = palette.mutedForeground)
+                    SelectableText(strings.noGroups, fontSize = 12.sp, color = palette.mutedForeground)
                 }
                 store.groups.filter { it.role == "active" }.forEach { group ->
                     SheetAction(label = group.name) {
@@ -1116,8 +1116,8 @@ fun OweNoScreen(
     pendingAction?.let { (label, action) ->
         AppFormSheet(
             onDismissRequest = { pendingAction = null },
-            title = { Text(label) },
-            text = { Text(strings.confirmQuestion) },
+            title = { SelectableText(label) },
+            text = { SelectableText(strings.confirmQuestion) },
             confirmButton = {
                 DialogConfirmButton(
                     label = label,
@@ -1392,10 +1392,10 @@ private fun Invitations(
 ) {
     val palette = LocalPalette.current
     val invited = store.groups.filter { it.role == "invited" }
-    Text(strings.invitations, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    SelectableText(strings.invitations, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     if (invited.isEmpty()) {
         if (store.error == null) {
-            Text(strings.noInvitations, fontSize = 13.sp, color = palette.mutedForeground)
+            SelectableText(strings.noInvitations, fontSize = 13.sp, color = palette.mutedForeground)
         } else {
             TextButton(onClick = { store.loadGroups() }) { Text(strings.tryAgain) }
         }
@@ -1409,7 +1409,7 @@ private fun Invitations(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(group.name, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            SelectableText(group.name, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
             TextButton(onClick = { onAccept(group.id) }) { Text(strings.accept) }
             TextButton(onClick = { store.decline(group.id) }) {
                 Text(strings.decline, fontSize = 11.sp)

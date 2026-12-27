@@ -60,6 +60,7 @@ import com.rferic.zero27apps.data.NotificationGroupDto
 import com.rferic.zero27apps.data.NotificationPreferencesBody
 import com.rferic.zero27apps.data.NotificationPreferencesDto
 import com.rferic.zero27apps.data.NotificationTypeDto
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.Palette
@@ -183,14 +184,14 @@ fun NotificationsScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(
+            SelectableText(
                 strings.notifications,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
         }
-        Text(strings.notificationsHint, fontSize = 12.sp, color = palette.mutedForeground)
+        SelectableText(strings.notificationsHint, fontSize = 12.sp, color = palette.mutedForeground)
 
         if (deviceId == null) {
             warningCard(
@@ -249,7 +250,7 @@ fun NotificationsScreen(
                 }
 
                 errorText?.let {
-                    Text(it, color = palette.destructive, fontSize = 12.sp)
+                    SelectableText(it, color = palette.destructive, fontSize = 12.sp)
                 }
 
                 // With the master off (or Android blocking it) the choices are
@@ -258,7 +259,7 @@ fun NotificationsScreen(
                 val sectionAlpha = if (sectionEnabled) 1f else 0.45f
                 val general = current.groups.filter { it.module == null }
                 if (general.isNotEmpty()) {
-                    Text(
+                    SelectableText(
                         strings.notificationsGeneral.uppercase(),
                         fontSize = 11.sp,
                         letterSpacing = 1.sp,
@@ -283,7 +284,7 @@ fun NotificationsScreen(
 
                 val modules = current.groups.filter { it.module != null }
                 if (modules.isNotEmpty()) {
-                    Text(
+                    SelectableText(
                         strings.notificationsModules.uppercase(),
                         fontSize = 11.sp,
                         letterSpacing = 1.sp,
@@ -387,8 +388,8 @@ private fun masterCard(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(note, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            SelectableText(note, fontSize = 11.sp, color = palette.mutedForeground)
         }
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
@@ -407,7 +408,7 @@ private fun typeRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
+        SelectableText(
             notificationTypeLabel(type.key, strings),
             fontSize = 13.sp,
             modifier = Modifier.weight(1f),
@@ -466,8 +467,8 @@ private fun permissionCard(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(strings.notificationsPermissionTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.warning)
-        Text(strings.notificationsPermissionNote, fontSize = 11.sp, color = palette.mutedForeground)
+        SelectableText(strings.notificationsPermissionTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.warning)
+        SelectableText(strings.notificationsPermissionNote, fontSize = 11.sp, color = palette.mutedForeground)
         TextButton(onClick = onOpenSettings, contentPadding = PaddingValues(0.dp)) {
             Text(strings.notificationsOpenSettings, fontSize = 12.sp, color = palette.accent, fontWeight = FontWeight.SemiBold)
         }
@@ -489,8 +490,8 @@ private fun warningCard(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.warning)
-        Text(note, fontSize = 11.sp, color = palette.mutedForeground)
+        SelectableText(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.warning)
+        SelectableText(note, fontSize = 11.sp, color = palette.mutedForeground)
         TextButton(onClick = onAction, contentPadding = PaddingValues(0.dp)) {
             Text(action, fontSize = 12.sp, color = palette.accent, fontWeight = FontWeight.SemiBold)
         }

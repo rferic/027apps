@@ -137,7 +137,7 @@ fun BackupsScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(
+            SelectableText(
                 strings.adminBackups,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -152,7 +152,7 @@ fun BackupsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(error!!, color = palette.destructive, fontSize = 13.sp)
+                SelectableText(error!!, color = palette.destructive, fontSize = 13.sp)
                 TextButton(onClick = { scope.launch { loading = true; error = null; reload() } }) {
                     Text(strings.tryAgain)
                 }
@@ -239,10 +239,10 @@ private fun BackupsContent(
             )
         }
         if (notice != null) {
-            item { Text(notice, fontSize = 12.sp, color = palette.mutedForeground) }
+            item { SelectableText(notice, fontSize = 12.sp, color = palette.mutedForeground) }
         }
         if (failure != null) {
-            item { Text(failure, fontSize = 12.sp, color = palette.destructive) }
+            item { SelectableText(failure, fontSize = 12.sp, color = palette.destructive) }
         }
         item {
             FlowRow(
@@ -254,10 +254,10 @@ private fun BackupsContent(
                 AdminChip(strings.adminBackupFailed, filter == "failed") { onFilter("failed") }
             }
         }
-        item { Text(strings.adminBackupHistory, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+        item { SelectableText(strings.adminBackupHistory, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
         if (runs.isEmpty()) {
             item {
-                Text(
+                SelectableText(
                     if (overview.runs.isEmpty()) strings.adminBackupEmpty else "—",
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
@@ -371,7 +371,7 @@ private fun DrillDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.adminBackupDrill) },
+        title = { SelectableText(strings.adminBackupDrill) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -407,10 +407,10 @@ private fun RestoreDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.adminBackupRestoreTitle) },
+        title = { SelectableText(strings.adminBackupRestoreTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(strings.adminBackupRestoreWarning, fontSize = 11.sp, color = palette.mutedForeground)
+                SelectableText(strings.adminBackupRestoreWarning, fontSize = 11.sp, color = palette.mutedForeground)
                 OutlinedTextField(
                     value = snapshot,
                     onValueChange = { snapshot = it },
@@ -424,7 +424,7 @@ private fun RestoreDialog(
                     label = { Text(strings.adminBackupTargetUrl) },
                     visualTransformation = PasswordVisualTransformation(),
                 )
-                Text(
+                SelectableText(
                     strings.adminBackupConfirmSnapshot.replace("{snapshot}", snapshot.trim()),
                     fontSize = 11.sp,
                 )

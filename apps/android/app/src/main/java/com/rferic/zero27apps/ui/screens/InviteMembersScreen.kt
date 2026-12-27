@@ -80,6 +80,7 @@ import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.components.secondaryDockAction
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.migration.joinCodeQrContent
@@ -281,7 +282,7 @@ fun InviteMembersScreen(
                     Text("‹", fontSize = 24.sp, color = palette.foreground)
                 }
                 Spacer(Modifier.size(6.dp))
-                Text(
+                SelectableText(
                     strings.invitations,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
@@ -322,7 +323,7 @@ fun InviteMembersScreen(
                     onCancelRequest = onCancelRequest,
                 )
 
-                else -> Text(strings.inviteEmpty, color = palette.mutedForeground, fontSize = 13.sp)
+                else -> SelectableText(strings.inviteEmpty, color = palette.mutedForeground, fontSize = 13.sp)
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
@@ -368,7 +369,7 @@ private fun MemberContent(
         for (request in resolved) RequestResultCard(request, quota)
     }
 
-    Text(
+    SelectableText(
         strings.inviteQuotaNote,
         fontSize = 12.sp,
         color = palette.mutedForeground,
@@ -409,13 +410,13 @@ private fun ShareLinkDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(strings.inviteLinkTitle, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            SelectableText(strings.inviteLinkTitle, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             if (url == null || link.loading) {
                 Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = palette.accent)
                 }
             } else {
-                Text(
+                SelectableText(
                     url,
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -431,7 +432,7 @@ private fun ShareLinkDialog(
                     )
                 }
                 if (link.regenerated) {
-                    Text(
+                    SelectableText(
                         strings.inviteLinkRegenerated,
                         fontSize = 12.sp,
                         color = palette.mutedForeground,
@@ -466,8 +467,8 @@ private fun ShareLinkDialog(
     if (confirmingRevoke && invitationId != null) {
         AppAlertDialog(
             onDismissRequest = { confirmingRevoke = false },
-            title = { Text(strings.inviteRevokeTitle) },
-            text = { Text(strings.inviteRevokeBody) },
+            title = { SelectableText(strings.inviteRevokeTitle) },
+            text = { SelectableText(strings.inviteRevokeBody) },
             confirmButton = {
                 DialogConfirmButton(
                     label = strings.inviteRevoke,
@@ -515,8 +516,8 @@ private fun AdminInviteSection(onShowQr: () -> Unit, onCreateLink: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(strings.inviteAdminInviteTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-        Text(strings.inviteAdminInviteNote, fontSize = 12.sp, color = palette.mutedForeground)
+        SelectableText(strings.inviteAdminInviteTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        SelectableText(strings.inviteAdminInviteNote, fontSize = 12.sp, color = palette.mutedForeground)
         InviteActionsRow(onShowQr = onShowQr, onCreateLink = onCreateLink)
     }
 }
@@ -540,7 +541,7 @@ private fun QuotaCard(quota: InvitationQuotaDto) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(strings.inviteYourQuota, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
+            SelectableText(strings.inviteYourQuota, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
             if (full) {
                 Chip(strings.inviteNoSeats, palette.destructive, palette.destructive.copy(alpha = 0.12f))
             } else if (quota.level != null) {
@@ -548,13 +549,13 @@ private fun QuotaCard(quota: InvitationQuotaDto) {
             }
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
+            SelectableText(
                 strings.inviteSeatsOf.replace("{used}", "$used").replace("{total}", "$total"),
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (full) palette.destructive else palette.foreground,
             )
-            Text(
+            SelectableText(
                 strings.inviteQuotaBreakdown
                     .replace("{used}", "${quota.used}")
                     .replace("{reserved}", "${quota.reserved}")
@@ -566,7 +567,7 @@ private fun QuotaCard(quota: InvitationQuotaDto) {
             )
         }
         QuotaBar(fraction, if (full) palette.destructive else palette.accent)
-        Text(
+        SelectableText(
             if (full) strings.inviteNoSeatsHint else strings.inviteCanInviteMore.replace("{count}", "${quota.remaining}"),
             fontSize = 12.sp,
             color = palette.mutedForeground,
@@ -598,7 +599,7 @@ private fun QuotaBar(fraction: Float, color: Color) {
 @Composable
 private fun Chip(label: String, color: Color, background: Color) {
     val palette = LocalPalette.current
-    Text(
+    SelectableText(
         label,
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
@@ -628,7 +629,7 @@ private fun InvitedCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(strings.inviteInvited, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        SelectableText(strings.inviteInvited, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         for (invitee in invitees) {
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -637,10 +638,10 @@ private fun InvitedCard(
             ) {
                 Avatar(invitee.displayName, palette)
                 Column(Modifier.weight(1f)) {
-                    Text(invitee.displayName, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    SelectableText(invitee.displayName, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     val level = invitee.level?.let { strings.inviteLevelChip.replace("{level}", "$it") }
                         ?: strings.inviteMember
-                    Text(level, color = palette.mutedForeground, fontSize = 12.sp)
+                    SelectableText(level, color = palette.mutedForeground, fontSize = 12.sp)
                 }
                 val active = invitee.state == "active"
                 Chip(
@@ -710,7 +711,7 @@ private fun RequestForm(onSubmit: (Int, String?) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(strings.inviteRequestTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        SelectableText(strings.inviteRequestTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         OutlinedTextField(
             value = amount,
             onValueChange = { input -> amount = input.filter(Char::isDigit).take(2) },
@@ -751,10 +752,10 @@ private fun PendingRequestCard(id: String, amount: Int, onCancel: (String) -> Un
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(strings.inviteRequestPendingTitle, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            SelectableText(strings.inviteRequestPendingTitle, fontSize = 13.sp, modifier = Modifier.weight(1f))
             Chip(strings.inviteUnderReview, palette.warning, palette.warning.copy(alpha = 0.12f))
         }
-        Text(
+        SelectableText(
             strings.inviteRequestSeats.replace("{count}", "$amount"),
             fontSize = 12.sp,
             color = palette.mutedForeground,
@@ -791,7 +792,7 @@ private fun RequestResultCard(request: InvitationRequestDto, quota: InvitationQu
             "rejected" -> strings.inviteRequestRejectedNote.replace("{reason}", request.resolutionReason.orEmpty())
             else -> strings.inviteRequestCancelledNote
         }
-        Text(note, fontSize = 12.sp, color = palette.mutedForeground)
+        SelectableText(note, fontSize = 12.sp, color = palette.mutedForeground)
     }
 }
 
@@ -805,8 +806,8 @@ private fun AdminRequestsSection(
     val palette = LocalPalette.current
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(strings.inviteAdminRequestsTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(strings.inviteAdminRequestsLead, fontSize = 12.sp, color = palette.mutedForeground)
+        SelectableText(strings.inviteAdminRequestsTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        SelectableText(strings.inviteAdminRequestsLead, fontSize = 12.sp, color = palette.mutedForeground)
 
         Column(
             modifier = Modifier
@@ -816,7 +817,7 @@ private fun AdminRequestsSection(
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
             if (requests.isEmpty()) {
-                Text(
+                SelectableText(
                     strings.inviteEmpty,
                     fontSize = 13.sp,
                     color = palette.mutedForeground,
@@ -831,8 +832,8 @@ private fun AdminRequestsSection(
                     ) {
                         Avatar(request.requester.displayName, palette)
                         Column(Modifier.weight(1f)) {
-                            Text(request.requester.displayName, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text(
+                            SelectableText(request.requester.displayName, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            SelectableText(
                                 strings.inviteAdminRequestAsks.replace("{count}", "${request.amount}"),
                                 color = palette.mutedForeground,
                                 fontSize = 12.sp,
@@ -849,7 +850,7 @@ private fun AdminRequestsSection(
                 primaryDockAction(strings.inviteManagePanel, onManagePanel),
             ),
         )
-        Text(
+        SelectableText(
             strings.inviteManagePanelNote,
             fontSize = 12.sp,
             color = palette.mutedForeground,
@@ -902,8 +903,8 @@ private fun ErrorCard(
             palette.destructive,
             palette.destructive.copy(alpha = 0.12f),
         )
-        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-        Text(hint, fontSize = 12.sp, color = palette.mutedForeground)
+        SelectableText(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        SelectableText(hint, fontSize = 12.sp, color = palette.mutedForeground)
         TextButton(onClick = onRetry, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
             Text(strings.tryAgain, fontSize = 12.sp, color = palette.accent)
         }
@@ -970,13 +971,13 @@ private fun InviteQrScreen(
                     Text("‹", fontSize = 24.sp, color = palette.foreground)
                 }
                 Spacer(Modifier.size(6.dp))
-                Text(strings.inviteShowQr, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                SelectableText(strings.inviteShowQr, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(20.dp))
-            Text(strings.inviteQrLead, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            SelectableText(strings.inviteQrLead, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text(
+            SelectableText(
                 "${user.displayName} · ${instance.removePrefix("https://").removePrefix("http://")}",
                 fontSize = 12.sp,
                 color = palette.mutedForeground,
@@ -990,7 +991,7 @@ private fun InviteQrScreen(
 
                 state.error != null -> {
                     Spacer(Modifier.height(24.dp))
-                    Text(
+                    SelectableText(
                         qrErrorText(state.error, strings),
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
@@ -1017,13 +1018,13 @@ private fun InviteQrScreen(
                         )
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text(
+                    SelectableText(
                         "${strings.inviteQrExpiresIn} ${remaining}s",
                         fontSize = 13.sp,
                         color = if (remaining <= 15) MaterialTheme.colorScheme.error else palette.mutedForeground,
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(strings.inviteQrRenews, fontSize = 11.sp, color = palette.mutedForeground, textAlign = TextAlign.Center)
+                    SelectableText(strings.inviteQrRenews, fontSize = 11.sp, color = palette.mutedForeground, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
                     ActionDockRow(
                         actions = listOf(
@@ -1041,7 +1042,7 @@ private fun InviteQrScreen(
             }
 
             Spacer(Modifier.height(12.dp))
-            Text(strings.inviteQrNote, fontSize = 11.sp, color = palette.mutedForeground, textAlign = TextAlign.Center)
+            SelectableText(strings.inviteQrNote, fontSize = 11.sp, color = palette.mutedForeground, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Chip(strings.inviteQrSecure, palette.warning, palette.warning.copy(alpha = 0.12f))
 

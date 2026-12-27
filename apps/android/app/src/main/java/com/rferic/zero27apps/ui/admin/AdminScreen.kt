@@ -52,6 +52,7 @@ import com.rferic.zero27apps.data.AdminUsersQuery
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.PrivacyEye
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -144,8 +145,8 @@ fun AdminScreen(
                 )
             }
             Column(Modifier.weight(1f)) {
-                Text(strings.admin, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text(
+                SelectableText(strings.admin, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(
                     strings.adminSubtitle,
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -156,7 +157,7 @@ fun AdminScreen(
         }
 
         when (val access = AdminAccess.state(role)) {
-            AdminAccess.State.Loading -> Text(
+            AdminAccess.State.Loading -> SelectableText(
                 strings.adminLoading,
                 color = palette.mutedForeground,
                 modifier = Modifier.padding(20.dp),
@@ -178,13 +179,13 @@ fun AdminScreen(
                         modifier = Modifier.size(26.dp),
                     )
                 }
-                Text(
+                SelectableText(
                     strings.adminNoAccess,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 12.dp),
                 )
-                Text(
+                SelectableText(
                     strings.adminNoAccessNote,
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
@@ -215,7 +216,7 @@ private fun AdminRolePill(role: String?) {
             .border(1.dp, palette.accent.copy(alpha = 0.38f), shape)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.foreground)
+        SelectableText(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.foreground)
     }
 }
 
@@ -375,7 +376,7 @@ private fun ControlCenter(
 
 @Composable
 private fun SectionCaption(text: String) {
-    Text(
+    SelectableText(
         text,
         modifier = Modifier.padding(start = 4.dp, top = 2.dp),
         fontSize = 11.sp,
@@ -438,9 +439,9 @@ private fun HeroCard(
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                SelectableText(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 if (note.isNotBlank()) {
-                    Text(note, fontSize = 12.sp, color = palette.mutedForeground)
+                    SelectableText(note, fontSize = 12.sp, color = palette.mutedForeground)
                 }
                 HeroChips(snapshot = snapshot, strings = strings)
             }
@@ -477,7 +478,7 @@ private fun HeroChip(text: String) {
             .border(1.dp, palette.border, shape)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
-        Text(text, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = palette.mutedForeground)
+        SelectableText(text, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = palette.mutedForeground)
     }
 }
 
