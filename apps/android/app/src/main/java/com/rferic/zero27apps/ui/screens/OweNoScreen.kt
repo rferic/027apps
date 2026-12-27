@@ -250,6 +250,27 @@ internal fun equalShare(total: Long, chosen: Int, index: Int): Long {
     return base + if (index < (total % chosen).toInt()) 1 else 0
 }
 
+/** The month's two figures: what was spent on expenses and what was paid in settlements. */
+internal data class OweMonthTotals(val expensesMinor: Long, val settlementsMinor: Long)
+
+/**
+ * Sums the expenses and the settlements dated in [month] (`YYYY-MM`). Movements
+ * from other months and unknown kinds do not contribute; both figures are zero
+ * when the month has no movements.
+ */
+internal fun monthTotals(movements: List<OweMovementDto>, month: String): OweMonthTotals {
+    var expensesMinor = 0L
+    var settlementsMinor = 0L
+    for (movement in movements) {
+        if (movement.occurredOn.take(7) != month) continue
+        when (movement.kind) {
+            "expense" -> expensesMinor += movement.amountMinor
+            "settlement" -> settlementsMinor += movement.amountMinor
+        }
+    }
+    return OweMonthTotals(expensesMinor, settlementsMinor)
+}
+
 /** ISO calendar day, rendered with the profile locale; unknown values pass through. */
 internal fun formatDay(raw: String, locale: String): String =
     runCatching { java.time.LocalDate.parse(raw) }
@@ -1490,16 +1511,21 @@ private fun ActivityTab(
     var query by remember { mutableStateOf("") }
     val myMemberId = detail.members.firstOrNull { it.userId == store.userId }?.id
     val month = LocalDate.now().toString().take(7)
-    val monthTotal = store.movements
-        .filter { it.kind == "expense" && it.occurredOn.take(7) == month }
-        .sumOf { it.amountMinor }
+    val totals = monthTotals(store.movements, month)
     if (store.movements.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            val expenses = strings.monthExpenses.replace(
+                "{amount}",
+                maskedMoney(privacyMasked, totals.expensesMinor, detail.group.currency, locale),
+            )
+            val payments = strings.monthPayments.replace(
+                "{amount}",
+                maskedMoney(privacyMasked, totals.settlementsMinor, detail.group.currency, locale),
+            )
             Text(
-                strings.monthTotal.replace(
-                    "{amount}",
-                    maskedMoney(privacyMasked, monthTotal, detail.group.currency, locale),
-                ),
+                strings.monthTotal
+                    .replace("{expenses}", expenses)
+                    .replace("{payments}", payments),
                 fontSize = 12.sp,
                 color = palette.mutedForeground,
                 modifier = Modifier.weight(1f),

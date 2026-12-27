@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.40",
+            date = "2026-12-27",
+            notes = mapOf(
+                "en" to listOf("The “This month” line on OweNo's Activity tab now shows the month's expenses and its payments (settlements) as two separate labelled amounts — for example «This month: €41 in expenses · €6 in payments» —, and both read zero when the month has no movements."),
+                "es" to listOf("La línea «Este mes» de la pestaña Actividad de OweNo muestra ahora por separado los gastos del mes y los pagos (liquidaciones) del mes, cada uno con su etiqueta —por ejemplo «Este mes: 41 € en gastos · 6 € en pagos»—, y ambos marcan cero cuando el mes no tiene movimientos."),
+                "ca" to listOf("La línia «Aquest mes» de la pestanya Activitat d'OweNo mostra ara per separat les despeses del mes i els pagaments (liquidacions) del mes, cadascun amb la seva etiqueta —per exemple «Aquest mes: 41 € en despeses · 6 € en pagaments»—, i tots dos marquen zero quan el mes no té moviments."),
+                "gl" to listOf("A liña «Este mes» da pestana Actividade de OweNo amosa agora por separado os gastos do mes e os pagamentos (liquidacións) do mes, cada un coa súa etiqueta —por exemplo «Este mes: 41 € en gastos · 6 € en pagamentos»—, e ambos marcan cero cando o mes non ten movimentos."),
+                "eu" to listOf("OweNoko Jarduera fitxako «Hilabete honetan» lerroak hilabeteko gastuak eta ordainketak (likidazioak) bereizita erakusten ditu orain, bakoitza bere etiketarekin —adibidez «Hilabete honetan: 41 € gastuetan · 6 € ordainketetan»—, eta biak zero markatzen dute hilabetean mugimendurik ez dagoenean."),
+                "pt" to listOf("A linha «Este mês» do separador Atividade do OweNo mostra agora separadamente as despesas do mês e os pagamentos (liquidações) do mês, cada um com a sua etiqueta —por exemplo «Este mês: 41 € em despesas · 6 € em pagamentos»—, e ambos marcam zero quando o mês não tem movimentos."),
+                "fr" to listOf("La ligne « Ce mois-ci » de l'onglet Activité d'OweNo affiche désormais séparément les dépenses du mois et ses paiements (règlements), chacun avec son libellé — par exemple « Ce mois-ci : 41 € en dépenses · 6 € en règlements » —, et les deux valent zéro lorsque le mois n'a pas de mouvement."),
+                "it" to listOf("La riga « Questo mese » della scheda Attività di OweNo mostra ora separatamente le spese del mese e i suoi pagamenti (regolamenti), ciascuno con la propria etichetta — per esempio « Questo mese: 41 € in spese · 6 € in regolamenti » —, ed entrambi valgono zero quando il mese non ha movimenti."),
+                "de" to listOf("Die Zeile „Dieser Monat“ im OweNo-Tab „Aktivität“ zeigt jetzt die Ausgaben des Monats und seine Zahlungen (Ausgleiche) getrennt mit jeweils eigener Bezeichnung — zum Beispiel „Dieser Monat: 41 € an Ausgaben · 6 € an Ausgleichen“ —; beide stehen auf null, wenn der Monat keine Bewegungen hat."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.39",
             date = "2026-12-26",
             notes = mapOf(
