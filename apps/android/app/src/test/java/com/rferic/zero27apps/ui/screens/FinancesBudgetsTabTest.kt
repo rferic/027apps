@@ -24,6 +24,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -110,7 +111,7 @@ class FinancesBudgetsTabTest {
 
     @Test
     fun budgetsTabManagesBudgetsReloadsOnBankChangeAndReportLinksToIt() {
-        val budgetParams = mutableListOf<Map<String, String>>()
+        val budgetParams = CopyOnWriteArrayList<Map<String, String>>()
         val banks = """[{"id":"b1","name":"Nómina"},{"id":"b2","name":"Ahorro"}]"""
         setContent(engine(banks, budgetParams))
         enterGroup()
@@ -135,10 +136,12 @@ class FinancesBudgetsTabTest {
         compose.waitForIdle()
         compose.onNodeWithTag("finances-picker-b2").performClick()
         compose.waitForIdle()
+        // The recorded request only proves it was sent; wait for the response to
+        // reach the view model and the reloaded row to render before asserting.
         compose.waitUntil(timeoutMillis = 5_000) {
-            budgetParams.any { it["account_id"] == "a1" && it["bank_account_id"] == "b2" }
+            budgetParams.any { it["account_id"] == "a1" && it["bank_account_id"] == "b2" } &&
+                compose.onAllNodesWithTag("finances-budget-row-food").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.waitForIdle()
         compose.onNodeWithTag("finances-budget-row-food").assertExists()
 
         // The report only summarises budgets and links to the Presupuestos tab.
@@ -161,7 +164,7 @@ class FinancesBudgetsTabTest {
 
     @Test
     fun budgetsTabHidesTheBankFilterWithOneBankAccount() {
-        val budgetParams = mutableListOf<Map<String, String>>()
+        val budgetParams = CopyOnWriteArrayList<Map<String, String>>()
         val banks = """[{"id":"b1","name":"Nómina"}]"""
         setContent(engine(banks, budgetParams))
         enterGroup()

@@ -208,7 +208,7 @@ describe("panel bulk reclassification", () => {
     expect(html).toContain("Reclasificación en lote");
     expect(html).toContain("Paso 1 de 2 · Elige los cambios");
     expect(html).toContain("Dejar sin cambios");
-    expect(html).toContain("Vista previa");
+    expect(html).toContain("Vista previa de los cambios");
     expect(html).toContain('id="finances-bulk-account"');
     expect(html).toContain('id="finances-bulk-category"');
     expect(html).toContain('id="finances-bulk-envelope"');

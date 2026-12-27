@@ -47,6 +47,7 @@ import {
   createAiConnectorSchema,
   updateAiConnectorSchema,
 } from "../ai/api";
+import { saveProviderTokenSchema } from "../provider/api";
 import { setupSuperAdminSchema } from "../setup/api";
 import { mePatchSchema } from "../users/api";
 import {
@@ -65,6 +66,7 @@ import {
   aiConnectorTestSchema,
   aiModelCatalogSchema,
   aiUsageReportSchema,
+  providerConsumptionResponseSchema,
   categoryDetailResponseSchema,
   categoryListSchema,
   categoryModulesResponseSchema,
@@ -275,6 +277,7 @@ const settingsPatch = component("SettingsPatch", patchSettingBodySchema);
 const settingsBatchPatch = component("SettingsBatchPatch", patchSettingsBodySchema);
 const aiConnectorCreate = component("AiConnectorCreate", createAiConnectorSchema);
 const aiConnectorUpdate = component("AiConnectorUpdate", updateAiConnectorSchema);
+const providerTokenSave = component("ProviderTokenSave", saveProviderTokenSchema);
 // The refine requires one field; publish the equivalent `minProperties`.
 overrideComponent("AiConnectorUpdate", { minProperties: 1 });
 const currencyPatch = component("CurrencyPatch", patchCurrencyBodySchema);
@@ -1424,6 +1427,31 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     query: aiUsageQuerySchema,
     response: aiUsageReportSchema,
     auth: "session",
+  },
+  {
+    method: "get",
+    path: "/settings/provider",
+    summary: "Provider consumption for a super_admin: cached daily charges, usage metrics and last read age.",
+    scopes: ["settings:read"],
+    response: providerConsumptionResponseSchema,
+    auth: "session-only",
+  },
+  {
+    method: "put",
+    path: "/settings/provider/credentials",
+    summary: "Verify, encrypt and save the read-only provider token (super_admin); never returns the token.",
+    scopes: ["settings:write"],
+    request: providerTokenSave,
+    response: providerConsumptionResponseSchema,
+    auth: "session-only",
+  },
+  {
+    method: "delete",
+    path: "/settings/provider/credentials",
+    summary: "Clear the provider token and its cached read (super_admin).",
+    scopes: ["settings:write"],
+    response: providerConsumptionResponseSchema,
+    auth: "session-only",
   },
   {
     method: "get",

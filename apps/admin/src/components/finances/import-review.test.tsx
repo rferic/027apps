@@ -339,7 +339,7 @@ describe("Finances import review", () => {
         { code: "payload_too_large", reason: "file_too_large_over_4mb", requestId: null },
         messages,
       ),
-    ).toBe("El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.");
+    ).toBe("El archivo supera los 4 MB. Divídelo por mes o expórtalo en CSV.");
   });
 
   it("explains the provider reason when extraction fails", () => {
@@ -793,7 +793,7 @@ describe("Finances import review", () => {
     state = reviewReducer(state, { type: "setStep", step: 2 });
     expect(state.step).toBe(2);
     const html = renderReview(state);
-    expect(html).toContain("Paso 2 de 2 · Confirmación");
+    expect(html).toContain("Paso 2 de 2 · Confirmaciones");
     expect(html).toContain("Conceptos a confirmar");
     expect(html).toContain('data-testid="finances-concept-card-debit:sin categoria"');
     expect(html).toContain('data-testid="finances-concept-card-debit:coche"');
@@ -853,7 +853,7 @@ describe("Finances import review", () => {
     expect(edited.step).toBe(2);
     expect(hasReviewBlockers(edited)).toBe(true);
     const html = renderReview(edited);
-    expect(html).toContain("Paso 2 de 2 · Confirmación");
+    expect(html).toContain("Paso 2 de 2 · Confirmaciones");
     expect(html).toContain("No hay filas que confirmar.");
     expect(html).not.toContain('data-testid="finances-concept-card-');
     expect(html).toContain("Resuelve los bloqueantes antes de confirmar.");
@@ -929,7 +929,7 @@ describe("Finances import review", () => {
     state = reviewReducer(state, { type: "setStep", step: 2 });
     expect(state.step).toBe(2);
     const html = renderReview(state);
-    expect(html).toContain("Paso 2 de 2 · Confirmación");
+    expect(html).toContain("Paso 2 de 2 · Confirmaciones");
     expect(html).toContain("Resumen de confirmación");
     expect(html).toContain("Periodo");
     expect(html).toContain("Moneda");
@@ -1286,7 +1286,7 @@ describe("Finances concept review (panel)", () => {
     expect(state.rows.every((entry) => entry.learn_rule === false)).toBe(true);
     expect(needsIndividualStep(state)).toBe(true);
     const step2Html = renderReview(state);
-    expect(step2Html).toContain("Paso 2 de 3 · Confirmación");
+    expect(step2Html).toContain("Paso 2 de 3 · Confirmaciones");
     expect(step2Html).toContain("Continuar a los movimientos individuales");
     expect(step2Html).not.toContain('data-testid="finances-import-confirm"');
 
@@ -1328,7 +1328,7 @@ describe("Finances concept review (panel)", () => {
     const state = applyActions(createReviewState(review()), [{ type: "setStep", step: 2 }]);
     expect(needsIndividualStep(state)).toBe(false);
     const html = renderReview(state);
-    expect(html).toContain("Paso 2 de 2 · Confirmación");
+    expect(html).toContain("Paso 2 de 2 · Confirmaciones");
     expect(html).toContain('data-testid="finances-import-confirm"');
     expect(html).not.toContain("Continuar a los movimientos individuales");
     const skipped = reviewReducer(state, { type: "setStep", step: 3 });
@@ -1358,7 +1358,7 @@ describe("Finances concept review (panel)", () => {
     state = applyActions(state, [{ type: "setStep", step: 2 }]);
     expect(state.step).toBe(2);
     expect(canContinueToIndividual(state)).toBe(true);
-    expect(renderReview(state)).toContain("Paso 2 de 3 · Confirmación");
+    expect(renderReview(state)).toContain("Paso 2 de 3 · Confirmaciones");
     expect(reviewSummary(state)).toMatchObject({ individualCount: 2, conceptCount: 1 });
 
     state = reviewReducer(state, { type: "setStep", step: 3 });

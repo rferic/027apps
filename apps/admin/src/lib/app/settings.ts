@@ -7,9 +7,15 @@ import {
 } from "@027apps/core/devices/preferences.js";
 import {
   listDevices,
+  registerDevice,
   revokeDevice,
+  revokeWebPushSubscription,
   type DeviceView,
 } from "@027apps/core/devices/service.js";
+import {
+  serializeWebPushSubscription,
+  type WebPushSubscription,
+} from "@027apps/core/push/web-push.js";
 import type { NotificationKind } from "@027apps/core/notifications/catalog.js";
 import { updateUser, type UserPatch } from "@027apps/core/users/service.js";
 import { getInfra, withTransactionClient } from "@/lib/api/door";
@@ -81,6 +87,31 @@ export async function removeNotificationDevice(
     deviceId,
     { revokeSessions: false },
   );
+}
+
+/**
+ * Registers this browser as a web push device. The subscription is the browser's
+ * own PushSubscription JSON; the Core stores it canonically and turns the device
+ * master switch back on, because the visitor just asked to receive here.
+ */
+export async function subscribeWebPushDevice(
+  user: PanelUser,
+  subscription: WebPushSubscription,
+): Promise<DeviceView> {
+  const { settingsDeps } = await getInfra();
+  return registerDevice({ db: settingsDeps.db }, callerFor(user), {
+    platform: "web",
+    push_token: serializeWebPushSubscription(subscription),
+  });
+}
+
+/** Stops notifications for this browser's subscription; its session stays. */
+export async function unsubscribeWebPushDevice(
+  user: PanelUser,
+  endpoint: string,
+): Promise<void> {
+  const { settingsDeps } = await getInfra();
+  await revokeWebPushSubscription({ db: settingsDeps.db }, callerFor(user), endpoint);
 }
 
 /**

@@ -201,8 +201,8 @@ describe("Finances accounts panel", () => {
           locale="es"
         />,
       );
-      expect(html).toContain("Propietario (email)");
-      expect(html).toContain("Déjalo vacío para que seas tú; escribe el email de otra persona para crear el grupo a su nombre.");
+      expect(html).toContain("Propietario (correo)");
+      expect(html).toContain("Déjalo vacío para que seas el propietario; escribe el correo de otra persona para crear el grupo a su nombre.");
       expect(html).toContain('data-testid="finances-account-owner-email"');
       expect(html).toMatch(/data-testid="finances-account-owner-email"[^>]*value=""/);
       expect(html).not.toContain("Serás el propietario de este grupo; podrás invitar a más personas en Miembros.");
@@ -220,7 +220,7 @@ describe("Finances accounts panel", () => {
     );
     expect(userHtml).toContain("Serás el propietario de este grupo; podrás invitar a más personas en Miembros.");
     expect(userHtml).not.toContain('data-testid="finances-account-owner-email"');
-    expect(userHtml).not.toContain("Propietario (email)");
+    expect(userHtml).not.toContain("Propietario (correo)");
   });
 
   it("announces an account created for another owner and keeps the self notice", () => {

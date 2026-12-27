@@ -347,6 +347,13 @@
       "role": "admin"
     },
     {
+      "route": "envelopes",
+      "label": "Envelopes",
+      "icon": "wallet",
+      "group": "module",
+      "role": "admin"
+    },
+    {
       "route": "categories",
       "label": "Categories",
       "icon": "tag",

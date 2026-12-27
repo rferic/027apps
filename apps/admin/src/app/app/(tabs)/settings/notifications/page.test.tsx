@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireAppSessionMock = vi.fn();
 const loadNotificationDevicesMock = vi.fn();
+const vapiPublicKeyMock = vi.fn();
 
 vi.mock("@/lib/app/session", () => ({
   requireAppSession: () => requireAppSessionMock(),
@@ -14,6 +15,10 @@ vi.mock("@/lib/request-locale", () => ({
 
 vi.mock("@/lib/app/settings", () => ({
   loadNotificationDevices: () => loadNotificationDevicesMock(),
+}));
+
+vi.mock("@/lib/pwa/push-config", () => ({
+  webPushPublicKeyFromEnv: () => vapiPublicKeyMock(),
 }));
 
 import AppNotificationsPage from "./page";
@@ -42,10 +47,12 @@ beforeEach(() => {
   requireAppSessionMock.mockReset();
   requireAppSessionMock.mockResolvedValue(USER);
   loadNotificationDevicesMock.mockReset();
+  vapiPublicKeyMock.mockReset();
+  vapiPublicKeyMock.mockReturnValue(null);
 });
 
 describe("/app/settings/notifications", () => {
-  it("shows the preferences that already exist without any web push switch", async () => {
+  it("shows the existing per-device preferences and the web push control", async () => {
     loadNotificationDevicesMock.mockResolvedValue([
       {
         device: DEVICE,
@@ -73,6 +80,8 @@ describe("/app/settings/notifications", () => {
       },
     ]);
 
+    vapiPublicKeyMock.mockReturnValue("BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U");
+
     const html = renderToStaticMarkup(await AppNotificationsPage());
 
     expect(html).toContain("Notifications");
@@ -89,19 +98,43 @@ describe("/app/settings/notifications", () => {
     expect(html).not.toContain("dates.reminder");
     expect(html).toContain("On");
     expect(html).toContain("Off");
-    // Read-only: no control that would pretend to enable web push early.
-    expect(html).not.toContain("<input");
+    // The browser subscription is a real control, not a read-only notice.
+    expect(html).toContain("This device");
+    expect(html).toContain("Enable notifications");
     expect(html).not.toContain('type="checkbox"');
     expect(html).not.toContain('role="switch"');
-    expect(html).toContain("web push arrives with the installed app");
+    expect(html).not.toContain("web push arrives with the installed app");
   });
 
-  it("explains the empty state when no phone is registered", async () => {
+  it("says honestly when the server has no VAPID keys configured", async () => {
+    loadNotificationDevicesMock.mockResolvedValue([
+      {
+        device: DEVICE,
+        groups: [{ module: null, types: [{ key: "invitation.requested", enabled: true }] }],
+      },
+    ]);
+
+    const html = renderToStaticMarkup(await AppNotificationsPage());
+
+    expect(html).toContain("Web notifications are not configured on this server.");
+    expect(html).not.toContain("Enable notifications");
+  });
+
+  it("labels a registered browser as Web and explains the empty state", async () => {
     loadNotificationDevicesMock.mockResolvedValue([]);
 
     const html = renderToStaticMarkup(await AppNotificationsPage());
 
-    expect(html).toContain("No phone is registered for notifications yet.");
+    expect(html).toContain("No devices are registered for notifications yet.");
     expect(html).not.toContain("<input");
+
+    loadNotificationDevicesMock.mockResolvedValue([
+      {
+        device: { ...DEVICE, id: "d-web", platform: "web", push_token: "{}" },
+        groups: [{ module: null, types: [{ key: "invitation.requested", enabled: true }] }],
+      },
+    ]);
+    const withWeb = renderToStaticMarkup(await AppNotificationsPage());
+    expect(withWeb).toContain("Web");
   });
 });

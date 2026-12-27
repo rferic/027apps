@@ -1,54 +1,56 @@
 # Real captures in the landing
 
-The landings (`/` and `/self-host`) use real screens from the app, the installable PWA and the
-panel. No hand-built UI mock is left in the hero, the modules, the desktop panels or the Android
-section. Twenty-six screens, each in light and dark (52 PNG):
+The landings (`/` and `/self-host`) use real screens from the Android app and the panel. No
+hand-built UI mock is left in the hero, the modules, the desktop panels or the Android section.
+Twenty-seven screens, each in light and dark (54 PNG):
 
 | Landing capture | Where it appears | Source |
 |---|---|---|
-| `home-*` | Hero, first phone | `docs/mockups/showcase` |
-| `owe-no-activity-*` | Hero, second phone; OweNo hero | `docs/mockups/showcase` |
-| `owe-no-groups-*` | OweNo secondary | `docs/mockups/showcase` |
-| `owe-no-balances-*` | OweNo secondary | `docs/mockups/showcase` |
-| `owe-no-settlement-*` | OweNo secondary | `docs/mockups/showcase` |
-| `todo-tasks-*` | NotNow hero; Android section | `docs/mockups/showcase` |
-| `todo-lists-*` | NotNow secondary | `docs/mockups/showcase` |
-| `todo-power-*` | NotNow secondary | `docs/mockups/showcase` |
-| `todo-requests-*` | NotNow secondary | `docs/mockups/showcase` |
-| `finances-overview-*` | Hero, Finances tab; Finances hero | `docs/mockups/showcase` (real PWA `/app`) |
-| `finances-report-*` | Finances secondary (Report) | `docs/mockups/showcase` (real PWA `/app`) |
-| `finances-movements-*` | Finances secondary (Movements) | `docs/mockups/showcase` (real PWA `/app`) |
-| `finances-review-*` | Finances secondary (Import review) | `docs/mockups/showcase` (real PWA `/app`) |
-| `dates-upcoming-*` | Hero, Dates tab; Dates hero | `docs/mockups/showcase` (real PWA `/app`) |
-| `dates-calendar-*` | Dates secondary (Calendar) | `docs/mockups/showcase` (real PWA `/app`) |
-| `dates-january-*` | Dates secondary (Linked events) | `docs/mockups/showcase` (real PWA `/app`) |
-| `dates-detail-*` | Dates secondary (Event details) | `docs/mockups/showcase` (real PWA `/app`) |
-| `papers-list-*` | Hero, Papers tab; Papers hero | `docs/mockups/showcase` (real PWA `/app`) |
-| `papers-categories-*` | Papers secondary (By category) | `docs/mockups/showcase` (real PWA `/app`) |
-| `papers-detail-*` | Papers secondary (Renewal history) | `docs/mockups/showcase` (real PWA `/app`) |
-| `papers-expiry-*` | Papers secondary (Expiry and alerts) | `docs/mockups/showcase` (real PWA `/app`) |
-| `admin-categories-*` | Kept in the folder; no longer shown (Categories folded into Members) | `docs/mockups/showcase` |
-| `admin-people-*` | Hero, Members tab; Members feature row | `docs/mockups/showcase` |
-| `admin-modules-*` | Kept in the folder; no longer shown (Modules folded into Members) | `docs/mockups/showcase` |
+| `home-*` | Hero, first phone | `docs/mockups/showcase` (real Android app) |
+| `owe-no-activity-*` | Hero, second phone; OweNo hero | `docs/mockups/showcase` (real Android app) |
+| `owe-no-groups-*` | OweNo secondary | `docs/mockups/showcase` (real Android app) |
+| `owe-no-balances-*` | OweNo secondary | `docs/mockups/showcase` (real Android app) |
+| `owe-no-settlement-*` | OweNo secondary | `docs/mockups/showcase` (real Android app) |
+| `todo-tasks-*` | NotNow hero; Android section | `docs/mockups/showcase` (real Android app) |
+| `todo-lists-*` | NotNow secondary | `docs/mockups/showcase` (real Android app) |
+| `todo-power-*` | NotNow secondary | `docs/mockups/showcase` (real Android app) |
+| `todo-requests-*` | NotNow secondary | `docs/mockups/showcase` (real Android app) |
+| `finances-budgets-*` | Hero, Finances tab; Finances hero | `docs/mockups/showcase` (real Android app) |
+| `finances-report-*` | Finances secondary (Report) | `docs/mockups/showcase` (real Android app) |
+| `finances-movements-*` | Finances secondary (Movements) | `docs/mockups/showcase` (real Android app) |
+| `finances-bank-accounts-*` | Finances secondary (Bank accounts) | `docs/mockups/showcase` (real Android app) |
+| `dates-upcoming-*` | Hero, Dates tab; Dates hero | `docs/mockups/showcase` (real Android app) |
+| `dates-calendar-*` | Dates secondary (Calendar) | `docs/mockups/showcase` (real Android app) |
+| `dates-january-*` | Dates secondary (Linked events) | `docs/mockups/showcase` (real Android app) |
+| `dates-detail-*` | Dates secondary (Event details) | `docs/mockups/showcase` (real Android app) |
+| `papers-list-*` | Hero, Papers tab; Papers hero | `docs/mockups/showcase` (real Android app) |
+| `papers-categories-*` | Papers secondary (By category) | `docs/mockups/showcase` (real Android app) |
+| `papers-detail-*` | Papers secondary (Renewal history) | `docs/mockups/showcase` (real Android app) |
+| `papers-expiry-*` | Papers secondary (Expiry and alerts) | `docs/mockups/showcase` (real Android app) |
+| `papers-qr-*` | Papers secondary (Encrypted QR) | `docs/mockups/showcase` (real Android app) |
+| `admin-categories-*` | Kept in the folder; no longer shown (Categories folded into Members) | `docs/mockups/showcase` (real Android app) |
+| `admin-people-*` | Hero, Members tab; Members feature row | `docs/mockups/showcase` (real Android app) |
+| `admin-modules-*` | Kept in the folder; no longer shown (Modules folded into Members) | `docs/mockups/showcase` (real Android app) |
 | `panel-members-*` | App landing, the panel section | Captured from the local panel with Playwright (1440 × 900, local superadmin) |
 | `panel-overview-*` | Self-host landing, the desktop panel hero | Captured from the local panel with Playwright (1440 × 900, local superadmin) |
 
 The phone captures are resized to 540 × 1200 and the panel to 1200 × 750, all quantized to 256
-colours and stripped of metadata with ImageMagick. The 52 files weigh about 2.4 MB and stay
+colours and stripped of metadata with ImageMagick. The 54 files weigh about 3.0 MB and stay
 legible at the size the landing paints them (250 px hero, 96 px secondary, 560 px panel).
 
 Every capture is in English, with impersonal demo data: Alex Carter, Mia Turner, Noah Bennett and
-Ava Brooks. No real name, email or Spanish string appears in the set. They were taken from the
-`0.24.1-debug` app, the local panel and — for Finanzas, Dates and Papers — the installable PWA
-(`/app`) at a 390 × 867 mobile viewport with a local account; see
-`docs/mockups/showcase/README.md`.
+Ava Brooks. No real name, email or Spanish string appears in the set. Every phone capture comes
+from the `0.27.38-debug` app on the Pixel 7 emulator (AVD `admin21`, 1080 × 2400, profile in
+`en`, app theme and system night mode matched per pass), running against the local stack. The
+panel pairs come from the running local panel at 1440 × 900. See
+`docs/mockups/showcase/README.md` for the full method.
 
 ```bash
 for base in home owe-no-activity owe-no-groups owe-no-balances owe-no-settlement \
             todo-tasks todo-lists todo-power todo-requests \
-            finances-overview finances-report finances-movements finances-review \
+            finances-budgets finances-report finances-movements finances-bank-accounts \
             dates-upcoming dates-calendar dates-january dates-detail \
-            papers-list papers-categories papers-detail papers-expiry; do
+            papers-list papers-categories papers-detail papers-expiry papers-qr; do
   for theme in light dark; do
     magick "docs/mockups/showcase/${base}-${theme}.png" \
       -resize 540x1200 -strip -colors 256 -define png:compression-level=9 \
@@ -65,28 +67,28 @@ for base in admin-categories admin-people admin-modules; do
 done
 ```
 
-The Finanzas pairs come from the real installable PWA (`/app`) against the local Supabase stack
-with English demo data (the `Carter household` group, two Chase bank accounts and twelve months
-of movements), signed in as a local member. Playwright ran at a 390 × 867 mobile viewport (iPhone
-Safari user agent so the web client renders; install guide dismissed), once per profile theme
-(dark and light). The screenshots show the overview with monthly budgets and warnings, the report
-with the 12-month trend, Movements and the step 2 import review summary with one already-imported
-movement skipped (`Skipped 1 movements that were already imported.`). The review pair came from a
-single extraction; the light pair only switched the root theme class while the review lived in
-memory, and the review was discarded without confirming. The source frames are 1170 × 2601 and
-were resized to 1080 × 2400 for `docs/mockups/showcase`; the public copies follow the same
+The Finanzas pairs come from the Android app against the local stack, signed in as the local
+superadmin (`Alex Carter`) with English demo data: the `Carter household` group, the Chase bank
+accounts `Everyday card` and `Joint account` (····4821), six monthly budgets and 134 movements
+across January–December 2026. December hits the monthly budgets with warnings (Home 94 %,
+Utilities 85 %, Food 90 %, Vehicle 90 %, Family and education 80 %) and Leisure on track at
+60 %. The screens show the Budgets tab, the Report (personal spending €24,669.95, income
+€43,200.00, savings and investment €4,800.00 and the 12-month stacked trend), Movements (bulk
+action, filters and category icons) and Bank accounts. They replace the earlier PWA `/app`
+overview and import-review pairs, which were the only mobile captures whose frame and status bar
+differed from OweNo and NotNow; the import review stays in the app and was not re-captured here.
+The source frames are the emulator's 1080 × 2400 screenshots; the public copies follow the
 540 × 1200, 256-colour command above. No owner or family data appears.
 
-The Dates and Papers pairs come from the same real installable PWA (`/app`) against the local
-Supabase stack with English demo data, signed in as the local superadmin (`Alex Carter`) with a
-profile theme per pass (dark and light), at a 390 × 867 mobile viewport (iPhone Safari user agent;
-install guide dismissed; the Next.js dev indicator hidden). The local instance had Dates and
-Papers active and their own demo rows: family events (birthdays, anniversary, trip, appointment)
-with participants and reminders, and papers (passport, insurance, vehicle inspection, identity
-card) with expiry bands, renewals and opt-in alerts linked to Dates. The screens show the Dates
-Upcoming list, the December 2026 and January 2027 calendars (with a linked event from Papers), one
-event detail, the Papers list with its Expiring soon block, the By category browser, a renewal
-history and a passport with alerts on. No owner or family data appears.
+The Dates and Papers pairs come from the same Android app and the same local demo dataset. Dates
+shows the Upcoming list, the December 2026 calendar, the January 2027 calendar with January 3
+selected (the winter trip and the linked event from Papers) and the event detail with
+participants, reminder and notes. Papers shows the list with its Expiring soon block, the By
+category browser, the Annual policy detail scrolled to its renewal history (Cycle 2027 renewed to
+July 1, 2028 after an in-app renewal), the passport detail with alerts on and its encrypted local
+file, and the QR viewer on that attachment (`passport-qr-code.png`, stored encrypted on the
+emulator and detected as a web link to `example.test`). The emulator had a screen-lock PIN set so
+the encrypted attachments could be added and read. No owner or family data appears.
 
 The panel pairs come from the running panel at 1440 × 900: `panel-overview` (dashboard) and
 `panel-members` (members list), each in light and dark. Playwright signs in with the local

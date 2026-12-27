@@ -16,6 +16,7 @@ import {
   BellIcon,
   BookIcon,
   BoxIcon,
+  ChartIcon,
   ExternalLinkIcon,
   GaugeIcon,
   DatabaseIcon,
@@ -88,6 +89,7 @@ const SETTINGS_ICONS: Record<SettingsSectionSlug, PanelIconComponent> = {
   invitations: UsersIcon,
   backups: DatabaseIcon,
   ai: SparklesIcon,
+  provider: ChartIcon,
 };
 
 function NavGlyph({ item, Icon }: { item: NavItem; Icon: PanelIconComponent }) {

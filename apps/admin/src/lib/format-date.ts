@@ -61,3 +61,16 @@ export function formatDateTime(
     timeZone: resolveTimeZone(timeZone),
   }).format(date);
 }
+
+/** Calendar day (`YYYY-MM-DD`) of an instant in the presentation time zone. */
+export function calendarDayInTimeZone(value: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: resolveTimeZone(timeZone),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(value);
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((entry) => entry.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}

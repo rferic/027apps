@@ -340,7 +340,7 @@ describe("Finances PWA review flow", () => {
     expect(MAX_STATEMENT_BYTES).toBe(4 * 1024 * 1024);
     const es = pwaTranslator("es");
     expect(es("The file is over 4 MB. Split it by month or export it as CSV.")).toBe(
-      "El fichero supera los 4 MB. Divídelo por meses o expórtalo en CSV.",
+      "El archivo supera los 4 MB. Divídelo por mes o expórtalo en CSV.",
     );
   });
 

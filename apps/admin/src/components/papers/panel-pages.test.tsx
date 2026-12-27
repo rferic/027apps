@@ -128,7 +128,7 @@ describe("documents panel overview", () => {
     const html = renderToStaticMarkup(
       await DocumentsOverview({ context: context(await spanish()) }),
     );
-    expect(html).toContain("Resumen de papeles");
+    expect(html).toContain("Resumen de Papeles");
     expect(html).toContain('data-due-soon="true"');
     expect(html).toContain("Por vencer");
     expect(html).toContain("DNI");
@@ -414,7 +414,7 @@ describe("documents panel read-only alerts summary on detail", () => {
     expect(html).toContain('data-alert-reminder="30"');
     expect(html).toContain('data-alert-reminder="7"');
     expect(html).toContain('data-link-status="linked"');
-    expect(html).toContain("Vinculado a un evento");
+    expect(html).toContain("Enlazado a un evento");
     expect(html).not.toContain('data-alerts-switch="true"');
     expect(html).not.toContain('name="alerts_enabled"');
     expect(html).not.toContain('name="alert_days"');

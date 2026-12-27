@@ -60,11 +60,11 @@ trimestral (`.github/workflows/restore-drill.yml`) es lo que lo convierte en uno
 
 ## Puerta previa (una sola vez)
 
-Hasta que el usuario cree el keystore y suba los secrets ([cicd.md, sección A](cicd.md#a-protecciones-del-repo-y-solo-después-keystore-y-secrets-de-github)) el job `release` falla en el repo original: ningún tag real se publica antes.
+Ya ejecutada: el keystore y los secrets están en el Environment `release`, y las releases firmadas se publican desde `v0.17.0`. Ver [`cicd.md`, puerta de usuario (ejecutada)](cicd.md#puerta-de-usuario-ejecutada).
 
 ## Flujo de git
 
-El modelo de ramas, la integración, la promoción, la protección y los tags se definen en [`git.md`](git.md): un sprint es un concepto (rama `sprint/NN-<concepto>`, commits por tarea, un PR por sprint contra `staging`, squash merge); nada llega a `main` sin pasar por `staging`; `main` y `staging` protegidas con los checks de [`cicd.md`](cicd.md#pendiente-de-ejecución-puerta-de-usuario); tags siempre sobre commits de `main`. Este flujo (release) solo ordena las decisiones de versionado; la mecánica (jobs, secrets, firma, verificación extremo a extremo, rollback) vive en [`cicd.md`](cicd.md#distribución-android-y-actualizaciones). El admin web no tiene releases versionadas: cada merge a `staging` despliega staging y cada PR `staging → main` mergeado despliega producción (ver [`cicd.md`](cicd.md#despliegues)).
+El modelo de ramas, la integración, la promoción, la protección y los tags se definen en [`git.md`](git.md): un sprint es un concepto (rama `sprint/NN-<concepto>`, commits por tarea, un PR por sprint contra `staging`, squash merge); nada llega a `main` sin pasar por `staging`; `main` y `staging` protegidas con los checks de [`cicd.md`](cicd.md#puerta-de-usuario-ejecutada); tags siempre sobre commits de `main`. Este flujo (release) solo ordena las decisiones de versionado; la mecánica (jobs, secrets, firma, verificación extremo a extremo, rollback) vive en [`cicd.md`](cicd.md#distribución-android-y-actualizaciones). El admin web no tiene releases versionadas: cada merge a `staging` despliega staging y cada PR `staging → main` mergeado despliega producción (ver [`cicd.md`](cicd.md#despliegues)).
 
 ## Criterio de cierre
 

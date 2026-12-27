@@ -216,6 +216,7 @@ describe("finances manifest", () => {
       "bank-accounts",
       "members",
       "rules",
+      "envelopes",
       "categories",
     ]);
     for (const page of manifest.admin_pages) {

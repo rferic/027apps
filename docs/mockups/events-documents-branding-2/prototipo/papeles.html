@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090a">
+<title>Papeles · prototipo funcional · Papers</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#08090a; --surface:#0e0f11; --surface-2:#141518; --muted:#1a1b1e;
+  --muted-fg:#8a8f98; --fg:#f7f8f8; --border:rgba(255,255,255,.10);
+  --accent:#1cc29f; --accent-fg:#05231c; --destructive:#fb7185; --warning:#ff8a5c; --success:#4ade80;
+  --tone:#22d3ee; --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--fg)}
+body{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4;-webkit-font-smoothing:antialiased}
+[hidden]{display:none !important}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+svg{display:block}
+.app{width:100%;max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 12%,var(--bg)) 0%,var(--bg) 240px)}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 14px;background:rgba(8,9,10,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.topbar .tile{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--tone) 15%,transparent);color:var(--tone)}
+.title-wrap{min-width:0;flex:1}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar h1{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--fg);padding:0}
+.icon-btn:hover{background:var(--muted)}
+.icon-btn:focus-visible,.btn:focus-visible,.chip-btn:focus-visible,.cat-chip:focus-visible,.doc-card:focus-visible,.summary-tile:focus-visible,.tab:focus-visible,.back-link:focus-visible,.link-btn:focus-visible,.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{flex:1;min-width:0}
+.view{padding:14px 14px 26px;display:flex;flex-direction:column;gap:13px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid transparent;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap}
+.btn-primary{background:var(--accent);color:var(--accent-fg)}
+.btn-ghost{background:var(--surface);border-color:var(--border);color:var(--fg)}
+.btn-danger{background:color-mix(in srgb,var(--destructive) 12%,transparent);border-color:color-mix(in srgb,var(--destructive) 42%,transparent);color:var(--destructive)}
+.btn-block{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.search-wrap{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);min-width:0}
+.search-wrap svg{flex:none;color:var(--muted-fg)}
+.search-wrap input{flex:1;min-width:0;border:0;background:transparent;color:var(--fg);font-size:16px;min-height:44px;padding:0;outline:none}
+.search-wrap input::placeholder{color:var(--muted-fg)}
+.search-wrap:focus-within{outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:1px;border-color:var(--accent)}
+.chips-row{display:flex;flex-wrap:wrap;gap:6px}
+.cat-chip{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted-fg);font-size:12px;font-weight:700}
+.cat-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--tone) 15%,transparent);border-color:color-mix(in srgb,var(--tone) 38%,transparent);color:var(--fg)}
+.summary-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.hint{margin:0;font-size:12px;color:var(--muted-fg);font-weight:700}
+.chip-btn{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:12px;font-weight:700}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.summary-tile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:78px;padding:9px 10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--tone) 22%,var(--border));background:var(--surface);color:var(--fg);text-align:left;min-width:0}
+.summary-tile[aria-pressed="true"]{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,var(--surface))}
+.summary-tile .count{font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.summary-tile .label{font-size:11px;line-height:1.2;font-weight:700}
+.summary-tile .sub{font-size:9px;line-height:1.2;color:var(--muted-fg)}
+.summary-tile.warn .count{color:var(--warning)}
+.summary-tile.danger .count{color:var(--destructive)}
+.summary-tile.soon .count{color:var(--tone)}
+.list-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.list-meta .hint{font-weight:600}
+.docs{display:flex;flex-direction:column;gap:9px}
+.doc-card{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:76px;padding:13px;border-radius:16px;border:1px solid var(--border);background:var(--surface);color:var(--fg);text-align:left}
+.doc-card:active{background:var(--surface-2)}
+.doc-card .grow{flex:1;min-width:0}
+.doc-title{display:block;font-size:15px;line-height:1.25;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.doc-title .muted{font-weight:500}
+.small{font-size:12px;line-height:1.4;color:var(--muted-fg)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted-fg);font-size:11px;line-height:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.tone{background:color-mix(in srgb,var(--tone) 14%,transparent);border-color:color-mix(in srgb,var(--tone) 36%,transparent);color:var(--fg)}
+.chip.exp-warning{background:color-mix(in srgb,var(--warning) 14%,transparent);border-color:color-mix(in srgb,var(--warning) 42%,transparent);color:var(--fg)}
+.chip.exp-danger{background:color-mix(in srgb,var(--destructive) 14%,transparent);border-color:color-mix(in srgb,var(--destructive) 42%,transparent);color:var(--fg)}
+.chip.exp-soon{background:color-mix(in srgb,var(--tone) 10%,transparent);border-color:color-mix(in srgb,var(--tone) 28%,transparent);color:var(--fg)}
+.chip.exp-ok{background:color-mix(in srgb,var(--success) 10%,transparent);border-color:color-mix(in srgb,var(--success) 30%,transparent);color:var(--fg)}
+.chip.exp-none{background:var(--muted);border-color:transparent;color:var(--muted-fg)}
+.band{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid var(--border);border-radius:999px;color:var(--muted-fg);font-size:11px;line-height:16px;font-weight:600;white-space:nowrap}
+.dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:999px;background:var(--muted-fg)}
+.dot.tone{background:var(--tone)}
+.chev{color:var(--muted-fg);flex:none;display:inline-flex;padding-top:3px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.detail-title{margin:0;font-size:23px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+.detail-title:focus,.topbar h1:focus{outline:none}
+.back-row{display:flex;align-items:center;gap:6px;margin:-4px 0 0}
+.back-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px 0 0;border:0;background:transparent;color:var(--muted-fg);font-size:13px;font-weight:700}
+.back-link:hover{color:var(--fg)}
+.fact-list{display:flex;flex-direction:column}
+.fact{padding:10px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:3px}
+.fact:first-child{border-top:0;padding-top:0}
+.fact-label{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted-fg)}
+.fact-value{font-size:14px;line-height:1.4;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.link-btn{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--fg);font-size:12px;font-weight:700}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--background,var(--bg));background:var(--surface);min-width:0}
+.switch-row .text{min-width:0}
+.switch-row b{display:block;font-size:13.5px;line-height:1.25}
+.switch-row small{display:block;font-size:11.5px;line-height:1.35;color:var(--muted-fg);margin-top:1px}
+.switch{position:relative;display:inline-block;flex:none;width:52px;height:30px;border-radius:999px;background:var(--muted);border:1px solid var(--border);padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:999px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .15s}
+.switch[aria-checked="true"]{background:var(--accent);border-color:transparent}
+.switch[aria-checked="true"]::after{left:25px;background:var(--accent-fg)}
+.notice{border:1px solid color-mix(in srgb,var(--tone) 32%,transparent);background:color-mix(in srgb,var(--tone) 10%,transparent);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.4;color:var(--fg)}
+.notice svg{flex:none;color:var(--tone);margin-top:1px}
+.notice b{display:block;font-size:13px;margin-bottom:2px}
+.notice small{display:block;color:var(--muted-fg);font-size:11.5px}
+.actions-row{display:flex;flex-direction:column;gap:8px}
+.history{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+.history li{display:flex;flex-direction:column;gap:1px;padding-left:13px;border-left:2px solid color-mix(in srgb,var(--tone) 50%,transparent)}
+.history strong{font-size:13px;line-height:1.3;font-weight:600}
+.history span{font-size:11px;color:var(--muted-fg)}
+form{display:flex;flex-direction:column;gap:14px;min-width:0}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:12.5px;font-weight:700;color:var(--fg)}
+.field .req{color:var(--destructive)}
+.field input,.field select,.field textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:16px;line-height:1.25;min-width:0}
+.field textarea{min-height:84px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:1px;border-color:var(--accent)}
+.field input[aria-invalid="true"],.field select[aria-invalid="true"]{border-color:var(--destructive)}
+.help{margin:0;font-size:11px;line-height:1.35;color:var(--muted-fg)}
+.error{margin:0;font-size:12px;line-height:1.35;color:var(--destructive);font-weight:600}
+.files-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.file-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.file-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px 6px 6px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);min-width:0}
+.file-open{display:flex;align-items:center;gap:9px;flex:1;min-width:0;min-height:44px;padding:2px 4px;border:0;border-radius:9px;background:transparent;color:var(--fg);text-align:left;font:inherit}
+.file-open:active{background:var(--surface)}
+.file-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.file-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--tone) 14%,transparent);color:var(--tone)}
+.file-name{flex:1;min-width:0;font-size:13px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.file-chev{flex:none;color:var(--muted-fg);display:inline-flex}
+.file-remove{flex:none;min-height:40px;padding:0 11px;border-radius:10px;border:1px solid color-mix(in srgb,var(--destructive) 36%,transparent);background:transparent;color:var(--destructive);font-size:12px;font-weight:700}
+.file-remove:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.files-empty{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted-fg)}
+.file-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.file-actions .btn{padding:8px 6px;font-size:12.5px;white-space:normal;line-height:1.15}
+.sr-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.security-note{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted-fg);border-top:1px solid var(--border);padding-top:8px}
+.security-note b{color:var(--fg)}
+.form-summary{border:1px solid color-mix(in srgb,var(--destructive) 40%,transparent);background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive);border-radius:12px;padding:9px 11px;font-size:12.5px;font-weight:600}
+.form-actions{display:flex;flex-direction:column;gap:8px;padding-top:2px}
+.viewer{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.88);display:flex;justify-content:center;padding:0}
+.viewer-panel{width:100%;max-width:520px;background:var(--bg);display:flex;flex-direction:column;max-height:100dvh;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+.viewer-head{display:flex;align-items:center;gap:8px;min-height:64px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--surface);flex:none}
+.viewer-head .title-wrap{min-width:0;flex:1}
+.viewer-head h2{margin:0;font-size:16px;line-height:1.2;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.viewer-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.viewer-frame{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;display:flex;justify-content:center;align-items:center;min-height:180px}
+.viewer-img{display:block;max-width:100%;height:auto;border-radius:10px}
+.viewer-pdf{width:100%;height:58vh;min-height:320px;border:1px solid var(--border);border-radius:14px;background:#fff}
+.viewer-text{margin:0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--fg);font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.viewer-fallback{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:9px}
+.viewer-fallback .fb-label{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--tone)}
+.viewer-fallback p{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted-fg)}
+.fallback-page{border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:14px;display:flex;flex-direction:column;gap:6px;min-height:130px;justify-content:center}
+.fallback-page strong{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.fallback-page span{font-size:12px;line-height:1.45;color:var(--muted-fg);white-space:pre-wrap;overflow-wrap:anywhere}
+.viewer-error{border:1px solid color-mix(in srgb,var(--destructive) 40%,transparent);background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600}
+body.viewer-open{overflow:hidden}
+.bottom-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--border);padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:2px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;text-decoration:none;color:var(--muted-fg);font-size:10.5px;font-weight:700;border-radius:12px}
+.tab svg{width:21px;height:21px}
+.tab.active{color:var(--accent)}
+.tab .pill{display:grid;place-items:center;width:54px;height:28px;border-radius:14px}
+.tab.active .pill{background:var(--muted)}
+.empty{padding:28px 16px;border:1px dashed var(--border);border-radius:16px;text-align:center;color:var(--muted-fg);font-size:13px}
+.toast{position:fixed;left:50%;bottom:78px;transform:translate(-50%,10px);z-index:60;max-width:calc(100% - 32px);background:var(--fg);color:var(--bg);border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;text-align:center;opacity:0;visibility:hidden;transition:opacity .18s,transform .18s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media (min-width:520px){.app{border-left:1px solid var(--border);border-right:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-papers" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M5.80 7.60H18.20A3.20 3.20 0 0 1 21.40 10.80V16.80A3.20 3.20 0 0 1 18.20 20.00H5.80A3.20 3.20 0 0 1 2.60 16.80V10.80A3.20 3.20 0 0 1 5.80 7.60Z M8.90 11.40H15.10A1.50 1.50 0 0 1 16.60 12.90V12.90A1.50 1.50 0 0 1 15.10 14.40H8.90A1.50 1.50 0 0 1 7.40 12.90V12.90A1.50 1.50 0 0 1 8.90 11.40Z"/>
+    <path d="M5.60 4.60H9.60A2.40 2.40 0 0 1 12.00 7.00V8.40A2.40 2.40 0 0 1 9.60 10.80H5.60A2.40 2.40 0 0 1 3.20 8.40V7.00A2.40 2.40 0 0 1 5.60 4.60Z"/>
+  </symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5M12 14.5v2.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h6.6l3.9 3.9V20.5H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.6 3.5v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <button class="icon-btn" id="backBtn" type="button" aria-label="Volver" hidden><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <span class="tile" aria-hidden="true"><svg width="22" height="22" fill="currentColor"><use href="#i-papers"/></svg></span>
+    <div class="title-wrap"><div class="eyebrow">papers · Papers / «Papeles»</div><h1 id="pageTitle" tabindex="-1">Papeles</h1></div>
+  </header>
+
+  <main>
+    <section id="view-home" class="view" aria-label="Papeles">
+      <div class="search-wrap">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="searchInput" type="search" placeholder="Buscar por título o titular" aria-label="Buscar documentos" autocomplete="off">
+      </div>
+      <div class="chips-row" id="catChips" role="group" aria-label="Filtrar por categoría"></div>
+
+      <div class="summary-head">
+        <span class="hint">Resumen</span>
+        <button type="button" class="chip-btn" id="clearStatus" hidden>Ver todos</button>
+      </div>
+      <div class="summary" id="summary" role="group" aria-label="Filtrar por estado"></div>
+
+      <div class="list-meta">
+        <span class="hint" id="listCount"></span>
+        <span class="chip">Orden: caducidad</span>
+      </div>
+      <div class="docs" id="docsList"></div>
+      <button type="button" class="btn btn-primary btn-block" id="newDocBtn"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><use href="#i-plus"/></svg>Nuevo documento</button>
+    </section>
+
+    <section id="view-detail" class="view" aria-label="Ficha del documento" hidden></section>
+    <section id="view-form" class="view" aria-label="Formulario de documento" hidden></section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navegación de la demo">
+    <a class="tab" href="index.html"><span class="pill"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"/></svg></span><span>Inicio</span></a>
+    <a class="tab active" href="index.html#modulos" aria-current="page"><span class="pill"><svg fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#i-grid"/></svg></span><span>Módulos</span></a>
+    <span class="tab" aria-hidden="true"><span class="pill"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><use href="#i-gear"/></svg></span><span>Ajustes</span></span>
+  </nav>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="viewer" id="fileViewer" hidden>
+  <div class="viewer-panel" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+    <header class="viewer-head">
+      <button type="button" class="icon-btn" id="viewerClose" aria-label="Cerrar visor"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="title-wrap"><div class="eyebrow" id="viewerKind">Archivo local</div><h2 id="viewerTitle"></h2></div>
+    </header>
+    <div class="viewer-body" id="viewerBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  const CATEGORIES = ['Personal', 'Vehículo', 'Vivienda', 'Salud y viaje', 'Otros'];
+  const STATUSES = [
+    { key:'soon', label:'Por vencer', sub:'próximos 90 días', cls:'soon' },
+    { key:'in_progress', label:'En trámite', sub:'trámite abierto', cls:'warn' },
+    { key:'expired', label:'Caducado', sub:'fuera de plazo', cls:'danger' }
+  ];
+
+  function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+  const TODAY = startOfDay(new Date());
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function iso(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function parseISO(s){
+    if(!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    const p = s.split('-').map(Number);
+    const d = new Date(p[0], p[1]-1, p[2]);
+    return isNaN(d.getTime()) ? null : startOfDay(d);
+  }
+  function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return x; }
+  function dayDiff(a,b){ return Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()) - Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())) / 86400000); }
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+  function fmtLong(d){ return cap(new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric'}).format(d)); }
+  function fmtShort(d){ return new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',year:'numeric'}).format(d).replace('.',''); }
+  function norm(s){ return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+
+  function initialDocs(){
+    const now = new Date().toISOString();
+    return [
+      { id:'doc-dni', title:'DNI', category:'Personal', holder:'Ana', subject:'Ana', number:'1234 5678', expiryDate:iso(addDays(TODAY,-12)), alerts:false, inProgress:true,
+        history:[ { date:fmtLong(addDays(TODAY,-2)), text:'Trámite de renovación iniciado' }, { date:fmtLong(addDays(TODAY,-12)), text:'Caducó el documento' }, { date:fmtLong(addDays(TODAY,-3700)), text:'Alta del documento' } ], files:[ { id:'file-dni-1', name:'DNI-ana.pdf', size:'310 KB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'DNI de ejemplo', text:'DNI de ejemplo\nTitular: Ana\nDocumento local de demostracion.\nNo se sube al servidor.' } } ], updatedAt:now },
+      { id:'doc-itv', title:'ITV', category:'Vehículo', holder:'Coche de Ana', subject:'Coche de Ana', number:'4821 0934', expiryDate:iso(addDays(TODAY,5)), alerts:true, inProgress:false,
+        history:[ { date:fmtLong(addDays(TODAY,-360)), text:'Última renovación' }, { date:fmtLong(addDays(TODAY,-730)), text:'Alta del documento' } ], files:[ { id:'file-itv-1', name:'ITV-2026.pdf', size:'420 KB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'ITV 2026 - ejemplo', text:'ITV 2026 - Documento de ejemplo\nTitular: Coche de Ana\nProxima ITV: dentro de 5 dias\nArchivo de demostracion; solo en memoria.' } }, { id:'file-itv-2', name:'Seguro 2026.pdf', size:'1,2 MB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'Seguro de hogar 2026 - ejemplo', text:'Seguro de hogar 2026 - Documento de ejemplo\nTitular: Familia\nVivienda asegurada\nArchivo de demostracion; solo en memoria.' } }, { id:'file-itv-3', name:'Foto-ITV.svg', size:'3 KB', kind:'image', isDemo:true, demo:{ kind:'image', svg:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#0e0f11"/><rect x="24" y="24" width="592" height="312" rx="24" fill="#141518" stroke="#22d3ee" stroke-width="2"/><text x="48" y="84" fill="#22d3ee" font-family="Arial,sans-serif" font-size="18" font-weight="700">FOTO DE EJEMPLO · DEMO LOCAL</text><text x="48" y="148" fill="#f7f8f8" font-family="Arial,sans-serif" font-size="42" font-weight="700">ITV 2026</text><text x="48" y="188" fill="#8a8f98" font-family="Arial,sans-serif" font-size="20">Coche de Ana · solo en memoria</text><rect x="48" y="224" width="544" height="1" fill="#2a2c31"/><text x="48" y="274" fill="#8a8f98" font-family="Arial,sans-serif" font-size="16">Imagen SVG de ejemplo · no se sube al servidor</text></svg>' } } ], updatedAt:now },
+      { id:'doc-seguro', title:'Seguro de hogar', category:'Vivienda', holder:'Familia', subject:'Vivienda', number:'0934 7710', expiryDate:iso(addDays(TODAY,24)), alerts:false, inProgress:false,
+        history:[ { date:fmtLong(addDays(TODAY,-340)), text:'Póliza anual contratada' }, { date:fmtLong(addDays(TODAY,-1065)), text:'Alta del documento' } ], files:[ { id:'file-seg-1', name:'Poliza-hogar-2026.pdf', size:'640 KB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'Poliza de hogar 2026 - ejemplo', text:'Poliza de hogar 2026 - Documento de ejemplo\nTitular: Familia\nArchivo de demostracion; solo en memoria.' } } ], updatedAt:now },
+      { id:'doc-pasaporte', title:'Pasaporte', category:'Salud y viaje', holder:'Luis', subject:'Luis', number:'1187 2205', expiryDate:iso(addDays(TODAY,48)), alerts:false, inProgress:false,
+        history:[ { date:fmtLong(addDays(TODAY,-3200)), text:'Expedición del pasaporte' } ], files:[ { id:'file-pas-1', name:'Pasaporte-Luis.pdf', size:'890 KB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'Pasaporte de ejemplo', text:'Pasaporte - Documento de ejemplo\nTitular: Luis\nArchivo de demostracion; solo en memoria.' } } ], updatedAt:now },
+      { id:'doc-escritura', title:'Escritura', category:'Vivienda', holder:'Familia', subject:'Vivienda de la playa', number:'7710 4821', expiryDate:iso(addDays(TODAY,350)), alerts:false, inProgress:false,
+        history:[ { date:fmtLong(addDays(TODAY,-1600)), text:'Firma ante notario' } ], files:[ { id:'file-esc-1', name:'Escritura-playa.pdf', size:'1,4 MB', kind:'pdf', isDemo:true, demo:{ kind:'pdf', title:'Escritura de ejemplo', text:'Escritura - Documento de ejemplo\nTitular: Familia\nVivienda de la playa\nArchivo de demostracion; solo en memoria.' } } ], updatedAt:now },
+      { id:'doc-vacuna', title:'Certificado de vacunación', category:'Salud y viaje', holder:'Marta', subject:'Marta', number:'2205 1187', expiryDate:null, alerts:false, inProgress:false,
+        history:[ { date:fmtLong(addDays(TODAY,-700)), text:'Emisión del certificado' } ], files:[ { id:'file-vac-1', name:'Certificado-vacuna.txt', size:'2 KB', kind:'text', isDemo:true, demo:{ kind:'text', text:'Certificado de vacunación — ejemplo local\n\nTitular: Marta\n\nEste archivo de ejemplo solo existe en memoria en el prototipo.\nEn la app real se guarda cifrado en el dispositivo y nunca se sube al servidor.' } } ], updatedAt:now }
+    ];
+  }
+
+  const state = {
+    view:'home',
+    docs: initialDocs(),
+    search:'',
+    category:'Todos',
+    status:'all',
+    selectedId:null,
+    showNumber:false,
+    fileError:'',
+    viewerOpen:false,
+    viewerReturnFocus:null
+  };
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const viewHome = $('#view-home');
+  const viewDetail = $('#view-detail');
+  const viewForm = $('#view-form');
+  const backBtn = $('#backBtn');
+  const pageTitle = $('#pageTitle');
+  const toastEl = $('#toast');
+  let toastTimer = null;
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+  function escapeHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function escapeAttr(s){ return escapeHtml(s); }
+  function byId(id){ return state.docs.find(d => d.id === id) || null; }
+  function uid(){ return 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7); }
+
+  function expiryInfo(doc){
+    if(!doc.expiryDate) return { label:'Sin caducidad', band:'', level:'none', days:null };
+    const d = parseISO(doc.expiryDate);
+    if(!d) return { label:'Sin caducidad', band:'', level:'none', days:null };
+    const days = dayDiff(d, TODAY);
+    if(days < 0) return { label:'Caducado hace ' + Math.abs(days) + ' día' + (Math.abs(days) === 1 ? '' : 's'), band:'', level:'danger', days:days };
+    if(days === 0) return { label:'Caduca hoy', band:'≤ 7 días', level:'warning', days:days };
+    if(days <= 7) return { label:'Caduca en ' + days + ' día' + (days === 1 ? '' : 's'), band:'≤ 7 días', level:'warning', days:days };
+    if(days <= 30) return { label:'Caduca en ' + days + ' días', band:'≤ 30 días', level:'soon', days:days };
+    if(days <= 60) return { label:'Caduca en ' + days + ' días', band:'≤ 60 días', level:'soon', days:days };
+    return { label:'Al día', band:'', level:'ok', days:days };
+  }
+  function isSoon(doc){ const info = expiryInfo(doc); return info.days !== null && info.days >= 0 && info.days <= 90; }
+  function isExpired(doc){ const info = expiryInfo(doc); return info.days !== null && info.days < 0; }
+  function isInProgress(doc){ return !!doc.inProgress; }
+  function matchesStatus(doc){
+    if(state.status === 'all') return true;
+    if(state.status === 'soon') return isSoon(doc);
+    if(state.status === 'in_progress') return isInProgress(doc);
+    if(state.status === 'expired') return isExpired(doc);
+    return true;
+  }
+  function maskedNumber(doc){
+    if(!doc.number) return 'Sin número';
+    const compact = String(doc.number).replace(/\s+/g, '');
+    return '··· ' + compact.slice(-4);
+  }
+  function historyDateNow(){ return fmtLong(TODAY); }
+
+  /* ---------- Home ---------- */
+  function counts(){
+    return {
+      soon: state.docs.filter(isSoon).length,
+      in_progress: state.docs.filter(isInProgress).length,
+      expired: state.docs.filter(isExpired).length
+    };
+  }
+  function filteredDocs(){
+    const q = norm(state.search.trim());
+    const list = state.docs.filter(doc => {
+      if(state.category !== 'Todos' && doc.category !== state.category) return false;
+      if(!matchesStatus(doc)) return false;
+      if(q){
+        const hay = norm([doc.title, doc.holder, doc.subject, doc.category, doc.number].join(' '));
+        if(!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    return list.sort((a,b) => {
+      const da = expiryInfo(a).days, db = expiryInfo(b).days;
+      const va = da === null ? Infinity : da, vb = db === null ? Infinity : db;
+      return va - vb || a.title.localeCompare(b.title);
+    });
+  }
+  function renderChips(){
+    const wrap = $('#catChips');
+    wrap.innerHTML = ['Todos'].concat(CATEGORIES).map(cat => {
+      const pressed = state.category === cat ? 'true' : 'false';
+      return `<button type="button" class="cat-chip" data-cat="${escapeAttr(cat)}" aria-pressed="${pressed}">${escapeHtml(cat)}</button>`;
+    }).join('');
+  }
+  function renderSummary(){
+    const c = counts();
+    const active = state.status;
+    $('#summary').innerHTML = STATUSES.map(st => {
+      const pressed = active === st.key ? 'true' : 'false';
+      return `<button type="button" class="summary-tile ${st.cls}" data-status="${st.key}" aria-pressed="${pressed}">
+        <span class="count">${c[st.key]}</span>
+        <span class="label">${st.label}</span>
+        <span class="sub">${st.sub}</span>
+      </button>`;
+    }).join('');
+    $('#clearStatus').hidden = state.status === 'all';
+  }
+  function renderList(){
+    const list = filteredDocs();
+    const total = state.docs.length;
+    $('#listCount').textContent = list.length + (list.length === 1 ? ' documento' : ' documentos') + (list.length !== total ? ' de ' + total : '') + ' · orden: caducidad';
+    const container = $('#docsList');
+    if(!list.length){
+      container.innerHTML = '<div class="empty">No hay documentos que coincidan con los filtros.<br>Prueba a cambiar la búsqueda o la categoría.</div>';
+      return;
+    }
+    container.innerHTML = list.map(doc => {
+      const info = expiryInfo(doc);
+      const chips = [`<span class="chip exp-${info.level}">${escapeHtml(info.label)}</span>`];
+      if(info.band) chips.push(`<span class="band">${escapeHtml(info.band)}</span>`);
+      if(doc.alerts) chips.push('<span class="chip tone"><i class="dot tone"></i>Alertas</span>');
+      if(doc.inProgress) chips.push('<span class="band">En trámite</span>');
+      const subject = doc.subject && doc.subject !== doc.title ? ' <span class="muted">· ' + escapeHtml(doc.subject) + '</span>' : '';
+      const holder = doc.holder ? 'Titular: ' + escapeHtml(doc.holder) + ' · ' : '';
+      return `<button type="button" class="doc-card" data-id="${doc.id}">
+        <span class="grow">
+          <span class="doc-title">${escapeHtml(doc.title)}${subject}</span>
+          <span class="small" style="display:block;margin-top:2px">${holder}Nº ${escapeHtml(maskedNumber(doc))} · ${escapeHtml(doc.category)}</span>
+          <span class="chips">${chips.join('')}</span>
+        </span>
+        <span class="chev" aria-hidden="true"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chev"/></svg></span>
+      </button>`;
+    }).join('');
+  }
+  function renderHome(){
+    renderChips();
+    renderSummary();
+    renderList();
+  }
+
+  /* ---------- Views ---------- */
+  function setView(view){
+    state.view = view;
+    viewHome.hidden = view !== 'home';
+    viewDetail.hidden = view !== 'detail';
+    viewForm.hidden = view !== 'form';
+    backBtn.hidden = view === 'home';
+    if(view === 'home'){ pageTitle.textContent = 'Papeles'; renderHome(); }
+    else if(view === 'detail'){ pageTitle.textContent = 'Ficha'; }
+    else { pageTitle.textContent = 'Nuevo documento'; }
+    window.scrollTo({ top:0, behavior:'auto' });
+  }
+  function goHome(){
+    if(state.viewerOpen) closeFileViewer();
+    state.selectedId = null;
+    setView('home');
+  }
+
+  /* ---------- Detail ---------- */
+  function openDetail(id, opts){
+    if(!byId(id)) return;
+    state.selectedId = id;
+    state.showNumber = false;
+    state.fileError = '';
+    renderDetail();
+    setView('detail');
+    const h = $('#detailTitle');
+    if(h) h.focus({ preventScroll:true });
+  }
+  function formatBytes(bytes){
+    if(bytes < 1024) return bytes + ' B';
+    if(bytes < 1024 * 1024){ const kb = bytes / 1024; return (kb >= 10 ? kb.toFixed(0) : kb.toFixed(1)).replace('.', ',') + ' KB'; }
+    const mb = bytes / (1024 * 1024); return mb.toFixed(1).replace('.', ',') + ' MB';
+  }
+  function classifyFile(file){
+    const t = (file.type || '').toLowerCase();
+    const n = (file.name || '').toLowerCase();
+    if(t.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(n)) return 'image';
+    if(t === 'application/pdf' || /\.pdf$/.test(n)) return 'pdf';
+    if(t.startsWith('text/') || t === 'application/json' || /\.(txt|csv|json|md|log)$/.test(n)) return 'text';
+    return null;
+  }
+  function makeDemoPdf(title, lines){
+    const esc = v => String(v).replace(/[\\()]/g, m => '\\' + m).replace(/[^\x00-\x7F]/g, '?');
+    const all = [title].concat(lines || []);
+    const content = all.map((line, i) => 'BT /F1 ' + (i === 0 ? 20 : 12) + ' Tf 48 ' + (780 - i * 30) + ' Td (' + esc(line) + ') Tj ET').join('\n');
+    const objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+      '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'
+    ];
+    let pdf = '%PDF-1.4\n'; const offsets = [0];
+    objs.forEach((obj, i) => { offsets.push(pdf.length); pdf += (i + 1) + ' 0 obj\n' + obj + '\nendobj\n'; });
+    const xref = pdf.length;
+    pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+    for(let i = 1; i <= objs.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    pdf += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    return new Blob([pdf], { type:'application/pdf' });
+  }
+  function ensureFileUrl(file, doc){
+    if(file.url) return file.url;
+    if(file.isDemo && file.demo){
+      let blob;
+      if(file.demo.kind === 'pdf') blob = makeDemoPdf(file.demo.title || file.name, String(file.demo.text || '').split('\n'));
+      else if(file.demo.kind === 'image') blob = new Blob([file.demo.svg || ''], { type:'image/svg+xml' });
+      else blob = new Blob([file.demo.text || ''], { type:'text/plain;charset=utf-8' });
+      file.blob = blob;
+      file.type = blob.type;
+      file.url = URL.createObjectURL(blob);
+    }
+    return file.url;
+  }
+  function closeFileViewer(){
+    const viewer = document.getElementById('fileViewer');
+    if(!viewer || viewer.hidden) return;
+    viewer.hidden = true;
+    document.body.classList.remove('viewer-open');
+    const body = document.getElementById('viewerBody');
+    if(body) body.innerHTML = '';
+    state.viewerOpen = false;
+    if(state.viewerReturnFocus){ const el = state.viewerReturnFocus; state.viewerReturnFocus = null; if(el && document.contains(el)) el.focus({ preventScroll:true }); }
+  }
+  async function readFileText(file){
+    if(!file.file) return file.demo && file.demo.text ? file.demo.text : '';
+    try { let t = await file.file.text(); if(t.length > 200000) t = t.slice(0, 200000) + '\n\n[Vista previa recortada a 200 000 caracteres]'; return t; }
+    catch(err){ return ''; }
+  }
+  async function openFileViewer(doc, file, opener){
+    const url = ensureFileUrl(file, doc);
+    if(!url){ state.fileError = 'No se pudo preparar el archivo para abrirlo.'; renderDetail(); return; }
+    state.viewerOpen = true;
+    state.viewerReturnFocus = opener || null;
+    const viewer = document.getElementById('fileViewer');
+    const body = document.getElementById('viewerBody');
+    document.getElementById('viewerTitle').textContent = file.name;
+    const kindLabel = file.kind === 'image' ? 'Imagen local' : file.kind === 'pdf' ? 'PDF local' : 'Texto local';
+    document.getElementById('viewerKind').textContent = kindLabel + ' · ' + (file.size || '');
+    if(file.kind === 'image'){
+      body.innerHTML = `<div class="viewer-frame"><img class="viewer-img" id="viewerImg" src="${url}" alt="${escapeAttr(file.name)}"></div>`;
+      const img = document.getElementById('viewerImg');
+      if(img) img.addEventListener('error', () => {
+        body.innerHTML = '<div class="viewer-error">No se pudo mostrar la imagen en este navegador.</div>';
+      });
+    } else if(file.kind === 'pdf'){
+      const previewLine = (file.demo && file.demo.text) ? file.demo.text : 'Vista previa de ejemplo de ' + file.name;
+      body.innerHTML = `<iframe class="viewer-pdf" id="viewerPdf" src="${url}#view=FitH" title="Vista previa de ${escapeAttr(file.name)}"></iframe>
+        <div class="viewer-fallback">
+          <span class="fb-label">Vista previa de ejemplo</span>
+          <p>Si el visor PDF del navegador no carga el documento en el móvil, puedes abrirlo en una pestaña nueva.</p>
+          <div class="fallback-page"><strong>${escapeHtml(file.name)}</strong><span>${escapeHtml(previewLine)}</span></div>
+          <button type="button" class="btn btn-ghost btn-block" id="openPdfNewTab">Abrir en pestaña nueva</button>
+        </div>`;
+      const openBtn = document.getElementById('openPdfNewTab');
+      if(openBtn) openBtn.addEventListener('click', () => {
+        try { window.open(url, '_blank', 'noopener'); }
+        catch(err){ showToast('El navegador bloqueó la pestaña nueva'); }
+      });
+    } else {
+      const text = file.textContent != null ? file.textContent : await readFileText(file);
+      file.textContent = text;
+      body.innerHTML = `<pre class="viewer-text" id="viewerText">${escapeHtml(text || 'Archivo de texto vacío')}</pre>`;
+    }
+    viewer.hidden = false;
+    document.body.classList.add('viewer-open');
+    const closeBtn = document.getElementById('viewerClose');
+    if(closeBtn) closeBtn.focus({ preventScroll:true });
+  }
+  async function addUserFile(fileInput, source){
+    const doc = byId(state.selectedId);
+    if(!doc) return;
+    const raw = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if(!raw) return;
+    state.fileError = '';
+    const MAX_BYTES = 20 * 1024 * 1024;
+    if(raw.size > MAX_BYTES){
+      state.fileError = 'El archivo supera el máximo de 20 MB. Elige uno más pequeño.';
+      renderDetail();
+      showToast('Archivo demasiado grande (máx. 20 MB)');
+      return;
+    }
+    if((doc.files || []).length >= 20){
+      state.fileError = 'Máximo 20 adjuntos por documento. Quita alguno antes de añadir otro.';
+      renderDetail();
+      showToast('Máximo 20 adjuntos por documento');
+      return;
+    }
+    const kind = classifyFile(raw);
+    if(!kind){
+      state.fileError = 'Tipo no admitido en esta demo: usa una imagen, un PDF o un archivo de texto.';
+      renderDetail();
+      showToast('Tipo de archivo no admitido');
+      return;
+    }
+    const file = {
+      id:'file-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6),
+      name: raw.name || (source === 'photo' ? 'Foto-' + Date.now() + '.jpg' : 'Archivo'),
+      size: formatBytes(raw.size),
+      kind,
+      type: raw.type,
+      isDemo:false,
+      file:raw,
+      url:URL.createObjectURL(raw)
+    };
+    if(kind === 'text') file.textContent = await readFileText(file);
+    if(!Array.isArray(doc.files)) doc.files = [];
+    doc.files.push(file);
+    doc.updatedAt = new Date().toISOString();
+    doc.history.unshift({ date:historyDateNow(), text:'Archivo local añadido: ' + file.name });
+    renderDetail();
+    const add = document.getElementById('addFileBtn'); if(add) add.focus({ preventScroll:true });
+    showToast('Archivo añadido solo en memoria');
+  }
+
+  function renderDetail(){
+    const doc = byId(state.selectedId);
+    if(!doc){ goHome(); return; }
+    const info = expiryInfo(doc);
+    const expiryText = doc.expiryDate ? fmtLong(parseISO(doc.expiryDate)) : 'Sin caducidad';
+    const alertText = doc.alerts ? 'Aviso 60, 30 y 7 días antes' : 'Sin avisos activados';
+    const historyHtml = doc.history.length ? doc.history.map(h => `<li><strong>${escapeHtml(h.text)}</strong><span>${escapeHtml(h.date)}</span></li>`).join('') : '<li><strong>Sin movimientos</strong><span>—</span></li>';
+    const renewalStatus = doc.inProgress ? 'Trámite iniciado' : (doc.expiryDate ? 'Sin trámite abierto' : 'Sin caducidad');
+    const renewLabel = doc.expiryDate ? 'Renovar +1 año' : 'Añadir caducidad (+1 año)';
+    viewDetail.innerHTML = `
+      <div class="back-row"><button type="button" class="back-link" id="detailBack"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-back"/></svg>Volver</button></div>
+      <div class="card">
+        <div class="chips" style="margin-top:0"><span class="chip tone"><i class="dot tone"></i>${escapeHtml(doc.category)}</span>${doc.alerts ? '<span class="chip tone"><i class="dot tone"></i>Alertas</span>' : ''}${doc.inProgress ? '<span class="chip exp-warning">En trámite</span>' : ''}</div>
+        <h2 class="detail-title" id="detailTitle" tabindex="-1">${escapeHtml(doc.title)}</h2>
+        <div class="fact-list">
+          <div class="fact"><span class="fact-label">Sujeto</span><span class="fact-value">${doc.subject ? escapeHtml(doc.subject) : 'Sin sujeto'}</span></div>
+          <div class="fact"><span class="fact-label">Titular</span><span class="fact-value">${doc.holder ? escapeHtml(doc.holder) : 'Sin titular'}</span></div>
+          <div class="fact"><span class="fact-label">Número</span><span class="fact-value"><span>${escapeHtml(state.showNumber ? (doc.number || 'Sin número') : maskedNumber(doc))}</span>${doc.number ? `<button type="button" class="link-btn" id="toggleNumber" aria-pressed="${state.showNumber ? 'true' : 'false'}">${state.showNumber ? 'Ocultar' : 'Mostrar'}</button>` : ''}</span></div>
+          <div class="fact"><span class="fact-label">Caducidad</span><span class="fact-value"><span>${escapeHtml(expiryText)}</span><span class="chip exp-${info.level}">${escapeHtml(info.label)}</span>${info.band ? `<span class="band">${escapeHtml(info.band)}</span>` : ''}</span></div>
+        </div>
+        <div class="switch-row">
+          <div class="text"><b>Alertas</b><small>${escapeHtml(alertText)}</small></div>
+          <button type="button" class="switch" id="alertsToggle" role="switch" aria-checked="${doc.alerts ? 'true' : 'false'}" aria-label="Activar o desactivar alertas"></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="fact-list" style="gap:0">
+          <div class="fact" style="border-top:0;padding-top:0"><span class="fact-label">Renovación</span><span class="fact-value">${escapeHtml(renewalStatus)}</span></div>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary btn-block" id="renewBtn">${renewLabel}</button>
+          <button type="button" class="btn btn-ghost btn-block" id="progressBtn">${doc.inProgress ? 'Cancelar trámite' : 'Iniciar trámite'}</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="fact-label">Historial</div>
+        <ul class="history">${historyHtml}</ul>
+      </div>
+
+      <div class="card" id="localFilesSection">
+        <div class="files-head">
+          <div class="fact-label">Archivos locales (solo en el móvil Android)</div>
+          <span class="chip tone"><i class="dot tone"></i>Solo en este móvil</span>
+        </div>
+        ${(doc.files && doc.files.length) ? `<ul class="file-list">${doc.files.map(f => `<li class="file-row"><button type="button" class="file-open" data-open-file="${f.id}" aria-label="Abrir ${escapeAttr(f.name)}"><span class="file-ic" aria-hidden="true"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><use href="#i-file"/></svg></span><span class="file-name">${escapeHtml(f.name)} · ${escapeHtml(f.size)}</span><span class="file-chev" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chev"/></svg></span></button><button type="button" class="file-remove" data-remove-file="${f.id}" aria-label="Quitar ${escapeAttr(f.name)}">Quitar</button></li>`).join('')}</ul>` : '<p class="files-empty">Sin archivos locales todavía. Añade una imagen, un PDF o un texto con los botones.</p>'}
+        <input class="sr-file" id="fileInput" type="file" accept="image/*,application/pdf,text/plain,text/csv,application/json,.pdf,.txt,.csv,.json,.md,.png,.jpg,.jpeg,.webp,.gif,.svg" tabindex="-1" aria-hidden="true">
+        <input class="sr-file" id="photoInput" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+        <div class="file-actions">
+          <button type="button" class="btn btn-ghost" id="addFileBtn"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><use href="#i-plus"/></svg>Añadir archivo</button>
+          <button type="button" class="btn btn-ghost" id="takePhotoBtn"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><circle cx="12" cy="12.5" r="3.3"/><path d="M8 6.5l1.2-2h5.6l1.2 2" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>Hacer foto</button>
+        </div>
+        <p class="error" id="fileError" role="alert"${state.fileError ? '' : ' hidden'}>${escapeHtml(state.fileError || '')}</p>
+        <div class="notice">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><use href="#i-lock"/></svg>
+          <div><b>Archivos locales</b><small>Se guardan cifrados solo en este dispositivo y no se suben al servidor. En el panel no hay entrada de archivos ni en la PWA; esta tarjeta simula la app Android.</small></div>
+        </div>
+        <p class="security-note"><b>Seguridad en la app real:</b> AES-256-GCM en el almacén privado de la app con una clave de Android Keystore ligada al desbloqueo/huella (<code>BiometricPrompt</code> al añadir y al abrir); nunca se suben al servidor (ninguna ruta de la API acepta bytes); los PDF se sirven con un <code>ContentProvider</code> propio no exportado y permiso temporal, sin escribir el archivo en claro en disco. Topes: 20 adjuntos y 20 MB. <b>En este prototipo nada sale del navegador:</b> los archivos viven solo en memoria con <code>URL.createObjectURL</code>.</p>
+      </div>`;
+    $('#detailBack').addEventListener('click', goHome);
+    const toggleNumber = $('#toggleNumber');
+    if(toggleNumber) toggleNumber.addEventListener('click', () => { state.showNumber = !state.showNumber; renderDetail(); const btn = $('#toggleNumber'); if(btn) btn.focus({ preventScroll:true }); });
+    $('#alertsToggle').addEventListener('click', () => {
+      doc.alerts = !doc.alerts;
+      doc.updatedAt = new Date().toISOString();
+      doc.history.unshift({ date:historyDateNow(), text: doc.alerts ? 'Alertas activadas' : 'Alertas desactivadas' });
+      renderDetail();
+      showToast(doc.alerts ? 'Alertas activadas' : 'Alertas desactivadas');
+    });
+    $('#renewBtn').addEventListener('click', () => {
+      const base = doc.expiryDate ? parseISO(doc.expiryDate) : TODAY;
+      const next = new Date(base.getFullYear() + 1, base.getMonth(), base.getDate());
+      doc.expiryDate = iso(next);
+      doc.inProgress = false;
+      doc.updatedAt = new Date().toISOString();
+      doc.history.unshift({ date:historyDateNow(), text:'Renovado hasta el ' + fmtLong(next) });
+      renderDetail();
+      showToast('Fecha de caducidad renovada');
+    });
+    $('#progressBtn').addEventListener('click', () => {
+      doc.inProgress = !doc.inProgress;
+      doc.updatedAt = new Date().toISOString();
+      doc.history.unshift({ date:historyDateNow(), text: doc.inProgress ? 'Trámite de renovación iniciado' : 'Trámite de renovación cancelado' });
+      renderDetail();
+      showToast(doc.inProgress ? 'Trámite iniciado' : 'Trámite cancelado');
+    });
+    $('#addFileBtn').addEventListener('click', () => { const inp = document.getElementById('fileInput'); if(inp) inp.click(); });
+    $('#takePhotoBtn').addEventListener('click', () => { const inp = document.getElementById('photoInput'); if(inp) inp.click(); });
+    const fileInput = document.getElementById('fileInput');
+    const photoInput = document.getElementById('photoInput');
+    if(fileInput) fileInput.addEventListener('change', () => addUserFile(fileInput, 'file'));
+    if(photoInput) photoInput.addEventListener('change', () => addUserFile(photoInput, 'photo'));
+    $$('[data-open-file]').forEach(btn => btn.addEventListener('click', () => {
+      const fid = btn.getAttribute('data-open-file');
+      const f = (doc.files || []).find(x => x.id === fid);
+      if(f) openFileViewer(doc, f, btn);
+    }));
+    $$('[data-remove-file]').forEach(btn => btn.addEventListener('click', () => {
+      const fid = btn.getAttribute('data-remove-file');
+      const f = (doc.files || []).find(x => x.id === fid);
+      if(!f) return;
+      if(f.url) URL.revokeObjectURL(f.url);
+      doc.files = doc.files.filter(x => x.id !== fid);
+      doc.updatedAt = new Date().toISOString();
+      doc.history.unshift({ date:historyDateNow(), text:'Archivo local quitado: ' + f.name });
+      state.fileError = '';
+      renderDetail();
+      const add = $('#addFileBtn'); if(add) add.focus({ preventScroll:true });
+      showToast('Archivo quitado');
+    }));
+  }
+
+  /* ---------- Form ---------- */
+  function openForm(){
+    renderForm();
+    setView('form');
+    const first = $('#docCategory');
+    if(first) first.focus({ preventScroll:true });
+  }
+  function renderForm(){
+    viewForm.innerHTML = `
+      <form id="docForm" novalidate>
+        <div class="form-summary" id="formSummary" role="alert" hidden></div>
+        <div class="field">
+          <label for="docCategory">Categoría <span class="req" aria-hidden="true">*</span></label>
+          <select id="docCategory" name="category" aria-describedby="errCategory" required>
+            <option value="">Elige una categoría…</option>
+            ${CATEGORIES.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('')}
+          </select>
+          <p class="error" id="errCategory" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <label for="docTitle">Título <span class="req" aria-hidden="true">*</span></label>
+          <input id="docTitle" name="title" type="text" maxlength="80" autocomplete="off" placeholder="ITV, DNI, Seguro de hogar…" aria-describedby="errTitle" required>
+          <p class="error" id="errTitle" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <label for="docSubject">Sujeto</label>
+          <input id="docSubject" name="subject" type="text" maxlength="80" autocomplete="off" placeholder="Coche de Ana, Vivienda, Luis…">
+        </div>
+        <div class="field">
+          <label for="docHolder">Titular</label>
+          <input id="docHolder" name="holder" type="text" maxlength="80" autocomplete="off" placeholder="Ana, Familia, Coche de Ana…">
+        </div>
+        <div class="field">
+          <label for="docNumber">Número</label>
+          <input id="docNumber" name="number" type="text" maxlength="40" autocomplete="off" inputmode="numeric" placeholder="1234 5678">
+          <p class="help">Se muestra enmascarado en la lista; el botón «Mostrar» de la ficha lo revela.</p>
+        </div>
+        <div class="field">
+          <label for="docExpiry">Caducidad</label>
+          <input id="docExpiry" name="expiry" type="date">
+          <p class="help">Déjala vacía si el documento no caduca.</p>
+        </div>
+        <div class="switch-row">
+          <div class="text"><b>Alertas</b><small>Aviso 60, 30 y 7 días antes de caducar</small></div>
+          <button type="button" class="switch" id="docAlertsToggle" role="switch" aria-checked="false" aria-label="Activar alertas del documento"></button>
+        </div>
+        <input type="hidden" id="docAlertsValue" value="false">
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-block" id="saveDocBtn">Guardar documento</button>
+          <button type="button" class="btn btn-ghost btn-block" id="cancelDocBtn">Cancelar</button>
+        </div>
+      </form>`;
+    const alertsToggle = $('#docAlertsToggle');
+    alertsToggle.addEventListener('click', () => {
+      const next = alertsToggle.getAttribute('aria-checked') !== 'true';
+      alertsToggle.setAttribute('aria-checked', next ? 'true' : 'false');
+      $('#docAlertsValue').value = next ? 'true' : 'false';
+    });
+    $('#cancelDocBtn').addEventListener('click', () => setView('home'));
+    $('#docForm').addEventListener('submit', e => {
+      e.preventDefault();
+      submitForm();
+    });
+  }
+  function setError(fieldId, errId, msg){
+    const input = document.getElementById(fieldId);
+    const err = document.getElementById(errId);
+    if(input) input.setAttribute('aria-invalid','true');
+    if(err){ err.textContent = msg; err.hidden = false; }
+  }
+  function resetError(fieldId, errId){
+    const input = document.getElementById(fieldId);
+    const err = document.getElementById(errId);
+    if(input) input.removeAttribute('aria-invalid');
+    if(err){ err.textContent = ''; err.hidden = true; }
+  }
+  function submitForm(){
+    const category = $('#docCategory').value;
+    const title = $('#docTitle').value.trim();
+    const subject = $('#docSubject').value.trim();
+    const holder = $('#docHolder').value.trim();
+    const number = $('#docNumber').value.trim();
+    const expiry = $('#docExpiry').value;
+    const alerts = $('#docAlertsValue').value === 'true';
+    resetError('docCategory','errCategory'); resetError('docTitle','errTitle');
+    const summary = $('#formSummary'); summary.hidden = true; summary.textContent = '';
+    const errors = []; let focusId = null;
+    if(!category){ setError('docCategory','errCategory','Elige una categoría.'); errors.push('Elige una categoría.'); focusId = focusId || 'docCategory'; }
+    if(!title){ setError('docTitle','errTitle','Escribe un título para el documento.'); errors.push('Escribe un título para el documento.'); focusId = focusId || 'docTitle'; }
+    if(expiry && !parseISO(expiry)){
+      const input = $('#docExpiry'); if(input) input.setAttribute('aria-invalid','true');
+      errors.push('La fecha de caducidad no es válida.');
+      focusId = focusId || 'docExpiry';
+    }
+    if(errors.length){
+      summary.textContent = 'Revisa los campos marcados: ' + errors.join(' ');
+      summary.hidden = false;
+      const el = document.getElementById(focusId);
+      if(el) el.focus({ preventScroll:false });
+      return;
+    }
+    const newDoc = {
+      id: uid(), title, category, holder, subject, number,
+      expiryDate: expiry || null,
+      alerts,
+      inProgress: false,
+      history: [{ date:historyDateNow(), text:'Documento añadido' }],
+      files: [],
+      updatedAt: new Date().toISOString()
+    };
+    state.docs.unshift(newDoc);
+    state.search = ''; state.category = 'Todos'; state.status = 'all';
+    $('#searchInput').value = '';
+    setView('home');
+    showToast('Documento creado');
+  }
+
+  /* ---------- Wiring ---------- */
+  backBtn.addEventListener('click', () => {
+    if(state.view === 'form') setView('home');
+    else goHome();
+  });
+  $('#newDocBtn').addEventListener('click', openForm);
+  $('#searchInput').addEventListener('input', e => {
+    state.search = e.target.value;
+    renderSummary();
+    renderList();
+  });
+  $('#catChips').addEventListener('click', e => {
+    const btn = e.target.closest('[data-cat]');
+    if(!btn) return;
+    state.category = btn.getAttribute('data-cat');
+    renderHome();
+  });
+  $('#summary').addEventListener('click', e => {
+    const btn = e.target.closest('[data-status]');
+    if(!btn) return;
+    const key = btn.getAttribute('data-status');
+    state.status = state.status === key ? 'all' : key;
+    renderSummary();
+    renderList();
+  });
+  $('#clearStatus').addEventListener('click', () => {
+    state.status = 'all';
+    renderSummary();
+    renderList();
+  });
+  $('#docsList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-id]');
+    if(btn) openDetail(btn.getAttribute('data-id'));
+  });
+  const viewerClose = document.getElementById('viewerClose');
+  if(viewerClose) viewerClose.addEventListener('click', closeFileViewer);
+  const viewerEl = document.getElementById('fileViewer');
+  if(viewerEl) viewerEl.addEventListener('click', e => { if(e.target === viewerEl) closeFileViewer(); });
+  window.addEventListener('beforeunload', () => {
+    state.docs.forEach(d => (d.files || []).forEach(f => { if(f.url) URL.revokeObjectURL(f.url); }));
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      if(state.viewerOpen) closeFileViewer();
+      else if(state.view === 'form') setView('home');
+      else if(state.view === 'detail') goHome();
+    }
+  });
+
+  renderHome();
+  setView('home');
+  const params = new URLSearchParams(location.search);
+  const docParam = params.get('doc');
+  if(docParam && byId(docParam)) openDetail(docParam);
+})();
+</script>
+</body>
+</html>

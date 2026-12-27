@@ -25,7 +25,8 @@ views. Every read and write stays scoped to that selected group.
 
 - **Panel:** `/panel/finances` is the group chooser; the workspace pages are
   `/panel/finances/<page>?account=<groupId>` (for example
-  `/panel/finances/report?account=…`, `/panel/finances/movements?account=…`)
+  `/panel/finances/report?account=…`, `/panel/finances/movements?account=…`,
+  `/panel/finances/rules?account=…`, `/panel/finances/envelopes?account=…`)
   with `?bank_account=<bankId>` carrying the bank-account filter on data views.
   Navigating tabs keeps the selected group, and "Groups" returns to the list.
   Panel admins see every group in the chooser (including non-member and
@@ -483,16 +484,28 @@ imports. See `docs/settings.md` for the full rules.
 
 - `GET /rules` (`finances:read`): rules visible through membership, optional
   `?account_id` filter.
+- `POST /rules` (`finances:read_write`, `Idempotency-Key` required): creates an
+  account-scoped manual rule (`origin = "manual"`) with a normalised
+  `pattern`, `category_key` and optional `match` (`exact` default, `prefix`,
+  `contains`), the five closed attributes (defaults `one_off`, `no`,
+  `variable`, `household`, `no`) and optional `envelope_id` that must belong to
+  the same group. A subscription is normalised to recurring + fixed and
+  `internal.transfer` to the transfer nature; unknown categories, foreign
+  envelopes and work-only reimbursable values return `validation_failed`;
+  viewers get `forbidden`, non-members `not_found`, archived groups
+  `conflict` (`account_archived`) and duplicates `conflict`
+  (`duplicate_rule`). Returns `201` with `{ rule }`. The panel page
+  `/panel/finances/rules` offers the creation form; Android and PWA do not add
+  one in this change.
 - `PATCH /rules/{id}` (`finances:read_write`, `Idempotency-Key` required): edits
   `pattern` and/or `category_key`, or silences/reactivates with `active`.
   Changing a rule never rewrites confirmed movements.
 - `DELETE /rules/{id}` (`finances:read_write`, `Idempotency-Key` required):
   deletes a manual rule only; learned rules return `conflict` with
   `details.reason = "rule_not_manual"`.
-- There is no separate create-rule route in v1: confirmation creates or updates
-  learned rules (subject to variable concepts), and these routes edit, silence
-  or delete them. Manual rules are seeded/administrative fixtures and can be
-  edited or deleted here.
+- Confirmation still creates or updates learned rules (subject to variable
+  concepts); these routes additionally let an owner/member create, edit,
+  silence or delete manual rules.
 
 ## Monthly budgets
 
@@ -654,8 +667,21 @@ not depend on the wall clock.
 
 - `GET /envelopes` (`finances:read`): active envelopes of the caller's shared
   accounts, used by the import review and the movement/report filters.
-- Envelope creation and editing are not exposed by the API in v1; the schema,
-  RLS, seed/demo data and report filters support them.
+- `POST /envelopes` (`finances:read_write`, `Idempotency-Key` required):
+  creates a report envelope with `{ account_id, name, color_slot? }`; `name` is
+  trimmed to 1..60 characters and `color_slot` is one of the eight envelope
+  tokens (`teal` default, `indigo`, `violet`, `amber`, `rose`, `emerald`, `sky`,
+  `slate`). Owners and members write; viewers get `forbidden`, non-members
+  `not_found`, archived groups `conflict` (`account_archived`) and duplicate
+  names in the same group `conflict` (`duplicate_envelope`). Returns `201`
+  with `{ envelope }`.
+- `PATCH /envelopes` (`finances:read_write`, `Idempotency-Key` required): edits
+  `name` and/or `color_slot` of one envelope identified by `{ id, ... }`; at
+  least one field is required, and a no-op returns the current envelope
+  without rewriting it. Renaming or recolouring never rewrites confirmed
+  movements; past movements keep their `envelope_id`. The panel page
+  `/panel/finances/envelopes` lists, creates and edits envelopes (viewers
+  read-only); Android and PWA keep consuming `GET /envelopes` read-only.
 
 ## Rate limits and idempotency
 
@@ -667,7 +693,8 @@ not depend on the wall clock.
 - `POST /accounts`, `POST /accounts/{id}/archive`, `POST /accounts/{id}/reset`,
   `POST /accounts/{id}/owner`,
   `POST /accounts/{id}/bank-accounts`, `POST /imports`, `PATCH
-  /movements/{id}`, `PATCH /rules/{id}` and `DELETE /rules/{id}` require
+  /movements/{id}`, `POST /rules`, `PATCH /rules/{id}`, `DELETE /rules/{id}`,
+  `POST /envelopes` and `PATCH /envelopes` require
   `Idempotency-Key`; the same key and payload replays the stored answer without
   writing twice. `POST /movements/bulk`, the recurring status upserts and the
   bank-account reminder `PATCH` are naturally idempotent and do not require the

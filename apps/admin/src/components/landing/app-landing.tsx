@@ -10,6 +10,7 @@ import { CaptureFigure, ModuleShowcase } from "@/components/landing/module-showc
 import { LocaleSync } from "@/components/landing/locale-sync";
 import { PublicFooter } from "@/components/landing/public-footer";
 import { PublicNav } from "@/components/landing/public-nav";
+import { landingModules } from "@/lib/landing-content";
 import { landingHref, translator } from "@/lib/landing/i18n";
 import { s } from "@/lib/landing-style";
 import type { Locale } from "@027apps/i18n/types.js";
@@ -33,6 +34,7 @@ function tabLogo(moduleKey: LandingModuleKey): ModuleLogoMarkup | undefined {
 /** Static landing ported from the approved mockup (docs/mockups/landing). */
 export function AppLanding({ locale, version, platform = "desktop" }: AppLandingProps) {
   const t = translator(locale);
+  const modules = landingModules(t);
   return (
     <div className="lp dark v2 app-landing">
       <LocaleSync locale={locale} />
@@ -98,46 +100,14 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 dark: "/showcase/home-dark.png",
                 alt: `027Apps · ${t("Home")}`,
               },
-              {
-                id: "owe-no",
-                label: "OweNo",
-                logo: tabLogo("owe-no"),
-                light: "/showcase/owe-no-activity-light.png",
-                dark: "/showcase/owe-no-activity-dark.png",
-                alt: `OweNo · ${t("The group, day by day")}`,
-              },
-              {
-                id: "notnow",
-                label: t("NotNow"),
-                logo: tabLogo("todo"),
-                light: "/showcase/todo-tasks-light.png",
-                dark: "/showcase/todo-tasks-dark.png",
-                alt: `NotNow · ${t("The list, with everything happening")}`,
-              },
-              {
-                id: "finances",
-                label: t("Finances"),
-                logo: tabLogo("finances"),
-                light: "/showcase/finances-overview-light.png",
-                dark: "/showcase/finances-overview-dark.png",
-                alt: `${t("Finances")} · ${t("Groups, bank accounts and budgets")}`,
-              },
-              {
-                id: "dates",
-                label: t("Dates"),
-                logo: tabLogo("dates"),
-                light: "/showcase/dates-upcoming-light.png",
-                dark: "/showcase/dates-upcoming-dark.png",
-                alt: `Dates · ${t("Upcoming")}`,
-              },
-              {
-                id: "papers",
-                label: t("Papers"),
-                logo: tabLogo("papers"),
-                light: "/showcase/papers-list-light.png",
-                dark: "/showcase/papers-list-dark.png",
-                alt: `Papers · ${t("Expiring soon")}`,
-              },
+              ...modules.map((module) => ({
+                id: module.heroTabId,
+                label: module.name,
+                logo: tabLogo(module.key),
+                light: module.showcase.hero.light,
+                dark: module.showcase.hero.dark,
+                alt: module.showcase.hero.alt,
+              })),
               {
                 id: "members",
                 label: t("Members"),
@@ -164,232 +134,38 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
           </p>
 
           <div className="feature-rows">
-            <article className="feature-row">
-              <div className="copy">
-                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
-                  <ModuleLogo moduleKey="owe-no" size={16} />
-                  <strong>01</strong>{" / "}OWENO
-                </p>
-                <h3>{t("Shared expenses, clear balances.")}</h3>
-                <p>{t("For the house, a trip or any shared plan: split each expense, record who paid and settle up without spreadsheets.")}{" "}</p>
-              <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Equal or exact split")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Settle up and record the payment")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("History, filters and monthly summary")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Categories and Splitwise import")}</li></ul>
-              </div>
-              <div className="visual">
-                <ModuleShowcase
-                  hero={{
-                    light: "/showcase/owe-no-activity-light.png",
-                    dark: "/showcase/owe-no-activity-dark.png",
-                    alt: `OweNo · ${t("The group, day by day")}`,
-                    caption: t("The group, day by day"),
-                  }}
-                  shots={[
-                    {
-                      light: "/showcase/owe-no-groups-light.png",
-                      dark: "/showcase/owe-no-groups-dark.png",
-                      alt: `OweNo · ${t("Groups")}`,
-                      label: t("Groups"),
-                    },
-                    {
-                      light: "/showcase/owe-no-balances-light.png",
-                      dark: "/showcase/owe-no-balances-dark.png",
-                      alt: `OweNo · ${t("Balances")}`,
-                      label: t("Balances"),
-                    },
-                    {
-                      light: "/showcase/owe-no-settlement-light.png",
-                      dark: "/showcase/owe-no-settlement-dark.png",
-                      alt: `OweNo · ${t("Settlement")}`,
-                      label: t("Settlement"),
-                    },
-                  ]}
-                />
-              </div>
-            </article>
-
-
-            <article className="feature-row flip">
-              <div className="copy">
-                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
-                  <ModuleLogo moduleKey="todo" size={16} />
-                  <strong>02</strong>{" / "}NOTNOW
-                </p>
-                <h3>{t("Post-its that live in a group.")}</h3>
-                <p>{t("For the everyday: lists of tasks, somebody takes one, and whoever does it earns power. Plan it, set a deadline or repeat it — not a kanban and not a project manager.")}</p>
-                <ul className="check-list"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Free or held: only its holder completes it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Ask for a task and the holder answers")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Plan the day, set a deadline or repeat it")}</li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Power by season, with ranking and archive")}</li></ul>
-              </div>
-              <div className="visual">
-                <ModuleShowcase
-                  hero={{
-                    light: "/showcase/todo-tasks-light.png",
-                    dark: "/showcase/todo-tasks-dark.png",
-                    alt: `NotNow · ${t("The list, with everything happening")}`,
-                    caption: t("The list, with everything happening"),
-                  }}
-                  shots={[
-                    {
-                      light: "/showcase/todo-lists-light.png",
-                      dark: "/showcase/todo-lists-dark.png",
-                      alt: `NotNow · ${t("Lists")}`,
-                      label: t("Lists"),
-                    },
-                    {
-                      light: "/showcase/todo-power-light.png",
-                      dark: "/showcase/todo-power-dark.png",
-                      alt: `NotNow · ${t("Power")}`,
-                      label: t("Power"),
-                    },
-                    {
-                      light: "/showcase/todo-requests-light.png",
-                      dark: "/showcase/todo-requests-dark.png",
-                      alt: `NotNow · ${t("Requests")}`,
-                      label: t("Requests"),
-                    },
-                  ]}
-                />
-              </div>
-            </article>
-
-            <article className="feature-row">
-              <div className="copy">
-                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
-                  <ModuleLogo moduleKey="finances" size={16} />
-                  <strong>03</strong>{" / "}{t("Finances").toUpperCase()}
-                </p>
-                <h3>{t("Know where the money goes.")}</h3>
-                <p>{t("Shared groups and bank accounts, AI-read CSV, XLSX and PDF statements, and a two-step review kept in memory until you confirm. Nothing from the statement is stored.")}</p>
-                <ul className="check-list">
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("AI interprets CSV, XLSX and PDF statements, with a deterministic parser fallback")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Two-step in-memory review with statement check, duplicate hiding and explicit confirmation")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Automatic categories and attributes with confidence, learned rules and variable concepts")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Reports by category share, 12-month evolution, envelopes, CSV export and monthly budgets with 80 % and 100 % warnings")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Bulk reclassification, group data reset, panel, Android app, PWA and read-only MCP tools")}</li>
-                </ul>
-              </div>
-              <div className="visual">
-                <ModuleShowcase
-                  hero={{
-                    light: "/showcase/finances-overview-light.png",
-                    dark: "/showcase/finances-overview-dark.png",
-                    alt: `${t("Finances")} · ${t("Groups, bank accounts and budgets")}`,
-                    caption: t("Groups, bank accounts and budgets"),
-                  }}
-                  shots={[
-                    {
-                      light: "/showcase/finances-report-light.png",
-                      dark: "/showcase/finances-report-dark.png",
-                      alt: `${t("Finances")} · ${t("Report")}`,
-                      label: t("Report"),
-                    },
-                    {
-                      light: "/showcase/finances-movements-light.png",
-                      dark: "/showcase/finances-movements-dark.png",
-                      alt: `${t("Finances")} · ${t("Movements")}`,
-                      label: t("Movements"),
-                    },
-                    {
-                      light: "/showcase/finances-review-light.png",
-                      dark: "/showcase/finances-review-dark.png",
-                      alt: `${t("Finances")} · ${t("Import review")}`,
-                      label: t("Import review"),
-                    },
-                  ]}
-                />
-              </div>
-            </article>
-
-            <article className="feature-row flip">
-              <div className="copy">
-                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
-                  <ModuleLogo moduleKey="dates" size={16} />
-                  <strong>04</strong>{" / "}{t("Dates").toUpperCase()}
-                </p>
-                <h3>{t("Never forget a family date.")}</h3>
-                <p>{t("The family calendar: birthdays, anniversaries and one-off events with push reminders before they happen. Shared only with the people you add who have access to the module.")}</p>
-                <ul className="check-list">
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("All-day, timed or ranged events with optional yearly recurrence")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Push reminders hours or days before, once per reminder")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Any audience member edits, deletes and leaves; the creator manages participants")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Panel, PWA, Android app, dashboard widgets and MCP tools")}</li>
-                </ul>
-              </div>
-              <div className="visual">
-                <ModuleShowcase
-                  hero={{
-                    light: "/showcase/dates-upcoming-light.png",
-                    dark: "/showcase/dates-upcoming-dark.png",
-                    alt: `Dates · ${t("Upcoming")}`,
-                    caption: t("Birthdays, anniversaries and push reminders."),
-                  }}
-                  shots={[
-                    {
-                      light: "/showcase/dates-calendar-light.png",
-                      dark: "/showcase/dates-calendar-dark.png",
-                      alt: `Dates · ${t("Calendar")}`,
-                      label: t("Calendar"),
-                    },
-                    {
-                      light: "/showcase/dates-january-light.png",
-                      dark: "/showcase/dates-january-dark.png",
-                      alt: `Dates · ${t("Linked events")}`,
-                      label: t("Linked events"),
-                    },
-                    {
-                      light: "/showcase/dates-detail-light.png",
-                      dark: "/showcase/dates-detail-dark.png",
-                      alt: `Dates · ${t("Event details")}`,
-                      label: t("Event details"),
-                    },
-                  ]}
-                />
-              </div>
-            </article>
-
-            <article className="feature-row">
-              <div className="copy">
-                <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
-                  <ModuleLogo moduleKey="papers" size={16} />
-                  <strong>05</strong>{" / "}{t("Papers").toUpperCase()}
-                </p>
-                <h3>{t("Every paper, and when it expires.")}</h3>
-                <p>{t("Personal papers and when each one expires: on the panel, PWA, Android app, dashboard widgets and MCP tools.")}</p>
-                <ul className="check-list">
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Closed catalogue of 10 groups and 39 categories and owner-only access")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Optional expiry date with 60/30/7-day bands, due-soon list and renewal history")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Opt-in alerts through Dates; reminders belong to the linked event")}</li>
-                  <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m3 8.5 3 3 7-7" /></svg>{t("Photos and PDFs encrypted only on the Android app; panel and PWA keep metadata")}</li>
-                </ul>
-              </div>
-              <div className="visual">
-                <ModuleShowcase
-                  hero={{
-                    light: "/showcase/papers-list-light.png",
-                    dark: "/showcase/papers-list-dark.png",
-                    alt: `Papers · ${t("Expiring soon")}`,
-                    caption: t("Every paper, and when it expires."),
-                  }}
-                  shots={[
-                    {
-                      light: "/showcase/papers-categories-light.png",
-                      dark: "/showcase/papers-categories-dark.png",
-                      alt: `Papers · ${t("By category")}`,
-                      label: t("By category"),
-                    },
-                    {
-                      light: "/showcase/papers-detail-light.png",
-                      dark: "/showcase/papers-detail-dark.png",
-                      alt: `Papers · ${t("Renewal history")}`,
-                      label: t("Renewal history"),
-                    },
-                    {
-                      light: "/showcase/papers-expiry-light.png",
-                      dark: "/showcase/papers-expiry-dark.png",
-                      alt: `Papers · ${t("Expiry and alerts")}`,
-                      label: t("Expiry and alerts"),
-                    },
-                  ]}
-                />
-              </div>
-            </article>
+            {modules.map((module, index) => (
+              <article
+                key={module.key}
+                className={index % 2 === 1 ? "feature-row flip" : "feature-row"}
+              >
+                <div className="copy">
+                  <p className="eyebrow" style={s("display: flex; align-items: center; gap: 8px")}>
+                    <ModuleLogo moduleKey={module.key} size={16} />
+                    <strong>{String(module.order).padStart(2, "0")}</strong>{" / "}
+                    {module.name.toUpperCase()}
+                  </p>
+                  <h3>{module.tagline}</h3>
+                  <p>{module.description}{" "}</p>
+                  <ul className="check-list">
+                    {module.features.map((feature) => (
+                      <li key={feature}>
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8">
+                          <path d="m3 8.5 3 3 7-7" />
+                        </svg>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="visual">
+                  <ModuleShowcase
+                    hero={module.showcase.hero}
+                    shots={module.showcase.shots}
+                  />
+                </div>
+              </article>
+            ))}
 
             <article className="feature-row flip">
               <div className="copy">

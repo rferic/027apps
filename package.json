@@ -8,6 +8,7 @@
     "test": "pnpm -r --if-present run test",
     "check:openapi": "node scripts/check-openapi.mjs",
     "check:ai-docs": "node scripts/check-ai-docs.mjs",
+    "check:landing": "node scripts/check-landing-content.mjs",
     "i18n:scan": "pnpm --filter @027apps/i18n scan",
     "i18n:check": "pnpm --filter @027apps/i18n check",
     "check:destructive-db": "bash scripts/check-destructive-db.sh",
@@ -23,10 +24,11 @@
     "mcp:smoke": "node scripts/mcp-smoke.mjs",
     "oauth:smoke": "node scripts/oauth-smoke.mjs",
     "mcp:catalogue": "pnpm --filter @027apps/core catalogue:generate",
-    "mcp:catalogue:check": "pnpm --filter @027apps/core catalogue:check"
+    "mcp:catalogue:check": "pnpm --filter @027apps/core catalogue:check",
+    "vapid:generate": "node scripts/generate-vapid-keys.mjs"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "pg": "^8.23.1"
   },
   "pnpm": {

@@ -4,17 +4,19 @@ import { formatDate } from "@/lib/format-date";
 import { requireAppSession } from "@/lib/app/session";
 import { loadNotificationDevices } from "@/lib/app/settings";
 import { pwaTranslator } from "@/lib/pwa/i18n";
+import { webPushPublicKeyFromEnv } from "@/lib/pwa/push-config";
 import { requestLocale } from "@/lib/request-locale";
 import { notificationLabel } from "./notification-label";
+import { WebPushControl } from "./web-push-control";
 
 /** Reads the session, the locale and the account's devices: no static shell. */
 export const instant = false;
 
 /**
- * Notifications, read-only. The preferences that already exist belong to each
- * phone (sprint 17), and the Android app is the one that turns them on and off.
- * Web push arrives with the installed app (task 12), so this screen shows no
- * switch that would do nothing.
+ * Notifications: this browser's own Web Push subscription (when the instance
+ * has VAPID keys) plus the preferences that belong to each registered phone.
+ * The browser registers only after the visitor grants permission, and turning
+ * it off removes the device from the server.
  */
 export default async function AppNotificationsPage() {
   const user = await requireAppSession();
@@ -23,29 +25,51 @@ export default async function AppNotificationsPage() {
     loadNotificationDevices(user),
   ]);
   const tr = pwaTranslator(locale);
+  const vapidPublicKey = webPushPublicKeyFromEnv();
 
   return (
     <div className="app-page app-settings-page">
       <SettingsSectionHeader title={tr("Notifications")} backLabel={tr("Back")} />
 
       <p className="app-settings-muted">
-        {tr(
-          "Notifications are set per phone, not per account. This web app only shows them; web push arrives with the installed app.",
-        )}
+        {tr("Notifications are set per phone, not per account.")}
       </p>
 
+      <section className="app-settings-section">
+        <h2 className="app-settings-title">{tr("This device")}</h2>
+        {vapidPublicKey ? (
+          <WebPushControl
+            vapidPublicKey={vapidPublicKey}
+            labels={{
+              enable: tr("Enable notifications"),
+              disable: tr("Disable notifications"),
+              enabled: tr("Notifications are enabled on this browser."),
+              disabled: tr("Notifications are off on this browser."),
+              denied: tr("Notifications are blocked for this app in your browser settings."),
+              unsupported: tr("This browser cannot receive web notifications."),
+              error: tr("Could not change web notifications. Try again."),
+              working: tr("Saving…"),
+            }}
+          />
+        ) : (
+          <p className="app-settings-muted">
+            {tr("Web notifications are not configured on this server.")}
+          </p>
+        )}
+      </section>
+
       {devices.length === 0 ? (
-        <EmptyState
-          message={tr(
-            "No phone is registered for notifications yet. Install the Android app and sign in.",
-          )}
-        />
+        <EmptyState message={tr("No devices are registered for notifications yet.")} />
       ) : (
         devices.map(({ device, groups }) => (
           <section key={device.id} className="app-settings-section">
             <header className="app-settings-device-head">
               <h2 className="app-settings-title">
-                {device.platform === "android" ? "Android" : "iOS"}
+                {device.platform === "android"
+                  ? "Android"
+                  : device.platform === "ios"
+                    ? "iOS"
+                    : tr("Web")}
               </h2>
               <p className="app-settings-muted">
                 {tr("Last used")}:{" "}

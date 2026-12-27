@@ -2549,6 +2549,25 @@
         ],
         "type": "object"
       },
+      "DailyCharge": {
+        "additionalProperties": false,
+        "properties": {
+          "amountMicros": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "date": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "amountMicros"
+        ],
+        "type": "object"
+      },
       "DashboardWidget": {
         "additionalProperties": false,
         "properties": {
@@ -2939,7 +2958,8 @@
           "platform": {
             "enum": [
               "android",
-              "ios"
+              "ios",
+              "web"
             ],
             "type": "string"
           },
@@ -3007,7 +3027,8 @@
                 "platform": {
                   "enum": [
                     "android",
-                    "ios"
+                    "ios",
+                    "web"
                   ],
                   "type": "string"
                 },
@@ -3064,7 +3085,8 @@
           "platform": {
             "enum": [
               "android",
-              "ios"
+              "ios",
+              "web"
             ],
             "type": "string"
           },
@@ -3110,7 +3132,8 @@
               "platform": {
                 "enum": [
                   "android",
-                  "ios"
+                  "ios",
+                  "web"
                 ],
                 "type": "string"
               },
@@ -10078,6 +10101,76 @@
         ],
         "type": "object"
       },
+      "FinanceEnvelopeCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "color_slot": {
+            "enum": [
+              "teal",
+              "indigo",
+              "violet",
+              "amber",
+              "rose",
+              "emerald",
+              "sky",
+              "slate"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "FinanceEnvelopeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "envelope": {
+            "additionalProperties": false,
+            "properties": {
+              "account_id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "color_slot": {
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "account_id",
+              "name",
+              "color_slot"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "envelope"
+        ],
+        "type": "object"
+      },
       "FinanceEnvelopesResponse": {
         "additionalProperties": false,
         "properties": {
@@ -10115,6 +10208,39 @@
         },
         "required": [
           "envelopes"
+        ],
+        "type": "object"
+      },
+      "FinanceEnvelopeUpdate": {
+        "additionalProperties": false,
+        "minProperties": 2,
+        "properties": {
+          "color_slot": {
+            "enum": [
+              "teal",
+              "indigo",
+              "violet",
+              "amber",
+              "rose",
+              "emerald",
+              "sky",
+              "slate"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ],
         "type": "object"
       },
@@ -14712,6 +14838,97 @@
           "created_by",
           "created_at",
           "updated_at"
+        ],
+        "type": "object"
+      },
+      "FinanceRuleCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "beneficiary": {
+            "enum": [
+              "me",
+              "partner",
+              "children",
+              "household",
+              "others"
+            ],
+            "type": "string"
+          },
+          "category_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "cost_type": {
+            "enum": [
+              "fixed",
+              "variable"
+            ],
+            "type": "string"
+          },
+          "envelope_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match": {
+            "enum": [
+              "exact",
+              "prefix",
+              "contains"
+            ],
+            "type": "string"
+          },
+          "nature": {
+            "enum": [
+              "one_off",
+              "subscription",
+              "refund",
+              "fee",
+              "transfer"
+            ],
+            "type": "string"
+          },
+          "pattern": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "recurring": {
+            "enum": [
+              "yes",
+              "no"
+            ],
+            "type": "string"
+          },
+          "reimbursable": {
+            "enum": [
+              "yes",
+              "no",
+              "pending"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "pattern",
+          "category_key"
         ],
         "type": "object"
       },
@@ -24828,6 +25045,357 @@
         ],
         "type": "object"
       },
+      "ProviderConsumption": {
+        "additionalProperties": false,
+        "properties": {
+          "charges": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amountMicros": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "date": {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "date",
+                "amountMicros"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "credentials": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "suffix": {
+                    "maxLength": 4,
+                    "minLength": 4,
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                    "type": "string"
+                  },
+                  "updatedByName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "suffix",
+                  "updatedAt",
+                  "updatedByName"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metrics": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "key",
+                "value",
+                "unit"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "provider": {
+            "enum": [
+              "vercel"
+            ],
+            "type": "string"
+          },
+          "readAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "unconfigured",
+              "ok",
+              "no_billing",
+              "no_data",
+              "invalid_credentials",
+              "provider_error"
+            ],
+            "type": "string"
+          },
+          "writable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider",
+          "writable",
+          "credentials",
+          "state",
+          "readAt",
+          "currency",
+          "charges",
+          "metrics",
+          "errorCode"
+        ],
+        "type": "object"
+      },
+      "ProviderConsumptionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "additionalProperties": false,
+            "properties": {
+              "charges": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amountMicros": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "date": {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "amountMicros"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "credentials": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "suffix": {
+                        "maxLength": 4,
+                        "minLength": 4,
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                        "type": "string"
+                      },
+                      "updatedByName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "suffix",
+                      "updatedAt",
+                      "updatedByName"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "errorCode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "metrics": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value",
+                    "unit"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "provider": {
+                "enum": [
+                  "vercel"
+                ],
+                "type": "string"
+              },
+              "readAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "unconfigured",
+                  "ok",
+                  "no_billing",
+                  "no_data",
+                  "invalid_credentials",
+                  "provider_error"
+                ],
+                "type": "string"
+              },
+              "writable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "provider",
+              "writable",
+              "credentials",
+              "state",
+              "readAt",
+              "currency",
+              "charges",
+              "metrics",
+              "errorCode"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "type": "object"
+      },
+      "ProviderCredential": {
+        "additionalProperties": false,
+        "properties": {
+          "suffix": {
+            "maxLength": 4,
+            "minLength": 4,
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "updatedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "suffix",
+          "updatedAt",
+          "updatedByName"
+        ],
+        "type": "object"
+      },
+      "ProviderMetric": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "ProviderTokenSave": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "maxLength": 512,
+            "minLength": 8,
+            "pattern": "^\\S+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
       "RedeemResult": {
         "additionalProperties": false,
         "properties": {
@@ -32690,6 +33258,98 @@
         "x-027-scopes": [
           "finances:read"
         ]
+      },
+      "patch": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceEnvelopeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceEnvelopeResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Edit a report envelope's name or colour (owner or member). Requires Idempotency-Key.",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceEnvelopeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceEnvelopeResponse"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Create a report envelope in a shared account (owner or member). Requires Idempotency-Key.",
+        "x-027-scopes": [
+          "finances:read_write"
+        ]
       }
     },
     "/finances/extract": {
@@ -33922,6 +34582,52 @@
         "summary": "Rules visible to the caller, optionally filtered by account.",
         "x-027-scopes": [
           "finances:read"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceRuleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceRuleResponse"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Create a manual rule (owner or member). Requires Idempotency-Key.",
+        "x-027-scopes": [
+          "finances:read_write"
         ]
       }
     },
@@ -43285,6 +43991,119 @@
         "summary": "AI usage ledger metadata (admin only): rows, filters and monthly totals.",
         "x-027-scopes": [
           "settings:read"
+        ]
+      }
+    },
+    "/settings/provider": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConsumptionResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "Provider consumption for a super_admin: cached daily charges, usage metrics and last read age.",
+        "x-027-scopes": [
+          "settings:read"
+        ]
+      }
+    },
+    "/settings/provider/credentials": {
+      "delete": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConsumptionResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "Clear the provider token and its cached read (super_admin).",
+        "x-027-scopes": [
+          "settings:write"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderTokenSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConsumptionResponse"
+                }
+              }
+            },
+            "description": "Successful response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (ADR 0007)."
+          }
+        },
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "summary": "Verify, encrypt and save the read-only provider token (super_admin); never returns the token.",
+        "x-027-scopes": [
+          "settings:write"
         ]
       }
     },

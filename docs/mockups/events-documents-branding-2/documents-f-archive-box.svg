@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Documentos">
+  <!-- F · caja de archivo: la caja de la familia con su etiqueta. Una tinta. -->
+  <rect x="2.8" y="4.4" width="18.4" height="4" rx="1.5"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M4.4 9.6h15.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6v-8.2a1.6 1.6 0 0 1 1.6-1.6Zm3.2 3.1a1 1 0 0 0 0 2h8.8a1 1 0 0 0 0-2H7.6Z"/>
+</svg>

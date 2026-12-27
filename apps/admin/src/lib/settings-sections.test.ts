@@ -21,6 +21,7 @@ describe("settings sections", () => {
       ["invitations", "invitations"],
       ["backups", "backups"],
       ["ai", "ai"],
+      ["provider", "provider"],
     ];
     for (const [category, slug] of expected) {
       expect(settingsSectionByCategory(category)?.slug, category).toBe(slug);
@@ -55,9 +56,12 @@ describe("settings sections", () => {
       "invitations",
       "backups",
       "ai",
+      "provider",
     ]);
     expect(canSeeSettingsSection(admin, settingsSectionBySlug("security")!)).toBe(false);
     expect(canSeeSettingsSection(root, settingsSectionBySlug("security")!)).toBe(true);
+    expect(canSeeSettingsSection(admin, settingsSectionBySlug("provider")!)).toBe(false);
+    expect(canSeeSettingsSection(root, settingsSectionBySlug("provider")!)).toBe(true);
   });
 
   it("labels the AI section AI", () => {
@@ -66,6 +70,17 @@ describe("settings sections", () => {
     expect(section.label).toBe("AI");
     expect(section.minRole).toBe("admin");
     expect(settingsSectionLabel(section, {})).toBe("AI");
+  });
+
+  it("labels the provider section Provider usage", () => {
+    const section = settingsSectionBySlug("provider")!;
+
+    expect(section.label).toBe("Provider usage");
+    expect(section.minRole).toBe("super_admin");
+    expect(settingsSectionLabel(section, {})).toBe("Provider usage");
+    expect(settingsSectionLabel(section, { "Provider usage": "Consumo del proveedor" })).toBe(
+      "Consumo del proveedor",
+    );
   });
 
   it("labels the backups section Backups", () => {

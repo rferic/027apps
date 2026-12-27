@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Fechas">
+  <!-- I · Campana de aviso: recordatorio con anilla calada, badajo separado y dos ondas de aviso. Una tinta. -->
+<path d="M12 5C8.5 5 6.3 7.4 6.3 10.8V12.4C6.3 13.8 5.6 15 4.3 15.9C3.6 16.45 4 17.4 4.85 17.4H19.15C20 17.4 20.4 16.45 19.7 15.9C18.4 15 17.7 13.8 17.7 12.4V10.8C17.7 7.4 15.5 5 12 5Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M10.25 3.40a1.75 1.75 0 1 0 3.50 0a1.75 1.75 0 1 0 -3.50 0Z M11.20 3.40a0.80 0.80 0 1 0 1.60 0a0.80 0.80 0 1 0 -1.60 0Z"/>
+  <circle cx="12" cy="19.65" r="1.35"/>
+  <path d="M3.3 7.1C2.2 8.5 1.7 10.1 1.7 11.8M20.7 7.1C21.8 8.5 22.3 10.1 22.3 11.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

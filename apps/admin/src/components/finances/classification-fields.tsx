@@ -185,6 +185,26 @@ function EnvelopeField({
   );
 }
 
+function CategoryErrorMessage({
+  idPrefix,
+  message,
+}: {
+  idPrefix: string;
+  message?: string;
+}) {
+  if (!message) return null;
+  return (
+    <p
+      id={`${idPrefix}-category-error`}
+      role="alert"
+      data-testid={`${idPrefix}-category-error`}
+      className="text-xs font-semibold text-destructive"
+    >
+      {message}
+    </p>
+  );
+}
+
 function pickerLabels(labels: FinancesClassificationLabels) {
   return {
     category: labels.category,
@@ -209,6 +229,7 @@ export function ClassificationFields({
   catalogue,
   envelopes,
   messages,
+  categoryError,
   onChange,
 }: {
   idPrefix: string;
@@ -216,6 +237,8 @@ export function ClassificationFields({
   catalogue: LocalizedCatalogue;
   envelopes: EnvelopeOption[];
   messages: TranslationMap;
+  /** Field error of the category picker; shown under it with an alert role. */
+  categoryError?: string;
   onChange: (patch: ClassificationPatch) => void;
 }) {
   const tr: Translate = (text, params) => t(text, messages, params);
@@ -242,6 +265,7 @@ export function ClassificationFields({
             onChange={(category_key) => onChange({ category_key })}
             testIdPrefix={`${idPrefix}-category-picker`}
           />
+          <CategoryErrorMessage idPrefix={idPrefix} message={categoryError} />
         </div>
         {selectedCategory ? (
           <span

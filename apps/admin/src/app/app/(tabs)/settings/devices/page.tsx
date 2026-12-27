@@ -57,7 +57,11 @@ export default async function AppDevicesPage() {
               <li key={device.id} className="app-settings-device">
                 <div className="app-settings-info">
                   <span className="app-settings-name">
-                    {device.platform === "android" ? "Android" : "iOS"}
+                    {device.platform === "android"
+                      ? "Android"
+                      : device.platform === "ios"
+                        ? "iOS"
+                        : tr("Web")}
                   </span>
                   <span className="app-settings-muted">
                     {tr("Last used")}:{" "}

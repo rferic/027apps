@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.DocumentArchiveDocumentDto
@@ -1150,14 +1152,222 @@ class PapersScreenTest {
         compose.onNodeWithText("Cancelar").performClick()
         awaitGone("Elegir copia")
 
-        compose.onNodeWithText("Todos los grupos").performClick()
+        compose.onNodeWithTag("papers-group-select").performClick()
         awaitText("Vehículo")
         compose.onAllNodesWithText("Vehículo").onLast().performClick()
         awaitGone("DNI")
         assertTrue(compose.onAllNodesWithText("Seguro de vehículo").fetchSemanticsNodes().isNotEmpty())
 
-        compose.onNodeWithText("Orden de categoría").performClick()
+        compose.onNodeWithTag("papers-sort-select").performClick()
+        compose.onNodeWithTag("papers-sort-category").performClick()
+        awaitText("Orden de categoría")
         assertTrue(compose.onAllNodesWithText("Orden de categoría").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `filters are selects with labels and sort orders the list`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    subject = "Coche de Ana",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                ),
+                doc(
+                    id = "22222222-2222-4222-8222-222222222222",
+                    category = dni,
+                    subject = "Pasaporte de Ana",
+                    expiresOn = "2028-01-15",
+                    daysLeft = 400,
+                    expiryStatus = "ok",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Coche de Ana")
+        awaitText("Pasaporte de Ana")
+        awaitText("Ordenar por")
+        awaitText("Grupo")
+        awaitText("Categoría")
+        compose.onNodeWithTag("papers-sort-select").assertExists().assertHeightIsAtLeast(44.dp)
+        compose.onNodeWithTag("papers-group-select").assertExists().assertHeightIsAtLeast(44.dp)
+        compose.onNodeWithTag("papers-category-select").assertExists().assertHeightIsAtLeast(44.dp)
+        awaitText("Fecha de caducidad")
+        awaitText("Todos los grupos")
+        awaitText("Todas las categorías")
+
+        val cocheTop = compose.onNodeWithText("Coche de Ana").fetchSemanticsNode().boundsInRoot.top
+        val pasaporteTop = compose.onNodeWithText("Pasaporte de Ana").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("expiry order puts the sooner expiry first", cocheTop < pasaporteTop)
+
+        compose.onNodeWithTag("papers-sort-select").performClick()
+        compose.onNodeWithTag("papers-sort-category").performClick()
+        awaitText("Orden de categoría")
+        val cocheAfter = compose.onNodeWithText("Coche de Ana").fetchSemanticsNode().boundsInRoot.top
+        val pasaporteAfter = compose.onNodeWithText("Pasaporte de Ana").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("category order puts Personal before Vehículo", pasaporteAfter < cocheAfter)
+
+        compose.onNodeWithTag("papers-sort-select").performClick()
+        compose.onNodeWithTag("papers-sort-expiry").performClick()
+        awaitText("Fecha de caducidad")
+    }
+
+    @Test
+    fun `category select opens the searchable sheet and filters by its group`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    subject = "Coche de Ana",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                ),
+                doc(
+                    id = "22222222-2222-4222-8222-222222222222",
+                    category = dni,
+                    subject = "Pasaporte de Ana",
+                    expiresOn = null,
+                    daysLeft = null,
+                    expiryStatus = "none",
+                    state = "pending",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Coche de Ana")
+        awaitText("Pasaporte de Ana")
+
+        compose.onNodeWithTag("papers-category-select").performClick()
+        awaitText("Elegir una categoría")
+        compose.onNodeWithTag("paper-category-search").assertExists()
+        compose.onNodeWithTag("paper-category-all").assertExists()
+        assertTrue(
+            compose.onAllNodesWithText("Todas las categorías").fetchSemanticsNodes().isNotEmpty(),
+        )
+
+        compose.onNodeWithTag("paper-category-search").performTextInput("VEHÍCULO")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("paper-category-personal.dni").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("paper-category-vehicle.insurance").performClick()
+
+        awaitGone("Elegir una categoría")
+        awaitGone("Pasaporte de Ana")
+        assertTrue(compose.onAllNodesWithText("Coche de Ana").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Seguro de vehículo").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Vehículo").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Todas las categorías").fetchSemanticsNodes().isEmpty())
+
+        // Choosing All categories clears only the category; the group stays.
+        compose.onNodeWithTag("papers-category-select").performClick()
+        awaitText("Elegir una categoría")
+        compose.onNodeWithTag("paper-category-all").performClick()
+        awaitGone("Elegir una categoría")
+        awaitText("Todas las categorías")
+        assertTrue(compose.onAllNodesWithText("Pasaporte de Ana").fetchSemanticsNodes().isEmpty())
+
+        // Choosing All groups clears both filters.
+        compose.onNodeWithTag("papers-group-select").performClick()
+        compose.onNodeWithTag("papers-group-option-all").performClick()
+        awaitText("Pasaporte de Ana")
+        assertTrue(compose.onAllNodesWithText("Todos los grupos").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `choosing a category sets its group and choosing another group clears the category`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    subject = "Coche de Ana",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                ),
+                doc(
+                    id = "22222222-2222-4222-8222-222222222222",
+                    category = dni,
+                    subject = "Pasaporte de Ana",
+                    expiresOn = null,
+                    daysLeft = null,
+                    expiryStatus = "none",
+                    state = "pending",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Coche de Ana")
+        awaitText("Pasaporte de Ana")
+
+        compose.onNodeWithTag("papers-category-select").performClick()
+        awaitText("Elegir una categoría")
+        compose.onNodeWithTag("paper-category-personal.dni").performClick()
+        awaitGone("Elegir una categoría")
+        awaitGone("Coche de Ana")
+        assertTrue(compose.onAllNodesWithText("Pasaporte de Ana").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("DNI").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Personal").fetchSemanticsNodes().isNotEmpty())
+
+        compose.onNodeWithTag("papers-group-select").performClick()
+        compose.onNodeWithTag("papers-group-option-vehicle").performClick()
+        awaitGone("Pasaporte de Ana")
+        assertTrue(compose.onAllNodesWithText("Coche de Ana").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Vehículo").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Todas las categorías").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `folders tab keeps only the sort select`() {
+        val api = FakePapersApi(
+            initialDocuments = listOf(
+                doc(
+                    id = docId,
+                    category = insurance,
+                    subject = "Coche de Ana",
+                    expiresOn = "2027-01-15",
+                    daysLeft = 100,
+                    expiryStatus = "ok",
+                ),
+                doc(
+                    id = "22222222-2222-4222-8222-222222222222",
+                    category = dni,
+                    subject = "Pasaporte de Ana",
+                    expiresOn = null,
+                    daysLeft = null,
+                    expiryStatus = "none",
+                    state = "pending",
+                    numberLast4 = null,
+                ),
+            ),
+        )
+        render(api, eventsAvailable = false)
+
+        awaitText("Por categoría")
+        compose.onNodeWithText("Por categoría").performClick()
+        awaitText("Documentos: 1")
+
+        compose.onNodeWithTag("papers-sort-select").assertExists()
+        assertTrue(compose.onAllNodesWithTag("papers-group-select").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("papers-category-select").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Todos los grupos").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Todas las categorías").fetchSemanticsNodes().isEmpty())
+        awaitText("Fecha de caducidad")
+
+        compose.onNodeWithTag("papers-sort-select").performClick()
+        compose.onNodeWithTag("papers-sort-category").performClick()
+        awaitText("Orden de categoría")
     }
 
     @Test

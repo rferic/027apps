@@ -16,6 +16,7 @@ import FinancesBudgetsPage from "@/components/finances/budgets-page";
 import FinancesRecurringPage from "@/components/finances/recurring-page";
 import FinancesReportPage from "@/components/finances/report-page";
 import FinancesRulesPage from "@/components/finances/rules-page";
+import FinancesEnvelopesPage from "@/components/finances/envelopes-page";
 import OweNoGroups from "@/components/owe-no/groups-page";
 import OweNoOverview from "@027apps/owe-no/admin/overview/page";
 import TodoOverviewPage from "@/components/todo/overview-page";
@@ -44,6 +45,7 @@ export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageCon
   "finances/recurring": FinancesRecurringPage,
   "finances/budgets": FinancesBudgetsPage,
   "finances/rules": FinancesRulesPage,
+  "finances/envelopes": FinancesEnvelopesPage,
   "finances/report": FinancesReportPage,
   "finances/categories": FinancesCategoriesPage,
   "owe-no/overview": OweNoOverview,

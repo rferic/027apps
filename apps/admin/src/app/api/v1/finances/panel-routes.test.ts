@@ -9,7 +9,7 @@ import {
   POST as addBankAccountRoute,
 } from "./accounts/[id]/bank-accounts/route";
 import { PATCH as patchBankAccountRoute } from "./accounts/[id]/bank-accounts/[bankId]/route";
-import { GET as listRulesRoute } from "./rules/route";
+import { GET as listRulesRoute, POST as createRuleRoute } from "./rules/route";
 import { DELETE as deleteRuleRoute, PATCH as updateRuleRoute } from "./rules/[id]/route";
 import { GET as listMembersRoute } from "./accounts/[id]/members/route";
 
@@ -40,6 +40,7 @@ const accounts = vi.hoisted(() => ({
 }));
 const rules = vi.hoisted(() => ({
   listRules: vi.fn(),
+  createRule: vi.fn(),
   updateRule: vi.fn(),
   deleteRule: vi.fn(),
 }));
@@ -100,6 +101,7 @@ beforeEach(() => {
   });
   accounts.assignOwner.mockResolvedValue({ message: "The account now has an owner." });
   rules.listRules.mockResolvedValue([rule]);
+  rules.createRule.mockResolvedValue(rule);
   rules.updateRule.mockResolvedValue(rule);
   rules.deleteRule.mockResolvedValue(undefined);
   members.listMembers.mockResolvedValue([]);
@@ -141,6 +143,84 @@ describe("Finances account and rule routes", () => {
       { userId: USER, role: "user" },
       { name: "Familia", base_currency: "EUR" },
       { idempotencyKey: "k1" },
+    );
+  });
+
+  it("creates a manual rule with read_write, validation and Idempotency-Key", async () => {
+    infra.scopes = ["finances:read"];
+    expect(
+      (
+        await createRuleRoute(
+          request(
+            "/rules",
+            "POST",
+            { account_id: ACCOUNT, pattern: "mercadona", category_key: "food.groceries" },
+            { "idempotency-key": "k-rule" },
+          ),
+        )
+      ).status,
+    ).toBe(403);
+    expect(rules.createRule).not.toHaveBeenCalled();
+
+    infra.scopes = ["finances:read", "finances:read_write"];
+    const missingKey = await createRuleRoute(
+      request("/rules", "POST", { account_id: ACCOUNT, pattern: "mercadona", category_key: "food.groceries" }),
+    );
+    expect(missingKey.status).toBe(400);
+    const invalid = await createRuleRoute(
+      request(
+        "/rules",
+        "POST",
+        { account_id: ACCOUNT, pattern: "", category_key: "food.groceries", match: "regex" },
+        { "idempotency-key": "k-rule" },
+      ),
+    );
+    expect(invalid.status).toBe(400);
+    await expect(invalid.json()).resolves.toMatchObject({
+      error: {
+        code: "validation_failed",
+        details: { fieldErrors: { pattern: expect.any(Array), match: expect.any(Array) } },
+      },
+    });
+    expect(rules.createRule).not.toHaveBeenCalled();
+
+    const created = await createRuleRoute(
+      request(
+        "/rules",
+        "POST",
+        {
+          account_id: ACCOUNT,
+          pattern: "mercadona",
+          category_key: "food.groceries",
+          match: "prefix",
+          nature: "one_off",
+          recurring: "no",
+          cost_type: "variable",
+          beneficiary: "household",
+          reimbursable: "no",
+          envelope_id: null,
+        },
+        { "idempotency-key": "k-rule" },
+      ),
+    );
+    expect(created.status).toBe(201);
+    await expect(created.json()).resolves.toEqual({ rule });
+    expect(rules.createRule).toHaveBeenCalledWith(
+      expect.anything(),
+      USER,
+      {
+        account_id: ACCOUNT,
+        pattern: "mercadona",
+        category_key: "food.groceries",
+        match: "prefix",
+        nature: "one_off",
+        recurring: "no",
+        cost_type: "variable",
+        beneficiary: "household",
+        reimbursable: "no",
+        envelope_id: null,
+      },
+      { idempotencyKey: "k-rule" },
     );
   });
 

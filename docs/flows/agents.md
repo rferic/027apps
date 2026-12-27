@@ -27,7 +27,7 @@ Lo único que el usuario decide; el resto lo resuelven los agentes y las herrami
 | **Versión a publicar** | Aprueba publicar y el número de versión propuesto | [`release.md`](release.md) 1 |
 | **Elección de tareas** | Al arrancar un sprint escoge qué se implementa de las candidatas propuestas | Spec §11 |
 | **Identidad visual y diseño** | Elige entre las 2–3 direcciones que propone el orquestador y acepta mockups y tokens | DoD de Diseño |
-| **Puertas de setup** | Acciones que solo él puede hacer: keystore y secrets de GitHub, conexión de Vercel y Supabase, rotación de credenciales | [`cicd.md`](cicd.md#pendiente-de-ejecución-puerta-de-usuario), [`release.md`](release.md#puerta-previa-una-sola-vez), [`hotfix.md`](hotfix.md) 1 |
+| **Puertas de setup** | Acciones que solo él puede hacer: keystore y secrets de GitHub, conexión de Vercel y Supabase, rotación de credenciales | [`cicd.md`](cicd.md#puerta-de-usuario-ejecutada), [`release.md`](release.md#puerta-previa-una-sola-vez), [`hotfix.md`](hotfix.md) 1 |
 | **Emergencia (hotfix)** | Se le informa de inmediato y confirma el camino de emergencia | [`hotfix.md`](hotfix.md) 1 |
 | **Reescritura de historia** | Orden explícita si un secreto llegó al historial de git y limpiarlo exige reescribir historia compartida (`AGENTS.md`: nunca sin orden) | [`hotfix.md`](hotfix.md) 1 |
 | **Aceptación** | Prueba el preview / la APK y acepta o rechaza el resultado (en un módulo, también la UI) | [`feature.md`](feature.md) 9, [`bugfix.md`](bugfix.md) 8, [`release.md`](release.md) 5, [`new-module.md`](new-module.md) 7 y 10 |

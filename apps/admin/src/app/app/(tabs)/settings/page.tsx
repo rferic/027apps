@@ -69,7 +69,7 @@ export default async function AppSettingsPage() {
             <span className="app-settings-info">
               <span className="app-settings-name">{tr("Notifications")}</span>
               <span className="app-settings-muted">
-                {tr("In the app; web push arrives with the installed app.")}
+                {tr("Notifications are set per phone, not per account.")}
               </span>
             </span>
             <ChevronIcon />

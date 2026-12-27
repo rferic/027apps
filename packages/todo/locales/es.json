@@ -38,7 +38,7 @@
   "Nothing pending": "Nada pendiente",
   "With a date": "Con fecha",
   "Only the tasks of the selected list.": "Solo las tareas de la lista elegida.",
-  "Default power": "Power por defecto",
+  "Default power": "Power predeterminado",
   "Value a new task gets when the group uses power.": "Valor que recibe una tarea nueva cuando el grupo usa power.",
   "Request validity (hours)": "Validez de las peticiones (horas)",
   "How long a request to take a task stays open.": "Cuánto tiempo sigue abierta una petición para coger una tarea."

@@ -2,7 +2,7 @@
 id: sprint-22-web-ios-pwa
 titulo: Web de iPhone como PWA, replicando la app
 area: web + docs
-estado: cerrada 2026-12-07 · 14 de 16 finalizadas · 12 (push web) y 15 (consumo del proveedor) pendientes · excepción: verificación en simulador, no en iPhone físico
+estado: cerrada 2026-12-07 · 16/16 implementadas · 12 (push web) y 15 (consumo del proveedor) parciales en sprint 29 (PR #606 y #609) · excepción: verificación en simulador, no en iPhone físico
 spec: docs/superpowers/specs/2026-12-06-web-ios-pwa-design.md
 plan: docs/superpowers/plans/2026-12-06-web-ios-pwa.md
 ---
@@ -87,7 +87,7 @@ offline y Administración en la web (un admin en iPhone usa el panel, que ya fun
   contraste conocido del acento sobre el gradiente (~3,6:1 en claro) viene de la app Android y se
   anota en `app.css` y en el README del mockup; no se corrige aquí.
 
-### Estado a 2026-12-07
+### Estado (actualizado 2026-12-26; filas 12 y 15 desde sprint 29)
 
 | Tarea | Estado | Evidencia |
 |---|---|---|
@@ -105,8 +105,8 @@ offline y Administración en la web (un admin en iPhone usa el panel, que ya fun
 | 13 cierre y e2e | finalizada | `c8002eee`; e2e 18/18 con servidor propio |
 | 14 vivo con SSE | finalizada | `1d730436`, `a7881633` |
 | 16 deep link Android | finalizada | `c2168dcb`, `33d64301` |
-| 12 push web | pendiente | requiere iPhone real |
-| 15 consumo del proveedor | pendiente | requiere token de Vercel del propietario |
+| 12 push web | parcial | PR #606 en staging; implementación y pruebas locales (VAPID/aes128gcm, `platform = 'web'`, SW y ajustes); falta notificación real en iPhone físico (el propietario no tiene iPhone) y no se anuncia en la landing |
+| 15 consumo del proveedor | parcial | PR #609 en staging; sección `super_admin`, adaptador Vercel, migración 0057 y tests; pendiente validar con token real de Vercel y confirmar asunciones (solo `super_admin`; alcance del token sin `teamId`) |
 
 **Cierre:** la auditoría de seguridad está cerrada (9 hallazgos, 1 alto) y verificada por un segundo
 revisor; ver [`task-13.md`](task-13.md). Lo que falta para dar el sprint por terminado es la prueba
@@ -132,3 +132,21 @@ actualización del service worker.
 **Pendiente, fuera de este cierre:** tarea 12 (push web, necesita un iPhone real) y tarea 15
 (consumo del proveedor en el panel, necesita un token de Vercel de solo lectura). Ambas quedan
 anotadas y no bloquean lo entregado.
+
+## Seguimiento (2026-12-26, sprint 29)
+
+Las dos tareas que quedaron fuera del cierre se implementaron en el
+[sprint 29](../sprint-29-finanzas-y-landing/README.md) y están mergeadas en `staging`:
+
+- **Tarea 12 (push web) — PR #606, parcial.** Implementación y pruebas locales completas (VAPID y
+  `aes128gcm`, `platform = 'web'`, service worker y ajustes); falta la notificación real en un
+  iPhone físico y el propietario no tiene iPhone. La landing y `docs/ai/landing.md` lo mantienen
+  como `planned` y no lo anuncian.
+- **Tarea 15 (consumo del proveedor) — PR #609, parcial.** Sección `/panel/settings/provider` solo
+  para `super_admin`, adaptador Vercel, migración 0057 y tests con adaptador falso; pendiente
+  validar con un token real de Vercel y confirmar las asunciones del propietario (solo
+  `super_admin`; alcance del token de solo lectura de equipo/proyecto sin `teamId`). Tampoco se
+  anuncia en la landing.
+
+Pendientes declarados del sprint 29: revisión nativa de las traducciones (propietario),
+verificación en iPhone físico, validación con token real del proveedor y promoción a producción.

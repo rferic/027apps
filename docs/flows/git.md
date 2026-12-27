@@ -72,7 +72,7 @@ Es acción de administrador del repositorio; **no la ejecuta un agente** (editar
 
 **Métodos de merge (decidido e implementado el 2026-11-10):** ambos rulesets admiten **`squash` y `merge`**. Los PRs de trabajo (`sprint/*`, `fix/*`, `docs/*`) se squash-mergean a `staging`; la promoción `staging → main` y la sincronización `main → staging` posterior a cada release usan **merge commit**, de modo que `main` conserva los commits de `staging` y la siguiente promoción cumple «rama al día» sin bypass de administrador. Con squash también en la promoción, `main` no contendría el historial de `staging` y cada release generaría conflictos.
 
-**Orden:** los checks solo aparecen en el selector tras haber corrido en el repo (el PR del sprint los ejecuta); el check de Vercel aparece cuando Vercel comenta el primer deployment. Las protecciones van **antes** de subir secretos de firma, de backup o de migraciones ([`cicd.md`](cicd.md#a-protecciones-del-repo-y-solo-después-keystore-y-secrets-de-github)). El ruleset de tags `v*` es independiente (`cicd.md`, paso A.2).
+**Orden:** los checks solo aparecen en el selector tras haber corrido en el repo (el PR del sprint los ejecuta); el check de Vercel aparece cuando Vercel comenta el primer deployment. Las protecciones van **antes** de subir secretos de firma, de backup o de migraciones ([`cicd.md`, puerta de usuario (ejecutada)](cicd.md#puerta-de-usuario-ejecutada)). El ruleset de tags `v*` es independiente (`cicd.md`, puerta de usuario (ejecutada)).
 
 **Contrato de promoción** (resumen; detalle en §1 y §4): rama de trabajo → PR a `staging` → pruebas → PR `staging → main` (merge commit) → merge `main → staging` tras cada release; nada a `main` sin pasar por `staging`.
 

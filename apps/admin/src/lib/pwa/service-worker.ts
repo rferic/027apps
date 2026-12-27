@@ -6,6 +6,7 @@ import {
   APP_ICON_192,
   APP_ICON_512,
 } from "./constants";
+import { pushBody, pushTargetUrl, pushTitle } from "./push";
 
 export const SHELL_CACHE_PREFIX = "027apps-app-shell-";
 
@@ -73,6 +74,10 @@ const PRECACHE = ${JSON.stringify(SHELL_PRECACHE_PATHS)};
 const STATIC_PREFIXES = ${JSON.stringify(SHELL_STATIC_PREFIXES)};
 const START_URL = ${JSON.stringify(APP_START_URL)};
 const SCOPE = ${JSON.stringify(APP_SCOPE)};
+const APP_ICON = ${JSON.stringify(APP_ICON_192)};
+const pushTitle = ${pushTitle.toString()};
+const pushBody = ${pushBody.toString()};
+const pushTargetUrl = ${pushTargetUrl.toString()};
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -116,6 +121,60 @@ self.addEventListener("message", (event) => {
   if (!event.data) return;
   if (event.data.type === "SKIP_WAITING") self.skipWaiting();
   if (event.data.type === "PURGE_CACHES") event.waitUntil(purgeAllCaches());
+});
+
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      let data = {};
+      try {
+        if (event.data) data = event.data.json();
+      } catch (error) {
+        try {
+          const text = event.data && event.data.text ? event.data.text() : "";
+          if (text) data = { description: text };
+        } catch (ignored) {
+          data = {};
+        }
+      }
+      if (!data || typeof data !== "object" || Array.isArray(data)) data = {};
+      const language = (self.navigator && self.navigator.language) || "en";
+      await self.registration.showNotification(pushTitle(data), {
+        body: pushBody(data, language),
+        icon: APP_ICON,
+        badge: APP_ICON,
+        data,
+        tag: typeof data.key === "string" ? data.key : undefined,
+      });
+    })()
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = pushTargetUrl(event.notification.data || {});
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) {
+        try {
+          const url = new URL(client.url);
+          if (url.origin !== self.location.origin) continue;
+          if (url.pathname === SCOPE || url.pathname.startsWith(SCOPE + "/")) {
+            if (typeof client.focus === "function") await client.focus();
+            if (typeof client.navigate === "function") {
+              await client.navigate(target);
+              return;
+            }
+            if (url.pathname === target) return;
+          }
+        } catch (error) {
+          // A window that closed mid-lookup falls through to openWindow.
+        }
+      }
+      await self.clients.openWindow(target);
+    })()
+  );
 });
 
 async function purgeAllCaches() {

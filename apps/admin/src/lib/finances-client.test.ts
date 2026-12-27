@@ -15,8 +15,11 @@ import {
   requestResetAccountData,
   requestClearRecurringStatus,
   requestListRecurring,
+  requestCreateEnvelope,
+  requestCreateRule,
   requestSetConceptVariable,
   requestSetRecurringStatus,
+  requestUpdateEnvelope,
   requestUpdateRule,
 } from "./finances-client";
 
@@ -837,6 +840,74 @@ describe("Finances browser client", () => {
     const [deleteUrl, deleteInit] = deleteFetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(deleteUrl).toBe("/api/v1/finances/budgets/food?account_id=a1");
     expect(deleteInit.method).toBe("DELETE");
+  });
+});
+
+describe("Finances envelopes and manual rule client", () => {
+  it("creates and edits envelopes with Idempotency-Key", async () => {
+    const envelope = {
+      id: "e1",
+      account_id: "a1",
+      name: "Coche",
+      color_slot: "teal",
+    };
+    const createFetch = vi.fn(async () => jsonResponse(201, { envelope }));
+    const created = await requestCreateEnvelope(
+      { account_id: "a1", name: "Coche", color_slot: "teal" },
+      "k-create",
+      createFetch,
+    );
+    expect(created).toEqual({ ok: true, value: envelope });
+    const [createUrl, createInit] = createFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(createUrl).toBe("/api/v1/finances/envelopes");
+    expect(createInit.method).toBe("POST");
+    expect((createInit.headers as Record<string, string>)["idempotency-key"]).toBe("k-create");
+    expect(JSON.parse(String(createInit.body))).toEqual({
+      account_id: "a1",
+      name: "Coche",
+      color_slot: "teal",
+    });
+
+    const updateFetch = vi.fn(async () => jsonResponse(200, { envelope: { ...envelope, name: "Casa" } }));
+    const updated = await requestUpdateEnvelope("e1", { name: "Casa" }, "k-update", updateFetch);
+    expect(updated).toEqual({ ok: true, value: { ...envelope, name: "Casa" } });
+    const [updateUrl, updateInit] = updateFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(updateUrl).toBe("/api/v1/finances/envelopes");
+    expect(updateInit.method).toBe("PATCH");
+    expect((updateInit.headers as Record<string, string>)["idempotency-key"]).toBe("k-update");
+    expect(JSON.parse(String(updateInit.body))).toEqual({ id: "e1", name: "Casa" });
+  });
+
+  it("creates a manual rule through POST /rules", async () => {
+    const rule = { id: "r1", pattern: "mercadona", category_key: "food.groceries" };
+    const fetchMock = vi.fn(async () => jsonResponse(201, { rule }));
+    const created = await requestCreateRule(
+      {
+        account_id: "a1",
+        pattern: "mercadona",
+        category_key: "food.groceries",
+        match: "prefix",
+        nature: "one_off",
+        recurring: "no",
+        cost_type: "variable",
+        beneficiary: "household",
+        reimbursable: "no",
+        envelope_id: null,
+      },
+      "k-rule",
+      fetchMock,
+    );
+    expect(created).toEqual({ ok: true, value: rule });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/v1/finances/rules");
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["idempotency-key"]).toBe("k-rule");
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      account_id: "a1",
+      pattern: "mercadona",
+      category_key: "food.groceries",
+      match: "prefix",
+    });
   });
 });
 

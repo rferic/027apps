@@ -146,6 +146,36 @@ internal fun defaultReceiver(active: List<OweMemberDto>, payer: String?): String
     active.firstOrNull { it.id != payer }?.id ?: active.firstOrNull()?.id
 
 /**
+ * Remaining net balance between a settlement's payer and receiver after
+ * applying it, in minor units. Balances are computed like computeBalances over
+ * the group's movements up to and including that settlement (the list arrives
+ * newest first, so the ones at or before it run from its position to the end of
+ * [history]): what is still pending is bounded by what the payer still owes
+ * and what the receiver is still owed, and is 0 once either side is settled.
+ */
+internal fun settlementRemainingMinor(
+    history: List<OweMovementDto>,
+    settlement: OweMovementDto,
+): Long {
+    val index = history.indexOfFirst { it.id == settlement.id }
+    if (index < 0) return 0L
+    val payer = settlement.paidBy
+    val receiver = settlement.shares.firstOrNull()?.memberId ?: return 0L
+    var payerBalance = 0L
+    var receiverBalance = 0L
+    for (i in history.lastIndex downTo index) {
+        val movement = history[i]
+        if (movement.paidBy == payer) payerBalance += movement.amountMinor
+        if (movement.paidBy == receiver) receiverBalance += movement.amountMinor
+        for (share in movement.shares) {
+            if (share.memberId == payer) payerBalance -= share.amountMinor
+            if (share.memberId == receiver) receiverBalance -= share.amountMinor
+        }
+    }
+    return minOf(maxOf(0L, -payerBalance), maxOf(0L, receiverBalance))
+}
+
+/**
  * What a selector shows under the name: the account email, so two members
  * called the same are not a coin toss. A fictitious member has none.
  */
@@ -218,6 +248,27 @@ internal fun equalShare(total: Long, chosen: Int, index: Int): Long {
     if (chosen <= 0) return 0
     val base = total / chosen
     return base + if (index < (total % chosen).toInt()) 1 else 0
+}
+
+/** The month's two figures: what was spent on expenses and what was paid in settlements. */
+internal data class OweMonthTotals(val expensesMinor: Long, val settlementsMinor: Long)
+
+/**
+ * Sums the expenses and the settlements dated in [month] (`YYYY-MM`). Movements
+ * from other months and unknown kinds do not contribute; both figures are zero
+ * when the month has no movements.
+ */
+internal fun monthTotals(movements: List<OweMovementDto>, month: String): OweMonthTotals {
+    var expensesMinor = 0L
+    var settlementsMinor = 0L
+    for (movement in movements) {
+        if (movement.occurredOn.take(7) != month) continue
+        when (movement.kind) {
+            "expense" -> expensesMinor += movement.amountMinor
+            "settlement" -> settlementsMinor += movement.amountMinor
+        }
+    }
+    return OweMonthTotals(expensesMinor, settlementsMinor)
 }
 
 /** ISO calendar day, rendered with the profile locale; unknown values pass through. */
@@ -1460,16 +1511,21 @@ private fun ActivityTab(
     var query by remember { mutableStateOf("") }
     val myMemberId = detail.members.firstOrNull { it.userId == store.userId }?.id
     val month = LocalDate.now().toString().take(7)
-    val monthTotal = store.movements
-        .filter { it.kind == "expense" && it.occurredOn.take(7) == month }
-        .sumOf { it.amountMinor }
+    val totals = monthTotals(store.movements, month)
     if (store.movements.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            val expenses = strings.monthExpenses.replace(
+                "{amount}",
+                maskedMoney(privacyMasked, totals.expensesMinor, detail.group.currency, locale),
+            )
+            val payments = strings.monthPayments.replace(
+                "{amount}",
+                maskedMoney(privacyMasked, totals.settlementsMinor, detail.group.currency, locale),
+            )
             Text(
-                strings.monthTotal.replace(
-                    "{amount}",
-                    maskedMoney(privacyMasked, monthTotal, detail.group.currency, locale),
-                ),
+                strings.monthTotal
+                    .replace("{expenses}", expenses)
+                    .replace("{payments}", payments),
                 fontSize = 12.sp,
                 color = palette.mutedForeground,
                 modifier = Modifier.weight(1f),
@@ -1501,6 +1557,8 @@ private fun ActivityTab(
         loading = store.loading,
         canEdit = { canEdit },
         onEdit = onEdit,
+        history = store.movements,
+        historyComplete = !store.movementsHasMore,
     )
     // A big imported group arrives in slices: ask for the next one on demand.
     if (query.isBlank() && store.movementsHasMore) {
@@ -1996,7 +2054,7 @@ private fun Balances(
 }
 
 @Composable
-private fun Movements(
+internal fun Movements(
     movements: List<OweMovementDto>,
     members: List<OweMemberDto>,
     currency: String,
@@ -2006,6 +2064,8 @@ private fun Movements(
     loading: Boolean = false,
     canEdit: (OweMovementDto) -> Boolean = { false },
     onEdit: (OweMovementDto) -> Unit = {},
+    history: List<OweMovementDto> = movements,
+    historyComplete: Boolean = true,
 ) {
     val palette = LocalPalette.current
     val strings = LocalStrings.current
@@ -2015,19 +2075,20 @@ private fun Movements(
     }
     val byId = members.associateBy { it.id }
     for (movement in movements) {
+        val isSettlement = movement.kind == "settlement"
         val share = movement.shares.firstOrNull { it.memberId == myMemberId }?.amountMinor
-        // What this movement did to my pocket: positive means it is owed to me.
+        // Expenses keep what they did to my pocket (positive means it is owed to
+        // me). A settlement always reads as a favourable positive transfer, no
+        // matter who paid it, so it never turns red or negative.
         val impact = when {
-            movement.kind == "settlement" && movement.paidBy == myMemberId -> -movement.amountMinor
-            movement.kind == "settlement" && movement.shares.any { it.memberId == myMemberId } ->
-                movement.amountMinor
+            isSettlement -> movement.amountMinor
             movement.kind == "expense" && movement.paidBy == myMemberId ->
                 movement.amountMinor - (share ?: 0)
             movement.kind == "expense" && share != null -> -share
             else -> 0L
         }
-        val favourable = impact > 0
-        val neutral = impact == 0L
+        val favourable = isSettlement || impact > 0
+        val neutral = !isSettlement && impact == 0L
         val tone = when {
             neutral -> palette.mutedForeground
             favourable -> palette.accent
@@ -2060,7 +2121,7 @@ private fun Movements(
             Spacer(Modifier.size(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (movement.kind == "settlement") strings.settle else movement.description,
+                    if (isSettlement) movement.description.ifBlank { strings.settle } else movement.description,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                 )
@@ -2092,11 +2153,27 @@ private fun Movements(
                         color = tone,
                     )
                 }
-                Text(
-                    maskedMoney(privacyMasked, movement.amountMinor, currency, locale),
-                    fontSize = 11.sp,
-                    color = palette.mutedForeground,
-                )
+                if (!isSettlement) {
+                    Text(
+                        maskedMoney(privacyMasked, movement.amountMinor, currency, locale),
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                } else if (historyComplete) {
+                    Text(
+                        strings.settlementRemaining.replace(
+                            "{amount}",
+                            maskedMoney(
+                                privacyMasked,
+                                settlementRemainingMinor(history, movement),
+                                currency,
+                                locale,
+                            ),
+                        ),
+                        fontSize = 11.sp,
+                        color = palette.mutedForeground,
+                    )
+                }
             }
         }
     }

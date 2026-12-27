@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Dates">
+  <!-- R · Calendario apaisado macizo: bloque ancho, dos anillas integradas y una ventana horizontal de día recortada. Una tinta. -->
+<path fill-rule="evenodd" clip-rule="evenodd" d="M6.00 6.40H18.00A3.60 3.60 0 0 1 21.60 10.00V17.00A3.60 3.60 0 0 1 18.00 20.60H6.00A3.60 3.60 0 0 1 2.40 17.00V10.00A3.60 3.60 0 0 1 6.00 6.40Z M9.20 11.60H14.80A2.20 2.20 0 0 1 17.00 13.80V13.80A2.20 2.20 0 0 1 14.80 16.00H9.20A2.20 2.20 0 0 1 7.00 13.80V13.80A2.20 2.20 0 0 1 9.20 11.60Z"/>
+  <rect x="6.8" y="4.0" width="3.0" height="5.4" rx="1.5"/>
+  <rect x="14.2" y="4.0" width="3.0" height="5.4" rx="1.5"/>
+</svg>

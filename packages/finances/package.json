@@ -15,6 +15,7 @@
     "./admin/imports/page": "./admin/imports/page.tsx",
     "./admin/import/page": "./admin/import/page.tsx",
     "./admin/rules/page": "./admin/rules/page.tsx",
+    "./admin/envelopes/page": "./admin/envelopes/page.tsx",
     "./admin/report/page": "./admin/report/page.tsx",
     "./admin/budgets/page": "./admin/budgets/page.tsx",
     "./admin/categories/page": "./admin/categories/page.tsx",
@@ -38,6 +39,7 @@
     "./icons.js": "./src/icons.ts",
     "./domain/*.js": "./src/*.ts",
     "./rules-admin.js": "./src/rules-admin.ts",
+    "./envelopes.js": "./src/envelopes.ts",
     "./admin/movements/page": "./admin/movements/page.tsx",
     "./admin/recurring/page": "./admin/recurring/page.tsx",
     "./filters.js": "./src/filters.ts"

@@ -280,6 +280,121 @@ describe("push data map", () => {
     );
   });
 
+  it("splits FCM tokens and web push subscriptions by the device platform", async () => {
+    const queries: ReturnType<typeof fakeDb>["queries"] = [];
+    const subscription = JSON.stringify({
+      endpoint: "https://push.example.test/sub",
+      keys: { p256dh: "x", auth: "y" },
+    });
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        if (sql.includes("set claimed_until = now()")) return { rows: [claimedEvent()] };
+        if (sql.includes("select distinct d.push_token")) {
+          return {
+            rows: [
+              { push_token: "fcm-1", platform: "android" },
+              { push_token: subscription, platform: "web" },
+            ],
+          };
+        }
+        return { rows: [] };
+      },
+    };
+    const realtime = realtimePort();
+    const send = vi.fn().mockResolvedValue([]);
+    const sendWeb = vi.fn().mockResolvedValue([]);
+    const push: PushPort = { send, sendWeb };
+
+    const result = await publishPending({ db, realtime, push }, 20);
+
+    expect(result.published).toBe(1);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(["fcm-1"], expect.objectContaining({ key: "push.invitation_request_resolved" }));
+    expect(sendWeb).toHaveBeenCalledTimes(1);
+    expect(sendWeb).toHaveBeenCalledWith([subscription], expect.objectContaining({
+      key: "push.invitation_request_resolved",
+    }));
+    const recipients = queries.find((query) => query.sql.includes("select distinct d.push_token"));
+    expect(recipients?.sql).toContain("d.platform");
+  });
+
+  it("skips web subscriptions when no web sender is configured and never sends an empty FCM batch", async () => {
+    const subscription = JSON.stringify({
+      endpoint: "https://push.example.test/sub",
+      keys: { p256dh: "x", auth: "y" },
+    });
+    const db: QueryClient = {
+      async query(sql: string) {
+        if (sql.includes("set claimed_until = now()")) return { rows: [claimedEvent()] };
+        if (sql.includes("select distinct d.push_token")) {
+          return { rows: [{ push_token: subscription, platform: "web" }] };
+        }
+        return { rows: [] };
+      },
+    };
+    const send = vi.fn().mockResolvedValue([]);
+
+    const result = await publishPending({ db, realtime: realtimePort(), push: { send } }, 20);
+
+    expect(result.published).toBe(1);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("revokes a web subscription the push service reports as gone", async () => {
+    const queries: ReturnType<typeof fakeDb>["queries"] = [];
+    const subscription = JSON.stringify({
+      endpoint: "https://push.example.test/gone",
+      keys: { p256dh: "x", auth: "y" },
+    });
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        if (sql.includes("set claimed_until = now()")) return { rows: [claimedEvent()] };
+        if (sql.includes("select distinct d.push_token")) {
+          return { rows: [{ push_token: subscription, platform: "web" }] };
+        }
+        return { rows: [] };
+      },
+    };
+    const sendWeb = vi.fn().mockResolvedValue([{ token: subscription, error: "UNREGISTERED" }]);
+
+    const result = await publishPending(
+      { db, realtime: realtimePort(), push: { send: vi.fn(), sendWeb } },
+      20,
+    );
+
+    expect(result.published).toBe(1);
+    const revoke = queries.find((query) =>
+      query.sql.includes("update public.devices set revoked_at = now() where push_token = any"),
+    );
+    expect(revoke?.params[0]).toEqual([subscription]);
+  });
+
+  it("does not send to a device that turned its notifications off (recipient filter)", async () => {
+    const queries: ReturnType<typeof fakeDb>["queries"] = [];
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        if (sql.includes("set claimed_until = now()")) return { rows: [claimedEvent()] };
+        // A real database applies `d.push_enabled` and returns no row for a
+        // device with the master switch off; emulate that answer here.
+        if (sql.includes("select distinct d.push_token")) return { rows: [] };
+        return { rows: [] };
+      },
+    };
+    const send = vi.fn().mockResolvedValue([]);
+    const sendWeb = vi.fn().mockResolvedValue([]);
+
+    await publishPending({ db, realtime: realtimePort(), push: { send, sendWeb } }, 20);
+
+    expect(send).not.toHaveBeenCalled();
+    expect(sendWeb).not.toHaveBeenCalled();
+    const recipients = queries.find((query) => query.sql.includes("select distinct d.push_token"));
+    expect(recipients?.sql).toContain("d.push_enabled");
+    expect(recipients?.sql).toContain("d.push_token is not null and d.revoked_at is null");
+  });
+
   it("carries the request id an actionable notification answers against", async () => {
     const { data } = await pushDataFor(
       claimedEvent({
@@ -306,6 +421,8 @@ describe("push data map", () => {
       actor: "Luis",
       target: "g-1",
       request_id: "req-9",
+      // The web client opens the task from the notification tap.
+      task_id: "task-1",
     });
   });
 });
