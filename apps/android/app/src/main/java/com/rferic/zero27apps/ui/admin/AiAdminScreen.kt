@@ -54,6 +54,7 @@ import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.AiText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
@@ -86,7 +87,7 @@ fun AiAdminScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(strings.adminAi, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            SelectableText(strings.adminAi, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
@@ -130,7 +131,7 @@ internal fun AiBadge(label: String, tone: AiTone) {
             foreground = palette.mutedForeground
         }
     }
-    Text(
+    SelectableText(
         label,
         fontSize = 10.sp,
         fontWeight = FontWeight.SemiBold,
@@ -188,10 +189,10 @@ private fun AiConnectorsTab(api: ApiClient, locale: String) {
             .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        error?.let { Text(it, color = palette.destructive, fontSize = 12.sp) }
+        error?.let { SelectableText(it, color = palette.destructive, fontSize = 12.sp) }
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
+            SelectableText(
                 strings.aiActiveConnectors,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -209,7 +210,7 @@ private fun AiConnectorsTab(api: ApiClient, locale: String) {
         }
 
         notice?.let {
-            Text(
+            SelectableText(
                 it,
                 fontSize = 12.sp,
                 color = palette.accent,
@@ -220,7 +221,7 @@ private fun AiConnectorsTab(api: ApiClient, locale: String) {
             )
         }
         actionError?.let {
-            Text(
+            SelectableText(
                 it,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -238,7 +239,7 @@ private fun AiConnectorsTab(api: ApiClient, locale: String) {
             val active = AiConnectors.active(connectors)
             val archived = AiConnectors.archived(connectors)
             if (active.isEmpty()) {
-                Text(
+                SelectableText(
                     strings.aiNoConnectors,
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
@@ -295,8 +296,8 @@ private fun AiConnectorsTab(api: ApiClient, locale: String) {
 
             if (archived.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Text(strings.aiArchivedConnectors, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text(strings.aiArchivedNote, fontSize = 11.sp, color = palette.mutedForeground)
+                SelectableText(strings.aiArchivedConnectors, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(strings.aiArchivedNote, fontSize = 11.sp, color = palette.mutedForeground)
                 for (connector in archived) {
                     ArchivedConnectorCard(
                         connector = connector,
@@ -329,8 +330,8 @@ private fun AiConnectorsTab(api: ApiClient, locale: String) {
         val archiving = archivingId == target.id
         AppAlertDialog(
             onDismissRequest = { if (!archiving) archiveTarget = null },
-            title = { Text(strings.aiArchiveQuestion) },
-            text = { Text(AiConnectors.archiveConfirmText(target, strings), fontSize = 12.sp) },
+            title = { SelectableText(strings.aiArchiveQuestion) },
+            text = { SelectableText(AiConnectors.archiveConfirmText(target, strings), fontSize = 12.sp) },
             confirmButton = {
                 DialogConfirmButton(
                     label = if (archiving) strings.aiArchiving else strings.aiArchive,
@@ -420,8 +421,8 @@ private fun ActiveConnectorCard(
             AiProviderLogo(provider = connector.provider, size = 28.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(connector.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(
+                SelectableText(connector.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(
                     AiProviders.label(connector.provider),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -437,7 +438,7 @@ private fun ActiveConnectorCard(
                         AiBadge(strings.aiInUse, AiTone.NEUTRAL)
                     }
                 }
-                Text(
+                SelectableText(
                     AiConnectors.maskedKey(connector),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -447,13 +448,13 @@ private fun ActiveConnectorCard(
                     AiFormat.formatDate(connector.statusChangedAt, locale)
                 }
                 if (statusDate != null) {
-                    Text(
+                    SelectableText(
                         strings.aiSince.replace("{date}", statusDate),
                         fontSize = 11.sp,
                         color = palette.mutedForeground,
                     )
                 }
-                Text(
+                SelectableText(
                     AiConnectors.lastTestText(connector, strings, locale),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -463,7 +464,7 @@ private fun ActiveConnectorCard(
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                SelectableText(
                     strings.aiMonthlySpend,
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -475,7 +476,7 @@ private fun ActiveConnectorCard(
                 } else {
                     " · ${strings.aiNoCap}"
                 }
-                Text(
+                SelectableText(
                     spentText + capText,
                     fontSize = 11.sp,
                     color = palette.foreground,
@@ -509,7 +510,7 @@ private fun ActiveConnectorCard(
 
         testResult?.let { result ->
             val ok = result.ok
-            Text(
+            SelectableText(
                 AiConnectors.liveTestText(result, strings),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -554,9 +555,9 @@ private fun ArchivedConnectorCard(
         AiProviderLogo(provider = connector.provider, size = 24.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(connector.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(AiProviders.label(connector.provider), fontSize = 11.sp, color = palette.mutedForeground)
-            Text(
+            SelectableText(connector.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            SelectableText(AiProviders.label(connector.provider), fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(
                 strings.aiArchived,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -566,14 +567,14 @@ private fun ArchivedConnectorCard(
                     .background(palette.muted, RoundedCornerShape(999.dp))
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             )
-            Text(
+            SelectableText(
                 AiConnectors.maskedKey(connector),
                 fontSize = 11.sp,
                 color = palette.mutedForeground,
                 modifier = Modifier.padding(top = 4.dp),
             )
             if (archivedOn != null) {
-                Text(
+                SelectableText(
                     strings.aiArchivedOn.replace("{date}", archivedOn),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,

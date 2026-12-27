@@ -47,6 +47,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -101,7 +102,7 @@ fun InvitationsScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(strings.adminInvitations, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            SelectableText(strings.adminInvitations, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             TextButton(onClick = { creating = true }, modifier = Modifier.heightIn(min = 44.dp)) {
                 Text(strings.adminInviteNew)
             }
@@ -119,10 +120,10 @@ fun InvitationsScreen(
                 }
             }
 
-            notice?.let { Text(it, fontSize = 11.sp, color = palette.success) }
+            notice?.let { SelectableText(it, fontSize = 11.sp, color = palette.success) }
 
             when {
-                error != null -> Text(error!!, color = palette.destructive, fontSize = 12.sp)
+                error != null -> SelectableText(error!!, color = palette.destructive, fontSize = 12.sp)
                 loading || items.isEmpty() -> LoadingState(loading = loading, empty = strings.adminInvitationsEmpty)
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -207,23 +208,23 @@ private fun InvitationRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
+                SelectableText(
                     Invitations.displayName(invitation.email, invitation.name),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(
+                SelectableText(
                     "${adminRoleLabel(invitation.role, strings)} · ${adminInvitationStatusLabel(invitation.status, strings)}",
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
                 )
             }
             Invitations.daysLeftFor(invitation.status, invitation.expiresInDays)?.let { days ->
-                Text("$days d", fontSize = 10.sp, color = palette.mutedForeground)
+                SelectableText("$days d", fontSize = 10.sp, color = palette.mutedForeground)
             }
         }
 
-        failure?.let { Text(it, fontSize = 11.sp, color = palette.destructive) }
+        failure?.let { SelectableText(it, fontSize = 11.sp, color = palette.destructive) }
 
         if (Invitations.isPending(invitation.status)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -263,8 +264,8 @@ private fun InvitationRow(
     if (confirmingRevoke) {
         AppAlertDialog(
             onDismissRequest = { confirmingRevoke = false },
-            title = { Text(strings.adminRevoke) },
-            text = { Text(Invitations.displayName(invitation.email, invitation.name)) },
+            title = { SelectableText(strings.adminRevoke) },
+            text = { SelectableText(Invitations.displayName(invitation.email, invitation.name)) },
             confirmButton = {
                 DialogConfirmButton(
                     label = strings.adminRevoke,

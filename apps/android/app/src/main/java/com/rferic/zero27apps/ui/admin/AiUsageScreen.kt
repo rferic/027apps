@@ -39,6 +39,7 @@ import com.rferic.zero27apps.data.AiUsageReportDto
 import com.rferic.zero27apps.data.AiUsageRowDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.privacy.LocalPrivacyMasked
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -108,10 +109,10 @@ internal fun AiUsageTab(api: ApiClient, locale: String) {
             .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(strings.aiUsageNote, fontSize = 11.sp, color = palette.mutedForeground)
+        SelectableText(strings.aiUsageNote, fontSize = 11.sp, color = palette.mutedForeground)
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
+            SelectableText(
                 strings.aiUsageFilters,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -136,7 +137,7 @@ internal fun AiUsageTab(api: ApiClient, locale: String) {
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(strings.aiUsageModule, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(strings.aiUsageModule, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 AiFilterChips(
                     allLabel = strings.aiUsageAllModules,
                     options = AiUsage.moduleOptions(report, pendingModule),
@@ -144,7 +145,7 @@ internal fun AiUsageTab(api: ApiClient, locale: String) {
                     label = { key -> AiFormat.moduleLabel(key, strings.financesTitle) },
                     onSelect = { pendingModule = it },
                 )
-                Text(strings.aiUsageConnector, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(strings.aiUsageConnector, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 AiFilterChips(
                     allLabel = strings.aiUsageAllConnectors,
                     options = report?.connectors.orEmpty().map { it.id },
@@ -154,7 +155,7 @@ internal fun AiUsageTab(api: ApiClient, locale: String) {
                     },
                     onSelect = { pendingConnector = it },
                 )
-                Text(strings.aiUsageOutcome, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(strings.aiUsageOutcome, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 AiFilterChips(
                     allLabel = strings.aiUsageAllOutcomes,
                     options = AiUsage.outcomes,
@@ -190,7 +191,7 @@ internal fun AiUsageTab(api: ApiClient, locale: String) {
 
         if (error != null && report == null) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(error!!, color = palette.destructive, fontSize = 12.sp)
+                SelectableText(error!!, color = palette.destructive, fontSize = 12.sp)
                 TextButton(onClick = { scope.launch { load(true) } }) { Text(strings.tryAgain) }
             }
         } else if (loading && report == null) {
@@ -198,28 +199,28 @@ internal fun AiUsageTab(api: ApiClient, locale: String) {
         } else {
             val current = report
             if (current != null) {
-                error?.let { Text(it, color = palette.destructive, fontSize = 12.sp) }
+                error?.let { SelectableText(it, color = palette.destructive, fontSize = 12.sp) }
 
-                Text(
+                SelectableText(
                     strings.aiUsageThisMonthByConnector,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (current.monthly.byConnector.isEmpty()) {
-                    Text(strings.aiUsageNoCallsThisMonth, fontSize = 12.sp, color = palette.mutedForeground)
+                    SelectableText(strings.aiUsageNoCallsThisMonth, fontSize = 12.sp, color = palette.mutedForeground)
                 } else {
                     for (row in current.monthly.byConnector) {
                         ConnectorTotalCard(row = row, locale = locale, masked = masked)
                     }
                 }
 
-                Text(
+                SelectableText(
                     strings.aiUsageThisMonthByModule,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (current.monthly.byModule.isEmpty()) {
-                    Text(strings.aiUsageNoCallsThisMonth, fontSize = 12.sp, color = palette.mutedForeground)
+                    SelectableText(strings.aiUsageNoCallsThisMonth, fontSize = 12.sp, color = palette.mutedForeground)
                 } else {
                     for (row in current.monthly.byModule) {
                         ModuleTotalCard(row = row, locale = locale, masked = masked)
@@ -227,13 +228,13 @@ internal fun AiUsageTab(api: ApiClient, locale: String) {
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
+                    SelectableText(
                         strings.aiUsageCalls,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(
+                    SelectableText(
                         strings.aiUsageShowing
                             .replace("{shown}", current.rows.size.toString())
                             .replace("{total}", current.total.toString()),
@@ -243,7 +244,7 @@ internal fun AiUsageTab(api: ApiClient, locale: String) {
                 }
 
                 if (current.rows.isEmpty()) {
-                    Text(
+                    SelectableText(
                         strings.aiUsageNoCallsMatch,
                         fontSize = 12.sp,
                         color = palette.mutedForeground,
@@ -310,14 +311,14 @@ private fun ConnectorTotalCard(row: AiUsageConnectorTotalDto, locale: String, ma
             AiProviderLogo(provider = row.connectorProvider, size = 20.dp)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(row.connectorName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(
+                SelectableText(row.connectorName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(
                     AiProviders.label(row.connectorProvider),
                     fontSize = 10.sp,
                     color = palette.mutedForeground,
                 )
             }
-            Text("${strings.aiUsageCalls} ${row.calls}", fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText("${strings.aiUsageCalls} ${row.calls}", fontSize = 11.sp, color = palette.mutedForeground)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             UsageMoney(label = strings.aiUsageReserved, micros = row.estimatedMicros, currency = row.billingCurrency, locale = locale, masked = masked)
@@ -340,13 +341,13 @@ private fun ModuleTotalCard(row: AiUsageModuleTotalDto, locale: String, masked: 
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            SelectableText(
                 AiFormat.moduleLabel(row.moduleKey, strings.financesTitle),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            Text("${strings.aiUsageCalls} ${row.calls}", fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText("${strings.aiUsageCalls} ${row.calls}", fontSize = 11.sp, color = palette.mutedForeground)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             UsageMoney(label = strings.aiUsageReserved, micros = row.estimatedMicros, currency = "EUR", locale = locale, masked = masked)
@@ -360,7 +361,7 @@ private fun UsageMoney(label: String, micros: Long, currency: String, locale: St
     val palette = LocalPalette.current
     val strings = LocalStrings.current
     val text = AiFormat.formatMicrosMasked(masked, micros, currency, locale)
-    Text(
+    SelectableText(
         "$label $text",
         fontSize = 11.sp,
         color = palette.foreground,
@@ -384,7 +385,7 @@ private fun UsageRowCard(row: AiUsageRowDto, locale: String, masked: Boolean) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            SelectableText(
                 AiFormat.moduleLabel(row.moduleKey, strings.financesTitle),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -398,20 +399,20 @@ private fun UsageRowCard(row: AiUsageRowDto, locale: String, masked: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AiProviderLogo(provider = row.connectorProvider, size = 16.dp)
                 Spacer(Modifier.width(4.dp))
-                Text(
+                SelectableText(
                     "${row.connectorName} · ${AiProviders.label(row.connectorProvider)}",
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
                 )
             }
         }
-        Text(row.model, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = palette.foreground)
-        Text(
+        SelectableText(row.model, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = palette.foreground)
+        SelectableText(
             "${row.operation} · $whenText",
             fontSize = 11.sp,
             color = palette.mutedForeground,
         )
-        Text(AiUsage.tokenSummary(row, strings, locale), fontSize = 11.sp, color = palette.mutedForeground)
+        SelectableText(AiUsage.tokenSummary(row, strings, locale), fontSize = 11.sp, color = palette.mutedForeground)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             UsageMoney(label = strings.aiUsageReserved, micros = row.estimatedMicros, currency = row.billingCurrency, locale = locale, masked = masked)
             UsageMoney(label = strings.aiUsageRealCost, micros = row.costMicros, currency = row.billingCurrency, locale = locale, masked = masked)

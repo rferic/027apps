@@ -58,6 +58,7 @@ import com.rferic.zero27apps.ui.components.ActionDockRow
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
 import com.rferic.zero27apps.ui.i18n.Strings
@@ -852,7 +853,7 @@ internal fun FinancesInfoRow(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
+        SelectableText(
             label,
             fontSize = 12.sp,
             color = palette.mutedForeground,
@@ -866,7 +867,7 @@ internal fun FinancesInfoRow(
             if (icon != null) {
                 FinancesCategoryIcon(icon = icon, slot = slot, size = 22.dp, iconSize = 13.dp)
             }
-            Text(value, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            SelectableText(value, fontSize = 12.sp, modifier = Modifier.weight(1f))
         }
     }
 }

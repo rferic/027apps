@@ -44,6 +44,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
@@ -136,7 +137,7 @@ fun BackupsScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(
+            SelectableText(
                 strings.adminBackups,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -151,7 +152,7 @@ fun BackupsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(error!!, color = palette.destructive, fontSize = 13.sp)
+                SelectableText(error!!, color = palette.destructive, fontSize = 13.sp)
                 TextButton(onClick = { scope.launch { loading = true; error = null; reload() } }) {
                     Text(strings.tryAgain)
                 }
@@ -238,10 +239,10 @@ private fun BackupsContent(
             )
         }
         if (notice != null) {
-            item { Text(notice, fontSize = 12.sp, color = palette.mutedForeground) }
+            item { SelectableText(notice, fontSize = 12.sp, color = palette.mutedForeground) }
         }
         if (failure != null) {
-            item { Text(failure, fontSize = 12.sp, color = palette.destructive) }
+            item { SelectableText(failure, fontSize = 12.sp, color = palette.destructive) }
         }
         item {
             FlowRow(
@@ -253,10 +254,10 @@ private fun BackupsContent(
                 AdminChip(strings.adminBackupFailed, filter == "failed") { onFilter("failed") }
             }
         }
-        item { Text(strings.adminBackupHistory, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+        item { SelectableText(strings.adminBackupHistory, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
         if (runs.isEmpty()) {
             item {
-                Text(
+                SelectableText(
                     if (overview.runs.isEmpty()) strings.adminBackupEmpty else "—",
                     fontSize = 12.sp,
                     color = palette.mutedForeground,
@@ -312,11 +313,11 @@ private fun Stat(
             .border(1.dp, palette.border, RoundedCornerShape(14.dp))
             .padding(12.dp),
     ) {
-        Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        SelectableText(value, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, fontSize = 10.sp, color = palette.mutedForeground)
+            SelectableText(label, fontSize = 10.sp, color = palette.mutedForeground)
             if (stale) {
-                Text(strings.adminBackupStale, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
+                SelectableText(strings.adminBackupStale, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
             }
         }
     }
@@ -340,22 +341,22 @@ private fun RunRow(run: AdminBackupRunDto) {
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(whenText(run.claimedAt), fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text(
+            SelectableText(whenText(run.claimedAt), fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            SelectableText(
                 statusLabel(run.status, strings),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = statusColor,
             )
         }
-        Text(
+        SelectableText(
             "${triggerLabel(run.trigger, strings)} · v${run.schemaVersion ?: "—"} · " +
                 "${Backups.formatBytes(run.sizeBytes)} · ${Backups.formatDuration(run.durationMs)}",
             fontSize = 11.sp,
             color = palette.mutedForeground,
         )
-        run.snapshotId?.let { Text(it.take(12), fontSize = 10.sp, color = palette.mutedForeground) }
-        run.error?.let { Text(it, fontSize = 10.sp, color = palette.destructive) }
+        run.snapshotId?.let { SelectableText(it.take(12), fontSize = 10.sp, color = palette.mutedForeground) }
+        run.error?.let { SelectableText(it, fontSize = 10.sp, color = palette.destructive) }
     }
 }
 
@@ -370,7 +371,7 @@ private fun DrillDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.adminBackupDrill) },
+        title = { SelectableText(strings.adminBackupDrill) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -406,10 +407,10 @@ private fun RestoreDialog(
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.adminBackupRestoreTitle) },
+        title = { SelectableText(strings.adminBackupRestoreTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(strings.adminBackupRestoreWarning, fontSize = 11.sp, color = palette.mutedForeground)
+                SelectableText(strings.adminBackupRestoreWarning, fontSize = 11.sp, color = palette.mutedForeground)
                 OutlinedTextField(
                     value = snapshot,
                     onValueChange = { snapshot = it },
@@ -423,7 +424,7 @@ private fun RestoreDialog(
                     label = { Text(strings.adminBackupTargetUrl) },
                     visualTransformation = PasswordVisualTransformation(),
                 )
-                Text(
+                SelectableText(
                     strings.adminBackupConfirmSnapshot.replace("{snapshot}", snapshot.trim()),
                     fontSize = 11.sp,
                 )

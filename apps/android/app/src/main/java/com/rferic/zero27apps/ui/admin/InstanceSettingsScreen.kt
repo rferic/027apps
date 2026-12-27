@@ -44,6 +44,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -89,7 +90,7 @@ fun InstanceSettingsScreen(
             IconButton(onClick = { if (current != null) open = null else onBack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = palette.foreground)
             }
-            Text(
+            SelectableText(
                 if (current == null) {
                     strings.adminSettings
                 } else {
@@ -102,7 +103,7 @@ fun InstanceSettingsScreen(
         }
 
         when {
-            error != null -> Text(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+            error != null -> SelectableText(error!!, color = palette.destructive, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
             loading -> LoadingState(loading = true, empty = strings.adminSettings)
             current == null -> LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -166,7 +167,7 @@ private fun SectionDetail(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        failure?.let { Text(it, color = palette.destructive, fontSize = 12.sp) }
+        failure?.let { SelectableText(it, color = palette.destructive, fontSize = 12.sp) }
         for (setting in category.settings.sortedBy { it.sortOrder }) {
             val kind = InstanceSettings.kind(setting.value)
             AdminSettingRow(
@@ -193,14 +194,14 @@ private fun SectionDetail(
 
         AppAlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text(setting.label.ifBlank { setting.key }) },
+            title = { SelectableText(setting.label.ifBlank { setting.key }) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (setting.help.isNotBlank()) Text(setting.help, fontSize = 11.sp)
+                    if (setting.help.isNotBlank()) SelectableText(setting.help, fontSize = 11.sp)
                     when (kind) {
                         Modules.SettingKind.BOOLEAN -> Row(verticalAlignment = Alignment.CenterVertically) {
                             Switch(checked = flag, onCheckedChange = { flag = it })
-                            Text(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
+                            SelectableText(if (flag) strings.adminYes else strings.adminNo, fontSize = 12.sp)
                         }
                         else -> OutlinedTextField(
                             value = text,

@@ -108,6 +108,7 @@ import com.rferic.zero27apps.ui.components.BottomActionDock
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.ghostDockAction
 import com.rferic.zero27apps.ui.components.primaryDockAction
@@ -1533,7 +1534,7 @@ fun PapersScreen(
                         PaperFactRow(strings.paperExpiresOn, paperDateFormat(expires, locale))
                     }
                     if (current.archived) {
-                        Text(
+                        SelectableText(
                             strings.paperArchived,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -2137,8 +2138,8 @@ private fun PaperFactRow(label: String, value: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = palette.foreground)
+        SelectableText(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
+        SelectableText(value, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = palette.foreground)
     }
 }
 

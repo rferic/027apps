@@ -50,6 +50,7 @@ import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DockActionButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.WordsKeyboardOptions
 import com.rferic.zero27apps.ui.components.destructiveDockAction
 import com.rferic.zero27apps.ui.components.secondaryDockAction
@@ -116,7 +117,7 @@ fun PeopleScreen(
                     tint = palette.foreground,
                 )
             }
-            Text(
+            SelectableText(
                 if (current == null) strings.adminPeople else current.displayName,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -199,7 +200,7 @@ private fun PeopleList(
         }
 
         if (error != null) {
-            Text(error, color = palette.destructive, fontSize = 12.sp)
+            SelectableText(error, color = palette.destructive, fontSize = 12.sp)
         } else if (loading || users.isEmpty()) {
             LoadingState(loading = loading, empty = strings.adminPeopleEmpty)
         }
@@ -322,13 +323,13 @@ private fun PersonDetail(
             ),
         )
 
-        failure?.let { Text(it, color = palette.destructive, fontSize = 12.sp) }
+        failure?.let { SelectableText(it, color = palette.destructive, fontSize = 12.sp) }
 
         val assignable = People.assignableRoles(callerRole)
             .filter { People.canChangeRole(callerId, callerRole, user.id, user.role) }
         val isSelf = callerId != null && callerId == user.id
         if (assignable.isNotEmpty()) {
-            Text(strings.inviteRole, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            SelectableText(strings.inviteRole, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -343,16 +344,16 @@ private fun PersonDetail(
             }
         }
         if (!isSelf && callerRole == AdminAccess.ADMIN && user.role == AdminAccess.SUPER_ADMIN) {
-            Text(strings.adminRoleLockedNote, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(strings.adminRoleLockedNote, fontSize = 11.sp, color = palette.mutedForeground)
         }
 
-        Text(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        SelectableText(strings.adminModulesAccess, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         if (grants.isEmpty()) {
-            Text("—", fontSize = 12.sp, color = palette.mutedForeground)
+            SelectableText("—", fontSize = 12.sp, color = palette.mutedForeground)
         } else {
             for (grant in grants) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(grant.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    SelectableText(grant.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     androidx.compose.material3.Switch(
                         checked = true,
                         enabled = !busy,
@@ -370,14 +371,14 @@ private fun PersonDetail(
         }
         val offered = Categories.offers(allModules, grants)
         if (offered.isNotEmpty()) {
-            Text(strings.adminGrant, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(strings.adminGrant, fontSize = 11.sp, color = palette.mutedForeground)
             for (offer in offered) {
                 val module = offer.module
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(module.name, fontSize = 13.sp)
+                        SelectableText(module.name, fontSize = 13.sp)
                         if (!offer.allowed) {
-                            Text(
+                            SelectableText(
                                 strings.adminNotDelegable,
                                 fontSize = 10.sp,
                                 color = palette.mutedForeground,
@@ -403,7 +404,7 @@ private fun PersonDetail(
         }
 
         if (!isSelf) {
-            Text(strings.adminDangerZone, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
+            SelectableText(strings.adminDangerZone, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = palette.destructive)
             val active = People.isActive(AdminUserRow(user.id, user.displayName, user.email, user.role, user.deactivatedAt))
             val canManage = AdminAccess.canDeactivateUsers(callerRole)
             val zoneShape = RoundedCornerShape(16.dp)
@@ -458,7 +459,7 @@ private fun PersonDetail(
                         LockedAccountRow(strings.adminReactivate)
                         LockedAccountRow(strings.adminPurge)
                     }
-                    Text(strings.adminLockedAccountsNote, fontSize = 11.sp, color = palette.mutedForeground)
+                    SelectableText(strings.adminLockedAccountsNote, fontSize = 11.sp, color = palette.mutedForeground)
                 }
             }
         }
@@ -468,10 +469,10 @@ private fun PersonDetail(
         val action = if (purgeMode) strings.adminPurge else strings.adminDeactivate
         AppAlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text(action) },
+            title = { SelectableText(action) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(strings.adminConfirmName.replace("{name}", user.displayName))
+                    SelectableText(strings.adminConfirmName.replace("{name}", user.displayName))
                     OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, keyboardOptions = WordsKeyboardOptions)
                 }
             },
@@ -513,8 +514,8 @@ private fun DetailCard(rows: List<Pair<String, String>>) {
     ) {
         for ((label, value) in rows) {
             Row(Modifier.fillMaxWidth()) {
-                Text(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
-                Text(value, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                SelectableText(label, fontSize = 12.sp, color = palette.mutedForeground, modifier = Modifier.weight(1f))
+                SelectableText(value, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -534,6 +535,6 @@ private fun LockedAccountRow(label: String) {
             tint = palette.mutedForeground,
             modifier = Modifier.size(16.dp),
         )
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
+        SelectableText(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.mutedForeground)
     }
 }

@@ -36,6 +36,7 @@ import com.rferic.zero27apps.data.ConnectionDto
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.LoadingState
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.i18n.Strings
 import com.rferic.zero27apps.ui.theme.LocalPalette
@@ -138,13 +139,13 @@ fun ConnectionsScreen(
                     tint = palette.foreground,
                 )
             }
-            Text(strings.connections, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            SelectableText(strings.connections, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        Text(strings.connectionsLead, color = palette.mutedForeground, fontSize = 12.sp)
+        SelectableText(strings.connectionsLead, color = palette.mutedForeground, fontSize = 12.sp)
 
         val actionError = ui.actionError
         if (actionError != null) {
-            Text(actionError, color = palette.destructive, fontSize = 12.sp)
+            SelectableText(actionError, color = palette.destructive, fontSize = 12.sp)
         }
 
         when {
@@ -156,7 +157,7 @@ fun ConnectionsScreen(
                 empty = strings.connectionsEmpty,
                 error = ui.loadError,
             )
-            ui.grants.isEmpty() -> Text(
+            ui.grants.isEmpty() -> SelectableText(
                 strings.connectionsEmpty,
                 color = palette.mutedForeground,
                 fontSize = 13.sp,
@@ -216,12 +217,12 @@ private fun ConnectionCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
+                SelectableText(
                     grant.clientName.ifBlank { grant.clientId },
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
                 )
-                Text(
+                SelectableText(
                     strings.connectionsSince.replace(
                         "{date}",
                         connectionDateLabel(grant.createdAt, locale),
@@ -243,10 +244,10 @@ private fun ConnectionCard(
             }
         }
         if (grant.modules.isEmpty()) {
-            Text(strings.connectionsNoModules, color = palette.mutedForeground, fontSize = 12.sp)
+            SelectableText(strings.connectionsNoModules, color = palette.mutedForeground, fontSize = 12.sp)
         } else {
             grant.modules.forEach { module ->
-                Text(
+                SelectableText(
                     "${module.name}: ${connectionAccessLabel(module.access, strings)}",
                     color = palette.mutedForeground,
                     fontSize = 12.sp,

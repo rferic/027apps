@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
@@ -73,9 +74,9 @@ fun SupportScreen(
                     tint = palette.foreground,
                 )
             }
-            Text(strings.support, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            SelectableText(strings.support, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        Text(strings.supportLead, color = palette.mutedForeground, fontSize = 12.sp)
+        SelectableText(strings.supportLead, color = palette.mutedForeground, fontSize = 12.sp)
 
         SupportRow(
             title = strings.supportAi,

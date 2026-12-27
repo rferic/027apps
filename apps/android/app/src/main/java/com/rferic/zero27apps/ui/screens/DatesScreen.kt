@@ -68,6 +68,7 @@ import com.rferic.zero27apps.ui.components.AppAlertDialog
 import com.rferic.zero27apps.ui.components.AppFormSheet
 import com.rferic.zero27apps.ui.components.LoadingIndicator
 import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.components.SentencesKeyboardOptions
 import com.rferic.zero27apps.ui.dates.DateCategoryChip
 import com.rferic.zero27apps.ui.dates.DateCategoryGlyph
@@ -609,7 +610,7 @@ internal fun DatesBanner(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        SelectableText(
             message,
             modifier = Modifier.weight(1f),
             fontSize = 12.sp,
@@ -1212,7 +1213,7 @@ private fun DatesDetailPane(
             )
         }
         DatesSectionTitle(strings.datesTime, palette)
-        Text(eventTimeSummary(event, locale, strings), fontSize = 14.sp, color = palette.foreground)
+        SelectableText(eventTimeSummary(event, locale, strings), fontSize = 14.sp, color = palette.foreground)
 
         if (source != null) {
             Column(
@@ -1223,14 +1224,14 @@ private fun DatesDetailPane(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
+                SelectableText(
                     strings.datesManagedBy.replace("{module}", sourceModuleLabel(source.moduleKey)),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.foreground,
                 )
-                Text(strings.datesSourceLocked, fontSize = 12.sp, color = palette.mutedForeground)
-                Text(
+                SelectableText(strings.datesSourceLocked, fontSize = 12.sp, color = palette.mutedForeground)
+                SelectableText(
                     strings.datesSourceReference.replace("{reference}", sourceReference(source)),
                     fontSize = 11.sp,
                     color = palette.mutedForeground,
@@ -1250,9 +1251,9 @@ private fun DatesDetailPane(
 
         DatesSectionTitle(strings.datesParticipants, palette)
         if (event.participants.isEmpty()) {
-            Text(strings.datesNoParticipants, fontSize = 13.sp, color = palette.mutedForeground)
+            SelectableText(strings.datesNoParticipants, fontSize = 13.sp, color = palette.mutedForeground)
         } else {
-            Text(
+            SelectableText(
                 event.participants.joinToString(", ") { it.displayName },
                 fontSize = 13.sp,
                 color = palette.foreground,
@@ -1261,11 +1262,11 @@ private fun DatesDetailPane(
 
         DatesSectionTitle(strings.datesReminders, palette)
         if (event.reminders.isEmpty()) {
-            Text(strings.datesNoReminders, fontSize = 13.sp, color = palette.mutedForeground)
+            SelectableText(strings.datesNoReminders, fontSize = 13.sp, color = palette.mutedForeground)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (reminder in event.reminders) {
-                    Text("• ${reminderLabel(reminder, strings)}", fontSize = 13.sp, color = palette.foreground)
+                    SelectableText("• ${reminderLabel(reminder, strings)}", fontSize = 13.sp, color = palette.foreground)
                 }
             }
         }
@@ -1273,7 +1274,7 @@ private fun DatesDetailPane(
         val notes = event.notes?.takeIf { it.isNotBlank() }
         if (notes != null) {
             DatesSectionTitle(strings.notesTitle, palette)
-            Text(notes, fontSize = 13.sp, color = palette.foreground)
+            SelectableText(notes, fontSize = 13.sp, color = palette.foreground)
         }
 
         DatesGoogleEventSection(
@@ -1286,11 +1287,11 @@ private fun DatesDetailPane(
 
         val edited = lastEditedText(event, userId, people, locale, strings)
         if (edited != null) {
-            Text(edited, fontSize = 11.sp, color = palette.mutedForeground)
+            SelectableText(edited, fontSize = 11.sp, color = palette.mutedForeground)
         }
 
         if (isCreator) {
-            Text(
+            SelectableText(
                 strings.datesOwnerCannotLeave,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,

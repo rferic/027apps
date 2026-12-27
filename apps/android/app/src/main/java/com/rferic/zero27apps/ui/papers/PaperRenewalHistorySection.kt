@@ -47,6 +47,7 @@ import com.rferic.zero27apps.papers.local.PaperAttachmentStore
 import com.rferic.zero27apps.papers.local.PaperRenewalCycleRecord
 import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.LoadingIndicator
+import com.rferic.zero27apps.ui.components.SelectableText
 import com.rferic.zero27apps.ui.i18n.LocalStrings
 import com.rferic.zero27apps.ui.screens.formatPaperSize
 import com.rferic.zero27apps.ui.screens.groupPaperAttachmentsByCycle
@@ -180,7 +181,7 @@ internal fun PaperRenewalHistorySection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
+            SelectableText(
                 strings.paperRenewalHistory,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -209,7 +210,7 @@ internal fun PaperRenewalHistorySection(
         if (loading) {
             LoadingIndicator()
         } else if (shownCycles.isEmpty()) {
-            Text(
+            SelectableText(
                 strings.paperNoRenewals,
                 fontSize = 12.sp,
                 color = palette.mutedForeground,
@@ -233,14 +234,14 @@ internal fun PaperRenewalHistorySection(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
+                            SelectableText(
                                 paperCycleTitle(cycle, strings),
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.foreground,
                             )
                             cycle.expiresBefore?.takeIf { it.isNotBlank() }?.let { before ->
-                                Text(
+                                SelectableText(
                                     strings.paperHistoryUntil.replace(
                                         "{date}",
                                         paperDateFormat(before, locale),
@@ -250,7 +251,7 @@ internal fun PaperRenewalHistorySection(
                                 )
                             }
                         }
-                        Text(
+                        SelectableText(
                             paperCycleStateLabel(cycle, strings),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -266,7 +267,7 @@ internal fun PaperRenewalHistorySection(
                         )
                     }
                     cycle.expiresAfter?.takeIf { it.isNotBlank() }?.let { after ->
-                        Text(
+                        SelectableText(
                             strings.paperHistoryNewExpiry.replace(
                                 "{date}",
                                 paperDateFormat(after, locale),
@@ -276,7 +277,7 @@ internal fun PaperRenewalHistorySection(
                         )
                     }
                     cycle.finishedOn?.takeIf { it.isNotBlank() }?.let { finished ->
-                        Text(
+                        SelectableText(
                             strings.paperHistoryRenewedOn.replace(
                                 "{date}",
                                 paperDateFormat(finished, locale),
@@ -289,13 +290,13 @@ internal fun PaperRenewalHistorySection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
+                        SelectableText(
                             strings.paperHistoryNumber,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.mutedForeground,
                         )
-                        Text(
+                        SelectableText(
                             paperCycleNumberLabel(cycle.numberLast4, strings),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -304,7 +305,7 @@ internal fun PaperRenewalHistorySection(
                         )
                     }
                     if (files.isEmpty()) {
-                        Text(
+                        SelectableText(
                             strings.paperHistoryNoFiles,
                             fontSize = 11.5.sp,
                             color = palette.mutedForeground,
