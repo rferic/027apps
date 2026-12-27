@@ -1669,13 +1669,13 @@ dependencia declarada de ningún módulo (§7.2). **`events` no aparece**: este 
 | `in_progress` | In progress | En trámite | En tràmit | In corso | En cours | In Bearbeitung | Em processo | En trámite | Izapidetzen |
 | `renewed` | Renewed | Renovado | Renovat | Rinnovato | Renouvelé | Erneuert | Renovado | Renovado | Berrituta |
 
-| Caducidad (en) | en | es | ca | it | fr | de | pt | gl | eu |
+| Vencimiento (en) | en | es | ca | it | fr | de | pt | gl | eu |
 |---|---|---|---|---|---|---|---|---|---|
-| `{document} expires in {days} days` | `{document} expires in {days} days` | `{document} caduca en {days} días` | `{document} caduca en {days} dies` | `{document} scade tra {days} giorni` | `{document} expire dans {days} jours` | `{document} läuft in {days} Tagen ab` | `{document} expira em {days} dias` | `{document} caduca en {days} días` | `{document} {days} egun barru iraungiko da` |
-| `Expires today` | Expires today | Caduca hoy | Caduca avui | Scade oggi | Expire aujourd'hui | Läuft heute ab | Expira hoje | Caduca hoxe | Gaur iraungitzen da |
-| `Expired {days} days ago` | Expired {days} days ago | Caducado hace {days} días | Caducat fa {days} dies | Scaduto da {days} giorni | Expiré depuis {days} jours | Seit {days} Tagen abgelaufen | Expirado há {days} dias | Caducado hai {days} días | Duela {days} egun iraungita |
+| `{document} expires in {days} days` | `{document} expires in {days} days` | `{document} vence en {days} días` | `{document} caduca en {days} dies` | `{document} scade tra {days} giorni` | `{document} expire dans {days} jours` | `{document} läuft in {days} Tagen ab` | `{document} expira em {days} dias` | `{document} caduca en {days} días` | `{document} {days} egun barru iraungiko da` |
+| `Expires today` | Expires today | Vence hoy | Caduca avui | Scade oggi | Expire aujourd'hui | Läuft heute ab | Expira hoje | Caduca hoxe | Gaur iraungitzen da |
+| `Expired {days} days ago` | Expired {days} days ago | Vencido hace {days} días | Caducat fa {days} dies | Scaduto da {days} giorni | Expiré depuis {days} jours | Seit {days} Tagen abgelaufen | Expirado há {days} dias | Caducado hai {days} días | Duela {days} egun iraungita |
 | `Up to date` | Up to date | Al día | Al dia | In regola | À jour | Aktuell | Em dia | Ao día | Eguneratuta |
-| `No expiry date` | No expiry date | Sin caducidad | Sense caducitat | Senza scadenza | Sans expiration | Ohne Ablaufdatum | Sem validade | Sen caducidade | Caducidadarik gabe |
+| `No expiry date` | No expiry date | Sin vencimiento | Sense caducitat | Senza scadenza | Sans expiration | Ohne Ablaufdatum | Sem validade | Sen caducidade | Iraungitze-datarik gabe |
 | `Expiring soon` | Expiring soon | Por vencer | Per vèncer | In scadenza | Bientôt expiré | Bald ablaufend | A vencer | Por vencer | Laster iraungitzen |
 | `Renew: {document}` | `Renew: {document}` | `Renovar: {document}` | `Renovar: {document}` | `Rinnovare: {document}` | `Renouveler : {document}` | `Erneuern: {document}` | `Renovar: {document}` | `Renovar: {document}` | `Berritu: {document}` |
 

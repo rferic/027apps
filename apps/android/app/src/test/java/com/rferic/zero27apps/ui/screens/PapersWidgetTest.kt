@@ -114,7 +114,7 @@ class PapersWidgetTest {
         val copy = widgetCopy(widget, widgetValue(widget), AppStrings.es)
 
         assertEquals("Próxima renovación", copy.title)
-        assertEquals("Sin caducidad", copy.label)
+        assertEquals("Sin vencimiento", copy.label)
         assertNull(copy.detail)
     }
 
@@ -125,7 +125,7 @@ class PapersWidgetTest {
 
         assertEquals("Renovaciones en ventana", copy.title)
         assertEquals("Renovaciones en ventana", copy.label)
-        assertEquals("En trámite 1 · Caducados 1", copy.detail)
+        assertEquals("En trámite 1 · Vencidos 1", copy.detail)
     }
 
     @Test
@@ -229,10 +229,10 @@ class PapersWidgetTest {
 
     @Test
     fun `renewal due copy follows the app expiry wording in every locale`() {
-        assertEquals("Caduca hoy", paperRenewalDueLabel(0, AppStrings.es))
-        assertEquals("Caduca en 1 día", paperRenewalDueLabel(1, AppStrings.es))
-        assertEquals("Caduca en 5 días", paperRenewalDueLabel(5, AppStrings.es))
-        assertEquals("Caduca en 162 días", paperRenewalDueLabel(162, AppStrings.es))
+        assertEquals("Vence hoy", paperRenewalDueLabel(0, AppStrings.es))
+        assertEquals("Vence en 1 día", paperRenewalDueLabel(1, AppStrings.es))
+        assertEquals("Vence en 5 días", paperRenewalDueLabel(5, AppStrings.es))
+        assertEquals("Vence en 162 días", paperRenewalDueLabel(162, AppStrings.es))
         assertEquals("Expires today", paperRenewalDueLabel(0, AppStrings.en))
         assertEquals("Expires in 1 day", paperRenewalDueLabel(1, AppStrings.en))
         assertEquals("Expires in 5 days", paperRenewalDueLabel(5, AppStrings.en))
@@ -264,7 +264,7 @@ class PapersWidgetTest {
             )
         }
         assertEquals("Próxima renovación", AppStrings.es.paperWidgetNextRenewal)
-        assertEquals("Sin caducidad", AppStrings.es.paperWidgetNoExpiry)
+        assertEquals("Sin vencimiento", AppStrings.es.paperWidgetNoExpiry)
         assertEquals("Renovaciones en ventana", AppStrings.es.paperWidgetRenewalsWindow)
         assertEquals("Próximas renovaciones", AppStrings.es.paperWidgetUpcomingRenewals)
         assertEquals("Upcoming renewals", AppStrings.en.paperWidgetUpcomingRenewals)

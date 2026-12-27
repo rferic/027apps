@@ -3,7 +3,7 @@ import { DocumentsDomainError } from "./errors";
 /**
  * Documents renewal state machine (spec 2026-12-14 §5).
  *
- * `caducado`, `por vencer` and `al día` are read-time projections of
+ * `vencido`, `por vencer` and `al día` are read-time projections of
  * `expires_on`; the stored state has only three values. There is no automatic
  * transition: every change needs an explicit action, and archiving is a flag
  * (`archived_at`) that never changes the state.

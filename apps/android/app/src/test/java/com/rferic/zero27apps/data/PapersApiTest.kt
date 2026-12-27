@@ -53,7 +53,7 @@ class PapersApiTest {
             "number_last4":"678Z","issued_on":"2025-01-02","expires_on":"$expires",
             "state":"$state","archived_at":null,"renewed_at":null,
             "alerts_enabled":false,"days_left":30,"expiry_status":"due_30","band_days":30,
-            "expiry_label":"Caduca en 30 días","band_label":"≤ 30 días",
+            "expiry_label":"Vence en 30 días","band_label":"≤ 30 días",
             "created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"},
             "event_link":$eventPart}"""
     }
@@ -72,7 +72,7 @@ class PapersApiTest {
                     "number_last4":"678Z","issued_on":null,"expires_on":"2027-01-15",
                     "state":"pending","archived_at":null,"renewed_at":null,
                     "alerts_enabled":true,"days_left":30,"expiry_status":"due_30","band_days":30,
-                    "expiry_label":"Caduca en 30 días","band_label":"≤ 30 días",
+                    "expiry_label":"Vence en 30 días","band_label":"≤ 30 días",
                     "created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}],
                     "next_cursor":"next"}""",
                 status = HttpStatusCode.OK,

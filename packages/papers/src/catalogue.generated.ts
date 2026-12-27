@@ -1047,7 +1047,7 @@ export const DOCUMENT_EXPIRY_LABELS: readonly DocumentLabelSet[] = [
     "label": "{document} expires in {days} days",
     "labels": {
       "en": "{document} expires in {days} days",
-      "es": "{document} caduca en {days} días",
+      "es": "{document} vence en {days} días",
       "ca": "{document} caduca en {days} dies",
       "it": "{document} scade tra {days} giorni",
       "fr": "{document} expire dans {days} jours",
@@ -1062,7 +1062,7 @@ export const DOCUMENT_EXPIRY_LABELS: readonly DocumentLabelSet[] = [
     "label": "Expires today",
     "labels": {
       "en": "Expires today",
-      "es": "Caduca hoy",
+      "es": "Vence hoy",
       "ca": "Caduca avui",
       "it": "Scade oggi",
       "fr": "Expire aujourd'hui",
@@ -1077,7 +1077,7 @@ export const DOCUMENT_EXPIRY_LABELS: readonly DocumentLabelSet[] = [
     "label": "Expired {days} days ago",
     "labels": {
       "en": "Expired {days} days ago",
-      "es": "Caducado hace {days} días",
+      "es": "Vencido hace {days} días",
       "ca": "Caducat fa {days} dies",
       "it": "Scaduto da {days} giorni",
       "fr": "Expiré depuis {days} jours",
@@ -1107,14 +1107,14 @@ export const DOCUMENT_EXPIRY_LABELS: readonly DocumentLabelSet[] = [
     "label": "No expiry date",
     "labels": {
       "en": "No expiry date",
-      "es": "Sin caducidad",
+      "es": "Sin vencimiento",
       "ca": "Sense caducitat",
       "it": "Senza scadenza",
       "fr": "Sans expiration",
       "de": "Ohne Ablaufdatum",
       "pt": "Sem validade",
       "gl": "Sen caducidade",
-      "eu": "Caducidadarik gabe"
+      "eu": "Iraungitze-datarik gabe"
     }
   },
   {
@@ -1154,7 +1154,7 @@ export const DOCUMENT_EXPIRY_UI_LABELS: readonly DocumentLabelSet[] = [
     "label": "Expires in {days} days",
     "labels": {
       "en": "Expires in {days} days",
-      "es": "Caduca en {days} días",
+      "es": "Vence en {days} días",
       "ca": "Caduca en {days} dies",
       "it": "Scade tra {days} giorni",
       "fr": "Expire dans {days} jours",
@@ -1169,7 +1169,7 @@ export const DOCUMENT_EXPIRY_UI_LABELS: readonly DocumentLabelSet[] = [
     "label": "Expires in 1 day",
     "labels": {
       "en": "Expires in 1 day",
-      "es": "Caduca en 1 día",
+      "es": "Vence en 1 día",
       "ca": "Caduca en 1 dia",
       "it": "Scade tra 1 giorno",
       "fr": "Expire dans 1 jour",
@@ -1184,7 +1184,7 @@ export const DOCUMENT_EXPIRY_UI_LABELS: readonly DocumentLabelSet[] = [
     "label": "{document} expires in 1 day",
     "labels": {
       "en": "{document} expires in 1 day",
-      "es": "{document} caduca en 1 día",
+      "es": "{document} vence en 1 día",
       "ca": "{document} caduca en 1 dia",
       "it": "{document} scade tra 1 giorno",
       "fr": "{document} expire dans 1 jour",
@@ -1199,7 +1199,7 @@ export const DOCUMENT_EXPIRY_UI_LABELS: readonly DocumentLabelSet[] = [
     "label": "Expired 1 day ago",
     "labels": {
       "en": "Expired 1 day ago",
-      "es": "Caducado hace 1 día",
+      "es": "Vencido hace 1 día",
       "ca": "Caducat fa 1 dia",
       "it": "Scaduto da 1 giorno",
       "fr": "Expiré depuis 1 jour",
@@ -1214,7 +1214,7 @@ export const DOCUMENT_EXPIRY_UI_LABELS: readonly DocumentLabelSet[] = [
     "label": "1 day before expiry",
     "labels": {
       "en": "1 day before expiry",
-      "es": "1 día antes de caducar",
+      "es": "1 día antes de vencer",
       "ca": "1 dia abans de caducar",
       "it": "1 giorno prima della scadenza",
       "fr": "1 jour avant l'expiration",
