@@ -5,8 +5,9 @@
  * - `GET /v1/billing/charges`: FOCUS v1.3 newline-delimited daily charges, up
  *   to one year per request. An empty 200 body means the plan/range has no
  *   recorded charges (Hobby never bills), 402 means the plan has no billing,
- *   and a 404 whose error code is `costs_not_found` (Hobby's real answer) also
- *   means no billing. Any other 404 is a provider error.
+ *   and a 404 whose error code is `costs_not_found` (Hobby's real answer) or
+ *   `not_found` (scope-dependent token) also means no billing. Any other 404
+ *   is a provider error.
  * - `POST /v1/usage-metrics/query`: the usage metrics the plan exposes (the
  *   same endpoint the Vercel CLI reads), one query per known metric. A metric
  *   the plan does not expose is skipped, never promoted to a provider error.
@@ -198,7 +199,10 @@ async function fetchCharges(
   if (response.status === 402) return { kind: "no_billing" };
   if (response.status !== 200) {
     const providerCode = safeProviderCode(await readErrorCode(response), token);
-    if (response.status === 404 && providerCode === "costs_not_found") {
+    if (
+      response.status === 404 &&
+      (providerCode === "costs_not_found" || providerCode === "not_found")
+    ) {
       return { kind: "no_billing" };
     }
     const errorCode = statusErrorCode(response.status, providerCode);
