@@ -2723,5 +2723,7 @@
   "just now": "agora mesmo",
   "{count} d ago": "hai {count} d",
   "{count} h ago": "hai {count} h",
-  "{count} min ago": "hai {count} min"
+  "{count} min ago": "hai {count} min",
+  "Routine reminders": "Lembretes de rutinas",
+  "Routine updates": "Avisos de rutinas"
 }

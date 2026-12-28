@@ -2723,5 +2723,7 @@
   "just now": "ara mateix",
   "{count} d ago": "fa {count} d",
   "{count} h ago": "fa {count} h",
-  "{count} min ago": "fa {count} min"
+  "{count} min ago": "fa {count} min",
+  "Routine reminders": "Recordatoris de rutines",
+  "Routine updates": "Avisos de rutines"
 }

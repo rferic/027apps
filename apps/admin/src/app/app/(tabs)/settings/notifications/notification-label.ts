@@ -30,6 +30,10 @@ export function notificationLabel(key: NotificationKind, tr: Translator): string
       return tr("Missing statement reminder");
     case "dates.reminder":
       return tr("Date reminders");
+    case "routines.take":
+      return tr("Routine reminders");
+    case "routines.courtesy":
+      return tr("Routine updates");
     default:
       return key;
   }

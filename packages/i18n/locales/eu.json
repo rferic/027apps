@@ -2723,5 +2723,7 @@
   "just now": "oraintxe bertan",
   "{count} d ago": "duela {count} e",
   "{count} h ago": "duela {count} ordu",
-  "{count} min ago": "duela {count} min"
+  "{count} min ago": "duela {count} min",
+  "Routine reminders": "Erroutinen oroigarriak",
+  "Routine updates": "Erroutinen berriak"
 }

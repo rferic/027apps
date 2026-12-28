@@ -15,7 +15,9 @@ export type NotificationKind =
   | "todo.request"
   | "todo.season"
   | "finances.statement_missing"
-  | "dates.reminder";
+  | "dates.reminder"
+  | "routines.take"
+  | "routines.courtesy";
 
 export interface NotificationType {
   key: NotificationKind;
@@ -34,6 +36,8 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { key: "todo.season", module: "todo" },
   { key: "finances.statement_missing", module: "finances" },
   { key: "dates.reminder", module: "dates" },
+  { key: "routines.take", module: "routines" },
+  { key: "routines.courtesy", module: "routines" },
 ];
 
 /**
@@ -66,6 +70,9 @@ const EVENT_KIND: Readonly<Record<string, NotificationKind>> = {
   "finances.statement_missing": "finances.statement_missing",
   // Dates: the dates module's only notification kind (sprint 27).
   "dates.reminder": "dates.reminder",
+  // Routines: the take push for the PWA and the shared courtesy push.
+  "routines.take": "routines.take",
+  "routines.courtesy": "routines.courtesy",
 };
 
 export function notificationKind(eventType: string): NotificationKind | null {
