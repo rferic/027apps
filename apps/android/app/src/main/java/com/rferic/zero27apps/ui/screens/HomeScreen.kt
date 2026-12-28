@@ -152,6 +152,14 @@ fun HomeScreen(
                         onOpen = open,
                         onOpenDocument = onOpenPaper,
                     )
+                } else if (widget.moduleKey == "routines" || widget.key.startsWith("routines")) {
+                    RoutinesHomeCard(
+                        widget = widget,
+                        module = module,
+                        iconUrl = iconUrl,
+                        headers = headers,
+                        onOpen = open,
+                    )
                 } else {
                     WidgetCard(widget, module, iconUrl, headers, onOpen = open)
                 }
@@ -860,6 +868,108 @@ private fun moneyText(
     }.getOrDefault("${amountMinor / 100.0} $currency")
 
 /** The server sends widget text in English: our own modules get a local copy. */
+
+/**
+ * The Routines home widget (`routines.next_app` / `routines.today_app`):
+ * next routine (minutes away + title) and pending takes today. Both open the
+ * module and translate the server's English keys with the app strings.
+ */
+@Composable
+private fun RoutinesHomeCard(
+    widget: WidgetDto,
+    module: ModuleDto? = null,
+    iconUrl: (String) -> String? = { null },
+    headers: Map<String, String> = emptyMap(),
+    onOpen: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val resolved = widgetValue(widget)
+    val copy = widgetCopy(widget, resolved, strings)
+    val pending = widget.key.contains("today") || widget.key.contains("pending")
+    val value = resolved?.value?.toIntOrNull() ?: 0
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(16.dp)
+            .testTag("routines-home-card"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ModuleCardTile(
+                module = module,
+                iconUrl = iconUrl,
+                headers = headers,
+                size = 32.dp,
+                fallback = module?.let(::moduleFallbackGlyph) ?: "Routines",
+            )
+            Text(
+                copy.title,
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                strings.widgetBadge,
+                fontSize = 10.sp,
+                letterSpacing = 0.6.sp,
+                color = palette.mutedForeground,
+                modifier = Modifier
+                    .background(palette.muted, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+            Text("›", fontSize = 18.sp, color = palette.mutedForeground)
+        }
+        if (pending) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    value.toString(),
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.foreground,
+                )
+                if (copy.label != null) {
+                    Text(
+                        copy.label,
+                        fontSize = 12.sp,
+                        color = palette.mutedForeground,
+                        modifier = Modifier.padding(bottom = 5.dp),
+                    )
+                }
+            }
+            if (copy.detail != null) {
+                Text(copy.detail, fontSize = 12.sp, color = palette.mutedForeground)
+            }
+        } else if (value <= 0) {
+            Text(
+                strings.routinesWidgetNoNext,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.mutedForeground,
+            )
+        } else {
+            Text(
+                copy.detail ?: "—",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.foreground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "$value min",
+                fontSize = 12.sp,
+                color = palette.mutedForeground,
+            )
+        }
+    }
+}
+
 internal data class WidgetCopy(val title: String, val label: String?, val detail: String?)
 
 internal fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?, strings: Strings): WidgetCopy {
@@ -900,6 +1010,23 @@ internal fun widgetCopy(widget: WidgetDto, resolved: WidgetValue?, strings: Stri
                 else -> substituteWidgetParams(resolved?.detail, resolved?.params.orEmpty())
             },
         )
+        // Sprint 30: Routines' home widgets (next take in minutes, pending today).
+        key.startsWith("routines") -> {
+            val pending = key.contains("today") || key.contains("pending")
+            WidgetCopy(
+                title = if (pending) strings.routinesWidgetPendingTitle else strings.routinesWidgetNextTitle,
+                label = when (resolved?.label) {
+                    "Next routine" -> strings.routinesWidgetNextTitle
+                    "Pending today" -> strings.routinesWidgetPendingTitle
+                    else -> resolved?.label
+                },
+                detail = when {
+                    resolved?.value == "0" && !pending -> strings.routinesWidgetNoNext
+                    resolved?.params?.get("title") != null -> resolved?.params?.get("title")
+                    else -> resolved?.detail?.replace("Next: ", "")
+                },
+            )
+        }
         // Sprint 28: the papers widgets send English labels and category names;
         // the app translates both with its own copies and the module catalogue.
         key.startsWith("papers") -> {

@@ -90,6 +90,7 @@ import com.rferic.zero27apps.ui.screens.LoginScreen
 import com.rferic.zero27apps.ui.screens.quotaFraction
 import com.rferic.zero27apps.ui.screens.OweNoScreen
 import com.rferic.zero27apps.ui.screens.DatesScreen
+import com.rferic.zero27apps.ui.screens.RoutinesScreen
 import com.rferic.zero27apps.ui.screens.PapersScreen
 import com.rferic.zero27apps.ui.screens.TodoScreen
 import com.rferic.zero27apps.ui.screens.FinancesScreen
@@ -734,6 +735,14 @@ private fun Shell(
     LaunchedEffect(nav) {
         viewModel.rememberLocation(nav.location)
     }
+    // A signed-in device with Routines active keeps the 15-minute snapshot
+    // sync and the 48 h alarm queue armed even before the module is opened.
+    LaunchedEffect(state.modules) {
+        if (state.modules.any { it.key == "routines" }) {
+            com.rferic.zero27apps.routines.RoutineSyncWorker.schedule(context)
+            com.rferic.zero27apps.routines.RoutineAlarmScheduler.scheduleNext(context)
+        }
+    }
 
     val actions = state.modules.flatMap { module -> module.appActions }.distinctBy { it.key }
     var showActions by remember { mutableStateOf(false) }
@@ -787,6 +796,10 @@ private fun Shell(
             StartTarget.DATE_EVENT -> {
                 targetEvent = initialEvent
                 nav = nav.open("dates")
+                onStartConsumed()
+            }
+            StartTarget.ROUTINES -> {
+                nav = nav.open("routines")
                 onStartConsumed()
             }
             StartTarget.INVITE, null -> Unit
@@ -909,6 +922,22 @@ private fun Shell(
                         onStartConsumed = { startAction = null },
                         initialGroupId = targetGroup,
                         onInitialGroupConsumed = { targetGroup = null },
+                    )
+                }
+                nav.openModule == "routines" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
+                    RoutinesScreen(
+                        api = viewModel.api()!!,
+                        userId = (state as? AppState.SignedIn)?.user?.id,
+                        userName = (state as? AppState.SignedIn)?.user?.displayName,
+                        locale = language,
+                        timezone = (state as? AppState.SignedIn)?.user?.timezone?.ifBlank { "UTC" } ?: "UTC",
+                        moduleName = (state as? AppState.SignedIn)?.modules
+                            ?.firstOrNull { it.key == "routines" }?.name ?: "Routines",
+                        moduleIconUrl = viewModel.api()?.moduleIconUrl("routines"),
+                        moduleIconHeaders = viewModel.api()?.imageHeaders() ?: emptyMap(),
+                        onBack = { nav = nav.closeModule() },
+                        startAction = startAction,
+                        onStartConsumed = { startAction = null },
                     )
                 }
                 nav.openModule == "dates" && viewModel.api() != null -> ModuleTheme(openBranding?.color) {
@@ -1037,6 +1066,9 @@ private fun Shell(
                             startAction = null
                             targetPaper = null
                             nav = nav.open("papers")
+                        } else if (key == "routines") {
+                            startAction = null
+                            nav = nav.open("routines")
                         } else {
                             scope.launch { snackbar.showSnackbar(strings.actionSoon) }
                         }
@@ -1081,6 +1113,7 @@ internal fun actionRoute(screen: String): ActionRoute? = when (screen) {
     "new_task" -> ActionRoute("todo", "new_task")
     "finances_import" -> ActionRoute("finances", "finances_import")
     "new_event" -> ActionRoute("dates", "new_event")
+    "new_routine" -> ActionRoute("routines", "new_routine")
     "new_document" -> ActionRoute("papers", "new_document")
     else -> null
 }
@@ -1094,6 +1127,7 @@ internal fun actionLabel(
     "new_task" -> strings.todoNewTask
     "finances_import" -> strings.financesTabImport
     "new_event" -> strings.datesNewEvent
+    "new_routine" -> strings.routinesNew
     "new_document" -> strings.paperNewDocument
     else -> action.label
 }

@@ -6,7 +6,7 @@ package com.rferic.zero27apps
  * is the filter MainActivity forwards, and [targetOf] is the decision the two
  * navigation effects switch on.
  */
-enum class StartTarget { INVITE, OWE_EXPENSE, OWE_GROUP, TODO_GROUP, TODO_NEW_TASK, FINANCES_GROUP, DATE_EVENT }
+enum class StartTarget { INVITE, OWE_EXPENSE, OWE_GROUP, TODO_GROUP, TODO_NEW_TASK, FINANCES_GROUP, DATE_EVENT, ROUTINES }
 
 object StartAction {
     /** The `start` values MainActivity forwards (all values, `modules`/`settings` included). */
@@ -19,6 +19,7 @@ object StartAction {
             "todo_new_task",
             "finances_group",
             "date_event",
+            "routines",
             "modules",
             "settings",
         )
@@ -32,6 +33,7 @@ object StartAction {
         "todo_new_task" -> StartTarget.TODO_NEW_TASK
         "finances_group" -> StartTarget.FINANCES_GROUP
         "date_event" -> StartTarget.DATE_EVENT
+        "routines" -> StartTarget.ROUTINES
         else -> null
     }
 

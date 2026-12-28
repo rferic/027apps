@@ -110,7 +110,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 | T02 | `sprint-30-task-02` | Paquete, manifest, migración `1.0.0`, RLS service-only y catálogo de categorías | core + db | pendiente |
 | T03 | `sprint-30-task-03` | Motor de ocurrencias y estados: dominio, DST, idempotencia y concurrencia | core + domain | pendiente |
 | T04 | `sprint-30-task-04` | Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP | core + web | test |
-| T05 | `sprint-30-task-05` | App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget | app | pendiente |
+| T05 | `sprint-30-task-05` | App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget | app | test |
 | T06 | `sprint-30-task-06` | Panel y PWA: listas, marcar, editar, compartir, widget y push web | web | pendiente |
 | T07 | `sprint-30-task-07` | Branding (logo A1 ámbar), i18n, demo, landing y docs | web + docs | pendiente |
 | T08 | `sprint-30-task-08` | QA/E2E, prueba en dispositivo físico, auditoría de seguridad y cierre | qa + seguridad | pendiente |
@@ -290,7 +290,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T05 — App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget
 
-- **ID:** `sprint-30-task-05` · **Estado:** `pendiente` · **Depende de:** T04.
+- **ID:** `sprint-30-task-05` · **Estado:** `test` · **Depende de:** T04.
 - **Objetivo:** la app nativa de Rutinas con alarma local fiable, interfaz completa y todo lo que
   el propietario decidió para Android (D2, D5, D6, D7, D9, D11).
 - **Alcance:**

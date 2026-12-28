@@ -3,6 +3,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Routines: local alarm (exact while the system allows it), full-screen
+         alarm over the lock screen, and re-arming after boot or clock changes. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Long AI statement extraction: keep the process alive while backgrounded. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
@@ -79,5 +84,39 @@
         <receiver
             android:name=".TodoRequestActionReceiver"
             android:exported="false" />
+
+        <!-- Routines local alarm: fires the take and arms the next one. -->
+        <receiver
+            android:name=".routines.RoutineAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Hecha / No hecha / Posponer / Cerrar aviso from notification or alarm screen. -->
+        <receiver
+            android:name=".routines.RoutineActionReceiver"
+            android:exported="false" />
+
+        <!-- Rebuilds the 48 h alarm queue on boot, update, clock/zone/date change and exact-alarm permission change. -->
+        <receiver
+            android:name=".routines.RoutineRescheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Full-screen alarm over the lock screen (opened by the full-screen intent). -->
+        <activity
+            android:name=".routines.RoutineAlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.Zero27Apps" />
     </application>
 </manifest>
