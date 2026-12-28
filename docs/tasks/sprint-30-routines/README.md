@@ -101,8 +101,11 @@ los valores por defecto de ajustes (10 min, 3 veces, 60 min, 12 horas); la palet
 
 ## Tareas
 
-Todas en estado `pendiente`. El detalle de cada una (objetivo, alcance, archivos y criterios de
-hecho) está debajo de la tabla. La aceptación de producto está en la [spec](spec.md) §14.
+El estado de cada tarea está en la columna **Estado** de la tabla (o en el
+`**Estado:**` de su sección). El detalle de cada una (objetivo, alcance,
+archivos y criterios de hecho) está debajo de la tabla. La aceptación de
+producto está en la [spec](spec.md) §14. Ninguna tarea se marca `finalizada`
+mientras dependa de T08.
 
 | # | ID | Tarea | Área | Estado |
 |---|---|---|---|---|
@@ -112,7 +115,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 | T04 | `sprint-30-task-04` | Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP | core + web | test |
 | T05 | `sprint-30-task-05` | App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget | app | test |
 | T06 | `sprint-30-task-06` | Panel y PWA: listas, marcar, editar, compartir, widget y push web | web | test |
-| T07 | `sprint-30-task-07` | Branding (logo A1 ámbar), i18n, demo, landing y docs | web + docs | pendiente |
+| T07 | `sprint-30-task-07` | Branding (logo A1 ámbar), i18n, demo, landing y docs | web + docs | test |
 | T08 | `sprint-30-task-08` | QA/E2E, prueba en dispositivo físico, auditoría de seguridad y cierre | qa + seguridad | pendiente |
 
 ### T01 — Paleta de iconos compartida y migración de Fechas, Papeles y Finanzas
@@ -396,7 +399,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T07 — Branding (logo A1 ámbar), i18n, demo, landing y docs
 
-- **ID:** `sprint-30-task-07` · **Estado:** `pendiente` · **Depende de:** T04–T06.
+- **ID:** `sprint-30-task-07` · **Estado:** `test` · **Depende de:** T04–T06.
 - **Objetivo:** que el módulo se presente bien en la instancia y en la web pública: logo e icono
   definitivos (A1 ámbar), los nueve idiomas revisados y completos, demo idempotente, landing con
   Rutinas en su estado real, y la documentación del paquete y de `docs/ai/landing.md` al día.
@@ -436,6 +439,25 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
   - [ ] `packages/routines/docs/mcp.md` y el snapshot con 8 tools; `docs/api/openapi.json` al día.
   - [ ] `pnpm lint && pnpm tsc && pnpm test` en verde.
   - Superficies: panel (logo/ficha/capturas) · Android (icono A1, cadenas) · PWA (cadenas).
+
+**Nota de estado (T07):** la implementación y los docs de T07 están entregados
+y en estado `test` (no `finalizada`, porque dependen de T08). Entregado:
+branding A1 ámbar (`assets/icon.svg` + icono de paleta `routines-cycle`, sin
+hex libre); i18n en 9 idiomas revisada (`pnpm i18n:check` verde), con la
+**revisión nativa pendiente** en T08; demo `1.1.0` (`seed_demo`/`clear_demo` en
+el manifest, idempotente, `clear_demo` borra solo lo suyo por títulos exactos
+en cascada) con su prueba en `packages/db-tests/src/demo`; retirada la marca
+`027apps.devOnly` y subido el manifest a `1.1.0` con la migración de demo; la
+ficha de landing queda en `in-development` (no `available`) con 3–5
+características reales, el logo A1 ámbar y aviso «In development», **sin
+capturas ni maquetas**, y sin prometer alarma en la PWA, widget nativo Android
+ni recurrencia fuera de la semana; `docs/ai/landing.md` y los docs del paquete
+(`README.md`, `docs/{api,mcp,settings,events}.md`) revisados contra el código.
+
+Pendiente de T08 (no bloqueado en T07): QA/E2E, prueba en dispositivo físico
+Android, auditoría de seguridad por agente distinto; capturas reales de
+emulador y panel y el paso de la ficha a `available` cuando T08 cierre. Hasta
+entonces, **ninguna tarea se marca `finalizada`**.
 
 ### T08 — QA/E2E, prueba en dispositivo físico, auditoría de seguridad y cierre
 

@@ -19,10 +19,10 @@ import {
 } from "./catalogue";
 
 /**
- * The Routines package contract (T02): valid manifest, exact digests, safe
+ * The Routines package contract (T02, T07): valid manifest, exact digests, safe
  * SQL, the 1.0.0 schema with its checks, unique indexes and service-only RLS,
- * the closed category catalogue with nine-locale labels, documented
- * capabilities and the nine locale maps.
+ * the 1.1.0 demo hooks, the closed category catalogue with nine-locale labels,
+ * documented capabilities and the nine locale maps.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
@@ -94,7 +94,7 @@ describe("routines manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("routines");
     expect(parsed.name).toBe("Routines");
-    expect(parsed.version).toBe("1.0.0");
+    expect(parsed.version).toBe("1.1.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding).toEqual({
@@ -116,7 +116,7 @@ describe("routines manifest", () => {
     expect(parsed.app_actions).toEqual([
       { key: "new_routine", label: "New routine", icon: "add", screen: "new_routine" },
     ]);
-    expect((manifest as Manifest).demo).toBeUndefined();
+    expect((manifest as Manifest).demo).toEqual({ seed_fn: "seed_demo", clear_fn: "clear_demo" });
     expect((manifest as Manifest).mcp).toMatchObject({
       description:
         "Family routines with several daily times, shared take marking and an alarm on Android.",
@@ -163,13 +163,33 @@ describe("routines manifest", () => {
     }
   });
 
-  it("declares only the 1.0.0 migration with matching digests", () => {
-    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0"]);
-    const [foundation] = manifest.migrations;
+  it("declares the 1.0.0 and 1.1.0 migrations with matching digests", () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual([
+      "1.0.0",
+      "1.1.0",
+    ]);
+    const [foundation, demo] = manifest.migrations;
     expect(foundation?.up).toBe("./sql/001-init.sql");
     expect(foundation?.down).toBe("./sql/001-init.down.sql");
     expect(sha(foundation!.up), "1.0.0 up").toBe(foundation?.digest);
     expect(sha(foundation!.down), "1.0.0 down").toBe(foundation?.down_digest);
+    expect(demo?.up).toBe("./sql/002-demo.sql");
+    expect(demo?.down).toBe("./sql/002-demo.down.sql");
+    expect(sha(demo!.up), "1.1.0 up").toBe(demo?.digest);
+    expect(sha(demo!.down), "1.1.0 down").toBe(demo?.down_digest);
+  });
+
+  it("ships the seed_demo and clear_demo hooks in 1.1.0", () => {
+    const up = flat(readFileSync(resolve(ROOT, "sql/002-demo.sql"), "utf8"));
+    expect(up).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(up).toContain("create or replace function clear_demo() returns jsonb");
+    expect(up).toContain("'Demo · Morning and evening medication'");
+    expect(up).toContain("'Demo · Baby bath'");
+    expect(up).toContain("'Demo · Laundry'");
+    expect(up).toContain("'correction'");
+    const down = flat(readFileSync(resolve(ROOT, "sql/002-demo.down.sql"), "utf8"));
+    expect(down).toContain("drop function if exists clear_demo()");
+    expect(down).toContain("drop function if exists seed_demo(jsonb)");
   });
 
   it("keeps every migration file inside what the installer allows", async () => {

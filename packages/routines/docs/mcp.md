@@ -5,10 +5,12 @@ Reads require `routines:read`; writes require `routines:read_write`. Every tool
 calls the same use cases as the REST API (`/api/v1/routines`), so validation,
 membership filtering, idempotency and the history audit are identical.
 
-Optional tools (`routines_history`, `routines_delete`) stay out of the curated
-`tools/list` catalogue until the instance enables them; they remain discoverable
-through `module_tools`. A write tool is also hidden and refused when the
-instance exposes the module as `mcp_exposed = read`.
+The module endpoint always serves a `routines_list_tools` helper listing the
+module's tools. `default` tools fill the curated `tools/list` catalogue;
+`optional` tools (`routines_history`, `routines_delete`) stay out of it until
+the instance enables them and are discovered through `module_tools`. A write
+tool is also hidden and refused when the instance exposes the module as
+`mcp_exposed = read`.
 
 Every write accepts an optional `idempotency_key` argument, the MCP equivalent
 of the REST `Idempotency-Key` header.
@@ -25,9 +27,9 @@ today's counts. Arguments:
 ### `routines_today`
 
 Read tool (`routines:read`, `exposure: default`). Lists the takes of a day
-(default today in the caller's timezone) with state, time, actor and result,
-including expected takes that have not been materialised yet (`occurrence_id:
-null`). Arguments:
+(defaults to today in the caller's profile timezone, falling back to the
+instance timezone) with state, time, actor and result, including expected
+takes that have not been materialised yet (`occurrence_id: null`). Arguments:
 
 - `date` (`YYYY-MM-DD`, optional).
 
@@ -47,11 +49,13 @@ by the caller, who becomes its creator and first participant. `times` and
 `weekdays` are complete lists; `start_date` defaults to today in the instance
 timezone and the server freezes `tz`. Arguments:
 
-- `title` (1..120), `times` (1..24 unique `HH:MM`), `category` (catalogue key)
+- `title` (1..120), `times` (1..`max_times_per_routine` unique `HH:MM`; the
+  setting defaults to `12` with a hard cap of `24`), `category` (catalogue key)
 - `weekdays` (ISO 8601 1..7, optional, default all), `start_date` (`YYYY-MM-DD`,
   optional), `end_date` (`YYYY-MM-DD` or `null`, optional)
-- `notes` (optional), `default_alarm_mode` (`full_screen` | `notification` |
-  `none`, optional), `sound_enabled`, `vibrate_enabled` (optional)
+- `notes` (1..2000, optional), `default_alarm_mode` (`full_screen` |
+  `notification` | `none`, optional), `sound_enabled`, `vibrate_enabled`
+  (optional)
 - `idempotency_key` (optional)
 
 ### `routines_update`
@@ -71,12 +75,14 @@ records `last_edited_by/at`. Arguments:
 Write tool (`routines:read_write`, `exposure: default`). Marks a take done or
 not done for everyone, recording the caller and time. A same-state repeat is
 idempotent; another state answers `occurrence_closed` with the winner's state.
-A valid `marked_at` inside the take window accepts an offline mark as
-`late_sync`. Arguments:
+A valid `marked_at` inside the take window — from 5 minutes before to
+`missed_after_minutes` after the take time, at most 5 minutes in the future,
+and a take date within the last 7 days — accepts an offline mark as
+`late_sync` (including a take the job already expired to `missed`). Arguments:
 
 - `routine_id` (uuid, required), `date` (`YYYY-MM-DD`), `time` (`HH:MM`)
 - `state` (`done` | `skipped`)
-- `marked_at` (ISO 8601 UTC instant, optional)
+- `marked_at` (ISO 8601 UTC instant, optional/nullable)
 - `idempotency_key` (optional)
 
 ### `routines_correct`

@@ -12,6 +12,7 @@ const COLORS: Record<LandingModuleKey, string> = {
   finances: "var(--module-graphite)",
   dates: "var(--module-fuchsia)",
   papers: "var(--module-cyan)",
+  routines: "var(--module-amber)",
 };
 
 /** The CSS colour variable of a module's branding slot. */

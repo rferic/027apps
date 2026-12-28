@@ -18,8 +18,9 @@ Push data mapping in `publishPending`:
 
 - `routines.take`: `key`, `module`, `resource_id` / `routine_id`, `title`,
   `time`, `date`, `scheduled_at`, `category`.
-- `routines.courtesy`: the same identifiers plus `state`, `actor` /
-  `actor_name`.
+- `routines.courtesy`: `key`, `module`, `resource_id` / `routine_id`, `title`,
+  `date`, `time`, `state`, `actor` / `actor_name` (it carries no
+  `scheduled_at` or `category`, which are take-only).
 
 Web Push (`platform = 'web'`) and FCM tokens are routed by platform: web
 subscriptions go through the Web Push sender, native tokens through FCM. The

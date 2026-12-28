@@ -6,7 +6,7 @@
     "icon": "assets/icon.svg",
     "color": "amber"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "contract": 1,
   "is_public": false,
   "app": {
@@ -19,8 +19,19 @@
       "down": "./sql/001-init.down.sql",
       "digest": "sha256:287f84a5c5c88c028a5209edb986dd17a07f44adf63fc16a47c4b87aa0723508",
       "down_digest": "sha256:52daf29d4dd10e49f7656ac5171aadf9504532b642bc1729d6a6278db26f986b"
+    },
+    {
+      "version": "1.1.0",
+      "up": "./sql/002-demo.sql",
+      "down": "./sql/002-demo.down.sql",
+      "digest": "sha256:968537f809462411141d2c217778b35b74e8a0ce7774f2121e2426239042f056",
+      "down_digest": "sha256:c8bbf31132f107c7a5461c2d8505fd384d82c8387a1a304fdc289ffcfa505981"
     }
   ],
+  "demo": {
+    "seed_fn": "seed_demo",
+    "clear_fn": "clear_demo"
+  },
   "settings": [
     {
       "category": "routines",

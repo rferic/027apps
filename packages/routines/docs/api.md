@@ -19,20 +19,20 @@ stored answer, a reused key with a different payload is `conflict`).
 
 | Method | Path | Scope | Body / query |
 |---|---|---|---|
-| GET | `/api/v1/routines` | `routines:read` | `include_paused?` |
+| GET | `/api/v1/routines` | `routines:read` | `include_paused?` (default `true`) |
 | POST | `/api/v1/routines` | `routines:read_write` | routine create body |
-| GET | `/api/v1/routines/today` | `routines:read` | `date?` (`YYYY-MM-DD`) |
+| GET | `/api/v1/routines/today` | `routines:read` | `date?` (`YYYY-MM-DD`; defaults to today in the caller's profile timezone, falling back to the instance timezone) |
 | GET | `/api/v1/routines/categories` | `routines:read` | `locale?` |
 | GET | `/api/v1/routines/participant-candidates` | `routines:read` | `q?` |
 | GET | `/api/v1/routines/{id}` | `routines:read` | — |
 | PATCH | `/api/v1/routines/{id}` | `routines:read_write` | routine update body |
 | DELETE | `/api/v1/routines/{id}` | `routines:read_write` | — (204) |
-| GET | `/api/v1/routines/{id}/history` | `routines:read` | `cursor?`, `limit?` |
-| GET | `/api/v1/routines/{id}/occurrences` | `routines:read` | `from`, `to` |
+| GET | `/api/v1/routines/{id}/history` | `routines:read` | `cursor?`, `limit?` (1..100, default `20`) |
+| GET | `/api/v1/routines/{id}/occurrences` | `routines:read` | `from`, `to` (both `YYYY-MM-DD`, `from <= to`) |
 | POST | `/api/v1/routines/{id}/pause` | `routines:read_write` | — |
 | POST | `/api/v1/routines/{id}/resume` | `routines:read_write` | — |
-| POST | `/api/v1/routines/{id}/participants` | `routines:read_write` | `{ user_id }` |
-| DELETE | `/api/v1/routines/{id}/participants/{userId}` | `routines:read_write` | — |
+| POST | `/api/v1/routines/{id}/participants` | `routines:read_write` | `{ user_id }` (returns the updated routine detail) |
+| DELETE | `/api/v1/routines/{id}/participants/{userId}` | `routines:read_write` | — (returns the updated routine detail) |
 | POST | `/api/v1/routines/{id}/leave` | `routines:read_write` | — (204) |
 | PUT | `/api/v1/routines/{id}/preferences` | `routines:read_write` | `{ alarm_mode?, courtesy_push? }` |
 | POST | `/api/v1/routines/{id}/occurrences/resolve` | `routines:read_write` | `{ date, time, state, marked_at? }` |
@@ -44,6 +44,17 @@ Rate limits inherit the instance defaults: reads 120/min and writes 60/min per
 user. The published contract lives in `docs/api/openapi.json` and is checked by
 `pnpm check:openapi`.
 
+Reads return their resource directly: `GET /api/v1/routines` → `{ routines:
+[...] }`, `GET /api/v1/routines/{id}` → `{ routine: {...} }`, `GET
+/api/v1/routines/today` → `{ date, occurrences: [...] }`, `GET
+/api/v1/routines/{id}/history` → `{ history: [...], nextCursor }` (newest
+first), `GET /api/v1/routines/{id}/occurrences` → `{ occurrences: [...] }`,
+`GET /api/v1/routines/categories` → `{ locale, categories: [...] }` and `GET
+/api/v1/routines/participant-candidates` → `{ candidates: [...] }`. Writes
+return the affected routine detail (`{ routine }`), except `DELETE
+/api/v1/routines/{id}` and `POST .../leave`, which are `204`. Field-level
+shapes are the OpenAPI source of truth.
+
 ## Categories
 
 `GET /api/v1/routines/categories` returns the closed catalogue with the
@@ -53,7 +64,8 @@ localized label, semantic colour token and palette icon name for each key:
 ## Routine inputs
 
 `POST /api/v1/routines` and `PATCH /api/v1/routines/{id}` accept `title`
-(1..120), `times` (`HH:MM`, 1..`max_times_per_routine`, unique), `weekdays`
+(1..120), `times` (`HH:MM`, 1..`max_times_per_routine`, unique; the setting
+defaults to `12` with a hard cap of `24`), `weekdays`
 (ISO 8601 1..7, unique, non-empty; Monday 1, Sunday 7; default all),
 `startDate` (`YYYY-MM-DD`, default today in the instance timezone), `endDate`
 (`YYYY-MM-DD` or `null`, on or after `startDate`, inclusive), `category`

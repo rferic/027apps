@@ -106,3 +106,6 @@ done
 `ThemeImage` renders both images of every pair and the landing's theme class chooses one, exactly
 like the brand wordmark; the capture is never tinted or darkened with a filter. The landing is dark
 today, so the dark set is what visitors see.
+
+Routines has no captures yet: its landing card is `in-development` with no images (never mockups)
+until T08 closes and the real emulator and panel captures are taken.
