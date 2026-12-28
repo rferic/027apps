@@ -136,7 +136,7 @@ declarados de plataforma o del modelo familiar, no defectos de este módulo.
   arrancado; también el recorrido con la app Android real sobre un emulador/dispositivo, no solo
   los tests unitarios.
 - Capturas reales de Papers (panel, app y PWA) para `/`, `/self-host` y `docs/ai/landing.md`,
-  anotadas en [`../backlog.md`](../backlog.md); hoy la ficha usa solo logo y texto para no fingir
+  anotadas en las notas privadas del propietario; hoy la ficha usa solo logo y texto para no fingir
   una captura.
 - El APK firmado con Papers/0.24.12 queda pendiente de su release; la landing enlaza la última
   release existente sin prometer una versión concreta. En esta rama no está `packages/dates`
