@@ -1,23 +1,30 @@
 import { defineConfig } from 'vitest/config';
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveDbEnv } from './scripts/resolve-env.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
-// Loads the package's .env.local (local Supabase stack credentials) into process.env.
-// Does not override variables already defined in the environment (real environment takes priority).
+// Resolve the local stack credentials: exported env wins, then the package's
+// .env.local, then `supabase status --output env` when the local stack is up.
+// A missing stack fails here with an actionable message instead of 600+ cryptic
+// connection errors, so a worktree without .env.local works when the stack runs.
+let resolved: Record<string, string | undefined>;
 try {
-  const content = readFileSync(join(root, '.env.local'), 'utf-8');
-  for (const line of content.split('\n')) {
-    const match = line.match(/^([A-Z_0-9]+)=(.*)$/);
-    if (match && !process.env[match[1]]) {
-      process.env[match[1]] = match[2].trim();
-    }
-  }
-} catch {
-  // .env.local is optional: if missing, tests fail with the pg.ts warning.
+  resolved = resolveDbEnv({ root });
+} catch (error) {
+  console.error(`\n[db-tests] ${(error as Error).message}\n`);
+  process.exit(1);
 }
+
+const testEnv = {
+  SUPABASE_DB_URL: resolved.SUPABASE_DB_URL,
+  ...(resolved.SUPABASE_URL ? { SUPABASE_URL: resolved.SUPABASE_URL } : {}),
+  ...(resolved.SUPABASE_ANON_KEY ? { SUPABASE_ANON_KEY: resolved.SUPABASE_ANON_KEY } : {}),
+  ...(resolved.SUPABASE_SERVICE_ROLE_KEY
+    ? { SUPABASE_SERVICE_ROLE_KEY: resolved.SUPABASE_SERVICE_ROLE_KEY }
+    : {}),
+};
 
 export default defineConfig({
   test: {
@@ -28,6 +35,7 @@ export default defineConfig({
     // Cleans the accounts a few suites commit through the app's real pool.
     globalSetup: ['./src/global-setup.ts'],
     environment: 'node',
+    env: testEnv,
     testTimeout: 30000,
     hookTimeout: 30000,
     pool: 'forks',

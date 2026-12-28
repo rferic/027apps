@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.44",
+            date = "2026-12-28",
+            notes = mapOf(
+                "en" to listOf("Spanish copy for API keys and JWT settings now says «vencimiento» and «vence» instead of «caducidad» and «caduca», matching the expiry term used across the app; no behaviour changes."),
+                "es" to listOf("Los textos en español de las claves API y de los ajustes de JWT dicen ahora «vencimiento» y «vence» en lugar de «caducidad» y «caduca», como el resto de la app; sin cambios de comportamiento."),
+                "ca" to listOf("Els textos en castellà de les claus API i dels ajustos de JWT diuen ara «vencimiento» i «vence» en lloc de «caducidad» i «caduca», com la resta de l'app; sense canvis de comportament."),
+                "gl" to listOf("Os textos en castelán das chaves API e dos axustes de JWT din agora «vencimiento» e «vence» en lugar de «caducidad» e «caduca», como o resto da app; sen cambios de comportamento."),
+                "eu" to listOf("API gakoen eta JWT ezarpenen gaztelaniazko testuek «vencimiento» eta «vence» erabiltzen dute orain «caducidad» eta «caduca»-ren ordez, aplikazio osoan bezala; ez dago portaera-aldaketarik."),
+                "pt" to listOf("Os textos em espanhol das chaves API e das definições de JWT dizem agora «vencimiento» e «vence» em vez de «caducidad» e «caduca», como no resto da app; sem alterações de comportamento."),
+                "fr" to listOf("Les textes espagnols des clés API et des réglages JWT disent désormais « vencimiento » et « vence » au lieu de « caducidad » et « caduca », comme dans le reste de l'application ; aucun changement de comportement."),
+                "it" to listOf("I testi spagnoli delle chiavi API e delle impostazioni JWT dicono ora «vencimiento» e «vence» invece di «caducidad» e «caduca», come nel resto dell'app; nessun cambio di comportamento."),
+                "de" to listOf("Die spanischen Texte für API-Schlüssel und JWT-Einstellungen verwenden jetzt „vencimiento“ und „vence“ statt „caducidad“ und „caduca“, wie im Rest der App; keine Verhaltensänderung."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.43",
             date = "2026-12-27",
             notes = mapOf(

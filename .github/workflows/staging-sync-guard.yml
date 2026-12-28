@@ -2,11 +2,14 @@ name: Staging sync guard
 
 # A squashed sync (`main → staging`, what happened in #243 and #244) makes `main`
 # stop being an ancestor of `staging`. The next promotion is then refused with
-# "head branch is not up to date", although `main-protection` is only asking for
-# what `docs/flows/git.md` §4 already promises: the promotion is a merge commit.
+# "head branch is not up to date", although `docs/flows/git.md` §4 requires the
+# promotion and the sync after each release to be merge commits (ADR 0012).
 #
-# This warns on every push to `staging` when that happened. It is a warning, not
-# a failure: the state is recoverable with a graft and must not block work.
+# Model since 2026-12-28 (ADR 0012): short-lived work branches auto-merge to
+# staging; promotion staging -> main is a merge commit with the owner's explicit
+# order, and `main -> staging` sync happens once per release. This warning stays
+# as a cheap reminder on every push to staging. It is a warning, not a failure:
+# the state is recoverable with a graft and must not block work.
 
 on:
   push:
@@ -30,5 +33,5 @@ jobs:
           if git merge-base --is-ancestor origin/main HEAD; then
             echo "main is an ancestor of staging: a promotion needs no graft."
           else
-            echo "::warning title=Staging behind main::main is not an ancestor of staging. Sync it with a merge commit (a PR from main merged with --merge, never squash): until then a promotion is refused as 'not up to date'."
+            echo "::warning title=Staging behind main::main is not an ancestor of staging. Sync it with a merge commit (a PR from main merged with --merge, never squash): until then a promotion is refused as 'not up to date'. See docs/flows/git.md §4."
           fi

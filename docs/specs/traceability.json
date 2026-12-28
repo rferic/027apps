@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "requirements": {
+    "REQ-ui-001": [
+      "scripts/__tests__/glossary.test.mjs",
+      "packages/papers/src/expiry.test.ts",
+      "apps/admin/src/components/papers/document-expiry.test.tsx",
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ui/screens/DocumentExpiryTest.kt"
+    ],
+    "REQ-ui-002": [
+      "apps/admin/src/components/ui/action-dock.test.tsx",
+      "apps/admin/src/components/ui/action-dock.css.test.ts",
+      "apps/admin/src/components/ui/button.test.tsx",
+      "apps/admin/src/components/ui/form.test.tsx",
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ui/components/BottomActionDockTest.kt",
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ui/screens/BottomActionScreenSmokeTest.kt"
+    ],
+    "REQ-ui-003": [
+      "apps/admin/src/components/ui/select.test.tsx",
+      "apps/admin/src/components/ui/filter-select.test.tsx",
+      "apps/admin/src/components/ui/multi-select.test.tsx",
+      "apps/admin/src/components/ui/module-setting-form.test.tsx"
+    ],
+    "REQ-ui-004": [
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ui/screens/DatesFormTest.kt",
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ui/screens/DatesModelTest.kt",
+      "apps/admin/src/components/finances/date-range-picker.test.tsx",
+      "apps/admin/src/components/app/owe-no/expense-fields.test.tsx",
+      "apps/admin/src/components/app/papers/paper-form.test.tsx"
+    ],
+    "REQ-ui-005": [
+      "apps/admin/src/lib/name-case.test.ts",
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ui/screens/KeyboardDefaultsTest.kt",
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ui/screens/FinancesNameCapitalizationTest.kt"
+    ],
+    "REQ-ui-006": [
+      "apps/admin/src/design-tokens.test.ts",
+      "apps/admin/src/components/ui/badge-contrast.test.ts"
+    ],
+    "REQ-modules-001": [
+      "packages/core/src/modules/manifest.test.ts",
+      "packages/dates/src/manifest.test.ts",
+      "packages/finances/src/manifest.test.ts",
+      "packages/papers/src/manifest.test.ts",
+      "packages/todo/src/manifest.test.ts"
+    ],
+    "REQ-modules-002": [
+      "packages/core/src/modules/mcp-contract.test.ts",
+      "packages/core/src/modules/catalogue.test.ts"
+    ],
+    "REQ-modules-003": [
+      "packages/db-tests/src/modules/service.test.ts",
+      "packages/db-tests/src/modules/upgrade.test.ts"
+    ],
+    "REQ-modules-004": [
+      "packages/db-tests/src/rls/modules.test.ts",
+      "packages/db-tests/src/rls/settings.test.ts"
+    ],
+    "REQ-modules-005": [
+      "apps/admin/src/lib/landing-content-check.test.ts",
+      "apps/admin/src/lib/landing-content.test.ts"
+    ],
+    "REQ-modules-006": [
+      "packages/i18n/src/check.test.ts",
+      "packages/i18n/src/scan.test.ts"
+    ],
+    "REQ-modules-007": [
+      "packages/core/src/modules/manifest.test.ts",
+      "packages/core/src/modules/mcp-contract.test.ts",
+      "packages/i18n/src/check.test.ts",
+      "apps/admin/src/lib/landing-content-check.test.ts",
+      "packages/db-tests/src/modules/service.test.ts"
+    ],
+    "REQ-parity-001": [
+      "scripts/__tests__/docs-contract.test.mjs"
+    ],
+    "REQ-parity-002": [
+      "packages/i18n/src/check.test.ts",
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ui/i18n/AppStringsTest.kt",
+      "apps/admin/src/lib/panel-i18n.test.ts"
+    ],
+    "REQ-parity-003": [
+      "packages/core/src/openapi/generate.test.ts"
+    ],
+    "REQ-parity-004": [
+      "apps/android/app/src/test/java/com/rferic/zero27apps/ChangelogTest.kt",
+      "scripts/__tests__/guardrails.test.mjs"
+    ],
+    "REQ-delivery-001": [
+      "scripts/__tests__/guardrails.test.mjs"
+    ],
+    "REQ-delivery-002": [
+      "scripts/__tests__/guardrails.test.mjs"
+    ],
+    "REQ-delivery-003": [
+      "scripts/__tests__/guardrails.test.mjs"
+    ],
+    "REQ-delivery-004": [
+      "scripts/__tests__/guardrails.test.mjs",
+      "scripts/__tests__/docs-contract.test.mjs"
+    ],
+    "REQ-delivery-005": [
+      "scripts/__tests__/guardrails.test.mjs"
+    ],
+    "REQ-delivery-006": [
+      "scripts/__tests__/docs-contract.test.mjs"
+    ],
+    "REQ-delivery-007": [
+      "scripts/__tests__/docs-contract.test.mjs"
+    ],
+    "REQ-platform-001": [
+      "packages/core/src/errors.test.ts"
+    ],
+    "REQ-platform-002": [
+      "packages/owe-no/src/domain.test.ts",
+      "packages/owe-no/src/splitwise.test.ts"
+    ],
+    "REQ-platform-003": [
+      "packages/core/src/crypto.test.ts"
+    ],
+    "REQ-platform-004": [
+      "packages/core/src/api/idempotency.test.ts"
+    ],
+    "REQ-platform-005": [
+      "packages/core/src/api/rate-limit.test.ts",
+      "packages/core/src/api/door.test.ts"
+    ],
+    "REQ-platform-006": [
+      "packages/core/src/realtime/service.test.ts",
+      "packages/db-tests/src/rls/realtime.test.ts"
+    ],
+    "REQ-platform-007": [
+      "packages/core/src/auth/guard.matrix.test.ts",
+      "packages/core/src/api/admin-actions.test.ts"
+    ]
+  }
+}

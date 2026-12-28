@@ -4,7 +4,7 @@ Documento canónico para quien toque `apps/admin/src/components/landing/app-land
 `self-host-landing.tsx` (el proyecto). La landing es **contenido estático**: no lee la base de
 datos ni el estado de la instancia.
 
-- Spec: [`docs/superpowers/specs/2026-11-10-public-landing-design.md`](../superpowers/specs/2026-11-10-public-landing-design.md)
+- Spec viva: [`docs/specs/modules.md`](../specs/modules.md) (REQ-modules-005) · Spec histórica: [`docs/superpowers/specs/2026-11-10-public-landing-design.md`](../superpowers/specs/2026-11-10-public-landing-design.md) (archivo)
 - Mockups aprobados: [`docs/mockups/landing/`](../mockups/landing/README.md)
 - Contrato de módulos: [`docs/ai/module-system.md`](module-system.md)
 

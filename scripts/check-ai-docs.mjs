@@ -1,8 +1,22 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = process.cwd();
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+let root = process.cwd();
+for (let i = 0; i < args.length; i += 1) {
+  if (args[i] === "--root" && args[i + 1]) {
+    root = path.resolve(args[i + 1]);
+    i += 1;
+  }
+}
+if (args.length === 0) {
+  // Direct invocation from the repo: anchor to the script's repository so the
+  // check works from any working directory.
+  root = path.resolve(scriptDir, "..");
+}
 const errors = [];
 
 function read(relativePath) {

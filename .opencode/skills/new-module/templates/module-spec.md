@@ -1,10 +1,15 @@
 # Spec — Módulo `<key>`
 
 **Fecha:** <YYYY-MM-DD>
-**Estado:** Borrador para aprobación del usuario
+**Estado:** Delta de spec viva (se fusiona en `docs/specs/<área>.md`)
 **Paquete:** `packages/<key>/`
 **Manifest:** `packages/<key>/manifest.json` (contrato: `docs/ai/module-system.md`; esquema: `docs/ai/manifest.schema.json`)
 **Flujo:** `docs/flows/new-module.md` · **Feature base:** `docs/flows/feature.md`
+
+## Supuestos y decisiones
+
+- **Supuesto:** <lo que se asume; default aplicado>
+- **Preguntas al propietario (solo si cambian el diseño):** <ninguna | pregunta con recomendación>
 
 ## 1. Objetivo y límites de v1
 
@@ -41,8 +46,15 @@
 - `README.md` (obligatorio), `docs/api.md`, `docs/mcp.md`, `docs/settings.md`,
   `docs/events.md` — cada nombre declarado en el manifest debe aparecer en su documento.
 
-## 6. Criterios de aceptación
+## 6. Criterios de aceptación (Given/When/Then por requisito)
 
-- <criterios verificables, uno por línea>
+### REQ-<área>-NNN — <título>
+
+- **Given** <contexto>
+- **When** <acción>
+- **Then** <resultado verificable>
+
+- Trazabilidad: añade el test a `docs/specs/traceability.json`.
+- Registro de la tarea: `docs/tasks/changes/<slug>.md`.
 - Instalación/activación/desinstalación coherentes con el contrato.
 - `i18n:check`, validación del manifest y tests de RLS en verde.

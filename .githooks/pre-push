@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Scope-aware checks for the branch being pushed (everything touched vs
+# origin/staging). Heavy checks (Android build, db-tests, admin build) stay in CI.
+# Override the base with VALIDATION_BASE=<ref>.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+if [ -f scripts/validation-plan.mjs ]; then
+  node scripts/validation-plan.mjs --base "${VALIDATION_BASE:-origin/staging}" --tier push --run
+fi

@@ -99,7 +99,7 @@ class ApiKeysStateTest {
             ApiKeys.meta(delegated, AppStrings.en, Locale.US, ZoneOffset.UTC),
         )
         val spanish = ApiKeys.meta(service, AppStrings.es, Locale.forLanguageTag("es-ES"), ZoneOffset.UTC)
-        assertTrue(spanish, spanish.startsWith("Servicio · 2 permisos · caduca el "))
+        assertTrue(spanish, spanish.startsWith("Servicio · 2 permisos · vence el "))
         assertFalse(spanish.contains("service"))
     }
 

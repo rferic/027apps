@@ -4,7 +4,7 @@ Definición completa del flujo de integración y entrega de 027Apps. Se define e
 
 | Pieza | Estado |
 |---|---|
-| Gates de CI (`admin`, `android`, `guard-secrets`, `ai-docs`) | Implementado (`.github/workflows/ci.yml`) |
+| Gates de CI (`admin`, `android`, `supabase`, `guard-secrets`, `commitlint`, `ai-docs`) | Implementado (`.github/workflows/ci.yml`) |
 | Release firmado de Android en tag `v*` | Activo: Environment `release` con los secrets del keystore y releases firmadas publicadas (p. ej. `v0.27.38`, `027apps-v0.27.38.apk`) (ver [Puerta de usuario (ejecutada)](#puerta-de-usuario-ejecutada)) |
 | Keep-alive diario | Activo (`.github/workflows/keep-alive.yml`) con `PROD_URL`; `workflow_dispatch` en verde el 2026-11-10 |
 | `commitlint` | Implementado (`.github/workflows/ci.yml`, config `.commitlintrc.json`); valida el título del PR |
@@ -44,15 +44,35 @@ Todos corren en `ubuntu-24.04` (imagen fijada explícitamente) con permisos `con
 
 | Job | Pasos | Quién lo ejecuta | Qué verifica |
 |---|---|---|---|
-| `admin` | checkout → pnpm (versión de `packageManager`) → Node 22 con caché → `pnpm install --frozen-lockfile` → `lint` → `tsc` → `test` → `i18n:check` → `check:landing` → validación de `packages/*/manifest.json` (contrato, docs, digests) → `build` → `check:openapi` (documento al día + paridad `route.ts` ↔ registro) | GitHub Actions | El lockfile está sincronizado; ESLint, tipos (`next typegen && tsc --noEmit`), vitest y `next build` pasan. El OpenAPI generado coincide con el de `docs/api/openapi.json` y toda ruta de `apps/admin/src/app/api/v1/**` tiene operación (y viceversa). Sin env vars de Supabase: `/api/health` responde 503 `degraded`, es lo esperado y el job **no** debe tener secrets para "arreglarlo". |
+| `admin` | checkout → pnpm (versión de `packageManager`) → Node 22 con caché → `pnpm install --frozen-lockfile` → `lint` → `tsc` → `pnpm test (todos los paquetes excepto `db-tests`)` (todos los paquetes del workspace; un test rojo en cualquiera hace fallar el job) → `i18n:check` → `check:landing` → `build` → `check:openapi` (documento al día + paridad `route.ts` ↔ registro) → `check:traceability` → `check:docs-links` → `test:guardrails` | GitHub Actions | El lockfile está sincronizado; ESLint, tipos (`next typegen && tsc --noEmit`), vitest de todos los paquetes, `next build`, i18n, landing, OpenAPI, la trazabilidad requisito → test, los enlaces/jobs de la documentación activa y los tests negativos de los guards pasan. Sin env vars de Supabase: `/api/health` responde 503 `degraded`, es lo esperado y el job **no** debe tener secrets para "arreglarlo". |
 | `android` | checkout → JDK 17 (temurin) → Android SDK con licencias aceptadas (`android-actions/setup-android`; AGP descarga la plataforma 37) → `gradle/actions/setup-gradle` (caché; `apps/android/gradle.properties` sube el heap del daemon a 3 GB porque D8 se quedaba sin memoria con el valor por defecto en los runners) → `./gradlew :app:testDebugUnitTest :app:assembleDebug` → sube el artifact `apk-debug` | GitHub Actions | Tests unitarios pasan, el APK debug se genera y queda descargable 90 días (retención por defecto) para probar el PR en un dispositivo. |
-| `supabase` | checkout → pnpm (versión de `packageManager`) → Node 22 con caché → `supabase/setup-cli` (fijado por SHA) → `supabase start` (arranca el stack local y aplica las migraciones) → `pnpm --filter db-tests test` con `SUPABASE_DB_URL` apuntando a `127.0.0.1:54322` | GitHub Actions | Las migraciones se aplican limpias sobre el stack local y la suite de aislamiento RLS pasa al 100 %. No usa el proyecto cloud ni secretos; la guarda de `pg.ts` rechaza cualquier URL que no sea local. |
-| `guard-secrets` | checkout → script que falla si git rastrea `.env*` (salvo `*.example`), `*.jks`/`*.keystore`/`*.p12`/`*.pem`/`*.key`/`*.p8`, `google-services.json`, o si el árbol contiene valores con forma de secreto (`sbp_…`, `sb_secret_…`, cualquier JWT —las claves anon/service de Supabase lo son—, `SERVICE_ROLE_KEY=<valor>`, bloques `-----BEGIN … PRIVATE KEY-----`, claves de máquina `027_svc_…`/`027_usr_…`, `SETTINGS_ENCRYPTION_KEY=<valor>`, `PROVIDER_TOKEN_KEY=<valor>` y `VAPID_PRIVATE_KEY=<valor>`) | GitHub Actions | Ningún secreto ni keystore se ha colado en git. Solo imprime **nombres de archivo**, nunca el contenido que coincide. Los patrones usan clases de caracteres que impiden que coincidan con su propio texto en `ci.yml`, así que no hace falta excluir el directorio de workflows. |
+| `supabase` | checkout → pnpm → Node 22 con caché → `supabase/setup-cli` (fijado por SHA) → `supabase start` (arranca el stack local y aplica las migraciones) → `pnpm --filter db-tests test` con `SUPABASE_DB_URL` apuntando a `127.0.0.1:54322` → arranca el panel contra el stack → **`bash scripts/verify-local.sh http://127.0.0.1:3003`** → flujos de invitación (`qa-invitations.sh`) y navegador (Playwright) | GitHub Actions | Las migraciones se aplican limpias sobre el stack local, la suite de aislamiento RLS pasa al 100 % y la verificación previa a la entrega (`verify-local.sh`: módulos instalados enteros, páginas del panel, API con sesión, camino feliz de Finanzas y páginas públicas) también. No usa el proyecto cloud ni secretos; la guarda de `pg.ts` rechaza cualquier URL que no sea local. |
+| `guard-secrets` | checkout → `bash scripts/check-secrets.sh` (el mismo script que `pnpm check:secrets`, con tests negativos en `scripts/__tests__/guardrails.test.mjs`): falla si git rastrea `.env*` (salvo `*.example`), `*.jks`/`*.keystore`/`*.p12`/`*.pem`/`*.key`/`*.p8`, `google-services.json`, o si el árbol contiene valores con forma de secreto (`sbp_…`, `sb_secret_…`, cualquier JWT —las claves anon/service de Supabase lo son—, `SERVICE_ROLE_KEY=<valor>`, bloques `-----BEGIN … PRIVATE KEY-----`, claves de máquina `027_svc_…`/`027_usr_…`, `SETTINGS_ENCRYPTION_KEY=<valor>`, `PROVIDER_TOKEN_KEY=<valor>` y `VAPID_PRIVATE_KEY=<valor>`) | GitHub Actions | Ningún secreto ni keystore se ha colado en git. Solo imprime **nombres de archivo**, nunca el contenido que coincide. Los patrones usan clases de caracteres que impiden que coincidan con su propio texto en `ci.yml`, así que no hace falta excluir el directorio de workflows. |
 | `commitlint` | checkout → Node 22 → `commitlint` (versiones fijadas, vía `npx`) sobre el título del PR, pasado por variable de entorno | GitHub Actions | El título del PR cumple Conventional Commits (`feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`, `perf`, `build`). Solo corre en `pull_request`; en push/tag se omite. Como el squash merge usa el título como mensaje del commit en `staging`, validar el título es validar el commit. Renombrar el PR (`edited`) relanza el CI y el `concurrency` cancela la ejecución anterior. |
-| `ai-docs` | checkout → Node 22 → `node scripts/check-ai-docs.mjs` | GitHub Actions | La versión del manifest coincide entre `docs/ai/manifest.schema.json` y `docs/ai/module-system.md`, y `AGENTS.md`, `CLAUDE.md`, `.opencode`, `.claude` y `.agents` apuntan a la fuente canónica. Sin secretos. |
+| `ai-docs` | checkout → Node 22 → `node scripts/check-ai-docs.mjs` → `node scripts/check-traceability.mjs` → `node scripts/check-docs-links.mjs` → `node --test scripts/__tests__/*.test.mjs` | GitHub Actions | La versión del manifest coincide entre `docs/ai/manifest.schema.json` y `docs/ai/module-system.md`; `AGENTS.md`, `CLAUDE.md`, `.opencode`, `.claude` y `.agents` apuntan a la fuente canónica; la spec viva está trazada a tests existentes; los enlaces, rutas, jobs y scripts citados en la documentación activa existen; y los tests negativos de los guards (secretos, BD destructiva, docs de IA, trazabilidad, docs-links, planner) pasan. Sin secretos. |
 | `release` | solo en tag `v*`, y solo si el commit etiquetado es ancestro de `origin/main` (`git merge-base --is-ancestor "$GITHUB_SHA" origin/main`, con `fetch-depth: 0`; si no, el job falla antes de tocar secrets); corre en el Environment `release`; ver [Distribución Android](#distribución-android-y-actualizaciones) | GitHub Actions | APK firmado y publicado. |
 
 Los checks `admin`, `android`, `supabase`, `guard-secrets`, `commitlint` y `ai-docs` son los que se marcarán como requeridos en la protección de `staging` y de `main` (junto con el check de Vercel).
+
+### Guardrails locales y planner de validación
+
+- **Hooks**: `.githooks/pre-commit` y `.githooks/pre-push` se instalan una vez por checkout con
+  `pnpm hooks:install` (`git config core.hooksPath .githooks`). `pre-commit` ejecuta solo los checks
+  baratos aplicables a lo preparado (`secrets`, `destructive-db`, `docs:links`, `traceability`,
+  `ai:docs`…); `pre-push` ejecuta los del tier push aplicables al diff contra `origin/staging`
+  (lint/tsc/tests de los paquetes tocados, `i18n:check`, `landing`, `openapi`, `android:changelog`…).
+  Nunca bloquean por checks de áreas que no se tocaron; lo pesado (build de admin, Android,
+  `db-tests`) queda para CI. Ver [`pre-delivery-verification.md`](pre-delivery-verification.md).
+- **Planner**: `pnpm validation:plan [--base origin/staging] [--files ...] [--tier commit|push]`
+  mapea los ficheros tocados a los checks obligatorios; `--run` los ejecuta, `--evidence <fichero>`
+  guarda el resultado y `--verify <fichero>` falla si falta evidencia de algún check requerido o si
+  alguno no pasó. Lo usan los hooks y la verificación previa; los tests propios del planner están en
+  `scripts/__tests__/guardrails.test.mjs`.
+- **Baseline verde**: el job `admin` ejecuta los tests de todos los paquetes del workspace (excepto
+  `db-tests`, que necesita el stack y corre en `supabase`); cualquier test rojo, preexistente o
+  nuevo, hace fallar el CI. Los dos tests preexistentes que fallaban en `packages/finances`
+  (`movements.test.ts`, `movements-bulk.test.ts`) quedaron corregidos en `3b9e3a95`; no hay tests
+  cuarentenados.
 
 ## Secretos
 
@@ -235,7 +255,7 @@ Un fork (o un PR desde un fork) no tiene secrets. Resultado esperado, sin fallos
 
 | Pieza | Comportamiento en fork |
 |---|---|
-| `admin`, `android`, `guard-secrets`, `ai-docs` | Se ejecutan completos (no necesitan secrets) |
+| `admin`, `android`, `supabase`, `guard-secrets`, `commitlint`, `ai-docs` | Se ejecutan completos (no necesitan secrets) |
 | `release` | Con `github.event.repository.fork == true` y sin keystore: aviso `::notice::` y todos los pasos de build/publicación se omiten; el job termina en verde |
 | `keep-alive` | Los workflows programados vienen deshabilitados en forks; si se lanza a mano, `PROD_URL` vacío omite el ping |
 | Vercel | No está conectado en el fork: no hay deploy |

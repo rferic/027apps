@@ -1,9 +1,21 @@
 # Estrategia de testing
 
 **Fecha:** 2026-10-25
-**Estado:** Borrador para aprobación del usuario
-**Base:** [spec de diseño §4](../superpowers/specs/2026-10-24-027apps-design.md) (RLS en todas las tablas + suite de aislamiento) · [§7 stack](../superpowers/specs/2026-10-24-027apps-design.md) (Vitest, Playwright, Detox/Maestro, Storybook) · [§12](../superpowers/specs/2026-10-24-027apps-design.md) (algoritmos portados con tests propios) · [ADR 0004](0004-bordes-y-capa-de-aplicacion.md) (tests a dos niveles: caso de uso y puerta) · [ADR 0007](0007-manejo-de-errores.md) (tests de puerta: envelope + sin fuga de internos) · [ADR 0008](0008-fechas-y-moneda.md) (helpers de dinero testeados, check i18n) · [DoD](../conventions/definition-of-done.md) (TDD, `adrs:` en frontmatter)
-**Resuelve:** el ítem «Estrategia de testing: unit/integración/E2E/RLS/visual, coverage mínimo, fixtures» del backlog de la [spec de diseño §11](../superpowers/specs/2026-10-24-027apps-design.md)
+**Estado:** Vigente (actualizada 2026-12-28; sustituye el borrador de 2026-10-25)
+**Base:** [spec de diseño §4](../superpowers/specs/2026-10-24-027apps-design.md) (archivo histórico) · [ADR 0004](../adr/0004-bordes-y-capa-de-aplicacion.md) (tests a dos niveles: caso de uso y puerta) · [ADR 0007](../adr/0007-manejo-de-errores.md) (tests de puerta: envelope + sin fuga de internos) · [ADR 0008](../adr/0008-fechas-y-moneda.md) (helpers de dinero testeados, check i18n) · [DoD](../conventions/definition-of-done.md) (TDD, `adrs:` en frontmatter) · [spec viva](../specs/README.md) (requisito → test)
+**Resuelve:** el ítem «Estrategia de testing: unit/integración/E2E/RLS/visual, coverage mínimo, fixtures» del backlog de la spec de diseño §11.
+
+**Estado de implantación (2026-12-28):** lo que existe hoy y dónde corre; lo que sigue pendiente se
+marca como tal.
+
+| Pieza | Estado | Dónde corre |
+|---|---|---|
+| Unit + integración de paquetes y admin (Vitest) | Activo | Job `admin`: `pnpm test (todos los paquetes excepto `db-tests`)` (todos los paquetes) |
+| RLS e integración contra Postgres (Vitest + `pg`) | Activo | Job `supabase`: `pnpm --filter db-tests test` contra el stack local limpio; resuelve credenciales con `supabase status` si no hay `.env.local` (`scripts/__tests__/guardrails.test.mjs`) |
+| E2E web (Playwright, Chromium) | Activo | Job `supabase`: `pnpm --filter admin e2e` con `E2E_BASE_URL` (ver `apps/admin/e2e/`) |
+| E2E móvil (Maestro) | Pendiente | No configurado; el job `android` ejecuta tests unitarios y `assembleDebug` |
+| Visual/Storybook | Pendiente | No configurado; hay tests de contraste y tokens (`apps/admin/src/design-tokens.test.ts`) |
+| Coverage con umbral | Pendiente de configurar en Vitest | La tabla de §4 es el objetivo; el CI todavía no impone porcentajes |
 
 ## 1. Principios
 
@@ -21,10 +33,10 @@ La arquitectura de capa de aplicación (ADR 0004) fija el esqueleto: los tests s
 | **Unit (dominio/casos de uso)** | Reglas de negocio, invariantes, transacciones, redondeo/conversión de dinero (ADR 0008), helpers | Vitest | `packages/*` |
 | **Unit (componentes)** | Componentes del DS con sus estados (loading/error/empty), a11y básica | Vitest + Testing Library + Storybook | `apps/admin` |
 | **Integración (puertas)** | Contrato zod en el borde, autorización (`authorize(caller, scopes)`), representación del recurso, envelope de errores y **ausencia de fuga de internos** (ADR 0007), mapeo HTTP | Vitest (route handlers con request fabricados; sin levantar servidor) | `apps/admin` + `packages/*` |
-| **RLS/aislamiento** | **D2**: suite SQL por tabla (un miembro del grupo A **no** puede leer/escribir/unirse a lo del grupo B; cada tabla con `group_id` scoped) **+ script de aislamiento con dos grupos** que siembra dos grupos con datos que comparten emails/fechas y verifica la separación de punta a punta (RLS **y** contrato de la API: nunca se filtra el grupo vecino) | Supabase local (tests SQL unit de políticas RLS + script) | CI — job `supabase`/`rls` a añadir en infra (hoy no existe; `cicd.md` se actualiza al añadirlo) |
-| **E2E web** | **C1 — smoke mínimo**: login, wizard de instalación, invitación, revocar dispositivo. Puerta abierta a listados (DataTable/KPI con datos vivos) cuando el admin tenga su primer listado real | Playwright (proyecto `web`, dentro de la config de `apps/admin`) | CI + preview del PR |
-| **E2E móvil** | Flujos críticos del móvil (emparejamiento por invitación, ver gastos al instante con realtime, login una vez) | **Maestro** (elegido, 2026-10-25; Detox solo si la suite E2E móvil crece y lo justifica — decisión aplazada, no cerrada) | CI (job `android`) |
-| **Visual/regresión** | Componentes del DS en claro/oscuro, contraste (no hardcodear colores; tokens semánticos) | Storybook (interaction tests) + snapshot ligero | CI |
+| **RLS/aislamiento** | **D2**: suite SQL por tabla (un miembro del grupo A **no** puede leer/escribir/unirse a lo del grupo B; cada tabla con `group_id` scoped) **+ script de aislamiento con dos grupos** que siembra dos grupos con datos que comparten emails/fechas y verifica la separación de punta a punta (RLS **y** contrato de la API: nunca se filtra el grupo vecino) | Supabase local (tests de políticas RLS + script) | CI — job `supabase`: `pnpm --filter db-tests test` (la suite RLS vive en `packages/db-tests/src/rls/`) |
+| **E2E web** | Smoke y flujos reales: invitación, panel, landing, consentimiento OAuth, cliente web (`apps/admin/e2e/*.spec.ts`) | Playwright (Chromium, config en `apps/admin/playwright.config.ts`) | Job `supabase` (`pnpm --filter admin e2e`) + preview del PR |
+| **E2E móvil** | Flujos críticos del móvil (emparejamiento por invitación, ver gastos al instante con realtime, login una vez) | **Maestro** (elegido, 2026-10-25; pendiente de configurar — Detox solo si la suite E2E móvil crece) | Pendiente de CI |
+| **Visual/regresión** | Componentes del DS en claro/oscuro, contraste (no hardcodear colores; tokens semánticos) | Storybook (interaction tests, pendiente) + tests de contraste/tokens | Parcial en CI |
 
 **Estrategia por capa de la API** (ADR 0004):
 - **Caso de uso**: se testea sin HTTP (entrada + dependencias inyectadas). Cubre las reglas de negocio y el comportamiento transaccional (rollback si lanza, efectos externos tras el commit).
@@ -50,7 +62,7 @@ La spec §7 deja "coverage con umbral (se fija en el primer sprint)": este docum
 | E2E (web/móvil) | No coverage; **caminos críticos obligatorios** | Los E2E no miden cobertura, cubren flujos |
 | Global de `apps/admin` | Sin umbral global concreto en v1 | Evita falsa seguridad: se garantiza por las capas de arriba, no por un número global |
 
-Los umbrales se aplican por **conjunto de archivos** (coverage de Vitest por path), no al proyecto entero, para que no se diluyan. El CI falla bajo el umbral en el job `admin` (que ejecuta Vitest). El job `android` corre `:app:testDebugUnitTest` (tests unitarios Kotlin, sin cobertura); si algún día se fija cobertura Kotlin, se añade con su umbral propio.
+Los umbrales se aplican por **conjunto de archivos** (coverage de Vitest por path), no al proyecto entero, para que no se diluyan. **Pendiente de configurar en Vitest**: hoy el job `admin` ejecuta todos los tests del workspace pero no impone porcentajes. El job `android` corre `:app:testDebugUnitTest` (tests unitarios Kotlin, sin cobertura); si algún día se fija cobertura Kotlin, se añade con su umbral propio.
 
 ## 5. Cumplimiento de ADRs en los tests (lo mecánico de cada decisión)
 

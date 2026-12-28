@@ -10,8 +10,8 @@ implementar un módulo en dos sitios y olvidar el tercero.
 **Todo cambio en un módulo declara las tres superficies, cambien o no.**
 
 1. Antes de tocar un módulo, escribe las tres: panel, app Android y PWA.
-2. En la tarea, una línea por superficie: qué cambia, o «no cambia» con el motivo. «No aplica» es una
-   respuesta válida; el silencio no.
+2. En la tarea (`docs/tasks/changes/<slug>.md`, sección «Superficies»), una línea por superficie: qué
+   cambia, o «no cambia» con el motivo. «No aplica» es una respuesta válida; el silencio no.
 3. Si algo cambia en un cliente y no en otro, se decide y se escribe en la spec o en la tarea
    **antes** de implementarlo, no se descubre después.
 4. Una cadena nueva va a los nueve idiomas, venga del cliente que venga. No hay cadenas «solo de la
