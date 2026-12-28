@@ -253,6 +253,25 @@ describe("ProviderConsumptionPanel credentials", () => {
     expect(firstButton(html, "Remove credentials")).not.toContain('disabled=""');
   });
 
+  it("confirms removing credentials with the filled danger button in the dialog", () => {
+    const html = render(
+      view({
+        state: "ok",
+        readAt: NOW,
+        credentials: {
+          suffix: "9876",
+          updatedAt: "2026-12-25T12:00:00.000Z",
+          updatedByName: "Owner",
+        },
+      }),
+    );
+
+    expect(html).toMatch(
+      /<button[^>]*class="[^"]*bg-destructive[^"]*text-destructive-foreground[^"]*"[^>]*>\s*Remove credentials\s*<\/button>/,
+    );
+    expect(html).not.toContain("app-btn");
+  });
+
   it("stretches the token field across the card to align with the labels and dock", () => {
     const html = render(view());
 
