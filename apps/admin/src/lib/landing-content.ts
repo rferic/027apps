@@ -9,7 +9,13 @@
  * or when a card uses a string missing from the catalog or any locale.
  */
 
-export type LandingModuleKey = "owe-no" | "todo" | "finances" | "dates" | "papers";
+export type LandingModuleKey =
+  | "owe-no"
+  | "todo"
+  | "finances"
+  | "dates"
+  | "papers"
+  | "routines";
 
 export type LandingModuleStatus = "available" | "in-development" | "planned";
 
@@ -49,7 +55,8 @@ export interface LandingModule {
   tagline: string;
   description: string;
   features: string[];
-  showcase: LandingShowcase;
+  /** Real captures; `in-development`/`planned` cards have none. */
+  showcase?: LandingShowcase;
   /** One-line summary of the module card on `/self-host`. */
   selfHost: string;
 }
@@ -306,6 +313,26 @@ export function landingModules(t: LandingTranslator): LandingModule[] {
       selfHost: t(
         "Personal papers with closed categories, expiry dates, opt-in alerts and files encrypted only on Android.",
       ),
+    },
+    {
+      key: "routines",
+      status: "in-development",
+      surface: "both",
+      order: 6,
+      name: t("Routines"),
+      heroTabId: "routines",
+      tagline: t("Several times a day, marked together."),
+      description: t(
+        "Medication, baby care or household chores with several daily times and weekdays, shared marking and history. The Android app sounds an alarm; the web app only sends a push notification.",
+      ),
+      features: [
+        t("Several daily times and weekdays, with start date and optional end date"),
+        t("Done or not done for everyone, with personal snooze and dismiss"),
+        t("History with audited corrections and who marked each take"),
+        t("Android alarm; best-effort push on the web app"),
+        t("Panel, PWA, Android app, dashboard widgets and MCP tools"),
+      ],
+      selfHost: t("Shared routines with several daily times, take history and Android alarms."),
     },
   ];
 }

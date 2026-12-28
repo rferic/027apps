@@ -38,23 +38,31 @@ describe("landing content module", () => {
     );
   });
 
-  it("gives every available module its ficha and its real captures", () => {
+  it("gives every card its ficha, and captures only when available", () => {
     for (const card of modules) {
-      expect(card.status, card.key).toBe("available");
       expect(card.name.length, card.key).toBeGreaterThan(0);
       expect(card.tagline.length, card.key).toBeGreaterThan(0);
       expect(card.description.length, card.key).toBeGreaterThan(0);
       expect(card.selfHost.length, card.key).toBeGreaterThan(0);
       expect(card.features.length, card.key).toBeGreaterThanOrEqual(3);
+      expect(card.features.length, card.key).toBeLessThanOrEqual(5);
       expect(card.heroTabId.length, card.key).toBeGreaterThan(0);
-      const captures = [
-        card.showcase.hero.light,
-        card.showcase.hero.dark,
-        ...card.showcase.shots.flatMap((shot) => [shot.light, shot.dark]),
-      ];
-      expect(card.showcase.shots.length, card.key).toBeGreaterThan(0);
-      for (const capture of captures) {
-        expect(existsSync(join(publicRoot, capture)), `${card.key}: ${capture}`).toBe(true);
+      expect(["available", "in-development", "planned"], card.key).toContain(card.status);
+
+      if (card.status === "available") {
+        expect(card.showcase, card.key).toBeDefined();
+        const captures = [
+          card.showcase!.hero.light,
+          card.showcase!.hero.dark,
+          ...card.showcase!.shots.flatMap((shot) => [shot.light, shot.dark]),
+        ];
+        expect(card.showcase!.shots.length, card.key).toBeGreaterThan(0);
+        for (const capture of captures) {
+          expect(existsSync(join(publicRoot, capture)), `${card.key}: ${capture}`).toBe(true);
+        }
+      } else {
+        // `in-development` and `planned` cards have no captures nor mockups.
+        expect(card.showcase, card.key).toBeUndefined();
       }
     }
   });

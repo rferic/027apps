@@ -277,7 +277,7 @@ describe("routines module lifecycle and schema (T02)", () => {
         c,
         "select version, jobs, public_names, state from public.module_registry where key = 'routines'",
       );
-      expect(registry[0]?.version).toBe("1.0.0");
+      expect(registry[0]?.version).toBe("1.1.0");
       expect(registry[0]?.state).toBe("active");
       expect(registry[0]?.jobs).toEqual([
         { key: "tick", schedule: "*/5 * * * *", fn: "job_tick", timeout_seconds: 60 },
