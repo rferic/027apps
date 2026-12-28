@@ -112,8 +112,13 @@ CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_' || true)
 sql() { docker exec "$CONTAINER" psql -U postgres -d postgres -qAt -F $'\t' -c "$1" < /dev/null; }
 
 say "== instance $BASE_URL"
-code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/login" || true)"
-if [[ "$code" == "200" ]]; then pass "/login answers 200"; else fail "/login answers $code (dev server down?)"; fi
+# A fresh instance has no setup yet, so /login redirects to /setup; follow it.
+code="$(curl -sL -o "$WORK/page.html" -w '%{http_code}' "$BASE_URL/login" || true)"
+if [[ "$code" == "200" ]] && ! grep -qiE "Runtime error|Application error|does not exist" "$WORK/page.html"; then
+  pass "/login answers 200"
+else
+  fail "/login answers $code (dev server down or error page)"
+fi
 
 # Pages anyone reaches without a session. They are the ones an invitee or a
 # locked-out person sees first, so an error page there is a broken front door.

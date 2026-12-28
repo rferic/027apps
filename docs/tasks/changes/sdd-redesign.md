@@ -90,7 +90,12 @@ las decisiones de producto.
   propietario tiene fallos preexistentes de datos no limpios, documentados en
   `packages/db-tests/README.md`, y el CI la corre contra un stack nuevo. El caso «sin stack» lo cubre
   el test negativo del resolvedor.
-- `verify-local.sh` añadido al job `supabase`; su ejecución en CI se confirma en el PR.
+- `verify-local.sh` añadido al job `supabase`. Primera ejecución en CI (run 52261604657): los
+  jobs `admin`, `android`, `ai-docs`, `guard-secrets` y `commitlint` pasan; `supabase` falla en
+  `verify-local.sh` por `/login` 307 en una instancia nueva (redirige a `/setup`) y por faltar
+  `SETTINGS_ENCRYPTION_KEY` en el `.env.local` que crea el CI. Corregido: el script sigue la
+  redirección y comprueba la página final; el CI añade una clave de test determinista de 32 bytes
+  (no es un secreto real). Re-ejecución en el PR.
 
 ## Pendientes
 

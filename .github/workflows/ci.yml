@@ -120,11 +120,15 @@ jobs:
       - name: Start the panel against the local stack
         run: |
           umask 077
+          # Deterministic 32-byte key for the local CI stack only (never a real
+          # secret); Finances review tokens and settings encryption need it.
+          encryption_key=$(node -e 'process.stdout.write(Buffer.alloc(32, 7).toString("base64"))')
           cat > apps/admin/.env.local <<EOF
           NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL
           NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
           SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY
           SUPABASE_DB_URL=$SUPABASE_DB_URL
+          SETTINGS_ENCRYPTION_KEY=$encryption_key
           EOF
           (cd apps/admin && PORT=3003 pnpm dev > /tmp/panel.log 2>&1 &)
           for attempt in $(seq 1 45); do
