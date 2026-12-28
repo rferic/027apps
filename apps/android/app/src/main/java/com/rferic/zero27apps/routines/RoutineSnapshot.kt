@@ -125,6 +125,12 @@ class RoutineSnapshotStore private constructor(private val file: File) {
         }
     }
 
+    /** Deletes the private snapshot and its queue (sign-out or account change). */
+    @Synchronized
+    fun clear() {
+        if (file.exists()) file.delete()
+    }
+
     /** Read-modify-write under the same lock. */
     @Synchronized
     fun update(transform: (RoutineSnapshot) -> RoutineSnapshot): RoutineSnapshot {

@@ -67,6 +67,7 @@ internal fun moduleStatus(
         "finances" -> financesStatus(data, strings, locale, masked)
         "dates" -> datesStatus(data, strings)
         "papers" -> papersStatus(data, strings)
+        "routines" -> routinesStatus(data, strings)
         else -> genericStatus(data)
     }
 }
@@ -132,6 +133,25 @@ private fun papersStatus(data: JsonObject, strings: Strings): ModuleStatus {
     }
     val text = if (daysText != null) "$labelText: $title · $daysText" else "$labelText: $title"
     return ModuleStatus(text = text, urgent = days != null && days in 0..30)
+}
+
+private fun routinesStatus(data: JsonObject, strings: Strings): ModuleStatus {
+    val value = data.text("value")?.toIntOrNull()
+    val title = data.params()["title"]
+    return when (data.text("label")) {
+        "Pending today" -> when {
+            value == null || value <= 0 -> ModuleStatus(strings.routinesWidgetPendingTitle)
+            title.isNullOrBlank() ->
+                ModuleStatus(strings.routinesWidgetPendingDetail.replace("{count}", value.toString()))
+            else -> ModuleStatus("${strings.routinesWidgetPendingTitle}: $title")
+        }
+        "Next routine" -> when {
+            value != null && value <= 0 -> ModuleStatus(strings.routinesWidgetNoNext)
+            !title.isNullOrBlank() -> ModuleStatus("${strings.routinesWidgetNextTitle}: $title")
+            else -> genericStatus(data)
+        }
+        else -> genericStatus(data)
+    }
 }
 
 private fun genericStatus(data: JsonObject): ModuleStatus {

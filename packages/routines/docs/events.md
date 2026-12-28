@@ -33,9 +33,10 @@ generic text instead of the routine title.
 in one transaction:
 
 1. **Materialize today** for every routine that is not paused, whose date range
-   and ISO weekday match the local date of its own timezone, inserting
-   occurrences with `on conflict (routine_id, occurrence_date, scheduled_time)
-   do nothing`.
+   and ISO weekday match the local date of its own timezone, and that still has
+   at least one participant with a `user_id` (a routine orphaned by deleted
+   accounts is invisible and never materialised), inserting occurrences with
+   `on conflict (routine_id, occurrence_date, scheduled_time) do nothing`.
 2. **Expire** pending takes whose `scheduled_at + missed_after_minutes <=
    now()`, setting `state = 'missed'`, `resolved_at = scheduled_at +
    missed_after_minutes`, `resolved_by = null`, and inserting one

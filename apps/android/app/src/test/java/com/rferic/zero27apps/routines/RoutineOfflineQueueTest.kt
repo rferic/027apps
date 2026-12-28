@@ -155,6 +155,68 @@ class RoutineOfflineQueueTest {
     }
 
     @Test
+    fun `switching accounts discards the previous snapshot, queue, conflicts and alarms`() {
+        val previous = snapshot().let { base ->
+            val queued = RoutineOfflineQueue.request(
+                base,
+                RoutineOfflineQueue.newAction("resolve", "r1", "2026-06-15", "09:00", now, state = "done", id = "old-key"),
+                now,
+            )
+            queued.copy(
+                conflicts = listOf(RoutineConflict("r1", "2026-06-15", "09:00", winnerState = "done", winnerBy = "u2")),
+                alarmQueue = listOf(
+                    RoutinePlannedAlarm(
+                        routineId = "r1",
+                        title = "Vitamin",
+                        category = "medication",
+                        date = "2026-06-15",
+                        time = "09:00",
+                        scheduledAtMs = now,
+                        triggerAtMs = now,
+                        snoozed = false,
+                        soundEnabled = true,
+                        vibrateEnabled = true,
+                        tz = tz,
+                    ),
+                ),
+            )
+        }
+        val next = RoutineSync.forUser("u2", previous, "Luis")
+        assertEquals("u2", next.meUserId)
+        assertEquals("Luis", next.meName)
+        assertTrue(next.routines.isEmpty())
+        assertTrue(next.today.occurrences.isEmpty())
+        assertTrue(next.queue.isEmpty())
+        assertTrue(next.conflicts.isEmpty())
+        assertTrue(next.alarmQueue.isEmpty())
+        assertEquals(0L, next.lastSyncAt)
+
+        // Same account keeps its queue and settings; an unknown previous account adopts the id.
+        val same = RoutineSync.forUser("u1", previous, "Ana")
+        assertEquals(1, same.queue.size)
+        assertEquals("old-key", same.queue.single().id)
+        val adopted = RoutineSync.forUser("u1", RoutineSnapshot(), "Ana")
+        assertEquals("u1", adopted.meUserId)
+        assertEquals("Ana", adopted.meName)
+    }
+
+    @Test
+    fun `clearing the snapshot store removes the private file and its queue`() {
+        val dir = File(System.getProperty("java.io.tmpdir"), "routine-clear-${System.nanoTime()}").apply { mkdirs() }
+        val file = File(dir, "snapshot.json")
+        val store = RoutineSnapshotStore.forFile(file)
+        val action = RoutineOfflineQueue.newAction("resolve", "r1", "2026-06-15", "09:00", now, state = "done", id = "k-old")
+        store.write(RoutineOfflineQueue.request(snapshot(), action, now))
+        assertTrue(file.isFile)
+        store.clear()
+        assertFalse(file.exists())
+        assertTrue(store.read().queue.isEmpty())
+        assertTrue(store.read().routines.isEmpty())
+        // Clearing an absent file is a no-op.
+        store.clear()
+    }
+
+    @Test
     fun `flush sends queued actions in order with their idempotency key and marked_at`() = runTest {
         val seen = mutableListOf<Triple<String, String?, String>>()
         val api = client { path, headers, body ->

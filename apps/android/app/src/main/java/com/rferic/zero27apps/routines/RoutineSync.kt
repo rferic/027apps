@@ -42,12 +42,24 @@ object RoutineSync {
      * actions and conflicts are never shown or flushed (spec R18, one active
      * session per device).
      */
-    fun forUser(userId: String?, snapshot: RoutineSnapshot): RoutineSnapshot =
-        if (!userId.isNullOrBlank() && snapshot.meUserId != null && snapshot.meUserId != userId) {
-            RoutineSnapshot(meUserId = userId)
-        } else {
-            snapshot
+    fun forUser(
+        userId: String?,
+        snapshot: RoutineSnapshot,
+        displayName: String? = null,
+    ): RoutineSnapshot {
+        val id = userId?.takeIf { it.isNotBlank() }
+        val name = displayName?.takeIf { it.isNotBlank() }
+        if (id != null && snapshot.meUserId != null && snapshot.meUserId != id) {
+            return RoutineSnapshot(meUserId = id, meName = name)
         }
+        val nextId = id ?: snapshot.meUserId
+        val nextName = name ?: snapshot.meName
+        return if (nextId == snapshot.meUserId && nextName == snapshot.meName) {
+            snapshot
+        } else {
+            snapshot.copy(meUserId = nextId, meName = nextName)
+        }
+    }
 
     suspend fun perform(
         api: ApiClient,
@@ -59,7 +71,7 @@ object RoutineSync {
         meName: String? = null,
     ): RoutineSyncResult {
         val stored = store.read()
-        var snapshot = forUser(meUserId, stored)
+        var snapshot = forUser(meUserId, stored, meName)
         // Spec R18: a different account owns this device now. Drop the previous
         // user's snapshot (routines, offline queue, conflicts, alarm queue) and
         // its pending alarm before flushing anything with the new credentials.

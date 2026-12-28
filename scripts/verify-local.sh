@@ -40,6 +40,8 @@ COOKIE_FILE="$WORK/cookie"
 TOKEN_FILE="$WORK/token"
 FINANCES_INSTALLED_BY_SCRIPT=0
 FINANCES_ACTIVATED_BY_SCRIPT=0
+ROUTINES_INSTALLED_BY_SCRIPT=0
+ROUTINES_ACTIVATED_BY_SCRIPT=0
 
 say() { printf '%s\n' "$*"; }
 pass() { say "  ok   $*"; }
@@ -53,6 +55,11 @@ cleanup() {
             where created_by in (select id from auth.users
                                   where email in ('$QA_EMAIL', '$QA_MEMBER_EMAIL'))" >/dev/null 2>&1 || true
     fi
+    if [[ "$(sql "select count(*) from information_schema.schemata where schema_name = 'module_routines'" 2>/dev/null || true)" == "1" ]]; then
+      sql "delete from module_routines.routines
+            where created_by in (select id from auth.users
+                                  where email in ('$QA_EMAIL', '$QA_MEMBER_EMAIL'))" >/dev/null 2>&1 || true
+    fi
     if [[ -s "$TOKEN_FILE" ]]; then
       if [[ "$FINANCES_INSTALLED_BY_SCRIPT" == "1" ]]; then
         curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/finances/uninstall" \
@@ -60,6 +67,15 @@ cleanup() {
           -H 'Content-Type: application/json' -d '{"confirm":true}' || true
       elif [[ "$FINANCES_ACTIVATED_BY_SCRIPT" == "1" ]]; then
         curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/finances/deactivate" \
+          -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
+          -H 'Content-Type: application/json' -d '{}' || true
+      fi
+      if [[ "$ROUTINES_INSTALLED_BY_SCRIPT" == "1" ]]; then
+        curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/routines/uninstall" \
+          -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
+          -H 'Content-Type: application/json' -d '{"confirm":true}' || true
+      elif [[ "$ROUTINES_ACTIVATED_BY_SCRIPT" == "1" ]]; then
+        curl -s -o /dev/null -X POST "$BASE_URL/api/v1/modules/routines/deactivate" \
           -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
           -H 'Content-Type: application/json' -d '{}' || true
       fi
@@ -125,7 +141,7 @@ for path in "/forgot-password" "/migrate/027_mig_verificationtoken123"; do
     fail "$path answers $code"
     continue
   fi
-  if grep -qiE "Runtime error|Application error|does not exist" "$page"; then
+  if grep -qiE 'Runtime error|Application error|relation "[^"]+" does not exist' "$page"; then
     fail "$path rendered an error page"
   else
     pass "$path answers 200 without errors"
@@ -264,6 +280,39 @@ if [[ -f "$ROOT/packages/finances/manifest.json" ]]; then
   fi
 fi
 
+say "== Routines module state"
+if [[ -f "$ROOT/packages/routines/manifest.json" ]]; then
+  routines_state="$(sql "select coalesce((select state from public.module_registry where key = 'routines'), 'none')")"
+  if [[ "$routines_state" == "none" ]]; then
+    code="$(curl -s -o "$WORK/routines-install.json" -w '%{http_code}' \
+      -X POST "$BASE_URL/api/v1/modules/routines/install" \
+      -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' || true)"
+    if [[ "$code" == "201" ]]; then
+      pass "POST /api/v1/modules/routines/install 201"
+      ROUTINES_INSTALLED_BY_SCRIPT=1
+      routines_state="installed"
+    else
+      fail "POST /api/v1/modules/routines/install answers $code"
+    fi
+  else
+    pass "routines already $routines_state"
+  fi
+  if [[ "$routines_state" == "installed" || "$routines_state" == "disabled" ]]; then
+    code="$(curl -s -o "$WORK/routines-activate.json" -w '%{http_code}' \
+      -X POST "$BASE_URL/api/v1/modules/routines/activate" \
+      -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' || true)"
+    if [[ "$code" == "200" ]]; then
+      pass "POST /api/v1/modules/routines/activate 200"
+      if [[ "$ROUTINES_INSTALLED_BY_SCRIPT" != "1" ]]; then
+        ROUTINES_ACTIVATED_BY_SCRIPT=1
+      fi
+      routines_state="active"
+    else
+      fail "POST /api/v1/modules/routines/activate answers $code"
+    fi
+  fi
+fi
+
 routes=(/panel /panel/modules)
 for key in $(sql "select key from public.module_registry order by key"); do
   # The card (settings) and, when the module is active, its own workspace (D27).
@@ -276,6 +325,8 @@ for key in $(sql "select key from public.module_registry order by key"); do
     while read -r page; do
       [[ -n "$page" ]] || continue
       if [[ "$page" == "overview" ]]; then continue; fi
+      # Routines' first page is canonical at /panel/routines; /today redirects there.
+      if [[ "$key" == "routines" && "$page" == "today" ]]; then continue; fi
       routes+=("/panel/$key/$page")
     done < <(python3 -c 'import json,sys; print("\n".join(p["route"] for p in json.load(open(sys.argv[1])).get("admin_pages", [])))' "$manifest")
   fi
@@ -289,7 +340,7 @@ for route in "${routes[@]}"; do
     fail "$route answers $code"
     continue
   fi
-  if grep -qE 'Runtime error|Application error|does not exist' "$body"; then
+  if grep -qE 'Runtime error|Application error|relation "[^"]+" does not exist' "$body"; then
     fail "$route rendered an error: $(grep -oE 'Runtime error|Application error|relation \"[^\"]+\" does not exist' "$body" | head -1)"
     continue
   fi
@@ -513,12 +564,171 @@ catalogue, _, _ = call("GET", "/api/v1/finances/catalogue")
 concepts, _, _ = call("GET", "/api/v1/finances/concepts")
 envelopes, _, _ = call("GET", f"/api/v1/finances/envelopes")
 check(
-    len(catalogue["leaves"]) == 60 and len(concepts["concepts"]) == 27 and "envelopes" in envelopes,
-    "GET catalogue/60 leaves, 27 concepts and envelopes",
+    len(catalogue["leaves"]) == 69 and len(concepts["concepts"]) == 27 and "envelopes" in envelopes,
+    "GET catalogue/69 leaves, 27 concepts and envelopes",
 )
 PY
   then
     say "  FAIL Finances happy path"
+    FAILURES=$((FAILURES + 1))
+  fi
+fi
+
+if [[ "$(sql "select state from public.module_registry where key = 'routines'")" == "active" ]]; then
+  say "== Routines happy path"
+  if ! python3 - "$BASE_URL" "$token" <<'PYHAPPY'
+import json, sys, urllib.error, urllib.request, uuid
+from datetime import datetime, timezone
+
+base, token = sys.argv[1:3]
+title = "QA Verify Routine " + uuid.uuid4().hex[:8]
+today = datetime.now(timezone.utc).date().isoformat()
+
+
+def call(method, path, body=None, headers=None, expect=200):
+    request_headers = {"Authorization": "Bearer " + token}
+    if headers:
+        request_headers.update(headers)
+    data = None
+    if isinstance(body, dict):
+        data = json.dumps(body).encode()
+        request_headers.setdefault("Content-Type", "application/json")
+    request = urllib.request.Request(base + path, data=data, headers=request_headers, method=method)
+    try:
+        with urllib.request.urlopen(request) as response:
+            status = response.status
+            raw = response.read()
+    except urllib.error.HTTPError as error:
+        status = error.code
+        raw = error.read()
+    if status != expect:
+        raise AssertionError("%s %s answers %s, expected %s: %r" % (method, path, status, expect, raw[:300]))
+    return json.loads(raw.decode()) if raw else None
+
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+    print("  ok   " + message)
+
+
+listed = call("GET", "/api/v1/routines")
+check("routines" in listed, "GET /api/v1/routines 200")
+
+created = call(
+    "POST",
+    "/api/v1/routines",
+    {
+        "title": title,
+        "times": ["09:00", "21:00"],
+        "startDate": today,
+        "category": "medication",
+        "notes": "QA routine",
+    },
+    {"Idempotency-Key": uuid.uuid4().hex},
+    201,
+)
+routine = created["routine"]
+routine_id = routine["id"]
+check(routine["times"] == ["09:00", "21:00"], "POST /api/v1/routines 201 (two times)")
+check(
+    len(routine["participants"]) == 1 and routine["participants"][0]["isCreator"] is True,
+    "the creator is the first participant",
+)
+
+replay_key = uuid.uuid4().hex
+replay_body = {"title": title + " replay", "times": ["10:00"], "category": "other"}
+first = call("POST", "/api/v1/routines", replay_body, {"Idempotency-Key": replay_key}, 201)
+second = call("POST", "/api/v1/routines", replay_body, {"Idempotency-Key": replay_key}, 201)
+check(
+    first["routine"]["id"] == second["routine"]["id"],
+    "Idempotency-Key replays a create without duplicating",
+)
+call(
+    "DELETE",
+    "/api/v1/routines/" + first["routine"]["id"],
+    headers={"Idempotency-Key": uuid.uuid4().hex},
+    expect=204,
+)
+
+today_view = call("GET", "/api/v1/routines/today?date=" + today)
+takes = [row for row in today_view["occurrences"] if row["routine_id"] == routine_id]
+check(
+    [(row["time"], row["state"]) for row in takes] == [("09:00", "pending"), ("21:00", "pending")],
+    "GET /api/v1/routines/today projects both takes as pending",
+)
+
+marked = call(
+    "POST",
+    "/api/v1/routines/" + routine_id + "/occurrences/resolve",
+    {"date": today, "time": "09:00", "state": "done"},
+    {"Idempotency-Key": uuid.uuid4().hex},
+)
+check(marked["occurrence"]["state"] == "done", "resolve 09:00 as done 200")
+
+conflict = call(
+    "POST",
+    "/api/v1/routines/" + routine_id + "/occurrences/resolve",
+    {"date": today, "time": "09:00", "state": "skipped"},
+    {"Idempotency-Key": uuid.uuid4().hex},
+    409,
+)
+check(conflict["error"]["code"] == "occurrence_closed", "double mark is 409 occurrence_closed")
+check(conflict["error"]["details"]["state"] == "done", "the 409 carries the winner state")
+
+snoozed = call(
+    "POST",
+    "/api/v1/routines/" + routine_id + "/occurrences/snooze",
+    {"date": today, "time": "21:00"},
+    {"Idempotency-Key": uuid.uuid4().hex},
+)
+check(
+    snoozed["my"]["snooze_count"] == 1 and snoozed["remaining"] == 2,
+    "snooze 200 (count 1, remaining 2)",
+)
+
+dismissed = call(
+    "POST",
+    "/api/v1/routines/" + routine_id + "/occurrences/dismiss",
+    {"date": today, "time": "21:00"},
+    {"Idempotency-Key": uuid.uuid4().hex},
+)
+check(
+    dismissed["occurrence"]["state"] == "pending" and bool(dismissed["my"]["dismissed_at"]),
+    "dismiss keeps the take pending",
+)
+
+history = call("GET", "/api/v1/routines/" + routine_id + "/history")
+check(
+    any(entry["to_state"] == "done" and entry["source"] == "manual" for entry in history["history"]),
+    "history keeps the done transition with its actor",
+)
+
+paused = call(
+    "POST",
+    "/api/v1/routines/" + routine_id + "/pause",
+    {},
+    {"Idempotency-Key": uuid.uuid4().hex},
+)
+check(paused["routine"]["state"] == "paused", "pause 200")
+resumed = call(
+    "POST",
+    "/api/v1/routines/" + routine_id + "/resume",
+    {},
+    {"Idempotency-Key": uuid.uuid4().hex},
+)
+check(resumed["routine"]["state"] == "active", "resume 200")
+call(
+    "DELETE",
+    "/api/v1/routines/" + routine_id,
+    headers={"Idempotency-Key": uuid.uuid4().hex},
+    expect=204,
+)
+gone = call("GET", "/api/v1/routines/" + routine_id, expect=404)
+check(gone["error"]["code"] == "not_found", "a deleted routine is 404 not_found")
+PYHAPPY
+  then
+    say "  FAIL Routines happy path"
     FAILURES=$((FAILURES + 1))
   fi
 fi

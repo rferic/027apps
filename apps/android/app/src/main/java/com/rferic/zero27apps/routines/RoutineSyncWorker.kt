@@ -124,7 +124,7 @@ class RoutineSyncWorker(
          */
         fun clear(context: Context) {
             cancel(context)
-            runCatching { RoutineSnapshotStore(context).write(RoutineSnapshot()) }
+            runCatching { RoutineSnapshotStore(context).clear() }
         }
     }
 }

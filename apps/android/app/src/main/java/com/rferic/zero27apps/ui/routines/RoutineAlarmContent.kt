@@ -3,6 +3,7 @@ package com.rferic.zero27apps.ui.routines
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.RoutineDto
-import com.rferic.zero27apps.ui.components.ModuleLogo
+import com.rferic.zero27apps.ui.icons.AppIcon
 import com.rferic.zero27apps.ui.i18n.routineStrings
 import com.rferic.zero27apps.ui.theme.LocalPalette
 
@@ -69,13 +70,14 @@ fun RoutineAlarmContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Spacer(Modifier.height(18.dp))
-        ModuleLogo(
-            url = null,
-            headers = emptyMap(),
-            size = 44.dp,
-            fallback = "Routines",
-            accent = palette.accent,
-        )
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(palette.accent.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            AppIcon(name = "routines-cycle", tint = palette.accent, size = 26.dp)
+        }
         Text(
             "Routines",
             fontSize = 13.sp,

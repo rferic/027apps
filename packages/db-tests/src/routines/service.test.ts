@@ -454,6 +454,69 @@ describe("routines service over Postgres", () => {
     });
   });
 
+  it("nulls user references when accounts are deleted and leaves orphan routines invisible and unmaterialised", async () => {
+    await inRollback(async (c) => {
+      const { ana, luis, marta } = await setup(c);
+      const deps = serviceDeps(c);
+      const routine = await createRoutine(deps, ana.id, {
+        title: "Shared",
+        times: ["09:00"],
+        startDate: today,
+        category: "medication",
+      });
+      await addParticipant(deps, ana.id, routine.id, luis.id);
+      await resolveOccurrence(deps, luis.id, routine.id, {
+        date: today,
+        time: "09:00",
+        state: "done",
+      });
+
+      // Deleting Luis's account keeps his participant row without a user and
+      // nulls whoever acted on the take: the routine and its history stay.
+      await query(c, "delete from auth.users where id = $1", [luis.id]);
+      const { rows: participants } = await query(
+        c,
+        `select user_id, is_creator from module_routines.routine_participants
+          where routine_id = $1 order by is_creator desc, user_id nulls last`,
+        [routine.id],
+      );
+      expect(participants).toEqual([
+        { user_id: ana.id, is_creator: true },
+        { user_id: null, is_creator: false },
+      ]);
+      const { rows: historyActor } = await query(
+        c,
+        `select actor_id from module_routines.routine_history where routine_id = $1`,
+        [routine.id],
+      );
+      expect(historyActor).toEqual([{ actor_id: null }]);
+      const detail = await getRoutineDetail(deps, ana.id, routine.id);
+      expect(detail.today).toMatchObject({ done: 1, total: 1 });
+
+      // With no participant that still has an account the routine is orphan:
+      // nobody sees it and the tick creates no takes for it.
+      const future = await createRoutine(deps, ana.id, {
+        title: "Orphan",
+        times: ["09:00"],
+        startDate: today,
+        category: "home",
+      });
+      await query(c, "delete from auth.users where id = $1", [ana.id]);
+      const listed = await listRoutines(deps, marta.id);
+      expect(listed.some((item) => item.id === routine.id || item.id === future.id)).toBe(false);
+      await query(c, "select set_config('app.module_settings', '{}', true)");
+      await c.query("set local search_path to module_routines");
+      await c.query("select job_tick()");
+      await c.query("set local search_path to public");
+      const { rows: occurrences } = await query(
+        c,
+        `select count(*)::int as n from module_routines.routine_occurrences where routine_id = $1`,
+        [future.id],
+      );
+      expect(occurrences[0]!.n).toBe(0);
+    });
+  });
+
   it("deletes the routine and cascades its rows", async () => {
     await inRollback(async (c) => {
       const { ana } = await setup(c);
