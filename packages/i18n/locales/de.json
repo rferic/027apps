@@ -2725,5 +2725,11 @@
   "{count} h ago": "vor {count} Std.",
   "{count} min ago": "vor {count} Min.",
   "Routine reminders": "Routinenerinnerungen",
-  "Routine updates": "Routinen-Updates"
+  "Routine updates": "Routinen-Updates",
+  "The routine creator cannot be removed": "Die erstellende Person der Routine kann nicht entfernt werden",
+  "Routine occurrence not found": "Routinen-Vorkommen nicht gefunden",
+  "The routine occurrence is still pending": "Das Routinen-Vorkommen ist noch offen",
+  "The routine occurrence is already closed": "Das Routinen-Vorkommen ist bereits abgeschlossen",
+  "Snooze limit reached": "Snooze-Limit erreicht",
+  "The routine is paused": "Die Routine ist pausiert"
 }

@@ -2725,5 +2725,11 @@
   "{count} h ago": "hace {count} h",
   "{count} min ago": "hace {count} min",
   "Routine reminders": "Recordatorios de rutinas",
-  "Routine updates": "Avisos de rutinas"
+  "Routine updates": "Avisos de rutinas",
+  "The routine creator cannot be removed": "No se puede quitar a la persona creadora de la rutina",
+  "Routine occurrence not found": "Toma de rutina no encontrada",
+  "The routine occurrence is still pending": "La toma de la rutina aún está pendiente",
+  "The routine occurrence is already closed": "La toma de la rutina ya está cerrada",
+  "Snooze limit reached": "Se alcanzó el límite de posposiciones",
+  "The routine is paused": "La rutina está pausada"
 }

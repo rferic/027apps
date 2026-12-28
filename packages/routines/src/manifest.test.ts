@@ -106,18 +106,52 @@ describe("routines manifest", () => {
     expect(parsed.scopes).toEqual(["routines:read", "routines:read_write"]);
     expect([...parsed.i18n].sort()).toEqual([...LOCALES].sort());
     expect(parsed.requires).toEqual([]);
-    expect(parsed.mcp_tools).toEqual([]);
     expect(parsed.admin_pages).toEqual([]);
     expect(parsed.admin_screens).toEqual([]);
     expect(parsed.app_actions).toEqual([]);
-    expect((manifest as Manifest).mcp).toBeUndefined();
     expect((manifest as Manifest).demo).toBeUndefined();
+    expect((manifest as Manifest).mcp).toMatchObject({
+      description:
+        "Family routines with several daily times, shared take marking and an alarm on Android.",
+    });
+    expect((manifest as Manifest).mcp_tools).toHaveLength(8);
+    const tools = (manifest as Manifest).mcp_tools as {
+      name: string;
+      kind: string;
+      exposure: string;
+      scopes: string[];
+      audience: string;
+    }[];
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "routines_correct",
+      "routines_create",
+      "routines_delete",
+      "routines_history",
+      "routines_list",
+      "routines_mark",
+      "routines_today",
+      "routines_update",
+    ]);
+    for (const tool of tools) {
+      expect(tool.audience).toBe("user");
+      expect(tool.scopes).toEqual([
+        tool.kind === "read" ? "routines:read" : "routines:read_write",
+      ]);
+      expect(tool.exposure).toBe(
+        tool.name === "routines_history" || tool.name === "routines_delete"
+          ? "optional"
+          : "default",
+      );
+    }
   });
 
   it("stands alone: no dependency on another module or another module schema", () => {
     expect(manifest.requires ?? []).toEqual([]);
     for (const migration of manifest.migrations) {
-      const sql = readFileSync(resolve(ROOT, migration.up), "utf8");
+      const sql = readFileSync(resolve(ROOT, migration.up), "utf8").replaceAll(
+        "app.module_settings",
+        "app.settings",
+      );
       expect(sql).not.toMatch(/\bmodule_(?!routines\b)[a-z0-9_]+\b/);
     }
   });
@@ -213,9 +247,11 @@ describe("routines manifest", () => {
       expect(up, signature).toContain(signature);
     }
     expect(up).toContain("routine_weekdays_valid(days smallint[]) returns boolean language sql immutable");
-    expect(up).toContain("jsonb_build_object('notices', '[]'::jsonb)");
     expect(up).toContain("'label', 'Next routine'");
     expect(up).toContain("'label', 'Pending today'");
+    expect(up).toContain("'type', 'routines.take'");
+    expect(up).toContain("'auto_missed'");
+    expect(up).toContain("interval '5 minutes'");
   });
 
   it("reverses 1.0.0 in dependency order and drops every routine function", () => {

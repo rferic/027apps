@@ -5,12 +5,14 @@ Android alarms. The technical module key is `routines`; the public name is
 **Routines** in all nine languages (it is a brand, never translated); the
 canonical API base is `/api/v1/routines`.
 
-This package currently ships the 1.0.0 module contract (T02) and the pure
-occurrence domain (T03). It is temporarily marked `027apps.devOnly` in its
-`package.json` so it stays out of the production module catalogue until T07
-adds its public landing card and real captures (T02 ships no UI or landing). The service, API, job body, outbox, Web Push, OpenAPI
-and MCP tools arrive in T04; Android in T05; panel and PWA UI in T06; demo,
-landing and final documentation in T07.
+This package ships the 1.0.0 module contract (T02), the pure occurrence domain
+(T03) and the application layer (T04): service use cases, `/api/v1/routines`,
+the complete `job_tick` and widget bodies, the courtesy outbox, Web Push data
+mapping, OpenAPI and the eight MCP tools. It is temporarily marked
+`027apps.devOnly` in its `package.json` so it stays out of the production
+module catalogue until T07 adds its public landing card and real captures.
+Android arrives in T05; panel and PWA UI in T06; demo, landing and final
+documentation in T07.
 
 ## Requirements
 
@@ -61,12 +63,19 @@ row.
 - **Storage model**: one occurrence per `(routine, local date, local time)`;
   global state shared by participants; personal snooze/dismiss state separate;
   append-only history that cascades with the routine.
+- **Service, API and MCP** (`src/service.ts`, `src/usecases/`,
+  `src/store/postgres.ts`): create, list, today, detail, history, update,
+  delete, pause, resume, participants, leave, preferences, resolve, correct,
+  snooze and dismiss over the domain. Every read filters by membership; write
+  routes and MCP tools share the same use cases and accept an `Idempotency-Key`
+  (or MCP `idempotency_key`). See `docs/api.md`, `docs/mcp.md` and
+  `docs/events.md`.
 - **Authorisation**: service-only RLS; the module service filters every read
-  and write by participation. The API gate adds module access and scopes in
-  T04.
+  and write by participation and checks module access. The API gate adds module
+  access and scopes (`routines:read` / `routines:read_write`).
 
 ## Surfaces (client parity)
 
-T02 and T03 change no client UI: panel, Android and PWA are declared as
-"no change in this task; UI arrives in T05/T06". The pure domain and the shared
-DST table are ready for the Android engine in T05.
+T04 changes no client UI yet: the panel and PWA consume the service/API and the
+Android app consumes the API and shared DST table in T05/T06. The API and MCP
+contracts, demo (T07) and the three surfaces are declared in the sprint README.

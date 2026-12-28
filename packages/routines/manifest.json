@@ -17,8 +17,8 @@
       "version": "1.0.0",
       "up": "./sql/001-init.sql",
       "down": "./sql/001-init.down.sql",
-      "digest": "sha256:47903e10a1711a4cb7bddf1105bb92aa10d08afeecfd1e8aa586be178057b2a3",
-      "down_digest": "sha256:da27dcfc4f4dceb73cdd7670f09b5743ce97773c6ddbfb97ceabe9f84e3df59e"
+      "digest": "sha256:287f84a5c5c88c028a5209edb986dd17a07f44adf63fc16a47c4b87aa0723508",
+      "down_digest": "sha256:52daf29d4dd10e49f7656ac5171aadf9504532b642bc1729d6a6278db26f986b"
     }
   ],
   "settings": [
@@ -188,5 +188,124 @@
     "mcp": "docs/mcp.md",
     "settings": "docs/settings.md",
     "events": "docs/events.md"
-  }
+  },
+  "mcp": {
+    "description": "Family routines with several daily times, shared take marking and an alarm on Android.",
+    "questions": [
+      "Which routines do I have left today?",
+      "What is my next routine?",
+      "Mark the 21:00 routine as done."
+    ]
+  },
+  "mcp_tools": [
+    {
+      "name": "routines_list",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "default",
+      "description": "List the caller's routines (created or shared) with category, times, weekdays and state.",
+      "scopes": [
+        "routines:read"
+      ],
+      "examples": [
+        "Which routines do I take part in?",
+        "What routines do I have in the morning?"
+      ]
+    },
+    {
+      "name": "routines_today",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "default",
+      "description": "List today's routine takes with their state, time and who resolved them.",
+      "scopes": [
+        "routines:read"
+      ],
+      "examples": [
+        "Which routines do I have left today?",
+        "What did we mark as done today?"
+      ]
+    },
+    {
+      "name": "routines_history",
+      "kind": "read",
+      "audience": "user",
+      "exposure": "optional",
+      "description": "Read the transition history of one of the caller's routines.",
+      "scopes": [
+        "routines:read"
+      ],
+      "examples": [
+        "Who marked the 9:00 dose yesterday?"
+      ]
+    },
+    {
+      "name": "routines_create",
+      "kind": "write",
+      "audience": "user",
+      "exposure": "default",
+      "description": "Create a routine owned by the caller with one or more daily times and weekdays.",
+      "scopes": [
+        "routines:read_write"
+      ],
+      "examples": [
+        "Create a routine to give the baby vitamin D at 09:00 every day.",
+        "Add a routine for the laundry on Mondays and Thursdays at 18:00."
+      ]
+    },
+    {
+      "name": "routines_update",
+      "kind": "write",
+      "audience": "user",
+      "exposure": "default",
+      "description": "Edit a routine's title, times, weekdays, dates, category, notes or alarm settings, or pause and resume it.",
+      "scopes": [
+        "routines:read_write"
+      ],
+      "examples": [
+        "Move the evening dose to 21:30.",
+        "Pause the laundry routine for now."
+      ]
+    },
+    {
+      "name": "routines_mark",
+      "kind": "write",
+      "audience": "user",
+      "exposure": "default",
+      "description": "Mark a routine take as done or not done for everyone, recording who did it.",
+      "scopes": [
+        "routines:read_write"
+      ],
+      "examples": [
+        "Mark the 21:00 routine as done.",
+        "Mark the 09:00 dose as not done."
+      ]
+    },
+    {
+      "name": "routines_correct",
+      "kind": "write",
+      "audience": "user",
+      "exposure": "default",
+      "description": "Correct an already resolved take to another result; the correction is audited.",
+      "scopes": [
+        "routines:read_write"
+      ],
+      "examples": [
+        "I marked the 09:00 dose as done by mistake; change it to not done."
+      ]
+    },
+    {
+      "name": "routines_delete",
+      "kind": "write",
+      "audience": "user",
+      "exposure": "optional",
+      "description": "Delete a routine and its history.",
+      "scopes": [
+        "routines:read_write"
+      ],
+      "examples": [
+        "Delete the laundry routine."
+      ]
+    }
+  ]
 }

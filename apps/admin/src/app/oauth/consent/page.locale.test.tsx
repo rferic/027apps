@@ -52,6 +52,7 @@ const RENAMES: Record<string, string> = {
   finances: "Finanzas",
   dates: "Fechas",
   papers: "Papeles",
+  routines: "Routines",
 };
 
 beforeEach(() => {

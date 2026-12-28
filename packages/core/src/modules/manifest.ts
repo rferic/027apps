@@ -609,7 +609,8 @@ export function assertSafeModuleSql(sql: string, moduleKey: string): void {
     /\bset\s+(local\s+|session\s+)?search_path\b/i,
     /\bcopy\b/i,
     /\btruncate\s+public\b/i,
-    /\bdo\b/i,
+    // A bare `DO` block is forbidden; `ON CONFLICT ... DO NOTHING/UPDATE` is plain SQL.
+    /\bdo\b(?!\s+(?:nothing|update)\b)/i,
     /\bexecute\b/i,
     /\bsecurity\s+definer\b/i,
   ];

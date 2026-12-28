@@ -46,6 +46,9 @@ importers:
       '@027apps/papers':
         specifier: workspace:*
         version: link:../../packages/papers
+      '@027apps/routines':
+        specifier: workspace:*
+        version: link:../../packages/routines
       '@027apps/todo':
         specifier: workspace:*
         version: link:../../packages/todo
@@ -199,6 +202,9 @@ importers:
       '@027apps/papers':
         specifier: workspace:*
         version: link:../papers
+      '@027apps/routines':
+        specifier: workspace:*
+        version: link:../routines
       '@027apps/todo':
         specifier: workspace:*
         version: link:../todo
@@ -356,6 +362,9 @@ importers:
       '@027apps/core':
         specifier: workspace:*
         version: link:../core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: ^22.20.5

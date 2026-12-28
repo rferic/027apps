@@ -10,10 +10,16 @@
   "exports": {
     "./catalogue.js": "./src/catalogue.ts",
     "./domain/*.js": "./src/domain/*.ts",
-    "./types.js": "./src/types.ts"
+    "./types.js": "./src/types.ts",
+    "./schemas/*.js": "./src/schemas/*.ts",
+    "./resources/*.js": "./src/resources/*.ts",
+    "./store/*.js": "./src/store/*.ts",
+    "./usecases/*.js": "./src/usecases/*.ts",
+    "./service.js": "./src/service.ts"
   },
   "dependencies": {
-    "@027apps/core": "workspace:*"
+    "@027apps/core": "workspace:*",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

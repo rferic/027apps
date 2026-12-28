@@ -426,3 +426,139 @@ describe("push data map", () => {
     });
   });
 });
+
+describe("routines push data", () => {
+  it("routines.take maps routine, title, time, date, scheduled_at and category without notes", async () => {
+    const { data } = await pushDataFor(
+      claimedEvent({
+        type: "routines.take",
+        module_key: "routines",
+        target: "user",
+        subject_id: "u-1",
+        resource: {
+          routine_id: "routine-1",
+          title: "Medication",
+          time: "09:00",
+          date: "2026-04-12",
+          scheduled_at: "2026-04-12T07:00:00.000Z",
+          category: "medication",
+          notes: "secret note",
+        },
+      }),
+    );
+    expect(data).toEqual({
+      key: "push.routines_take",
+      module: "routines",
+      resource_id: "routine-1",
+      routine_id: "routine-1",
+      title: "Medication",
+      time: "09:00",
+      date: "2026-04-12",
+      scheduled_at: "2026-04-12T07:00:00.000Z",
+      category: "medication",
+    });
+    expect(data).not.toHaveProperty("notes");
+  });
+
+  it("routines.courtesy maps actor, state, title, time and date without notes", async () => {
+    const { data } = await pushDataFor(
+      claimedEvent({
+        type: "routines.courtesy",
+        module_key: "routines",
+        target: "user",
+        subject_id: "u-2",
+        resource: {
+          routine_id: "routine-1",
+          title: "Medication",
+          date: "2026-04-12",
+          time: "09:00",
+          state: "done",
+          actor_name: "Ana",
+          notes: "secret note",
+        },
+      }),
+    );
+    expect(data).toEqual({
+      key: "push.routines_courtesy",
+      module: "routines",
+      resource_id: "routine-1",
+      routine_id: "routine-1",
+      title: "Medication",
+      time: "09:00",
+      date: "2026-04-12",
+      state: "done",
+      actor: "Ana",
+      actor_name: "Ana",
+    });
+    expect(data).not.toHaveProperty("notes");
+  });
+
+  it("routes web subscriptions to sendWeb and native tokens to send by platform", async () => {
+    const realtime = realtimePort();
+    const push: PushPort = {
+      send: vi.fn().mockResolvedValue([]),
+      sendWeb: vi.fn().mockResolvedValue([]),
+    };
+    const db: QueryClient = {
+      async query(sql: string) {
+        if (sql.includes("set claimed_until = now()")) {
+          return {
+            rows: [
+              claimedEvent({
+                type: "routines.take",
+                module_key: "routines",
+                target: "user",
+                subject_id: "u-1",
+                resource: { routine_id: "routine-1", title: "Vitamin", time: "09:00", date: "2026-04-12" },
+              }),
+            ],
+          };
+        }
+        if (sql.includes("select distinct d.push_token") && sql.includes("d.user_id = $1")) {
+          return {
+            rows: [
+              { push_token: "web-subscription", platform: "web" },
+              { push_token: "android-token", platform: "android" },
+            ],
+          };
+        }
+        return { rows: [] };
+      },
+    };
+    await publishPending({ db, realtime, push }, 20);
+    expect(push.send).toHaveBeenCalledWith(["android-token"], expect.objectContaining({ key: "push.routines_take" }));
+    expect(push.sendWeb).toHaveBeenCalledWith(
+      ["web-subscription"],
+      expect.objectContaining({ key: "push.routines_take" }),
+    );
+  });
+
+  it("filters routines notices by their notification kind and module access", async () => {
+    const queries: ReturnType<typeof fakeDb>["queries"] = [];
+    const db: QueryClient = {
+      async query(sql: string, params: unknown[] = []) {
+        queries.push({ sql, params });
+        if (sql.includes("set claimed_until = now()")) {
+          return {
+            rows: [
+              claimedEvent({
+                type: "routines.courtesy",
+                module_key: "routines",
+                target: "user",
+                subject_id: "u-2",
+                resource: { routine_id: "routine-1", title: "Vitamin", state: "done" },
+              }),
+            ],
+          };
+        }
+        if (sql.includes("select distinct d.push_token")) return { rows: [] };
+        return { rows: [] };
+      },
+    };
+    await publishPending({ db, realtime: realtimePort(), push: pushPort() }, 20);
+    const recipients = queries.find((query) => query.sql.includes("device_notification_mutes"));
+    expect(recipients?.params).toContain("routines.courtesy");
+    expect(recipients?.params).toContain("routines");
+    expect(recipients?.sql).toContain("public.user_modules");
+  });
+});
