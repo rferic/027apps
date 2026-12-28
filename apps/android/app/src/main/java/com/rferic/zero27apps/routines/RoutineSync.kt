@@ -37,6 +37,18 @@ object RoutineSync {
         return result.snapshot
     }
 
+    /**
+     * The snapshot as seen by [userId]: another account's routines, queued
+     * actions and conflicts are never shown or flushed (spec R18, one active
+     * session per device).
+     */
+    fun forUser(userId: String?, snapshot: RoutineSnapshot): RoutineSnapshot =
+        if (!userId.isNullOrBlank() && snapshot.meUserId != null && snapshot.meUserId != userId) {
+            RoutineSnapshot(meUserId = userId)
+        } else {
+            snapshot
+        }
+
     suspend fun perform(
         api: ApiClient,
         store: RoutineSnapshotStore,
@@ -46,7 +58,15 @@ object RoutineSync {
         meUserId: String? = null,
         meName: String? = null,
     ): RoutineSyncResult {
-        var snapshot = store.read()
+        val stored = store.read()
+        var snapshot = forUser(meUserId, stored)
+        // Spec R18: a different account owns this device now. Drop the previous
+        // user's snapshot (routines, offline queue, conflicts, alarm queue) and
+        // its pending alarm before flushing anything with the new credentials.
+        if (snapshot !== stored) {
+            store.write(snapshot)
+            if (context != null) RoutineAlarmScheduler.arm(context, null)
+        }
         if (!meUserId.isNullOrBlank() || !meName.isNullOrBlank()) {
             snapshot = snapshot.copy(
                 meUserId = meUserId?.takeIf { it.isNotBlank() } ?: snapshot.meUserId,

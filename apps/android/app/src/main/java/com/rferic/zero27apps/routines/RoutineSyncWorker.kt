@@ -114,5 +114,17 @@ class RoutineSyncWorker(
             }
             RoutineAlarmScheduler.arm(context, null)
         }
+
+        /**
+         * Signing out or switching instance forgets everything Routines kept on
+         * this device: the periodic and one-shot work, the armed alarm and the
+         * private snapshot with the previous user's routines and offline queue
+         * (spec R18). Nothing of the old session stays visible or can be sent
+         * as the next account.
+         */
+        fun clear(context: Context) {
+            cancel(context)
+            runCatching { RoutineSnapshotStore(context).write(RoutineSnapshot()) }
+        }
     }
 }
