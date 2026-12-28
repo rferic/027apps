@@ -13,10 +13,11 @@ import { formatMicros, formatInteger } from "@/lib/ai-usage-format";
 import { formatDate } from "@/lib/format-date";
 import type { MutationFailure } from "@/lib/mutation-result";
 import { clearProviderToken, saveProviderToken } from "@/lib/provider-credentials";
+import { ActionDock, ActionDockActions, ActionDockStart } from "@/components/ui/action-dock";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FormActions, FormField, inputClass } from "@/components/ui/form";
+import { FormField, inputClass } from "@/components/ui/form";
 import { KpiCard } from "@/components/ui/kpi-card";
 
 export interface ProviderConsumptionPanelProps {
@@ -408,9 +409,11 @@ type CredentialsActions = ReturnType<typeof useCredentialsActions>;
 
 function TokenForm({
   actions,
+  canRemove,
   messages,
 }: {
   actions: CredentialsActions;
+  canRemove: boolean;
   messages: TranslationMap;
 }) {
   const describedBy = actions.error
@@ -437,7 +440,7 @@ function TokenForm({
           disabled={!actions.canWrite}
           aria-invalid={actions.error ? true : undefined}
           aria-describedby={describedBy}
-          className={inputClass}
+          className={`${inputClass} w-full`}
         />
       </FormField>
       {actions.notice ? (
@@ -445,11 +448,31 @@ function TokenForm({
           {actions.notice}
         </p>
       ) : null}
-      <FormActions>
-        <Button type="submit" disabled={!actions.canSubmit} className="min-h-11">
-          {t("Save token", messages)}
-        </Button>
-      </FormActions>
+      <ActionDock className="action-dock--card">
+        {canRemove ? (
+          <ActionDockStart>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={!actions.canWrite}
+              onClick={() => actions.setConfirmOpen(true)}
+              className="min-h-11"
+            >
+              {t("Remove credentials", messages)}
+            </Button>
+          </ActionDockStart>
+        ) : null}
+        <ActionDockActions>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!actions.canSubmit}
+            className="min-h-11"
+          >
+            {t("Save token", messages)}
+          </Button>
+        </ActionDockActions>
+      </ActionDock>
     </form>
   );
 }
@@ -487,20 +510,11 @@ function CredentialsCard({
         timeZone={timeZone}
         messages={messages}
       />
-      <TokenForm actions={actions} messages={messages} />
-      {view.credentials ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={!actions.canWrite}
-            onClick={() => actions.setConfirmOpen(true)}
-            className="min-h-11"
-          >
-            {t("Remove credentials", messages)}
-          </Button>
-        </div>
-      ) : null}
+      <TokenForm
+        actions={actions}
+        canRemove={view.credentials !== null}
+        messages={messages}
+      />
       <ConfirmDialog
         open={actions.confirmOpen}
         title={t("Remove provider credentials?", messages)}
