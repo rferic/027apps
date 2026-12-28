@@ -95,7 +95,10 @@ las decisiones de producto.
   `verify-local.sh` por `/login` 307 en una instancia nueva (redirige a `/setup`) y por faltar
   `SETTINGS_ENCRYPTION_KEY` en el `.env.local` que crea el CI. Corregido: el script sigue la
   redirección y comprueba la página final; el CI añade una clave de test determinista de 32 bytes
-  (no es un secreto real). Re-ejecución en el PR.
+  (no es un secreto real). Segunda ejecución (run 52262865884): `verify-local.sh` avanza hasta el
+  final del camino feliz de Finanzas y falla en la aserción obsoleta «catálogo 60 hojas» (el
+  catálogo actual tiene 69 hojas tras el sprint 29); corregida a 69 en el script y en
+  `pre-delivery-verification.md`. Tercera ejecución en el PR.
 
 ## Pendientes
 

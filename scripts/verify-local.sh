@@ -518,8 +518,8 @@ catalogue, _, _ = call("GET", "/api/v1/finances/catalogue")
 concepts, _, _ = call("GET", "/api/v1/finances/concepts")
 envelopes, _, _ = call("GET", f"/api/v1/finances/envelopes")
 check(
-    len(catalogue["leaves"]) == 60 and len(concepts["concepts"]) == 27 and "envelopes" in envelopes,
-    "GET catalogue/60 leaves, 27 concepts and envelopes",
+    len(catalogue["leaves"]) == 69 and len(concepts["concepts"]) == 27 and "envelopes" in envelopes,
+    "GET catalogue/69 leaves, 27 concepts and envelopes",
 )
 PY
   then
