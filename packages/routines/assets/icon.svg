@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Routines">
+  <!-- A1 · Cycle: solid ring, arrow and check in one ink (sprint 30, D1). -->
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2.4a9.6 9.6 0 1 0 0 19.2 9.6 9.6 0 0 0 0-19.2Zm0 3.7a5.9 5.9 0 1 1 0 11.8 5.9 5.9 0 0 1 0-11.8Z"/>
+  <path d="M17.9 2.2l3.9 4.1-5.5.7 1.6-4.8Z"/>
+  <path d="M8.1 12.1l1.6-1.6 2.2 2.2 4.4-4.5 1.6 1.6-6 6.1-3.8-3.8Z"/>
+</svg>

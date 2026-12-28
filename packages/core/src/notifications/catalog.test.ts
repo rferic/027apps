@@ -39,6 +39,16 @@ describe("notification catalog", () => {
     ).toEqual(["dates.reminder"]);
   });
 
+  it("exposes the two routine notification switches for the routines module", () => {
+    expect(notificationKind("routines.take")).toBe("routines.take");
+    expect(notificationKind("routines.courtesy")).toBe("routines.courtesy");
+    expect(isNotificationKind("routines.take")).toBe(true);
+    expect(isNotificationKind("routines.courtesy")).toBe(true);
+    expect(
+      NOTIFICATION_TYPES.filter((type) => type.module === "routines").map((type) => type.key),
+    ).toEqual(["routines.take", "routines.courtesy"]);
+  });
+
   it("leaves an unknown event unsilenceable", () => {
     expect(notificationKind("fixture.created")).toBeNull();
     expect(isNotificationKind("fixture.created")).toBe(false);

@@ -2723,5 +2723,7 @@
   "just now": "proprio ora",
   "{count} d ago": "{count} g fa",
   "{count} h ago": "{count} h fa",
-  "{count} min ago": "{count} min fa"
+  "{count} min ago": "{count} min fa",
+  "Routine reminders": "Promemoria routine",
+  "Routine updates": "Aggiornamenti routine"
 }

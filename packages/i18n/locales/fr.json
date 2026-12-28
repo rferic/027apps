@@ -2723,5 +2723,7 @@
   "just now": "à l'instant",
   "{count} d ago": "il y a {count} j",
   "{count} h ago": "il y a {count} h",
-  "{count} min ago": "il y a {count} min"
+  "{count} min ago": "il y a {count} min",
+  "Routine reminders": "Rappels de routines",
+  "Routine updates": "Mises à jour de routines"
 }

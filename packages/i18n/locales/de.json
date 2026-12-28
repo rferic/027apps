@@ -2723,5 +2723,7 @@
   "just now": "gerade eben",
   "{count} d ago": "vor {count} T",
   "{count} h ago": "vor {count} Std.",
-  "{count} min ago": "vor {count} Min."
+  "{count} min ago": "vor {count} Min.",
+  "Routine reminders": "Routinenerinnerungen",
+  "Routine updates": "Routinen-Updates"
 }

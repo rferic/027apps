@@ -16,6 +16,30 @@ const DATE_LABELS: Record<Locale, string> = {
   eu: "Daten gogorarazpenak",
 };
 
+const ROUTINE_TAKE_LABELS: Record<Locale, string> = {
+  en: "Routine reminders",
+  es: "Recordatorios de rutinas",
+  ca: "Recordatoris de rutines",
+  it: "Promemoria routine",
+  fr: "Rappels de routines",
+  de: "Routinenerinnerungen",
+  pt: "Lembretes de rotinas",
+  gl: "Lembretes de rutinas",
+  eu: "Erroutinen oroigarriak",
+};
+
+const ROUTINE_COURTESY_LABELS: Record<Locale, string> = {
+  en: "Routine updates",
+  es: "Avisos de rutinas",
+  ca: "Avisos de rutines",
+  it: "Aggiornamenti routine",
+  fr: "Mises à jour de routines",
+  de: "Routinen-Updates",
+  pt: "Avisos de rotinas",
+  gl: "Avisos de rutinas",
+  eu: "Erroutinen berriak",
+};
+
 const IN_DAYS: Record<Locale, string> = {
   en: "in 2 days",
   es: "dentro de 2 días",
@@ -44,6 +68,15 @@ describe("notificationLabel", () => {
   it("names dates.reminder in the nine locales", () => {
     for (const [locale, label] of Object.entries(DATE_LABELS) as [Locale, string][]) {
       expect(notificationLabel("dates.reminder", pwaTranslator(locale))).toBe(label);
+    }
+  });
+
+  it("names the two routines notification kinds in the nine locales", () => {
+    for (const [locale, label] of Object.entries(ROUTINE_TAKE_LABELS) as [Locale, string][]) {
+      expect(notificationLabel("routines.take", pwaTranslator(locale))).toBe(label);
+    }
+    for (const [locale, label] of Object.entries(ROUTINE_COURTESY_LABELS) as [Locale, string][]) {
+      expect(notificationLabel("routines.courtesy", pwaTranslator(locale))).toBe(label);
     }
   });
 

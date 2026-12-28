@@ -1,0 +1,26 @@
+{
+  "name": "@027apps/routines",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "tsc": "tsc --noEmit"
+  },
+  "exports": {
+    "./catalogue.js": "./src/catalogue.ts",
+    "./domain/*.js": "./src/domain/*.ts",
+    "./types.js": "./src/types.ts"
+  },
+  "dependencies": {
+    "@027apps/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5",
+    "vitest": "^5"
+  },
+  "027apps": {
+    "devOnly": true
+  }
+}
