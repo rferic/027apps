@@ -160,6 +160,63 @@ describe("WidgetCards", () => {
     expect(html).not.toContain("{title}");
   });
 
+  it("renders the Routines widgets with the module locales and links to /app/routines", () => {
+    const widgets: AppWidget[] = [
+      {
+        key: "routines.next_app",
+        type: "summary",
+        moduleKey: "routines",
+        title: "Next routine",
+        icon: "clock",
+        order: 25,
+        data: { value: "15", label: "Next routine", detail: "{title}", params: { title: "Vitamin D" } },
+      },
+      {
+        key: "routines.today_app",
+        type: "summary",
+        moduleKey: "routines",
+        title: "Pending today",
+        icon: "check",
+        order: 26,
+        data: { value: "3", label: "Pending today", detail: "Next: {title}", params: { title: "Laundry" } },
+      },
+    ];
+    const routinesModule: AppModule = {
+      key: "routines",
+      name: "Routines",
+      version: "1.0.0",
+      state: "active",
+      actions: [],
+      color: "amber",
+      iconSvg: null,
+    };
+    const translations = new Map<string, Record<string, string>>([
+      [
+        "routines",
+        {
+          "Next routine": "Próxima rutina",
+          "Pending today": "Pendientes de hoy",
+          "Next: {title}": "Próxima: {title}",
+        },
+      ],
+    ]);
+    const html = renderToStaticMarkup(
+      <WidgetCards
+        widgets={widgets}
+        modules={new Map([["routines", routinesModule]])}
+        tr={tr}
+        locale="es"
+        oweHome={null}
+        translations={translations}
+      />,
+    );
+    expect(html).toContain('href="/app/routines"');
+    expect(html).toContain("Próxima rutina");
+    expect(html).toContain("Pendientes de hoy");
+    expect(html).toContain("Próxima: Laundry");
+    expect(html).toContain("Vitamin D");
+  });
+
   it("translates the papers renewal widget and its category label with the module locales", () => {
     const papersWidget: AppWidget = {
       key: "papers.summary",

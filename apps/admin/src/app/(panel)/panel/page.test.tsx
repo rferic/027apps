@@ -45,6 +45,8 @@ vi.mock("@/lib/module-messages", () => ({
     "In progress {in_progress} · Expired {expired}":
       "En trámite {in_progress} · Vencidos {expired}",
     Passport: "Pasaporte",
+    "Next routine": "Próxima rutina",
+    "Pending today": "Pendientes de hoy",
   }),
 }));
 
@@ -337,6 +339,42 @@ describe("DashboardPage", () => {
     expect(html).toContain("Próximo: Dentist");
     expect(html).not.toContain("Next: {title}");
     expect(html).toContain('href="/panel/dates"');
+  });
+
+  it("renders the Routines widgets with their module locales and links to /panel/routines", async () => {
+    loadModuleWidgetsMock.mockResolvedValueOnce({
+      ok: true,
+      widgets: [
+        {
+          key: "routines.next",
+          type: "summary",
+          surface: "panel",
+          title: "Next routine",
+          icon: "clock",
+          order: 25,
+          module_key: "routines",
+          data: { value: 15, label: "Next routine", detail: "{title}", params: { title: "Vitamin D" } },
+        },
+        {
+          key: "routines.pending",
+          type: "metric",
+          surface: "panel",
+          title: "Pending today",
+          icon: "check",
+          order: 26,
+          module_key: "routines",
+          data: { value: 3, label: "Pending today", detail: "Next: {title}", params: { title: "Laundry" } },
+        },
+      ],
+    } as never);
+
+    const html = renderToStaticMarkup(await DashboardPage());
+
+    expect(html).toContain('href="/panel/routines"');
+    expect(html).toContain("Próxima rutina");
+    expect(html).toContain("Pendientes de hoy");
+    expect(html).toContain("Laundry");
+    expect(html).toContain("Vitamin D");
   });
 
   it("translates the papers widgets and their category labels with the module locales", async () => {

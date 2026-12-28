@@ -31,6 +31,7 @@ export {
 } from "./usecases/occurrences";
 export { createPostgresRoutinesRepository } from "./store/postgres";
 export { MemoryRoutinesRepository } from "./store/memory";
+export type { RoutineSettings } from "./types";
 export type {
   HistoryEntryView,
   NextOccurrenceView,

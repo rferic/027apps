@@ -94,7 +94,12 @@ export function ModuleTabs({
     .map((page) => ({
       route: page.route,
       label: t(page.label, moduleMessages),
-      href: withAccount(page.route === "overview" ? base : `${base}/${page.route}`),
+      // Routines' first page (`today`) is the module home, like `overview`.
+      href: withAccount(
+        page.route === "overview" || (moduleKey === "routines" && page.route === "today")
+          ? base
+          : `${base}/${page.route}`,
+      ),
     }));
   entries.push({
     route: "settings",

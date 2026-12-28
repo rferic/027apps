@@ -41,6 +41,10 @@ interface PushCopy {
   inHourOne: string;
   inHours: string;
   missingStatement: string;
+  routineDue: string;
+  routineMarkedDone: string;
+  routineMarkedNotDone: string;
+  routineGeneric: string;
 }
 
 /**
@@ -51,12 +55,20 @@ interface PushCopy {
 
 
 export function pushTitle(data: PushData): string {
+  const titles: Record<string, string> = {
+    "owe-no": "OweNo",
+    todo: "NotNow",
+    dates: "Dates",
+    finances: "Finances",
+    papers: "Papers",
+  };
   const moduleKey = String(data.module ?? "");
-  if (moduleKey === "owe-no") return "OweNo";
-  if (moduleKey === "todo") return "NotNow";
-  if (moduleKey === "dates") return "Dates";
-  if (moduleKey === "finances") return "Finances";
-  if (moduleKey === "papers") return "Papers";
+  if (moduleKey === "routines") {
+    const time =
+      typeof data.time === "string" && /^\d{2}:\d{2}$/.test(data.time) ? data.time : "";
+    return time ? `Routines · ${time}` : "Routines";
+  }
+  if (Object.prototype.hasOwnProperty.call(titles, moduleKey)) return titles[moduleKey]!;
   if (moduleKey && moduleKey !== "027apps") {
     return moduleKey.charAt(0).toUpperCase() + moduleKey.slice(1);
   }
@@ -101,6 +113,17 @@ export function pushTargetUrl(data: PushData): string {
     return group ? `/app/owe-no/${group}` : "/app/owe-no";
   }
   const moduleKey = String(data.module ?? "");
+  if (key.startsWith("push.routines_") || moduleKey === "routines") {
+    const routine = id(data.routine_id) ?? id(data.resource_id);
+    const date = typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date)
+      ? data.date
+      : null;
+    const params = new URLSearchParams();
+    if (routine) params.set("routine", routine);
+    if (date) params.set("date", date);
+    const query = params.toString();
+    return query ? `/app/routines?${query}` : "/app/routines";
+  }
   if (moduleKey === "todo") return "/app/todo";
   if (moduleKey === "dates") return "/app/dates";
   if (moduleKey === "finances") return "/app/finances";
@@ -128,6 +151,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "in 1 hour",
       inHours: "in {n} hours",
       missingStatement: "Missing {month} statement: {bank} · {group}",
+
+      routineDue: "A routine is due",
+      routineMarkedDone: "{name} marked it as done",
+      routineMarkedNotDone: "{name} marked it as not done",
+      routineGeneric: "Routine",
     },
     es: {
       fallback: "Nueva notificación",
@@ -143,6 +171,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "dentro de 1 hora",
       inHours: "dentro de {n} horas",
       missingStatement: "Falta el extracto de {month}: {bank} · {group}",
+
+      routineDue: "Una rutina toca",
+      routineMarkedDone: "{name} la marc\u00f3 como hecha",
+      routineMarkedNotDone: "{name} la marc\u00f3 como no hecha",
+      routineGeneric: "Rutina",
     },
     ca: {
       fallback: "Nova notificació",
@@ -158,6 +191,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "d'aquí a 1 hora",
       inHours: "d'aquí a {n} hores",
       missingStatement: "Falta l'extracte de {month}: {bank} · {group}",
+
+      routineDue: "Una rutina toca",
+      routineMarkedDone: "{name} l'ha marcat com a feta",
+      routineMarkedNotDone: "{name} l'ha marcat com a no feta",
+      routineGeneric: "Rutina",
     },
     it: {
       fallback: "Nuova notifica",
@@ -173,6 +211,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "tra 1 ora",
       inHours: "tra {n} ore",
       missingStatement: "Manca l'estratto di {month}: {bank} · {group}",
+
+      routineDue: "Una routine da fare",
+      routineMarkedDone: "{name} l'ha segnata come fatta",
+      routineMarkedNotDone: "{name} l'ha segnata come non fatta",
+      routineGeneric: "Routine",
     },
     fr: {
       fallback: "Nouvelle notification",
@@ -188,6 +231,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "dans 1 heure",
       inHours: "dans {n} heures",
       missingStatement: "Relevé de {month} manquant : {bank} · {group}",
+
+      routineDue: "Une routine est \u00e0 faire",
+      routineMarkedDone: "{name} l'a marqu\u00e9e comme faite",
+      routineMarkedNotDone: "{name} l'a marqu\u00e9e comme non faite",
+      routineGeneric: "Routine",
     },
     de: {
       fallback: "Neue Benachrichtigung",
@@ -203,6 +251,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "in 1 Stunde",
       inHours: "in {n} Stunden",
       missingStatement: "Kontoauszug {month} fehlt: {bank} · {group}",
+
+      routineDue: "Eine Routine ist f\u00e4llig",
+      routineMarkedDone: "{name} hat sie als erledigt markiert",
+      routineMarkedNotDone: "{name} hat sie als nicht erledigt markiert",
+      routineGeneric: "Routine",
     },
     pt: {
       fallback: "Nova notificação",
@@ -218,6 +271,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "daqui a 1 hora",
       inHours: "daqui a {n} horas",
       missingStatement: "Falta o extrato de {month}: {bank} · {group}",
+
+      routineDue: "Uma rotina est\u00e1 pendente",
+      routineMarkedDone: "{name} marcou-a como feita",
+      routineMarkedNotDone: "{name} marcou-a como n\u00e3o feita",
+      routineGeneric: "Rotina",
     },
     gl: {
       fallback: "Nova notificación",
@@ -233,6 +291,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "dentro de 1 hora",
       inHours: "dentro de {n} horas",
       missingStatement: "Falta o extracto de {month}: {bank} · {group}",
+
+      routineDue: "Unha rutina toca",
+      routineMarkedDone: "{name} marcouna como feita",
+      routineMarkedNotDone: "{name} marcouna como non feita",
+      routineGeneric: "Rutina",
     },
     eu: {
       fallback: "Jakinarazpen berria",
@@ -248,6 +311,11 @@ export function pushBody(data: PushData, language = "en"): string {
       inHourOne: "1 ordu barru",
       inHours: "{n} ordu barru",
       missingStatement: "{month} estraktua falta da: {bank} · {group}",
+
+      routineDue: "Erroutina bat duzu orain",
+      routineMarkedDone: "{name}(e)k eginda markatu du",
+      routineMarkedNotDone: "{name}(e)k eginda ez bezala markatu du",
+      routineGeneric: "Erroutina",
     },
   };
   function formatReminderMonth(raw: string, locale: string): string {
@@ -306,6 +374,15 @@ export function pushBody(data: PushData, language = "en"): string {
       .replace(/^: /, "")
       .trim();
     return line || copy.fallback;
+  }
+
+  if (key === "push.routines_take" || key === "push.routines_courtesy") {
+    const title = text(data.title);
+    if (key === "push.routines_take") return title || copy.routineDue;
+    const actor = text(data.actor) || text(data.actor_name);
+    const template = data.state === "skipped" ? copy.routineMarkedNotDone : copy.routineMarkedDone;
+    const line = actor ? template.replace("{name}", actor) : "";
+    return [line, title].filter((part) => part !== "").join(" — ") || copy.routineGeneric;
   }
 
   const description = text(data.description) || text(data.title);

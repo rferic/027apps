@@ -66,6 +66,7 @@
 .dates-tone-amber { --dates-tone: var(--module-amber); }
 .dates-tone-rose { --dates-tone: var(--module-rose); }
 .dates-tone-sky { --dates-tone: var(--module-sky); }
+.dates-tone-cyan { --dates-tone: var(--module-cyan); }
 .dates-tone-slate { --dates-tone: var(--module-slate); }
 .dates-tone-graphite { --dates-tone: var(--module-graphite); }
 .dates-tone-fuchsia { --dates-tone: var(--module-fuchsia); }

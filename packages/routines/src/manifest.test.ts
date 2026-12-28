@@ -106,9 +106,16 @@ describe("routines manifest", () => {
     expect(parsed.scopes).toEqual(["routines:read", "routines:read_write"]);
     expect([...parsed.i18n].sort()).toEqual([...LOCALES].sort());
     expect(parsed.requires).toEqual([]);
-    expect(parsed.admin_pages).toEqual([]);
-    expect(parsed.admin_screens).toEqual([]);
-    expect(parsed.app_actions).toEqual([]);
+    expect(parsed.admin_pages).toEqual([
+      { route: "today", label: "Today", icon: "check", group: "module", role: "admin" },
+      { route: "all", label: "All routines", icon: "clock", group: "module", role: "admin" },
+    ]);
+    expect(parsed.admin_screens).toEqual([
+      { key: "today", title: "Today", api_route: "/api/v1/routines/today" },
+    ]);
+    expect(parsed.app_actions).toEqual([
+      { key: "new_routine", label: "New routine", icon: "add", screen: "new_routine" },
+    ]);
     expect((manifest as Manifest).demo).toBeUndefined();
     expect((manifest as Manifest).mcp).toMatchObject({
       description:
