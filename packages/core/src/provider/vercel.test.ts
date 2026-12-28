@@ -126,6 +126,57 @@ describe("Vercel adapter verification", () => {
       reason: "unavailable",
     });
   });
+
+  it("logs status and provider code on a failed verification without the token or body", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { adapter } = harness(() =>
+        jsonResponse(
+          {
+            error: {
+              code: "bad_request",
+              message: `invalid request for ${TOKEN} with sensitive detail`,
+            },
+          },
+          400,
+        ),
+      );
+
+      await expect(adapter.verify(TOKEN)).resolves.toEqual({
+        ok: false,
+        reason: "unavailable",
+      });
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      const logged = warn.mock.calls.map((args) => args.join(" ")).join("\n");
+      expect(logged).toContain("provider verify failed");
+      expect(logged).toContain("400");
+      expect(logged).toContain("bad_request");
+      expect(logged).toContain("provider_error_bad_request");
+      expect(logged).not.toContain(TOKEN);
+      expect(logged).not.toContain("sensitive detail");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("drops a provider code that carries the token from the failure log", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { adapter } = harness(() =>
+        jsonResponse({ error: { code: `leak_${TOKEN}` } }, 400),
+      );
+
+      const result = await adapter.verify(TOKEN);
+
+      expect(result).toEqual({ ok: false, reason: "unavailable" });
+      const logged = warn.mock.calls.map((args) => args.join(" ")).join("\n");
+      expect(logged).toContain("provider_http_400");
+      expect(logged).not.toContain(TOKEN);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 describe("Vercel adapter read", () => {
