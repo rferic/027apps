@@ -7,7 +7,8 @@
 **Módulo:** `<key>` — `<name>`
 **Fecha de inicio:** `<YYYY-MM-DD>`
 **Última actualización:** `<YYYY-MM-DD>`
-**Estado:** `<intake|analisis|requisitos-cerrados|spec|plan|implementacion|test|finalizada>`
+**Estado:** `<intake|analisis|delta-spec|plan|implementacion|test|finalizada>`
+**Registro canónico de la tarea:** `docs/tasks/changes/<slug>.md`
 **Siguiente paso:** `<qué toca ahora>`
 
 ## 1. Brief
@@ -16,6 +17,13 @@
 - **Necesidad:** `<qué problema resuelve>`
 - **Funcionalidades:** `<lista breve>`
 - **Concepto general:** `<cómo se usa>`
+
+## 1.1 Supuestos y decisiones
+
+- **Supuestos aplicados:** `<lista>`
+- **Defaults propuestos:** `<lista>`
+- **Decisiones del propietario (solo producto/ambigüedad):** `<lista o ninguna>`
+- **Decisiones MCP (explicadas o por default):** `expone_mcp`, `tools` (kind/scopes/operación), `audience`/`exposure`, `description`/`questions`
 
 ## 2. Ejemplos y referencias
 
@@ -65,19 +73,19 @@
 
 ## 7. Artefactos
 
-- **Spec:** `docs/superpowers/specs/<fecha>-<key>.md` — `<pendiente|borrador|aprobada>`
+- **Spec viva (delta):** `docs/specs/<área>.md` + `docs/specs/traceability.json` — `<pendiente|escrita|fusionada>`
 - **Mockup:** `docs/mockups/<key>/index.html` — `<pendiente|borrador|aceptado>`
-- **Plan:** `docs/superpowers/plans/<fecha>-<key>.md` — `<pendiente|borrador|aprobado>`
+- **Plan:** en `docs/tasks/changes/<slug>.md` — `<pendiente|escrito>`
 - **Paquete:** `packages/<key>/` — `<pendiente|scaffold|implementado>`
 
-## 8. Puertas
+## 8. Puertas y cierre
 
-- [ ] Requisitos cerrados por el usuario.
-- [ ] ¿Empezamos el spec? — respuesta explícita.
-- [ ] Spec + mockup aceptados por el usuario.
-- [ ] Plan aprobado por el usuario.
-- [ ] UI aceptada (si aplica).
-- [ ] Aceptación del resultado y orden de merge.
+- [ ] Supuestos y decisiones registrados (incluidas las cuatro decisiones MCP o sus defaults).
+- [ ] Delta de spec fusionado en `docs/specs/<área>.md` con su test en `docs/specs/traceability.json`.
+- [ ] Puerta de producto/ambigüedad: <preguntada con recomendación | no aplica>.
+- [ ] Converge en verde y evidencia de `validation:plan` + `verify-local.sh` en la tarea/PR.
+- [ ] Merge a `staging` automático con checks y verificación en verde (sin orden del propietario).
+- [ ] Puerta irreversible para `staging → main`: orden explícita del propietario.
 
 ## 9. Dudas abiertas
 

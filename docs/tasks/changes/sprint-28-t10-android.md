@@ -17,7 +17,7 @@ Branch: `sprint/28-t10-android` · delivery: draft PR to `sprint/28-documentos-i
 
 ## Tasks
 
-- T1: Feature document and Engram mirror. Route: inline. Status: done (odd/tasks/sprint-28-t10-android.md).
+- T1: Feature document and Engram mirror. Route: inline. Status: done (docs/tasks/changes/sprint-28-t10-android.md).
 - T2: Paper DTOs, request builders and ApiClient endpoints. Route: inline. Status: done (data/DocumentDtos.kt, data/ApiClient.kt; PapersApiTest 9 tests).
 - T3: Papers model helpers and tests (projection, filters/sort, due-soon, link/state/error labels, form validation/bodies). Route: inline. Status: done (ui/screens/PapersModel.kt; PapersModelTest 11 tests).
 - T4: Papers screen (list, filters, due-soon, detail, create/edit, renewal, alerts, event link, archive/delete, import entry) and local attachments integration. Route: inline. Status: done (ui/screens/PapersScreen.kt, ui/papers/PaperAttachmentSection.kt; PapersScreenTest 12 tests).

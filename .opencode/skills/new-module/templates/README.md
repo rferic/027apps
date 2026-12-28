@@ -20,9 +20,10 @@ placeholders**. La skill `new-module` considera un fallo dejar `<...>` en el man
     `settings` si hay `settings`; `events` si hay `events`/`channels`.
   - Borra las capacidades que el módulo no use y sus docs asociados.
 
-- `module-spec.md` — esqueleto de la spec del módulo (entregable de la fase de spec).
-  Referencia el contrato en `docs/ai/module-system.md`.
+- `module-spec.md` — esqueleto del delta de spec del módulo (se fusiona en `docs/specs/<área>.md`),
+  con «Supuestos y decisiones» y criterios Given/When/Then. Referencia el contrato en
+  `docs/ai/module-system.md`.
 
-- `state.md` — memoria del proceso: brief, análisis, requisitos cerrados, dependencias del
-  Core, artefactos, puertas y bitácora. Se copia al directorio de trabajo de la tarea y se
-  actualiza en cada fase.
+- `state.md` — memoria del proceso: brief, supuestos y decisiones, análisis, requisitos,
+  dependencias del Core, artefactos, cierre y bitácora. El registro canónico de la tarea es
+  `docs/tasks/changes/<slug>.md`; `state.md` se actualiza en cada fase.

@@ -1,7 +1,7 @@
 # ADR 0010 — Entornos y ramas: `staging` y `main` como ramas desplegables
 
 **Fecha:** 2026-11-08
-**Estado:** Aceptada
+**Estado:** Aceptada · actualizada por [ADR 0012](0012-ramas-cortas-y-auto-merge-a-staging.md) (2026-12-28): se mantiene el modelo de dos entornos; se retira el modelo de un sprint = una rama larga y un PR por sprint)
 **Decisora:** usuario (rferic), en conversación de diseño
 **Sustituye:** la rama placeholder `production`, la nota «*Production Branch* → `main` al cierre de sprint-08-core-base» ([`cicd.md`](../flows/cicd.md#despliegues) paso 4 y [`infrastructure.md`](../infrastructure.md#9-producción--activación-sprint-13) paso 3), y la pausa de despliegue por falta de Core ([`cicd.md`](../flows/cicd.md#despliegues)).
 **Base:** [`cicd.md`](../flows/cicd.md) · [`git.md`](../flows/git.md) · [`infrastructure.md`](../infrastructure.md) · [`release.md`](../flows/release.md)

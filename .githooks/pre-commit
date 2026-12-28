@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Cheap guards only, selected from the staged files by the validation planner.
+# Enable once per checkout: bash scripts/install-git-hooks.sh
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+if [ -f scripts/validation-plan.mjs ]; then
+  node scripts/validation-plan.mjs --staged --tier commit --run
+fi

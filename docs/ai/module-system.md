@@ -2,7 +2,7 @@
 
 **Manifest version:** 1.2.0
 **Estado:** Aprobado (sprint 12, 2026-10-31)
-**Contrato base:** `docs/superpowers/specs/2026-10-26-modulo-system.md` §3
+**Contrato base:** `docs/superpowers/specs/2026-10-26-modulo-system.md` §3 (archivo histórico) · **spec viva:** [`docs/specs/modules.md`](../specs/modules.md)
 **Esquema:** `docs/ai/manifest.schema.json`
 **Flujo de creación:** `docs/flows/new-module.md`
 
@@ -742,6 +742,7 @@ actualizar, en el mismo PR:
 - la sección de módulos de `AGENTS.md` y el puntero de `CLAUDE.md`
 - los envoltorios de proveedor
 - los ejemplos si cambia la forma
+- el requisito correspondiente de `docs/specs/modules.md` y su trazabilidad
 
 Un cambio solo de código que deje esta documentación desactualizada está incompleto.
 
@@ -758,8 +759,9 @@ trabajar sin esas piezas; la implementación del módulo no.
 
 ## 10. Referencias
 
-- `docs/superpowers/specs/2026-10-26-modulo-system.md` §3–§4 y §10
-- `docs/superpowers/specs/2026-10-24-027apps-design.md` §4 y §9/§11
+- `docs/specs/modules.md` (spec viva) y [`docs/specs/README.md`](../specs/README.md)
+- `docs/superpowers/specs/2026-10-26-modulo-system.md` §3–§4 y §10 (archivo histórico)
+- `docs/superpowers/specs/2026-10-24-027apps-design.md` §4 y §9/§11 (archivo histórico)
 - `docs/ai/manifest.schema.json`
 - `docs/flows/new-module.md`
 - `docs/conventions/security-checklist.md`

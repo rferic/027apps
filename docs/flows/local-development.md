@@ -89,6 +89,22 @@ pnpm db:restore .local/db-backups/local-<fecha>.dump   # vuelve al estado anteri
 
 ---
 
+## 2.b Hooks de git y guardrails locales
+
+Instala una vez por clon los hooks del repo (no se activan solos):
+
+```bash
+pnpm hooks:install     # bash scripts/install-git-hooks.sh; git config core.hooksPath .githooks
+```
+
+- `pre-commit`: solo checks baratos aplicables a lo que preparas (`pre-commit` tier del planner).
+- `pre-push`: checks del tier push aplicables al diff contra `origin/staging` (`pnpm validation:plan`).
+- No bloquean por checks de áreas que no tocaste; el build de admin, Android y `db-tests` quedan
+  para CI. Detalle en [`cicd.md`](cicd.md#guardrails-locales-y-planner-de-validación) y
+  [`pre-delivery-verification.md`](pre-delivery-verification.md). Los permisos y el sandbox del
+  runtime OpenCode que no viven en el repo están en
+  [`agent-runtime-guardrails.md`](agent-runtime-guardrails.md).
+
 ## 3. Arranque del servidor de desarrollo
 
 El admin web de 027Apps se ejecuta por defecto en el puerto `3003`:
@@ -159,8 +175,9 @@ OrbStack resuelve dominios personalizados automáticamente **únicamente bajo la
 
 ## Referencias
 
-- Spec de diseño: `docs/superpowers/specs/2026-11-06-local-dev-domain-design.md`
-- Plan de implementación: `docs/superpowers/plans/2026-11-06-local-dev-domain.md`
+- Spec de diseño: `docs/superpowers/specs/2026-11-06-local-dev-domain-design.md` (archivo histórico)
+- Plan de implementación: `docs/superpowers/plans/2026-11-06-local-dev-domain.md` (archivo histórico)
+- Spec viva y flujos: `docs/specs/README.md`, `docs/flows/agent-runtime-guardrails.md`
 - Flujos relacionados: `docs/flows/cicd.md`, `docs/flows/i18n.md`
 
 ## Nunca ejecutes `next build` con el dev server levantado

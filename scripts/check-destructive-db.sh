@@ -15,7 +15,8 @@
 
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
+cd "$ROOT"
 
 # Only files that can be executed: workflows, scripts and package manifests.
 files=$(

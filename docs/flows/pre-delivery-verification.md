@@ -12,17 +12,21 @@ verdad), no contra mocks. Un test unitario en verde no demuestra que la página 
 
 | # | Comprobación | Evidencia |
 |---|---|---|
-| 1 | `scripts/verify-local.sh` en verde | salida pegada en la tarea/PR |
-| 2 | `pnpm lint && pnpm tsc && pnpm test` desde la raíz | salida |
-| 3 | Build del admin si se tocó (`pnpm --filter admin build`) | salida (ver aviso del dev server) |
-| 4 | Android tocado: `./gradlew :app:testDebugUnitTest :app:assembleDebug` | recuento de tests y APK |
-| 5 | Cada ruta nueva o cambiada del panel, abierta con sesión y sin texto de error | tabla ruta → código |
-| 6 | Cada endpoint nuevo, llamado con sesión (200 y forma de la respuesta) | `curl` |
-| 7 | Si hay UI: la página cargada en navegador con `lerd` `diag` `browser_toggle` y `request` `lenses` sin incidencias | captura o lista de lenses |
-| 8 | El APK publicado se instala y arranca (no solo compila) | versión y origen del APK |
-| 9 | Matriz de autorización de administración con `user`, `admin` y `super_admin` | `pnpm qa:authz` (ver `docs/security/authorization-matrix.md`) |
+| 1 | `scripts/verify-local.sh` en verde (también corre en el job `supabase` del CI) | salida pegada en la tarea/PR |
+| 2 | `pnpm validation:plan` revisado y ejecutado: `pnpm validation:plan --run --evidence <fichero> --verify <fichero>` en verde | salida / fichero de evidencia |
+| 3 | `pnpm lint && pnpm tsc && pnpm test` desde la raíz (con el stack local arrancado para `db-tests`; si falta, falla con mensaje accionable) | salida |
+| 4 | Build del admin si se tocó (`pnpm --filter admin build`) | salida (ver aviso del dev server) |
+| 5 | Android tocado: `./gradlew :app:testDebugUnitTest :app:assembleDebug` y `pnpm check:android-changelog` | recuento de tests y APK |
+| 6 | Cada ruta nueva o cambiada del panel, abierta con sesión y sin texto de error | tabla ruta → código |
+| 7 | Cada endpoint nuevo, llamado con sesión (200 y forma de la respuesta) | `curl` |
+| 8 | Si hay UI: la página cargada en navegador con `lerd` `diag` `browser_toggle` y `request` `lenses` sin incidencias | captura o lista de lenses |
+| 9 | El APK publicado se instala y arranca (no solo compila) | versión y origen del APK |
+| 10 | Matriz de autorización de administración con `user`, `admin` y `super_admin` | `pnpm qa:authz` (ver `docs/security/authorization-matrix.md`) |
 
-Los puntos 1, 5 y 6 los automatiza el script; el resto es manual y se pega igual.
+Los puntos 1, 6 y 7 los automatiza el script; el 2 lo automatiza el planner (los hooks instalan lo
+barato con `pnpm hooks:install`); el resto es manual y se pega igual. **Ningús punto es una puerta
+del propietario**: el agente ejecuta y pega la evidencia; el merge a `staging` es automático cuando
+está todo en verde.
 
 ## 1.b Flujos de invitaciones (club)
 
@@ -215,7 +219,9 @@ evidencia. No se anuncia «ya puedes probarlo» sin este paso.
 
 ## Referencias
 
-- `scripts/verify-local.sh` — la parte automática.
+- `scripts/verify-local.sh` — la parte automática (también en el job `supabase` del CI).
+- `scripts/validation-plan.mjs` / `pnpm validation:plan` — qué checks exige el diff y verificación de evidencia.
+- `.githooks/` + `scripts/install-git-hooks.sh` (`pnpm hooks:install`) — hooks locales por tier.
 - `docs/conventions/definition-of-done.md` — qué exige una tarea para estar `finalizada`.
 - `docs/flows/local-development.md` — arranque del entorno local.
 - `docs/ai/module-system.md` — contrato de módulos, instalación y ajustes.

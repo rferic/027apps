@@ -15,7 +15,7 @@ Objective: after saving a new or edited paper on the Android app, land on the sa
 
 - T1: Post-save detail state refresh and pane test tags (`PapersScreen.kt`). Route: inline.
 - T2: Navigation and failure regression tests (`PapersScreenTest.kt`). Route: inline.
-- T3: Version bump, 9-locale changelog and docs (`build.gradle.kts`, `Changelog.kt`, `odd/tasks/papers-save-open-detail.md`, sprint-28 README). Route: inline.
+- T3: Version bump, 9-locale changelog and docs (`build.gradle.kts`, `Changelog.kt`, `docs/tasks/changes/papers-save-open-detail.md`, sprint-28 README). Route: inline.
 
 ## Log
 

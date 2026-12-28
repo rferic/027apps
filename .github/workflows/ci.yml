@@ -27,12 +27,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter admin lint
       - run: pnpm --filter admin tsc
-      - run: pnpm --filter admin test
+      # Every workspace package except db-tests (which needs the Supabase stack
+      # and runs in the `supabase` job below): a red test anywhere fails CI.
+      - run: pnpm test
       - run: pnpm i18n:check
       - run: pnpm check:landing
-      - run: pnpm --filter @027apps/core test
       - run: pnpm --filter admin build
       - run: pnpm check:openapi
+      - run: pnpm check:traceability
+      - run: pnpm check:docs-links
+      - run: pnpm test:guardrails
 
   android:
     runs-on: ubuntu-24.04
@@ -59,38 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: No secrets or keystores tracked in git
-        run: |
-          # Only file names are printed, never the matched content.
-          fail=0
-
-          tracked=$(git ls-files | grep -E '(^|/)\.env($|\.)|\.(jks|keystore|p12|pem|key|p8)$|(^|/)google-services\.json$' | grep -vE '\.env(\.[^/]+)?\.example$|(^|/)\.env\.example$' || true)
-          if [ -n "$tracked" ]; then
-            echo "::error::Tracked env/keystore files:"; echo "$tracked"; fail=1
-          fi
-
-          # Supabase personal access tokens and sb_secret_ keys, any JWT (anon/service keys),
-          # non-empty service-role assignments, PEM private key blocks (header + payload),
-          # 027Apps machine keys (027_svc_/027_usr_) and a hardcoded master key.
-          # PROVIDER_TOKEN_KEY encrypts the panel-saved Vercel token and
-          # VAPID_PRIVATE_KEY signs Web Push assertions; same rule.
-          # SERVICE_ROLE_KEY/SETTINGS_ENCRYPTION_KEY assignments must be a literal
-          # value: references like `process.env.SUPABASE_SERVICE_ROLE_KEY` contain a
-          # dot, which the value class excludes, so passing env vars is not flagged.
-          # The patterns below do not match their own source text (the bracket
-          # classes break the literal), so ci.yml needs no exclusion.
-          hits=$(git grep -I -l -i -E -e 'sbp_[A-Za-z0-9]{20,}' \
-            -e 'sb_secret_[A-Za-z0-9_-]{20,}' \
-            -e '-----BEGIN [A-Z ]*PRIVATE KEY-----[[:space:]]+[A-Za-z0-9+/=]{20,}' \
-            -e 'eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}' \
-            -e 'SERVICE_ROLE_KEY[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9_-]{20,}' \
-            -e '027_(svc|usr)_[A-Za-z0-9_-]{20,}' \
-            -e '027_(inv|mig|join)_[A-Za-z0-9_-]{32,}' \
-            -e '(SETTINGS_ENCRYPTION_KEY|PROVIDER_TOKEN_KEY|VAPID_PRIVATE_KEY)[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9+/=_-]{20,}' || true)
-          if [ -n "$hits" ]; then
-            echo "::error::Secret-like values found in:"; echo "$hits"; fail=1
-          fi
-
-          exit $fail
+        run: bash scripts/check-secrets.sh
 
       - name: No destructive remote database commands
         # `supabase db reset --remote` cleans the linked project; production
@@ -161,6 +134,11 @@ jobs:
           echo "::error::the panel did not answer at /api/v1/health"
           tail -60 /tmp/panel.log || true
           exit 1
+      # Pre-delivery verification against the real local stack and panel:
+      # every installed module, every panel page, the API with a session and the
+      # Finances happy path. Same script the agent must run before delivering.
+      - name: Pre-delivery verification (verify-local.sh)
+        run: bash scripts/verify-local.sh http://127.0.0.1:3003
       - name: Invitation flows
         run: bash scripts/qa-invitations.sh http://127.0.0.1:3003
         env:
@@ -212,6 +190,10 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-ai-docs.mjs
+      - run: node scripts/check-traceability.mjs
+      - run: node scripts/check-docs-links.mjs
+      # Negative tests for the guards and the validation planner.
+      - run: node --test scripts/__tests__/*.test.mjs
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
