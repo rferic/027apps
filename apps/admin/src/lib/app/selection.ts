@@ -33,6 +33,8 @@ export function actionHref(action: AppAction): string {
       return "/app/dates/new";
     case "new_document":
       return "/app/papers/new";
+    case "new_routine":
+      return "/app/routines/new";
     case "owe_expense":
     case "owe_movement":
       return "/app/owe-no?new=expense";
@@ -47,5 +49,6 @@ export function actionLabel(action: AppAction, tr: Translator): string {
   if (action.key === "new_task") return tr("New task");
   if (action.key === "new_event") return tr("New event");
   if (action.key === "new_document") return tr("New document");
+  if (action.key === "new_routine") return tr("New routine");
   return action.label;
 }

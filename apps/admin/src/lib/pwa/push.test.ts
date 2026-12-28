@@ -156,6 +156,30 @@ describe("pushTargetUrl", () => {
     );
   });
 
+  it("opens Routines on the take's day with the routine highlighted", () => {
+    expect(
+      pushTargetUrl({
+        key: "push.routines_take",
+        module: "routines",
+        routine_id: EVENT,
+        date: "2026-12-28",
+        time: "09:00",
+      }),
+    ).toBe(`/app/routines?routine=${EVENT}&date=2026-12-28`);
+    expect(
+      pushTargetUrl({ key: "push.routines_courtesy", module: "routines", resource_id: TASK }),
+    ).toBe(`/app/routines?routine=${TASK}`);
+    expect(
+      pushTargetUrl({
+        key: "push.routines_take",
+        module: "routines",
+        routine_id: "../settings",
+        date: "bad",
+      }),
+    ).toBe("/app/routines");
+    expect(pushTargetUrl({ module: "routines" })).toBe("/app/routines");
+  });
+
   it("never injects a malformed id into the path", () => {
     expect(pushTargetUrl({ key: "push.dates_reminder", resource_id: "../settings" })).toBe(
       "/app/dates",
@@ -171,6 +195,9 @@ describe("push copy", () => {
     expect(pushTitle({ module: "todo" })).toBe("NotNow");
     expect(pushTitle({ module: "dates" })).toBe("Dates");
     expect(pushTitle({ module: "finances" })).toBe("Finances");
+    expect(pushTitle({ module: "routines", time: "09:00" })).toBe("Routines · 09:00");
+    expect(pushTitle({ module: "routines" })).toBe("Routines");
+    expect(pushTitle({ module: "routines", time: "bad" })).toBe("Routines");
     expect(pushTitle({})).toBe("027Apps");
   });
 
@@ -194,6 +221,61 @@ describe("push copy", () => {
     expect(
       pushBody({ key: "push.dates_reminder", title: "Dentista", value: "1", unit: "days" }, "es"),
     ).toBe("Dentista — dentro de 1 día");
+  });
+
+  it("composes routine takes and courtesy updates in all nine languages without notes", () => {
+    expect(
+      pushBody(
+        {
+          key: "push.routines_take",
+          title: "Vitamin D",
+          time: "09:00",
+          notes: "secret notes",
+        },
+        "en",
+      ),
+    ).toBe("Vitamin D");
+    expect(pushBody({ key: "push.routines_take", module: "routines" }, "es")).toBe(
+      "Una rutina toca",
+    );
+    expect(
+      pushBody(
+        {
+          key: "push.routines_courtesy",
+          actor: "Luis",
+          state: "done",
+          title: "Vitamin D",
+          notes: "secret notes",
+        },
+        "en",
+      ),
+    ).toBe("Luis marked it as done — Vitamin D");
+    expect(
+      pushBody(
+        { key: "push.routines_courtesy", actor: "Luis", state: "skipped", title: "Vitamin D" },
+        "es",
+      ),
+    ).toBe("Luis la marcó como no hecha — Vitamin D");
+    const due: Record<string, string> = {
+      en: "A routine is due",
+      es: "Una rutina toca",
+      ca: "Una rutina toca",
+      it: "Una routine da fare",
+      fr: "Une routine est à faire",
+      de: "Eine Routine ist fällig",
+      pt: "Uma rotina está pendente",
+      gl: "Unha rutina toca",
+      eu: "Erroutina bat duzu orain",
+    };
+    for (const [locale, expected] of Object.entries(due)) {
+      expect(pushBody({ key: "push.routines_take" }, locale), locale).toBe(expected);
+      const body = pushBody(
+        { key: "push.routines_courtesy", actor: "Luis", state: "done", title: "Dose", notes: "x" },
+        locale,
+      );
+      expect(body, locale).toContain("Luis");
+      expect(body, locale).not.toContain("secret");
+    }
   });
 
   it("shows the action data for NotNow pushes and never money for OweNo", () => {

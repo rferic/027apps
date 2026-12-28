@@ -307,5 +307,36 @@
         "Delete the laundry routine."
       ]
     }
+  ],
+  "admin_pages": [
+    {
+      "route": "today",
+      "label": "Today",
+      "icon": "check",
+      "group": "module",
+      "role": "admin"
+    },
+    {
+      "route": "all",
+      "label": "All routines",
+      "icon": "clock",
+      "group": "module",
+      "role": "admin"
+    }
+  ],
+  "admin_screens": [
+    {
+      "key": "today",
+      "title": "Today",
+      "api_route": "/api/v1/routines/today"
+    }
+  ],
+  "app_actions": [
+    {
+      "key": "new_routine",
+      "label": "New routine",
+      "icon": "add",
+      "screen": "new_routine"
+    }
   ]
 }

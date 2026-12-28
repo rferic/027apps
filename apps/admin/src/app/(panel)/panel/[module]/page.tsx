@@ -14,10 +14,12 @@ export default async function ModuleWorkspacePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { module } = await params;
+  // Routines declares `today` as its first page and opens it at the module
+  // home; every other module keeps `overview` as the canonical root route.
   return (
     <ModulePageHost
       moduleKey={module}
-      route="overview"
+      route={module === "routines" ? "today" : "overview"}
       searchParams={(await searchParams) ?? {}}
     />
   );

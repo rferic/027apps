@@ -111,7 +111,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 | T03 | `sprint-30-task-03` | Motor de ocurrencias y estados: dominio, DST, idempotencia y concurrencia | core + domain | pendiente |
 | T04 | `sprint-30-task-04` | Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP | core + web | test |
 | T05 | `sprint-30-task-05` | App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget | app | test |
-| T06 | `sprint-30-task-06` | Panel y PWA: listas, marcar, editar, compartir, widget y push web | web | pendiente |
+| T06 | `sprint-30-task-06` | Panel y PWA: listas, marcar, editar, compartir, widget y push web | web | test |
 | T07 | `sprint-30-task-07` | Branding (logo A1 ámbar), i18n, demo, landing y docs | web + docs | pendiente |
 | T08 | `sprint-30-task-08` | QA/E2E, prueba en dispositivo físico, auditoría de seguridad y cierre | qa + seguridad | pendiente |
 
@@ -348,7 +348,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T06 — Panel y PWA: listas, marcar, editar, compartir, widget y push web
 
-- **ID:** `sprint-30-task-06` · **Estado:** `pendiente` · **Depende de:** T04 (y T01 para los
+- **ID:** `sprint-30-task-06` · **Estado:** `test` · **Depende de:** T04 (y T01 para los
   iconos).
 - **Objetivo:** las superficies web del módulo: panel (Hoy, Todas, Detalle/edición con historial,
   Ajustes, widget) y PWA (`/app/routines` y `/app/routines/[id]`, widget, push web), con la misma
