@@ -257,7 +257,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   la landing. La URL `/api/v1/documents` es técnica y no espera al branding.
 - Rama por tarea desde la rama del sprint (`sprint/28-documentos-impl`). La promoción a `main` sigue
   siendo un PR con orden explícita del propietario, como el resto de sprints.
-- Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
+- Lo que no entre se anota en las notas privadas del propietario al cerrar.
 
 ## Antes de arrancar
 

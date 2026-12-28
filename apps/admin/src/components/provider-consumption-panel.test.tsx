@@ -40,6 +40,12 @@ function render(input: ProviderConsumptionView, overrides: Record<string, unknow
   );
 }
 
+function firstButton(html: string, label: string): string {
+  const match = new RegExp(`<button[^>]*>${label}</button>`).exec(html);
+  if (!match) throw new Error(`no button "${label}"`);
+  return match[0];
+}
+
 describe("ProviderConsumptionPanel states", () => {
   it("asks to configure credentials when there are none and shows three surface cards", () => {
     const html = render(view());
@@ -179,6 +185,99 @@ describe("ProviderConsumptionPanel states", () => {
 });
 
 describe("ProviderConsumptionPanel credentials", () => {
+  it("puts the isolated destructive action at the start and the primary save at the end of the dock", () => {
+    const html = render(
+      view({
+        state: "ok",
+        readAt: NOW,
+        credentials: {
+          suffix: "9876",
+          updatedAt: "2026-12-25T12:00:00.000Z",
+          updatedByName: "Owner",
+        },
+      }),
+    );
+
+    expect(html).toContain('class="action-dock action-dock--card"');
+    expect(html).toContain('data-action-dock="true"');
+
+    const start = html.indexOf('class="action-dock__start"');
+    const remove = html.indexOf(">Remove credentials</button>");
+    const actions = html.indexOf('class="action-dock__actions"');
+    const save = html.indexOf(">Save token</button>");
+    expect(start).toBeGreaterThan(-1);
+    expect(start).toBeLessThan(remove);
+    expect(remove).toBeLessThan(actions);
+    expect(actions).toBeLessThan(save);
+
+    const removeButton = firstButton(html, "Remove credentials");
+    expect(removeButton).toContain('type="button"');
+    expect(removeButton).toContain("border-destructive");
+    expect(removeButton).toContain("text-destructive");
+    expect(removeButton).toContain("hover:bg-destructive/10");
+    expect(removeButton).not.toMatch(/\sbg-destructive\s/);
+    expect(removeButton).not.toContain("text-destructive-foreground");
+
+    const saveButton = firstButton(html, "Save token");
+    expect(saveButton).toContain('type="submit"');
+    expect(saveButton).toContain("bg-primary");
+    expect(saveButton).toContain("text-primary-foreground");
+    expect(saveButton).toContain("disabled:opacity-50");
+    expect(saveButton).toContain('disabled=""');
+  });
+
+  it("leaves only the primary action in the dock when there are no credentials yet", () => {
+    const html = render(view());
+
+    expect(html).toContain('class="action-dock action-dock--card"');
+    expect(html).not.toContain('class="action-dock__start"');
+    const saveButton = firstButton(html, "Save token");
+    expect(saveButton).toContain('type="submit"');
+    expect(saveButton).toContain("bg-primary");
+  });
+
+  it("keeps the destructive action enabled while the empty token only disables Save", () => {
+    const html = render(
+      view({
+        state: "ok",
+        readAt: NOW,
+        credentials: {
+          suffix: "9876",
+          updatedAt: "2026-12-25T12:00:00.000Z",
+          updatedByName: "Owner",
+        },
+      }),
+    );
+
+    expect(firstButton(html, "Save token")).toContain('disabled=""');
+    expect(firstButton(html, "Remove credentials")).not.toContain('disabled=""');
+  });
+
+  it("confirms removing credentials with the filled danger button in the dialog", () => {
+    const html = render(
+      view({
+        state: "ok",
+        readAt: NOW,
+        credentials: {
+          suffix: "9876",
+          updatedAt: "2026-12-25T12:00:00.000Z",
+          updatedByName: "Owner",
+        },
+      }),
+    );
+
+    expect(html).toMatch(
+      /<button[^>]*class="[^"]*bg-destructive[^"]*text-destructive-foreground[^"]*"[^>]*>\s*Remove credentials\s*<\/button>/,
+    );
+    expect(html).not.toContain("app-btn");
+  });
+
+  it("stretches the token field across the card to align with the labels and dock", () => {
+    const html = render(view());
+
+    expect(html).toMatch(/<input[^>]*id="provider-token"[^>]*class="[^"]*\bw-full\b/);
+  });
+
   it("shows only the suffix, save date and actor, never the token", () => {
     const html = render(
       view({

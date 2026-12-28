@@ -1831,8 +1831,8 @@ interruptor de alertas.
 - **Adjuntos por MCP**: ninguna tool acepta ni devuelve archivos.
 - **OCR, escaneo o edición de archivos**: no se lee el número desde una foto ni se recorta o anota.
 
-Al cerrar el sprint, lo que no entre se anota en [`backlog.md`](../backlog.md) (por el propietario,
-no por este documento): transferencia directa entre teléfonos, compartir adjuntos, adjuntos en
+Al cerrar el sprint, lo que no entre se anota en las notas privadas del propietario (por el
+propietario, no por este documento): transferencia directa entre teléfonos, compartir adjuntos, adjuntos en
 PWA/panel o MCP, OCR/edición de archivos, motor de recordatorios propio dentro de documentos (la
 alternativa que el propietario descartó, reversible solo con su decisión), validación por país del
 número, exportación de metadatos enmascarada, pertenencia multi-familia y reconciliación del puente

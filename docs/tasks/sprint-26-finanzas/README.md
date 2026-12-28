@@ -135,7 +135,7 @@ y sus cadenas en los nueve idiomas. La aceptación de cada una está en el
   no es un extracto guardado: es la contabilidad que sostiene el tope mensual.
 - El MCP de v1 es **solo lectura**: tres tools con `finances:read`. Abrir escritura por MCP necesita
   la confirmación y las reglas en producción y una decisión aparte (spec §11.2).
-- Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
+- Lo que no entre se anota en las notas privadas del propietario al cerrar.
 
 ## Estado de arranque
 
@@ -223,5 +223,5 @@ módulo que la app ya usaba.
 - Filtros comunes con selector de rango de fechas y búsqueda por concepto (insensible a
   mayúsculas y acentos) en movimientos, informe y acción en bloque; campo de últimos 4 dígitos con
   teclado numérico en Android y `inputMode` numérico en PWA/panel.
-- Release firmada `v0.26.52` con APK Android `0.26.52`. El backlog abierto del sprint sigue en
-  [`backlog.md`](../backlog.md) (alta y edición de sobres y alta manual de reglas).
+- Release firmada `v0.26.52` con APK Android `0.26.52`. El trabajo abierto del sprint sigue en las
+  notas privadas del propietario (alta y edición de sobres y alta manual de reglas).

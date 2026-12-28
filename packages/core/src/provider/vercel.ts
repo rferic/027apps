@@ -5,8 +5,9 @@
  * - `GET /v1/billing/charges`: FOCUS v1.3 newline-delimited daily charges, up
  *   to one year per request. An empty 200 body means the plan/range has no
  *   recorded charges (Hobby never bills), 402 means the plan has no billing,
- *   and a 404 whose error code is `costs_not_found` (Hobby's real answer) also
- *   means no billing. Any other 404 is a provider error.
+ *   and a 404 whose error code is `costs_not_found` (Hobby's real answer) or
+ *   `not_found` (scope-dependent token) also means no billing. Any other 404
+ *   is a provider error.
  * - `POST /v1/usage-metrics/query`: the usage metrics the plan exposes (the
  *   same endpoint the Vercel CLI reads), one query per known metric. A metric
  *   the plan does not expose is skipped, never promoted to a provider error.
@@ -118,9 +119,36 @@ function parseChargeBody(body: string): RawCharge[] | null {
   return rows;
 }
 
-function statusErrorCode(status: number): string {
+type FetchOperation = "verify" | "read";
+
+/** Provider error codes are short slugs; anything else (or carrying the token) is dropped. */
+function safeProviderCode(code: string | null, token: string): string | null {
+  if (code === null) return null;
+  const trimmed = code.trim();
+  if (token.length > 0 && trimmed.includes(token)) return null;
+  if (!/^[a-z0-9_-]{1,40}$/i.test(trimmed)) return null;
+  return trimmed.toLowerCase();
+}
+
+/** One structured line per failed provider call: status and codes only, never token or body. */
+function logProviderFailure(
+  operation: FetchOperation,
+  fields: { status?: number; providerCode?: string | null; errorCode: string },
+): void {
+  const entry: Record<string, unknown> = {
+    level: "warn",
+    msg: `provider ${operation} failed`,
+    errorCode: fields.errorCode,
+  };
+  if (fields.status !== undefined) entry.status = fields.status;
+  if (fields.providerCode) entry.providerCode = fields.providerCode;
+  console.warn(JSON.stringify(entry));
+}
+
+function statusErrorCode(status: number, providerCode: string | null): string {
   if (status === 429) return "provider_rate_limited";
-  return "provider_unavailable";
+  if (providerCode) return `provider_error_${providerCode}`;
+  return `provider_http_${status}`;
 }
 
 /** Reads only the provider error code; the body is consumed and never echoed. */
@@ -142,6 +170,7 @@ async function fetchCharges(
   timeoutMs: number,
   token: string,
   range: { from: Date; to: Date },
+  operation: FetchOperation,
 ): Promise<ChargesResult> {
   const url = new URL("/v1/billing/charges", BASE_URL);
   url.searchParams.set("from", range.from.toISOString());
@@ -154,29 +183,45 @@ async function fetchCharges(
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
+    logProviderFailure(operation, { errorCode: "provider_unavailable" });
     return { kind: "error", errorCode: "provider_unavailable" };
   }
 
   if (response.status === 401 || response.status === 403) {
+    const providerCode = safeProviderCode(await readErrorCode(response), token);
+    logProviderFailure(operation, {
+      status: response.status,
+      providerCode,
+      errorCode: "provider_unauthorized",
+    });
     return { kind: "invalid_credentials" };
   }
   if (response.status === 402) return { kind: "no_billing" };
-  if (response.status === 404) {
-    if ((await readErrorCode(response)) === "costs_not_found") return { kind: "no_billing" };
-    return { kind: "error", errorCode: statusErrorCode(response.status) };
-  }
   if (response.status !== 200) {
-    return { kind: "error", errorCode: statusErrorCode(response.status) };
+    const providerCode = safeProviderCode(await readErrorCode(response), token);
+    if (
+      response.status === 404 &&
+      (providerCode === "costs_not_found" || providerCode === "not_found")
+    ) {
+      return { kind: "no_billing" };
+    }
+    const errorCode = statusErrorCode(response.status, providerCode);
+    logProviderFailure(operation, { status: response.status, providerCode, errorCode });
+    return { kind: "error", errorCode };
   }
 
   let body: string;
   try {
     body = await response.text();
   } catch {
+    logProviderFailure(operation, { status: response.status, errorCode: "provider_unavailable" });
     return { kind: "error", errorCode: "provider_unavailable" };
   }
   const rows = parseChargeBody(body);
-  if (!rows) return { kind: "error", errorCode: "provider_bad_response" };
+  if (!rows) {
+    logProviderFailure(operation, { status: response.status, errorCode: "provider_bad_response" });
+    return { kind: "error", errorCode: "provider_bad_response" };
+  }
   return { kind: "rows", rows };
 }
 
@@ -259,7 +304,7 @@ export function createVercelAdapter(options: VercelAdapterOptions = {}): Provide
 
     async verify(token: string): Promise<ProviderVerifyResult> {
       const range = { from: utcDayStart(now(), -1), to: utcDayStart(now(), 1) };
-      const result = await fetchCharges(fetcher, timeoutMs, token, range);
+      const result = await fetchCharges(fetcher, timeoutMs, token, range, "verify");
       if (result.kind === "rows" || result.kind === "no_billing") return { ok: true };
       if (result.kind === "invalid_credentials") {
         return { ok: false, reason: "invalid_credentials" };
@@ -269,7 +314,7 @@ export function createVercelAdapter(options: VercelAdapterOptions = {}): Provide
 
     async read(input: ProviderReadInput): Promise<ProviderReadOutcome> {
       const range = rangeOf(input.now, input.rangeDays);
-      const charges = await fetchCharges(fetcher, timeoutMs, input.token, range);
+      const charges = await fetchCharges(fetcher, timeoutMs, input.token, range, "read");
       if (charges.kind === "invalid_credentials") {
         return errorOutcome("invalid_credentials", "provider_unauthorized");
       }

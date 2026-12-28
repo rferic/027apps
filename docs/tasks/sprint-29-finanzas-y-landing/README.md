@@ -9,7 +9,7 @@ estado: en cierre 2026-12-26 · todo en staging
 
 Sprint de cierre para terminar lo que quedó fuera de fechas anteriores: completar Finanzas con el
 alta y edición de sobres y la creación manual de reglas (las dos entradas que el cierre del sprint
-26 dejó en el [backlog](../backlog.md)), resolver las dos tareas pendientes del
+26 dejó en las notas privadas del propietario), resolver las dos tareas pendientes del
 [sprint 22](../sprint-22-web-ios-pwa/README.md) (push web y consumo del proveedor), consolidar las
 fichas de la landing en `landing-content.ts` con un check en CI y sustituir las capturas de
 Finanzas, Dates y Papers por capturas reales de la app Android, incluido el QR de un adjunto

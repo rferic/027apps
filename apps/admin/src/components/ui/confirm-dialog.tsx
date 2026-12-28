@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Dialog } from "./dialog";
 import { DialogActions } from "./action-dock";
+import { Button } from "./button";
 
 /**
  * A confirmation dialog with full modal semantics: the native `<dialog>`
@@ -58,9 +59,9 @@ export function ConfirmDialog({
     if (!pending) onCancel();
   };
 
-  const confirmClass = destructive
-    ? "app-btn app-btn--danger"
-    : "app-btn app-btn--primary";
+  // Design-system buttons from `globals.css` so the dialog renders the same in
+  // the panel (which never loads `app/app.css`) and the PWA.
+  const confirmVariant = destructive ? "danger" : "primary";
 
   return (
     <Dialog
@@ -80,17 +81,17 @@ export function ConfirmDialog({
       {children ? <div className="app-confirm-dialog-body">{children}</div> : null}
       {onConfirm ? (
         <DialogActions>
-          <button
+          <Button
             type="button"
-            className="app-btn app-btn--text"
+            variant="ghost"
             onClick={requestCancel}
             disabled={pending}
           >
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={confirmClass}
+            variant={confirmVariant}
             onClick={() => {
               if (!pending) onConfirm();
             }}
@@ -98,7 +99,7 @@ export function ConfirmDialog({
             data-confirm-testid={confirmTestId}
           >
             {confirmLabel}
-          </button>
+          </Button>
         </DialogActions>
       ) : (
         <form action={action}>
@@ -106,22 +107,22 @@ export function ConfirmDialog({
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           <DialogActions>
-            <button
+            <Button
               type="button"
-              className="app-btn app-btn--text"
+              variant="ghost"
               onClick={requestCancel}
               disabled={pending}
             >
               {cancelLabel}
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className={confirmClass}
+              variant={confirmVariant}
               disabled={pending}
               data-confirm-testid={confirmTestId}
             >
               {confirmLabel}
-            </button>
+            </Button>
           </DialogActions>
         </form>
       )}

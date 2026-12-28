@@ -31,6 +31,43 @@ describe("ConfirmDialog", () => {
     expect(html).toContain("Cancel");
   });
 
+  it("styles the actions with the design-system buttons, not PWA-only CSS", () => {
+    const html = renderToStaticMarkup(
+      <ConfirmDialog
+        open
+        title="Delete event?"
+        confirmLabel="Delete event"
+        cancelLabel="Cancel"
+        onCancel={() => {}}
+        onConfirm={() => {}}
+      />,
+    );
+
+    expect(html).not.toContain("app-btn");
+    expect(html).toMatch(/<button[^>]*class="[^"]*text-accent[^"]*"[^>]*>\s*Cancel\s*<\/button>/);
+    expect(html).toMatch(
+      /<button[^>]*class="[^"]*bg-destructive[^"]*text-destructive-foreground[^"]*"[^>]*>\s*Delete event\s*<\/button>/,
+    );
+    expect(html).toContain("min-h-11");
+  });
+
+  it("uses the primary filled button for a non-destructive confirmation", () => {
+    const html = renderToStaticMarkup(
+      <ConfirmDialog
+        open
+        destructive={false}
+        title="Save changes?"
+        confirmLabel="Save"
+        cancelLabel="Cancel"
+        onCancel={() => {}}
+        onConfirm={() => {}}
+      />,
+    );
+
+    expect(html).toMatch(/<button[^>]*class="[^"]*bg-primary[^"]*"[^>]*>\s*Save\s*<\/button>/);
+    expect(html).not.toMatch(/<button[^>]*class="[^"]*bg-destructive[^"]*"[^>]*>/);
+  });
+
   it("disables cancel and confirm while the action is pending", () => {
     const html = renderToStaticMarkup(
       <ConfirmDialog
