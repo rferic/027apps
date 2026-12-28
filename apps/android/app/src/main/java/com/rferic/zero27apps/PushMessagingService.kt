@@ -23,6 +23,21 @@ class PushMessagingService : FirebaseMessagingService() {
         val locale = Locale.getDefault().language
         val strings = AppStrings.forLanguage(locale)
         val masked = PrefsStringStore(applicationContext).get("privacy.masked") == "true"
+        // Routines: the local alarm is authoritative on Android, so the take
+        // push the PWA needs is ignored here (DT10). The courtesy push shows a
+        // normal notification and cancels the local alarm of that take.
+        when (data["key"]) {
+            "push.routines_take" -> return
+            "push.routines_courtesy" -> {
+                com.rferic.zero27apps.routines.RoutineCourtesy.handle(
+                    applicationContext,
+                    data,
+                    locale,
+                    masked,
+                )
+                return
+            }
+        }
         val title = PushText.title(data["module"])
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         ensureChannel(this)
