@@ -109,7 +109,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 | T01 | `sprint-30-task-01` | Paleta de iconos compartida y migración de Fechas, Papeles y Finanzas | core + web + app | test |
 | T02 | `sprint-30-task-02` | Paquete, manifest, migración `1.0.0`, RLS service-only y catálogo de categorías | core + db | pendiente |
 | T03 | `sprint-30-task-03` | Motor de ocurrencias y estados: dominio, DST, idempotencia y concurrencia | core + domain | pendiente |
-| T04 | `sprint-30-task-04` | Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP | core + web | pendiente |
+| T04 | `sprint-30-task-04` | Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP | core + web | test |
 | T05 | `sprint-30-task-05` | App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget | app | pendiente |
 | T06 | `sprint-30-task-06` | Panel y PWA: listas, marcar, editar, compartir, widget y push web | web | pendiente |
 | T07 | `sprint-30-task-07` | Branding (logo A1 ámbar), i18n, demo, landing y docs | web + docs | pendiente |
@@ -232,7 +232,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T04 — Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP
 
-- **ID:** `sprint-30-task-04` · **Estado:** `pendiente` · **Depende de:** T03.
+- **ID:** `sprint-30-task-04` · **Estado:** `test` · **Depende de:** T03.
 - **Objetivo:** exponer el módulo: servicio del módulo con el registro y la pertenencia, todos los
   endpoints de §9.1 con scopes, zod, idempotencia y errores; el job `tick` que materializa, vence y
   notifica; el push `routines.take` (PWA) y el de cortesía; OpenAPI y las ocho tools MCP.

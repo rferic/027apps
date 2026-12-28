@@ -386,6 +386,84 @@
       ]
     },
     {
+      "key": "routines",
+      "name": "Routines",
+      "tools": [
+        {
+          "name": "routines_correct",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "routines:read_write"
+          ]
+        },
+        {
+          "name": "routines_create",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "routines:read_write"
+          ]
+        },
+        {
+          "name": "routines_delete",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "routines:read_write"
+          ]
+        },
+        {
+          "name": "routines_history",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "optional",
+          "scopes": [
+            "routines:read"
+          ]
+        },
+        {
+          "name": "routines_list",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "routines:read"
+          ]
+        },
+        {
+          "name": "routines_mark",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "routines:read_write"
+          ]
+        },
+        {
+          "name": "routines_today",
+          "kind": "read",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "routines:read"
+          ]
+        },
+        {
+          "name": "routines_update",
+          "kind": "write",
+          "audience": "user",
+          "exposure": "default",
+          "scopes": [
+            "routines:read_write"
+          ]
+        }
+      ]
+    },
+    {
       "key": "todo",
       "name": "NotNow",
       "tools": [

@@ -2725,5 +2725,11 @@
   "{count} h ago": "duela {count} ordu",
   "{count} min ago": "duela {count} min",
   "Routine reminders": "Erroutinen oroigarriak",
-  "Routine updates": "Erroutinen berriak"
+  "Routine updates": "Erroutinen berriak",
+  "The routine creator cannot be removed": "Ezin da rutinaren sortzailea kendu",
+  "Routine occurrence not found": "Ez da erroutina-agerpena aurkitu",
+  "The routine occurrence is still pending": "Erroutina-agerpena oraindik zain dago",
+  "The routine occurrence is already closed": "Erroutina-agerpena dagoeneko itxita dago",
+  "Snooze limit reached": "Atzerapen-muga gainditu da",
+  "The routine is paused": "Erroutina pausatuta dago"
 }

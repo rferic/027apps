@@ -2725,5 +2725,11 @@
   "{count} h ago": "fa {count} h",
   "{count} min ago": "fa {count} min",
   "Routine reminders": "Recordatoris de rutines",
-  "Routine updates": "Avisos de rutines"
+  "Routine updates": "Avisos de rutines",
+  "The routine creator cannot be removed": "No es pot treure la persona creadora de la rutina",
+  "Routine occurrence not found": "Presa de rutina no trobada",
+  "The routine occurrence is still pending": "La presa de la rutina encara està pendent",
+  "The routine occurrence is already closed": "La presa de la rutina ja està tancada",
+  "Snooze limit reached": "S'ha assolit el límit d'ajornaments",
+  "The routine is paused": "La rutina està pausada"
 }

@@ -2725,5 +2725,11 @@
   "{count} h ago": "il y a {count} h",
   "{count} min ago": "il y a {count} min",
   "Routine reminders": "Rappels de routines",
-  "Routine updates": "Mises à jour de routines"
+  "Routine updates": "Mises à jour de routines",
+  "The routine creator cannot be removed": "Impossible de retirer la personne qui a créé la routine",
+  "Routine occurrence not found": "Occurrence de routine introuvable",
+  "The routine occurrence is still pending": "L'occurrence de la routine est encore en attente",
+  "The routine occurrence is already closed": "L'occurrence de la routine est déjà close",
+  "Snooze limit reached": "Limite de report atteinte",
+  "The routine is paused": "La routine est en pause"
 }
