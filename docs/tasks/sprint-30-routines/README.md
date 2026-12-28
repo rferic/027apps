@@ -106,7 +106,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 | # | ID | Tarea | Área | Estado |
 |---|---|---|---|---|
-| T01 | `sprint-30-task-01` | Paleta de iconos compartida y migración de Fechas, Papeles y Finanzas | core + web + app | pendiente |
+| T01 | `sprint-30-task-01` | Paleta de iconos compartida y migración de Fechas, Papeles y Finanzas | core + web + app | test |
 | T02 | `sprint-30-task-02` | Paquete, manifest, migración `1.0.0`, RLS service-only y catálogo de categorías | core + db | pendiente |
 | T03 | `sprint-30-task-03` | Motor de ocurrencias y estados: dominio, DST, idempotencia y concurrencia | core + domain | pendiente |
 | T04 | `sprint-30-task-04` | Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP | core + web | test |

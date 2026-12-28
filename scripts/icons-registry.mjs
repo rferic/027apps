@@ -1,0 +1,298 @@
+/**
+ * Shared helpers for the shared icon registry (sprint 30, T01).
+ *
+ * `packages/core/src/icons/registry.json` is the one source of truth: an
+ * ordered array of `{ name, path }` entries on a 24x24 grid, monochrome and
+ * filled with `currentColor`. This module validates the registry and renders
+ * the two generated artefacts (the TypeScript module consumed by the panel and
+ * the PWA, and the Kotlin `AppIcons.kt` consumed by Android).
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const REGISTRY_PATH = resolve(REPO_ROOT, "packages/core/src/icons/registry.json");
+export const GENERATED_TS_PATH = resolve(REPO_ROOT, "packages/core/src/icons/registry.generated.ts");
+export const GENERATED_KOTLIN_PATH = resolve(
+  REPO_ROOT,
+  "apps/android/app/src/main/java/com/rferic/zero27apps/ui/icons/AppIcons.kt",
+);
+export const KOTLIN_PACKAGE = "com.rferic.zero27apps.ui.icons";
+
+/** Stable kebab-case slug: lowercase letters and digits, single hyphens. */
+export const ICON_NAME_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+
+const COMMAND_ARGUMENTS = {
+  M: 2,
+  m: 2,
+  L: 2,
+  l: 2,
+  H: 1,
+  h: 1,
+  V: 1,
+  v: 1,
+  C: 6,
+  c: 6,
+  S: 4,
+  s: 4,
+  Q: 4,
+  q: 4,
+  T: 2,
+  t: 2,
+  A: 7,
+  a: 7,
+  Z: 0,
+  z: 0,
+};
+const NUMBER_PATTERN = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/;
+
+/**
+ * Validates SVG path data syntax: known commands, complete argument groups and
+ * a leading moveto. Returns null when valid or a short reason when not.
+ */
+export function svgPathError(path) {
+  if (typeof path !== "string" || path.trim() === "") return "empty path";
+  if (/[<>]/.test(path)) return "contains markup characters";
+  if (/currentColor/i.test(path)) return "contains currentColor";
+  if (!/^[Mm]/.test(path.trim())) return "must start with a moveto command";
+  let index = 0;
+  let command = null;
+  let count = 0;
+  while (index < path.length) {
+    const char = path[index];
+    if (char === " " || char === "\t" || char === "\n" || char === "\r" || char === ",") {
+      index += 1;
+      continue;
+    }
+    if (/[A-Za-z]/.test(char)) {
+      if (!(char in COMMAND_ARGUMENTS)) return `unknown command "${char}" at ${index}`;
+      if (command !== null) {
+        const expected = COMMAND_ARGUMENTS[command];
+        if (expected === 0 ? count !== 0 : count % expected !== 0) {
+          return `command "${command}" has ${count} values, expected multiples of ${expected}`;
+        }
+      }
+      command = char;
+      count = 0;
+      index += 1;
+      continue;
+    }
+    if (command === null || COMMAND_ARGUMENTS[command] === 0) {
+      return `unexpected number at ${index}`;
+    }
+    const number = NUMBER_PATTERN.exec(path.slice(index));
+    if (!number) return `invalid number at ${index}`;
+    count += 1;
+    index += number[0].length;
+  }
+  if (command === null) return "no path commands";
+  const expected = COMMAND_ARGUMENTS[command];
+  if (expected === 0 ? count !== 0 : count % expected !== 0) {
+    return `command "${command}" has ${count} values, expected multiples of ${expected}`;
+  }
+  return null;
+}
+
+/** Reads and parses the registry JSON file. */
+export function readRegistry(path = REGISTRY_PATH) {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+/** Returns a list of validation errors; an empty list means the registry is valid. */
+export function validateRegistry(entries) {
+  const errors = [];
+  if (!Array.isArray(entries)) return ["registry.json must be a JSON array"];
+  const seen = new Set();
+  let previous = null;
+  entries.forEach((entry, index) => {
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+      errors.push(`entry ${index} must be an object with name and path`);
+      return;
+    }
+    const keys = Object.keys(entry).sort();
+    if (keys.length !== 2 || keys[0] !== "name" || keys[1] !== "path") {
+      errors.push(`entry ${index} must contain exactly "name" and "path"`);
+    }
+    const { name, path } = entry;
+    if (typeof name !== "string") {
+      errors.push(`entry ${index} has a non-string name`);
+    } else {
+      if (!ICON_NAME_PATTERN.test(name)) errors.push(`icon "${name}" is not kebab-case`);
+      if (seen.has(name)) errors.push(`duplicate icon name "${name}"`);
+      seen.add(name);
+      if (previous !== null && name <= previous) {
+        errors.push(`registry is not sorted: "${name}" comes after "${previous}"`);
+      }
+      previous = name;
+    }
+    const pathError = svgPathError(path);
+    if (pathError) errors.push(`icon "${String(name)}": ${pathError}`);
+  });
+  return errors;
+}
+
+export function buildGeneratedTs(entries) {
+  const rows = entries
+    .map((entry) => `  { "name": ${JSON.stringify(entry.name)}, "path": ${JSON.stringify(entry.path)} },`)
+    .join("\n");
+  return `// Generated by scripts/icons-generate.mjs from packages/core/src/icons/registry.json.
+// Do not edit by hand. Run \`pnpm icons:generate\`.
+export interface IconDefinition {
+  readonly name: string;
+  readonly path: string;
+}
+
+export const ICONS = [
+${rows}
+] as const satisfies readonly IconDefinition[];
+`;
+}
+
+function kotlinEscape(value) {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\$/g, "\\$");
+}
+
+export function buildGeneratedKotlin(entries) {
+  const rows = entries
+    .map((entry) => `        "${kotlinEscape(entry.name)}" to "${kotlinEscape(entry.path)}",`)
+    .join("\n");
+  return `package ${KOTLIN_PACKAGE}
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * Generated by scripts/icons-generate.mjs from packages/core/src/icons/registry.json.
+ * Do not edit by hand. Run \`pnpm icons:generate\`.
+ *
+ * Shared single-tone icon repertoire: every entry is one SVG path on a 24x24
+ * grid, filled with the tint the caller supplies (currentColor on web).
+ */
+object AppIcons {
+    const val fallback: String = "shapes"
+
+    val paths: Map<String, String> = mapOf(
+${rows}
+    )
+
+    fun has(name: String): Boolean = paths.containsKey(name)
+
+    fun pathFor(name: String?): String =
+        paths[name] ?: paths.getValue(fallback)
+
+    val names: Set<String> get() = paths.keys
+}
+
+private val appIconCache = mutableMapOf<String, ImageVector>()
+
+/** Builds (or returns the cached) filled 24dp vector for a registry icon. */
+internal fun appIconVector(name: String?, fallback: String = AppIcons.fallback): ImageVector {
+    val resolved = name?.takeIf { AppIcons.has(it) } ?: fallback.takeIf { AppIcons.has(it) } ?: AppIcons.fallback
+    return appIconCache.getOrPut(resolved) {
+        val builder = ImageVector.Builder(
+            name = "app-icon-$resolved",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        )
+        builder.addPath(
+            pathData = addPathNodes(AppIcons.pathFor(resolved)),
+            fill = SolidColor(Color.Black),
+        )
+        builder.build()
+    }
+}
+
+/** One shared registry icon tinted with the caller's colour. */
+@Composable
+internal fun AppIcon(
+    name: String?,
+    tint: Color,
+    size: Dp = 18.dp,
+    modifier: Modifier = Modifier,
+    fallback: String = AppIcons.fallback,
+) {
+    val vector = remember(name, fallback) { appIconVector(name, fallback) }
+    Icon(
+        imageVector = vector,
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier.size(size),
+    )
+}
+`;
+}
+
+/** Extracts every `icon` referenced by the packaged module catalogues. */
+export function collectModuleCategoryIcons() {
+  const packagesDir = resolve(REPO_ROOT, "packages");
+  const references = [];
+  for (const name of readdirSync(packagesDir)) {
+    if (name === "core") continue;
+    const srcDir = resolve(packagesDir, name, "src");
+    let entries;
+    try {
+      if (!statSync(srcDir).isDirectory()) continue;
+      entries = readdirSync(srcDir);
+    } catch {
+      continue;
+    }
+    for (const file of entries) {
+      if (!/^catalogue.*\.ts$/.test(file)) continue;
+      const full = resolve(srcDir, file);
+      const source = readFileSync(full, "utf8");
+      for (const match of source.matchAll(/\bicon:\s*"([a-z0-9-]+)"/g)) {
+        references.push({ file: relative(REPO_ROOT, full), icon: match[1] });
+      }
+      for (const match of source.matchAll(/"icon":\s*"([a-z0-9-]+)"/g)) {
+        references.push({ file: relative(REPO_ROOT, full), icon: match[1] });
+      }
+    }
+  }
+  return references;
+}
+
+/** Finds module-local icon path maps that should live in the shared registry. */
+export function findDuplicatedIconMaps() {
+  const roots = [
+    resolve(REPO_ROOT, "packages"),
+    resolve(REPO_ROOT, "apps/admin/src"),
+    resolve(REPO_ROOT, "apps/android/app/src/main"),
+  ];
+  const matches = [];
+  const forbidden = /\b(?:[A-Z][A-Z0-9_]*_)?ICON_PATHS\b|\bICON_PALETTE\b|\bCATEGORY_ICON_PATHS\b/g;
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === "node_modules" || entry.name === ".next") continue;
+        walk(full);
+      } else if (/\.(?:ts|tsx|mjs|kt)$/.test(entry.name)) {
+        if (full === GENERATED_KOTLIN_PATH || full === GENERATED_TS_PATH) continue;
+        if (full === resolve(REPO_ROOT, "packages/core/src/icons/registry.generated.ts")) continue;
+        const source = readFileSync(full, "utf8");
+        if (forbidden.test(source)) matches.push(relative(REPO_ROOT, full));
+        forbidden.lastIndex = 0;
+      }
+    }
+  };
+  for (const root of roots) walk(root);
+  return matches;
+}

@@ -19,6 +19,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SPEC = resolve(ROOT, "docs/tasks/sprint-28-documentos/spec.md");
 const PACKAGE = resolve(ROOT, "packages/papers");
+const ICON_REGISTRY = JSON.parse(
+  readFileSync(resolve(ROOT, "packages/core/src/icons/registry.json"), "utf8"),
+);
+const REGISTRY_ICONS = new Set(ICON_REGISTRY.map((entry) => entry.name));
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
 const EXPECTED_GROUPS = 10;
 const EXPECTED_CATEGORIES = 39;
@@ -37,30 +41,6 @@ const CATEGORY_COLORS = [
   "slate",
   "graphite",
   "cyan",
-];
-
-/** The closed icon set mirrored by the web/Android icon components. */
-const CATEGORY_ICONS = [
-  "user",
-  "id-card",
-  "passport",
-  "car",
-  "heart-pulse",
-  "syringe",
-  "clipboard-check",
-  "shield",
-  "file-badge",
-  "file-pen",
-  "umbrella",
-  "home",
-  "key",
-  "scroll",
-  "zap",
-  "plane",
-  "stamp",
-  "stethoscope",
-  "file",
-  "folder",
 ];
 
 /** Semantic style per group (also used by the future folder view). */
@@ -156,8 +136,8 @@ function requireStyle(styles, key, kind) {
   if (!CATEGORY_COLORS.includes(style.color)) {
     throw new Error(`unknown ${kind} color for ${key}: ${style.color}`);
   }
-  if (!CATEGORY_ICONS.includes(style.icon)) {
-    throw new Error(`unknown ${kind} icon for ${key}: ${style.icon}`);
+  if (!REGISTRY_ICONS.has(style.icon)) {
+    throw new Error(`unknown registry ${kind} icon for ${key}: ${style.icon}`);
   }
   return { color: style.color, icon: style.icon };
 }
@@ -394,19 +374,18 @@ const expiryUi = EXPIRY_UI_COPY.map((row) => ({
 
 const ts = `// Generated from docs/tasks/sprint-28-documentos/spec.md §4.8 and §13.1 by
 // packages/papers/scripts/generate-catalogue.mjs. Do not edit by hand.
+import type { IconName } from "@027apps/core/icons";
 export const DOCUMENT_LOCALES = ${JSON.stringify(LOCALES)} as const;
 export type DocumentLocale = (typeof DOCUMENT_LOCALES)[number];
 export const DOCUMENT_CATEGORY_COLORS = ${JSON.stringify(CATEGORY_COLORS)} as const;
 export type DocumentCategoryColor = (typeof DOCUMENT_CATEGORY_COLORS)[number];
-export const DOCUMENT_CATEGORY_ICONS = ${JSON.stringify(CATEGORY_ICONS)} as const;
-export type DocumentCategoryIcon = (typeof DOCUMENT_CATEGORY_ICONS)[number];
 export type DocumentLabels = Record<DocumentLocale, string>;
 export interface DocumentGroup {
   readonly key: string;
   readonly label: string;
   readonly sort_order: number;
   readonly color: DocumentCategoryColor;
-  readonly icon: DocumentCategoryIcon;
+  readonly icon: IconName;
   readonly labels: DocumentLabels;
 }
 export interface DocumentCategory {
@@ -416,7 +395,7 @@ export interface DocumentCategory {
   readonly sort_order: number;
   readonly is_fallback: boolean;
   readonly color: DocumentCategoryColor;
-  readonly icon: DocumentCategoryIcon;
+  readonly icon: IconName;
   readonly labels: DocumentLabels;
 }
 export interface DocumentLabelSet {

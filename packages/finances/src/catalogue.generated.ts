@@ -1,6 +1,6 @@
-// Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 and
-// packages/finances/scripts/icon-palette.mjs by
+// Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 by
 // packages/finances/scripts/generate-catalogue.mjs. Do not edit by hand.
+import type { IconName } from "@027apps/core/icons";
 export const FINANCES_LOCALES = ["en","es","ca","it","fr","de","pt","gl","eu"] as const;
 export type FinancesLocale = (typeof FINANCES_LOCALES)[number];
 export type FinancesLabels = Record<FinancesLocale, string>;
@@ -11,7 +11,7 @@ export interface FinancesGroup {
   readonly label: string;
   readonly sort_order: number;
   readonly color_slot: FinancesColorSlot;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly labels: FinancesLabels;
 }
 export interface FinancesCategory {
@@ -20,7 +20,7 @@ export interface FinancesCategory {
   readonly direction: "expense" | "income" | "internal";
   readonly sort_order: number;
   readonly label: string;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly labels: FinancesLabels;
 }
 export const FINANCES_GROUPS: readonly FinancesGroup[] = [

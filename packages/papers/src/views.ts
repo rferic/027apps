@@ -2,11 +2,11 @@ import {
   CategoryNotFoundError,
   localizedCatalogue,
   type DocumentCategoryColor,
-  type DocumentCategoryIcon,
 } from "./catalogue";
 import { bandLabel, expiryLabel, projectExpiry, type ExpiryBandDays, type ExpiryStatus } from "./expiry";
 import type { ProjectedDocumentListItem } from "./list";
 import type { DocumentSummary } from "./service";
+import type { IconName } from "@027apps/core/icons";
 
 /**
  * Read-time presentation of a document for the REST API (spec 2026-12-14
@@ -18,11 +18,11 @@ import type { DocumentSummary } from "./service";
 export interface DocumentView extends DocumentSummary {
   category_label: string;
   category_color: DocumentCategoryColor;
-  category_icon: DocumentCategoryIcon;
+  category_icon: IconName;
   group_key: string;
   group_label: string;
   group_color: DocumentCategoryColor;
-  group_icon: DocumentCategoryIcon;
+  group_icon: IconName;
   days_left: number | null;
   expiry_status: ExpiryStatus;
   band_days: ExpiryBandDays | null;

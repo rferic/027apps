@@ -1,5 +1,6 @@
 import type { LocalizedDocumentCatalogue } from "./catalogue";
-import type { DocumentCategoryColor, DocumentCategoryIcon } from "./catalogue.generated";
+import type { DocumentCategoryColor } from "./catalogue.generated";
+import type { IconName } from "@027apps/core/icons";
 
 /**
  * Paper folders built from the closed catalogue. Counts are derived from the
@@ -12,7 +13,7 @@ export interface PaperFolderCategory {
   groupKey: string;
   label: string;
   color: DocumentCategoryColor;
-  icon: DocumentCategoryIcon;
+  icon: IconName;
   count: number;
 }
 
@@ -20,7 +21,7 @@ export interface PaperFolderGroup {
   key: string;
   label: string;
   color: DocumentCategoryColor;
-  icon: DocumentCategoryIcon;
+  icon: IconName;
   count: number;
   categories: PaperFolderCategory[];
 }

@@ -2,8 +2,7 @@
 /**
  * Generates the closed Finances catalogue from the sprint 26 spec table:
  * - packages/finances/src/catalogue.generated.ts (keys, labels, directions,
- *   colour slots and icon keys)
- * - packages/finances/src/icons.generated.ts (curated single-tone icon paths)
+ *   colour slots and icon keys from the shared icon registry)
  * - packages/finances/locales/<locale>.json (the nine locale maps, preserving
  *   the module's other UI strings)
  * - packages/finances/sql/014-shopping-categories.sql and its down (the
@@ -17,7 +16,7 @@
  * digests must never change, so this script only verifies their digests.
  *
  * The spec table is the source for keys, labels, colours and icon keys; the
- * icon palette in scripts/icon-palette.mjs is the source for the artwork. This
+ * artwork lives in packages/core/src/icons/registry.json (sprint 30, T01). This
  * script never invents a key, a label or a colour.
  * Run it with `pnpm --filter @027apps/finances generate:catalogue`.
  */
@@ -25,11 +24,14 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ICON_PALETTE } from "./icon-palette.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SPEC = resolve(ROOT, "docs/tasks/sprint-26-finanzas/spec.md");
 const PACKAGE = resolve(ROOT, "packages/finances");
+const ICON_REGISTRY = JSON.parse(
+  readFileSync(resolve(ROOT, "packages/core/src/icons/registry.json"), "utf8"),
+);
+const REGISTRY_ICONS = new Set(ICON_REGISTRY.map((entry) => entry.name));
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
 const COLOR_SLOTS = [
   "teal",
@@ -154,7 +156,7 @@ for (const row of [...groupRows, ...categoryRows]) {
 const usedIcons = new Set();
 const checkIcon = (icon, owner) => {
   if (!/^[a-z][a-z0-9-]*$/.test(icon)) throw new Error(`invalid icon key for ${owner}: ${icon}`);
-  if (!(icon in ICON_PALETTE)) throw new Error(`unknown icon key for ${owner}: ${icon}`);
+  if (!REGISTRY_ICONS.has(icon)) throw new Error(`unknown registry icon for ${owner}: ${icon}`);
   usedIcons.add(icon);
 };
 
@@ -214,14 +216,10 @@ if (shoppingCategories.length !== 8) {
 if (transferCategories.length !== 1 || newCategories.length !== 9) {
   throw new Error(`expected otros.transferencias as the single 1.14.0 category, parsed ${newCategories.length - shoppingCategories.length}`);
 }
-const unusedIcons = Object.keys(ICON_PALETTE).filter((icon) => !usedIcons.has(icon));
-if (unusedIcons.length > 0) {
-  throw new Error(`icon palette has unused icons: ${unusedIcons.join(", ")}`);
-}
 
-const ts = `// Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 and
-// packages/finances/scripts/icon-palette.mjs by
+const ts = `// Generated from docs/tasks/sprint-26-finanzas/spec.md §5.1 by
 // packages/finances/scripts/generate-catalogue.mjs. Do not edit by hand.
+import type { IconName } from "@027apps/core/icons";
 export const FINANCES_LOCALES = ${JSON.stringify(LOCALES)} as const;
 export type FinancesLocale = (typeof FINANCES_LOCALES)[number];
 export type FinancesLabels = Record<FinancesLocale, string>;
@@ -232,7 +230,7 @@ export interface FinancesGroup {
   readonly label: string;
   readonly sort_order: number;
   readonly color_slot: FinancesColorSlot;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly labels: FinancesLabels;
 }
 export interface FinancesCategory {
@@ -241,23 +239,13 @@ export interface FinancesCategory {
   readonly direction: "expense" | "income" | "internal";
   readonly sort_order: number;
   readonly label: string;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly labels: FinancesLabels;
 }
 export const FINANCES_GROUPS: readonly FinancesGroup[] = ${JSON.stringify(groups, null, 2)};
 export const FINANCES_CATEGORIES: readonly FinancesCategory[] = ${JSON.stringify(categories, null, 2)};
 `;
 writeFileSync(resolve(PACKAGE, "src/catalogue.generated.ts"), ts);
-
-const iconKeys = Object.keys(ICON_PALETTE).sort();
-const iconsTs = `// Generated from packages/finances/scripts/icon-palette.mjs by
-// packages/finances/scripts/generate-catalogue.mjs. Do not edit by hand.
-// Single-tone 24x24 stroke icons; renderers apply currentColor.
-export const FINANCES_ICON_KEYS = ${JSON.stringify(iconKeys)} as const;
-export type FinancesIconKey = (typeof FINANCES_ICON_KEYS)[number];
-export const FINANCES_ICON_PATHS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(ICON_PALETTE, null, 2)};
-`;
-writeFileSync(resolve(PACKAGE, "src/icons.generated.ts"), iconsTs);
 
 for (const locale of LOCALES) {
   const localePath = resolve(PACKAGE, "locales", `${locale}.json`);
@@ -383,5 +371,5 @@ for (const migration of manifest.migrations) {
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
 process.stdout.write(
-  `finances catalogue: ${groups.length} groups and ${categories.length} categories generated with ${iconKeys.length} icons\n`,
+  `finances catalogue: ${groups.length} groups and ${categories.length} categories generated with ${usedIcons.size} registry icons\n`,
 );

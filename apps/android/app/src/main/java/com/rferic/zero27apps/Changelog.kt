@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.44",
+            date = "2026-12-28",
+            notes = mapOf(
+                "en" to listOf("Dates, Papers and Finances now draw their icons from one shared icon palette across the panel, the web app and Android, and the Routines module's brand icon and its eight category icons are ready for its launch."),
+                "es" to listOf("Fechas, Papeles y Finanzas dibujan ahora sus iconos desde una única paleta compartida en el panel, la web y Android, y el icono de marca de Routines y sus ocho iconos de categoría ya están listos para su lanzamiento."),
+                "ca" to listOf("Dates, Papers i Finances dibuixen ara les seves icones des d'una única paleta compartida al panell, la web i Android, i la icona de marca de Routines i les seves vuit icones de categoria ja estan llestes per al seu llançament."),
+                "gl" to listOf("Datas, Papeles e Finanzas debuxan agora as súas iconas desde unha única paleta compartida no panel, a web e Android, e a icona de marca de Routines e as súas oito iconas de categoría xa están listas para o seu lanzamento."),
+                "eu" to listOf("Datak, Paperak eta Finantzak paleta partekatu bakar batetik marrazten dituzte orain beren ikonoak panelean, webean eta Androidean, eta Routinesen marka-ikonoa eta zortzi kategoria-ikonoak prest daude abian jartzeko."),
+                "pt" to listOf("Datas, Papéis e Finanças desenham agora os seus ícones a partir de uma única paleta partilhada no painel, na web e no Android, e o ícone de marca de Routines e os seus oito ícones de categoria já estão prontos para o seu lançamento."),
+                "fr" to listOf("Dates, Papiers et Finances dessinent désormais leurs icônes à partir d'une seule palette partagée dans le panneau, le web et Android, et l'icône de marque de Routines ainsi que ses huit icônes de catégorie sont prêtes pour son lancement."),
+                "it" to listOf("Date, Carte e Finanze disegnano ora le loro icone da un'unica palette condivisa nel pannello, sul web e su Android, e l'icona del marchio Routines e le sue otto icone di categoria sono pronte per il lancio."),
+                "de" to listOf("Termine, Papiere und Finanzen beziehen ihre Icons jetzt aus einer gemeinsamen Palette in Panel, Web und Android; das Markenzeichen-Icon von Routines und seine acht Kategorie-Icons sind für den Start bereit."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.43",
             date = "2026-12-27",
             notes = mapOf(

@@ -61,16 +61,16 @@ class PaperCategoryStyleTest {
             .toList()
         assertEquals("10 groups + 39 categories", 49, styles.size)
         val knownIcons = paperCategoryIconNames()
-        assertEquals(20, knownIcons.size)
+        assertTrue("registry should expose more than the 20 Papers icons", knownIcons.size >= 20)
         val globals = globalsCss()
         for ((color, icon) in styles) {
             assertTrue("unknown icon $icon", icon in knownIcons)
             assertTrue("missing --module-$color token", globals.contains("--module-$color:"))
         }
         for (icon in knownIcons) {
-            assertEquals("paper-$icon", paperCategoryIcon(icon).name)
+            assertEquals("app-icon-$icon", paperCategoryIcon(icon).name)
         }
-        assertEquals("paper-folder", paperCategoryIcon("unknown", group = true).name)
-        assertEquals("paper-file", paperCategoryIcon("unknown").name)
+        assertEquals("app-icon-folder", paperCategoryIcon("unknown", group = true).name)
+        assertEquals("app-icon-file", paperCategoryIcon("unknown").name)
     }
 }

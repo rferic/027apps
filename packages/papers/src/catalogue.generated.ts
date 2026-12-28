@@ -1,18 +1,17 @@
 // Generated from docs/tasks/sprint-28-documentos/spec.md §4.8 and §13.1 by
 // packages/papers/scripts/generate-catalogue.mjs. Do not edit by hand.
+import type { IconName } from "@027apps/core/icons";
 export const DOCUMENT_LOCALES = ["en","es","ca","it","fr","de","pt","gl","eu"] as const;
 export type DocumentLocale = (typeof DOCUMENT_LOCALES)[number];
 export const DOCUMENT_CATEGORY_COLORS = ["teal","emerald","indigo","violet","amber","rose","sky","slate","graphite","cyan"] as const;
 export type DocumentCategoryColor = (typeof DOCUMENT_CATEGORY_COLORS)[number];
-export const DOCUMENT_CATEGORY_ICONS = ["user","id-card","passport","car","heart-pulse","syringe","clipboard-check","shield","file-badge","file-pen","umbrella","home","key","scroll","zap","plane","stamp","stethoscope","file","folder"] as const;
-export type DocumentCategoryIcon = (typeof DOCUMENT_CATEGORY_ICONS)[number];
 export type DocumentLabels = Record<DocumentLocale, string>;
 export interface DocumentGroup {
   readonly key: string;
   readonly label: string;
   readonly sort_order: number;
   readonly color: DocumentCategoryColor;
-  readonly icon: DocumentCategoryIcon;
+  readonly icon: IconName;
   readonly labels: DocumentLabels;
 }
 export interface DocumentCategory {
@@ -22,7 +21,7 @@ export interface DocumentCategory {
   readonly sort_order: number;
   readonly is_fallback: boolean;
   readonly color: DocumentCategoryColor;
-  readonly icon: DocumentCategoryIcon;
+  readonly icon: IconName;
   readonly labels: DocumentLabels;
 }
 export interface DocumentLabelSet {

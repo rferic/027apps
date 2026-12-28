@@ -2,7 +2,6 @@ import type { Caller } from "@027apps/core/api/types.js";
 import {
   localizedCatalogue,
   type DocumentCategoryColor,
-  type DocumentCategoryIcon,
 } from "@027apps/papers/catalogue.js";
 import { buildPaperFolders, resolvePaperFolderPath, type PaperFolderGroup } from "@027apps/papers/folders.js";
 import type { PaperViewMode } from "@027apps/papers/preferences.js";
@@ -31,6 +30,7 @@ import { presentDocument, type DocumentView } from "@027apps/papers/views.js";
 import { documentsDeps } from "@/lib/papers";
 import type { PanelUser } from "@/lib/panel-guard";
 import type { PaperListQuery } from "./papers-query";
+import type { IconName } from "@027apps/core/icons";
 
 /**
  * Server-side data and mutations for the app's Papers screens. It reuses the
@@ -106,10 +106,10 @@ export interface PaperListRow {
   categoryKey: string;
   categoryLabel: string;
   categoryColor: DocumentCategoryColor;
-  categoryIcon: DocumentCategoryIcon;
+  categoryIcon: IconName;
   groupLabel: string;
   groupColor: DocumentCategoryColor;
-  groupIcon: DocumentCategoryIcon;
+  groupIcon: IconName;
   title: string | null;
   subject: string | null;
   issuer: string | null;
@@ -124,7 +124,7 @@ export interface PaperDueSoonItem {
   id: string;
   categoryLabel: string;
   categoryColor: DocumentCategoryColor;
-  categoryIcon: DocumentCategoryIcon;
+  categoryIcon: IconName;
   title: string | null;
   subject: string | null;
   expiry: ExpiryProjection;
