@@ -34,6 +34,7 @@ estable: no se reutiliza ni se reordena. Este índice es la fuente del orden rea
 | 27 | `sprint-27-eventos` | 2026-12-14 | en cierre 2026-12-21 · T01–T13 en `sprint/27-eventos-impl` · T14 (landing, docs, demo y auditoría) en PR de cierre |
 | 28 | `sprint-28-documentos` | 2026-12-14 | en cierre 2026-12-21 · T01–T14 en `sprint/28-documentos-impl` · T15 (landing, docs, demo y auditoría) en PR de cierre |
 | 29 | `sprint-29-finanzas-y-landing` | 2026-12-26 | en cierre 2026-12-26 · todo en staging |
+| 30 | `sprint-30-routines` | 2026-12-28 | en definición / pendiente de arranque · T01–T08 en `pendiente` |
 
 > **Renumeración del 16:** el plan de «panel y notificaciones» vivía en `origin/docs/sprint-16` sin
 > aprobar y nunca llegó a `staging`. Al arrancar el flujo de invitación, sesión y migración se le
