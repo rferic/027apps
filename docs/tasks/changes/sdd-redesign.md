@@ -79,8 +79,11 @@ las decisiones de producto.
 - `pnpm test` → todos los paquetes del workspace (admin 3693, core 1210, finances 412, dates 225,
   papers 93, todo 61, owe-no 26, i18n 26) en verde.
 - `pnpm --filter admin build` → OK (evidencia en el PR).
-- Android: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → OK (evidencia en el PR);
-  `pnpm check:android-changelog` → `0.27.44 (2744)`.
+- Android: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → 1247 tests, 1 fallo de aserción
+  obsoleta en `ApiKeysStateTest` (esperaba «caduca el»); actualizado a «vence el» y re-ejecutado
+  `:app:testDebugUnitTest --tests "*ApiKeysStateTest*" :app:assembleDebug` → BUILD SUCCESSFUL;
+  `pnpm check:android-changelog` → `0.27.44 (2744)`. La suite completa de Android se re-verifica en
+  el job `android` del PR.
 - `db-tests`: en este worktree sin `.env.local` resuelve credenciales con `supabase status`
   (probado contra el stack local; la suite completa contra la base del propietario tiene fallos
   preexistentes de datos no limpios, documentados en `packages/db-tests/README.md`; el CI la corre
