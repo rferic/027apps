@@ -424,6 +424,20 @@ describe("occurrence resolve, idempotency, late sync and corrections", () => {
       "validation_failed",
       { field: "cursor" },
     );
+    // A decodable cursor whose fields are not an instant and a uuid used to
+    // reach the Postgres casts and fail as a 500; it is validation_failed now.
+    for (const forged of [
+      { c: "not-an-instant", i: "00000000-0000-4000-8000-000000000001" },
+      { c: "2026-04-12T07:35:00.000Z", i: "not-a-uuid" },
+      { c: 1, i: "00000000-0000-4000-8000-000000000001" },
+    ]) {
+      const cursor = Buffer.from(JSON.stringify(forged), "utf8").toString("base64url");
+      await expectDomain(
+        routineHistory(deps, ANA, routine.id, { cursor }),
+        "validation_failed",
+        { field: "cursor" },
+      );
+    }
   });
 });
 

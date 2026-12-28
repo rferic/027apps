@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.46",
+            date = "2026-12-28",
+            notes = mapOf(
+                "en" to listOf("Signing out or switching accounts on the same device now forgets the previous person's routines, local alarms and pending actions, so nothing of the old session is shown or sent as the new account."),
+                "es" to listOf("Cerrar sesión o cambiar de cuenta en el mismo dispositivo olvida ahora las rutinas, alarmas locales y acciones pendientes de la persona anterior, para que nada de la sesión anterior se muestre ni se envíe como la nueva cuenta."),
+                "ca" to listOf("Tancar la sessió o canviar de compte al mateix dispositiu oblida ara les rutines, alarmes locals i accions pendents de la persona anterior, perquè res de la sessió anterior no es mostri ni s'enviï com el compte nou."),
+                "gl" to listOf("Pechar a sesión ou cambiar de conta no mesmo dispositivo esquece agora as rutinas, alarmas locais e accións pendentes da persoa anterior, para que nada da sesión anterior se mostre nin se envíe como a nova conta."),
+                "eu" to listOf("Saioa ixtea edo gailu berean kontua aldatzea aurreko pertsonaren erroutinak, tokiko alarmak eta ekintza gainerakoak ahazten ditu orain, aurreko saioaretik ezer ez erakusteko eta kontu berri gisa bidaltzeko."),
+                "pt" to listOf("Terminar sessão ou mudar de conta no mesmo dispositivo esquece agora as rotinas, alarmes locais e ações pendentes da pessoa anterior, para que nada da sessão anterior seja mostrado ou enviado como a nova conta."),
+                "fr" to listOf("Se déconnecter ou changer de compte sur le même appareil oublie désormais les routines, alarmes locales et actions en attente de la personne précédente, afin que rien de l'ancienne session ne soit affiché ni envoyé au nom du nouveau compte."),
+                "it" to listOf("Uscire o cambiare account sullo stesso dispositivo dimentica ora le routine, le sveglie locali e le azioni in sospeso della persona precedente, così nulla della sessione precedente viene mostrato o inviato come il nuovo account."),
+                "de" to listOf("Abmelden oder Konto wechseln auf demselben Gerät vergisst jetzt die Routinen, lokalen Alarme und ausstehenden Aktionen der vorherigen Person, sodass nichts der alten Sitzung angezeigt oder als das neue Konto gesendet wird."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.45",
             date = "2026-12-28",
             notes = mapOf(

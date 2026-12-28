@@ -125,7 +125,7 @@ fun RoutinesScreen(
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     val store = remember { RoutineSnapshotStore(context) }
-    var snapshot by remember { mutableStateOf(store.read()) }
+    var snapshot by remember { mutableStateOf(RoutineSync.forUser(userId, store.read())) }
     var tab by rememberSaveable { mutableStateOf("today") }
     var loading by remember { mutableStateOf(true) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -172,7 +172,7 @@ fun RoutinesScreen(
     }
 
     LaunchedEffect(Unit) {
-        snapshot = store.read()
+        snapshot = RoutineSync.forUser(userId, store.read())
         loading = snapshot.routines.isEmpty() && snapshot.lastSyncAt == 0L
         RoutineSyncWorker.schedule(context)
         resync(showError = false)

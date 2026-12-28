@@ -1,6 +1,6 @@
 import { assertModuleAccess, assertRoutineParticipant } from "../domain/permissions";
 import { RoutinesDomainError, validationError } from "../domain/errors";
-import { isCalendarDate, isLocalTime } from "../domain/datetime";
+import { isCalendarDate, isIsoInstant, isLocalTime } from "../domain/datetime";
 import { occurrenceClosedError } from "../domain/occurrences";
 import type { OccurrenceRecord, PersonState } from "../types";
 import { EMPTY_PERSON_STATE } from "../types";
@@ -139,13 +139,23 @@ export function encodeCursor(entry: { createdAt: string; id: string }): string {
   );
 }
 
+const HISTORY_CURSOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function decodeCursor(raw: string): { createdAt: string; id: string } {
   try {
     const parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as {
       c?: unknown;
       i?: unknown;
     };
-    if (typeof parsed.c !== "string" || typeof parsed.i !== "string") {
+    // The Postgres adapter casts both halves (`::timestamptz`, `::uuid`), so a
+    // syntactically valid cursor with garbage fields must be rejected here as
+    // validation_failed instead of failing inside the database as a 500.
+    if (
+      typeof parsed.c !== "string" ||
+      typeof parsed.i !== "string" ||
+      !isIsoInstant(parsed.c) ||
+      !HISTORY_CURSOR_ID.test(parsed.i)
+    ) {
       throw new Error("bad cursor");
     }
     return { createdAt: parsed.c, id: parsed.i };
