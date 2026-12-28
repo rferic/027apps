@@ -43,7 +43,7 @@ La fase 2 del sprint 24 exige las dos tablas que hoy no existen; por eso el dise
 - Cada tarea declara sus tres superficies (`docs/conventions/client-parity.md`) y sus cadenas en los
   nueve idiomas.
 - Rama por tarea desde `origin/staging`; PR a `staging`; promoción a `main` por cherry-pick.
-- Lo que no entre se anota en [`backlog.md`](../backlog.md) al cerrar.
+- Lo que no entre se anota en las notas privadas del propietario al cerrar.
 
 ## Cierre (2026-12-14)
 
