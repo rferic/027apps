@@ -84,10 +84,12 @@ las decisiones de producto.
   `:app:testDebugUnitTest --tests "*ApiKeysStateTest*" :app:assembleDebug` → BUILD SUCCESSFUL;
   `pnpm check:android-changelog` → `0.27.44 (2744)`. La suite completa de Android se re-verifica en
   el job `android` del PR.
-- `db-tests`: en este worktree sin `.env.local` resuelve credenciales con `supabase status`
-  (probado contra el stack local; la suite completa contra la base del propietario tiene fallos
-  preexistentes de datos no limpios, documentados en `packages/db-tests/README.md`; el CI la corre
-  contra un stack nuevo). El caso «sin stack» lo cubre el test negativo del resolvedor.
+- `db-tests`: en este worktree sin `.env.local` y sin `SUPABASE_DB_URL` exportado, resuelve
+  credenciales con `supabase status` y `pnpm --filter db-tests exec vitest run
+  src/rls/profiles.test.ts` pasa 9/9 con el teardown limpio; la suite completa contra la base del
+  propietario tiene fallos preexistentes de datos no limpios, documentados en
+  `packages/db-tests/README.md`, y el CI la corre contra un stack nuevo. El caso «sin stack» lo cubre
+  el test negativo del resolvedor.
 - `verify-local.sh` añadido al job `supabase`; su ejecución en CI se confirma en el PR.
 
 ## Pendientes
