@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -40,6 +41,8 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -94,8 +97,8 @@ class DatesGoogleScreenTest {
     }
 
     private class GoogleMock {
-        val calls = mutableListOf<String>()
-        val bodies = mutableListOf<String?>()
+        val calls = CopyOnWriteArrayList<String>()
+        val bodies = CopyOnWriteArrayList<String?>()
         var statusBody = """{"configured":true,"connection":null}"""
         var calendarsBody = """{"calendars":[
             {"id":"ana@example.com","summary":"Ana","primary":true,"accessRole":"owner"},
@@ -112,41 +115,47 @@ class DatesGoogleScreenTest {
         var syncGate: CompletableDeferred<Unit>? = null
 
         fun client(): ApiClient {
-            val engine = MockEngine { request ->
-                val path = request.url.encodedPath
-                val raw = request.body
-                val body = (raw as? TextContent)?.text
-                calls += "${request.method.value} $path"
-                bodies += body
-                if (request.method == HttpMethod.Post && path == "/api/v1/dates/google/sync") {
-                    syncGate?.await()
-                }
-                val responseBody = when {
-                    request.method == HttpMethod.Get && path == "/api/v1/dates/google/status" -> statusBody
-                    request.method == HttpMethod.Post && path == "/api/v1/dates/google/connect" -> connectBody
-                    request.method == HttpMethod.Get && path == "/api/v1/dates/google/calendars" -> calendarsBody
-                    request.method == HttpMethod.Post && path == "/api/v1/dates/google/calendar" -> calendarSelectBody
-                    request.method == HttpMethod.Post && path == "/api/v1/dates/google/sync" -> syncBody
-                    request.method == HttpMethod.Post && path == "/api/v1/dates/google/disconnect" -> {
-                        postStatusBody?.let { statusBody = it }
-                        disconnectBody
+            val engine = MockEngine.create {
+                // Unconfined answers on the caller's dispatcher: Robolectric
+                // Compose tests then see the loaded state on the next frame
+                // instead of racing a worker thread.
+                dispatcher = Dispatchers.Unconfined
+                addHandler { request ->
+                    val path = request.url.encodedPath
+                    val raw = request.body
+                    val body = (raw as? TextContent)?.text
+                    calls += "${request.method.value} $path"
+                    bodies += body
+                    if (request.method == HttpMethod.Post && path == "/api/v1/dates/google/sync") {
+                        syncGate?.await()
                     }
-                    request.method == HttpMethod.Get && path == "/api/v1/dates/ev-1" -> eventDetailBody
-                        ?: """{"event":{"id":"ev-1","title":"Dentista","kind":"reminder","allDay":true,"startsOn":"2026-12-25","startsAt":"2026-12-25T08:00:00Z","tz":"Europe/Madrid","reminders":[],"participants":[]}}"""
-                    request.method == HttpMethod.Get && path == "/api/v1/dates/upcoming" -> """{"events":[]}"""
-                    request.method == HttpMethod.Get && path == "/api/v1/dates" -> """{"events":[]}"""
-                    request.method == HttpMethod.Get && path == "/api/v1/dates/categories" -> """{"locale":"es","groups":[],"categories":[],"source":null}"""
-                    request.method == HttpMethod.Get && path == "/api/v1/dates/participant-candidates" -> """{"candidates":[]}"""
-                    request.method == HttpMethod.Get && path == "/api/v1/dates/ev-1/google" -> eventGetBody
-                    request.method == HttpMethod.Post && path == "/api/v1/dates/ev-1/google" -> eventPostBody
-                    request.method == HttpMethod.Delete && path == "/api/v1/dates/ev-1/google" -> eventDeleteBody
-                    else -> """{"error":{"code":"not_found","message":"not_found"}}"""
+                    val responseBody = when {
+                        request.method == HttpMethod.Get && path == "/api/v1/dates/google/status" -> statusBody
+                        request.method == HttpMethod.Post && path == "/api/v1/dates/google/connect" -> connectBody
+                        request.method == HttpMethod.Get && path == "/api/v1/dates/google/calendars" -> calendarsBody
+                        request.method == HttpMethod.Post && path == "/api/v1/dates/google/calendar" -> calendarSelectBody
+                        request.method == HttpMethod.Post && path == "/api/v1/dates/google/sync" -> syncBody
+                        request.method == HttpMethod.Post && path == "/api/v1/dates/google/disconnect" -> {
+                            postStatusBody?.let { statusBody = it }
+                            disconnectBody
+                        }
+                        request.method == HttpMethod.Get && path == "/api/v1/dates/ev-1" -> eventDetailBody
+                            ?: """{"event":{"id":"ev-1","title":"Dentista","kind":"reminder","allDay":true,"startsOn":"2026-12-25","startsAt":"2026-12-25T08:00:00Z","tz":"Europe/Madrid","reminders":[],"participants":[]}}"""
+                        request.method == HttpMethod.Get && path == "/api/v1/dates/upcoming" -> """{"events":[]}"""
+                        request.method == HttpMethod.Get && path == "/api/v1/dates" -> """{"events":[]}"""
+                        request.method == HttpMethod.Get && path == "/api/v1/dates/categories" -> """{"locale":"es","groups":[],"categories":[],"source":null}"""
+                        request.method == HttpMethod.Get && path == "/api/v1/dates/participant-candidates" -> """{"candidates":[]}"""
+                        request.method == HttpMethod.Get && path == "/api/v1/dates/ev-1/google" -> eventGetBody
+                        request.method == HttpMethod.Post && path == "/api/v1/dates/ev-1/google" -> eventPostBody
+                        request.method == HttpMethod.Delete && path == "/api/v1/dates/ev-1/google" -> eventDeleteBody
+                        else -> """{"error":{"code":"not_found","message":"not_found"}}"""
+                    }
+                    respond(
+                        content = responseBody,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
                 }
-                respond(
-                    content = responseBody,
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                )
             }
             return ApiClient("https://example.test", engine, { "token" }, { RefreshResult.Rejected })
         }
@@ -207,7 +216,7 @@ class DatesGoogleScreenTest {
 
     private fun awaitText(text: String, substring: Boolean = false) {
         try {
-            compose.waitUntil(timeoutMillis = 5_000) {
+            compose.waitUntil(timeoutMillis = WAIT_TIMEOUT_MS) {
                 compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
@@ -220,11 +229,32 @@ class DatesGoogleScreenTest {
         compose.waitForIdle()
     }
 
+    private fun awaitTextGone(text: String) {
+        compose.waitUntil(timeoutMillis = WAIT_TIMEOUT_MS) {
+            compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
+        compose.waitForIdle()
+    }
+
     private fun awaitTag(tag: String) {
-        compose.waitUntil(timeoutMillis = 5_000) {
+        compose.waitUntil(timeoutMillis = WAIT_TIMEOUT_MS) {
             compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
+    }
+
+    private fun awaitTagGone(tag: String) {
+        compose.waitUntil(timeoutMillis = WAIT_TIMEOUT_MS) {
+            compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
+        compose.waitForIdle()
+    }
+
+    /** Body of an already-completed call: assert it after the screen shows its effect. */
+    private fun bodyOf(mock: GoogleMock, call: String): String {
+        val index = mock.calls.indexOf(call)
+        assertTrue("expected $call in ${mock.calls}", index >= 0)
+        return mock.bodies[index] ?: throw AssertionError("missing body for $call")
     }
 
     private fun isInDock(tag: String): Boolean =
@@ -262,9 +292,10 @@ class DatesGoogleScreenTest {
         awaitText(strings.datesGoogleIntro)
         awaitTag("google-settings-connect")
         compose.onNodeWithTag("google-settings-connect").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { urls.isNotEmpty() }
-        assertEquals("https://accounts.google.com/auth?state=1", urls.single())
+        // The browser-wait card only renders once the connect response and the
+        // launched auth URL are both in state.
         awaitText(strings.datesGoogleConnectBrowser)
+        assertEquals("https://accounts.google.com/auth?state=1", urls.single())
         assertTrue(mock.calls.contains("POST /api/v1/dates/google/connect"))
     }
 
@@ -385,17 +416,21 @@ class DatesGoogleScreenTest {
         renderSettings(mock, mutableListOf())
         awaitText("ana@example.com")
         compose.onNodeWithTag("google-settings-sync").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            mock.calls.contains("POST /api/v1/dates/google/sync")
-        }
-        compose.waitUntil(timeoutMillis = 5_000) {
+        // The busy copy renders in the sync card and on the dock button; waiting
+        // for both means the busy state has reached the UI, not just that the
+        // request reached the engine.
+        compose.waitUntil(timeoutMillis = WAIT_TIMEOUT_MS) {
             compose.onAllNodesWithText(strings.datesGoogleSyncing, useUnmergedTree = true)
                 .fetchSemanticsNodes().size >= 2
         }
+        compose.waitForIdle()
+        assertTrue(mock.calls.contains("POST /api/v1/dates/google/sync"))
         compose.onNodeWithTag("google-settings-sync").assertIsNotEnabled()
         compose.onNodeWithTag("google-settings-disconnect").assertIsNotEnabled()
         gate.complete(Unit)
         awaitText(strings.datesGoogleSyncDone)
+        awaitTextGone(strings.datesGoogleSyncing)
+        compose.onNodeWithTag("google-settings-sync").assertIsEnabled()
     }
 
     @Test
@@ -412,12 +447,15 @@ class DatesGoogleScreenTest {
         compose.onNodeWithTag("google-calendar-option-family-1").performClick()
         compose.waitForIdle()
         clickLastWithText(strings.datesGoogleSaveCalendar)
-        compose.waitUntil(timeoutMillis = 5_000) {
-            mock.calls.contains("POST /api/v1/dates/google/calendar")
-        }
-        val body = mock.bodies[mock.calls.indexOf("POST /api/v1/dates/google/calendar")]
-        assertEquals("family-1", Json.parseToJsonElement(body!!).jsonObject["calendarId"]?.jsonPrimitive?.content)
+        // The saved banner and the updated default only render after the
+        // response reached the screen state, so the recorded body is settled.
         awaitText(strings.datesGoogleCalendarSaved)
+        awaitText("Familia")
+        assertEquals(
+            "family-1",
+            Json.parseToJsonElement(bodyOf(mock, "POST /api/v1/dates/google/calendar"))
+                .jsonObject["calendarId"]?.jsonPrimitive?.content,
+        )
     }
 
     @Test
@@ -428,10 +466,8 @@ class DatesGoogleScreenTest {
         renderSettings(mock, mutableListOf())
         awaitText("ana@example.com")
         compose.onNodeWithTag("google-settings-sync").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            mock.calls.contains("POST /api/v1/dates/google/sync")
-        }
         awaitText(strings.datesGoogleSyncDone)
+        assertTrue(mock.calls.contains("POST /api/v1/dates/google/sync"))
     }
 
     @Test
@@ -458,11 +494,9 @@ class DatesGoogleScreenTest {
         compose.waitForIdle()
         awaitText(strings.datesGoogleDisconnectConfirm)
         clickLastWithText(strings.datesGoogleDisconnect)
-        compose.waitUntil(timeoutMillis = 5_000) {
-            mock.calls.contains("POST /api/v1/dates/google/disconnect")
-        }
         awaitText(strings.datesGoogleDisconnected)
         awaitTag("google-settings-connect")
+        assertTrue(mock.calls.contains("POST /api/v1/dates/google/disconnect"))
     }
 
     @Test
@@ -476,7 +510,10 @@ class DatesGoogleScreenTest {
         awaitTag("google-settings-reconnect")
         assertTrue(compose.onAllNodesWithTag("google-settings-calendar", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("google-settings-reconnect").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { urls.isNotEmpty() }
+        // The browser-wait card shows once the connect response and the auth
+        // URL are in state.
+        awaitText(strings.datesGoogleConnectBrowser)
+        assertEquals(1, urls.size)
         assertTrue(mock.calls.contains("POST /api/v1/dates/google/connect"))
     }
 
@@ -557,14 +594,14 @@ class DatesGoogleScreenTest {
         compose.onNodeWithTag("google-calendar-option-family-1").performClick()
         compose.waitForIdle()
         clickLastWithText(strings.datesGoogleSyncEventSubmit)
-        compose.waitUntil(timeoutMillis = 5_000) {
-            mock.calls.contains("POST /api/v1/dates/ev-1/google")
-        }
-        val index = mock.calls.indexOf("POST /api/v1/dates/ev-1/google")
-        assertEquals("family-1", Json.parseToJsonElement(mock.bodies[index]!!).jsonObject["calendarId"]?.jsonPrimitive?.content)
         awaitText(strings.datesGoogleEventSynced)
         awaitText(strings.datesGoogleInCalendar)
         awaitText("Familia")
+        assertEquals(
+            "family-1",
+            Json.parseToJsonElement(bodyOf(mock, "POST /api/v1/dates/ev-1/google"))
+                .jsonObject["calendarId"]?.jsonPrimitive?.content,
+        )
         awaitTag("google-event-change")
         awaitTag("google-event-stop")
     }
@@ -583,12 +620,12 @@ class DatesGoogleScreenTest {
         compose.onNodeWithTag("google-calendar-option-ana@example.com").performClick()
         compose.waitForIdle()
         clickLastWithText(strings.datesGoogleSaveCalendar)
-        compose.waitUntil(timeoutMillis = 5_000) {
-            mock.calls.contains("POST /api/v1/dates/ev-1/google")
-        }
-        val index = mock.calls.indexOf("POST /api/v1/dates/ev-1/google")
-        assertEquals("ana@example.com", Json.parseToJsonElement(mock.bodies[index]!!).jsonObject["calendarId"]?.jsonPrimitive?.content)
         awaitText("Ana")
+        assertEquals(
+            "ana@example.com",
+            Json.parseToJsonElement(bodyOf(mock, "POST /api/v1/dates/ev-1/google"))
+                .jsonObject["calendarId"]?.jsonPrimitive?.content,
+        )
     }
 
     @Test
@@ -614,11 +651,9 @@ class DatesGoogleScreenTest {
         compose.waitForIdle()
         awaitText(strings.datesGoogleStopConfirm)
         clickLastWithText(strings.datesGoogleStopSyncing)
-        compose.waitUntil(timeoutMillis = 5_000) {
-            mock.calls.contains("DELETE /api/v1/dates/ev-1/google")
-        }
         awaitText(strings.datesGoogleUnselected)
         awaitTag("google-event-sync")
+        assertTrue(mock.calls.contains("DELETE /api/v1/dates/ev-1/google"))
     }
 
     @Test
@@ -734,9 +769,9 @@ class DatesGoogleScreenTest {
         renderSettings(mock, urls)
         awaitText(strings.datesGoogleIntro)
         compose.onNodeWithTag("google-settings-connect").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { urls.isNotEmpty() }
         awaitText(strings.datesGoogleConnectBrowser)
         awaitTag("google-browser-wait")
+        assertEquals(1, urls.size)
 
         // Back from the browser while the server still has no connection.
         resumeFromBackground()
@@ -745,15 +780,11 @@ class DatesGoogleScreenTest {
         awaitTag("google-browser-cancel")
 
         compose.onNodeWithTag("google-browser-retry").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { urls.size == 2 }
         awaitText(strings.datesGoogleConnectBrowser)
+        assertEquals(2, urls.size)
 
         compose.onNodeWithTag("google-browser-cancel").performClick()
-        compose.waitForIdle()
-        assertTrue(
-            compose.onAllNodesWithTag("google-browser-wait", useUnmergedTree = true)
-                .fetchSemanticsNodes().isEmpty(),
-        )
+        awaitTagGone("google-browser-wait")
         assertEquals(2, mock.calls.count { it == "POST /api/v1/dates/google/connect" })
     }
 
@@ -766,22 +797,21 @@ class DatesGoogleScreenTest {
         renderSettings(mock, urls)
         awaitText(strings.datesGoogleIntro)
         compose.onNodeWithTag("google-settings-connect").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { urls.isNotEmpty() }
         awaitText(strings.datesGoogleConnectBrowser)
 
         mock.statusBody = """{"configured":true,"connection":{"googleAccountEmail":"ana@example.com","calendarId":"family-1","calendarSummary":"Familia","status":"connected","lastSyncAt":null,"lastError":null}}"""
         resumeFromBackground()
         awaitText(strings.datesGoogleConnectedOk)
         awaitText("ana@example.com")
-        compose.waitForIdle()
-        assertTrue(
-            compose.onAllNodesWithTag("google-browser-wait", useUnmergedTree = true)
-                .fetchSemanticsNodes().isEmpty(),
-        )
+        awaitTagGone("google-browser-wait")
         assertEquals(
             1,
             compose.onAllNodesWithText(strings.datesGoogleConnected, useUnmergedTree = true)
                 .fetchSemanticsNodes().size,
         )
+    }
+
+    private companion object {
+        const val WAIT_TIMEOUT_MS = 10_000L
     }
 }
