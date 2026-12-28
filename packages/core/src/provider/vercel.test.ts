@@ -86,9 +86,17 @@ describe("Vercel adapter verification", () => {
     await expect(adapter.verify(TOKEN)).resolves.toEqual({ ok: true });
   });
 
-  it("reports unavailable when 404 carries another error code", async () => {
+  it("accepts a token when billing answers 404 not_found (scope-dependent token)", async () => {
     const { adapter } = harness(() =>
       jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404),
+    );
+
+    await expect(adapter.verify(TOKEN)).resolves.toEqual({ ok: true });
+  });
+
+  it("reports unavailable when 404 carries another error code", async () => {
+    const { adapter } = harness(() =>
+      jsonResponse({ error: { code: "project_not_found", message: "Not found" } }, 404),
     );
 
     await expect(adapter.verify(TOKEN)).resolves.toEqual({
@@ -275,7 +283,28 @@ describe("Vercel adapter read", () => {
     );
   });
 
-  it("returns provider_error on a 404 without costs_not_found and never echoes the body", async () => {
+  it("treats a 404 not_found as no_billing and keeps the real usage metrics", async () => {
+    const { adapter, calls } = harness(
+      readHandler({
+        charges: () =>
+          jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404),
+        metric: (body) =>
+          body.metric === "function_invocations" ? metricResponse(470) : metricResponse(0),
+      }),
+    );
+
+    const result = await adapter.read({ token: TOKEN, now: NOW });
+
+    expect(result).toEqual({
+      state: "no_billing",
+      currency: null,
+      charges: [],
+      metrics: [{ key: "function_invocations", value: 470, unit: "count" }],
+      errorCode: null,
+    });
+  });
+
+  it("returns provider_error on a 404 without costs_not_found or not_found and never echoes the body", async () => {
     const body = { error: { code: "project_not_found", message: "sensitive detail" } };
     const otherCode = harness(readHandler({ charges: () => jsonResponse(body, 404) }));
     const html = harness(
