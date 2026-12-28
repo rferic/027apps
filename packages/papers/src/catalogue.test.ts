@@ -2,10 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { ICON_NAMES } from "@027apps/core/icons";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_COLORS,
-  DOCUMENT_CATEGORY_ICONS,
   DOCUMENT_GROUPS,
   DOCUMENT_LOCALES,
   DOCUMENT_STATES,
@@ -178,30 +178,8 @@ describe("papers category catalogue", () => {
       "graphite",
       "cyan",
     ]);
-    expect([...DOCUMENT_CATEGORY_ICONS]).toEqual([
-      "user",
-      "id-card",
-      "passport",
-      "car",
-      "heart-pulse",
-      "syringe",
-      "clipboard-check",
-      "shield",
-      "file-badge",
-      "file-pen",
-      "umbrella",
-      "home",
-      "key",
-      "scroll",
-      "zap",
-      "plane",
-      "stamp",
-      "stethoscope",
-      "file",
-      "folder",
-    ]);
     const colors = new Set<string>(DOCUMENT_CATEGORY_COLORS);
-    const icons = new Set<string>(DOCUMENT_CATEGORY_ICONS);
+    const icons = new Set<string>(ICON_NAMES);
     for (const group of DOCUMENT_GROUPS) {
       expect(colors.has(group.color), group.key).toBe(true);
       expect(icons.has(group.icon), group.key).toBe(true);

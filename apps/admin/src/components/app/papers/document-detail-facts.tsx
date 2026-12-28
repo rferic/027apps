@@ -8,10 +8,10 @@ import {
 } from "@027apps/papers/expiry.js";
 import type {
   DocumentCategoryColor,
-  DocumentCategoryIcon,
 } from "@027apps/papers/catalogue.js";
 import { CategoryChip } from "@027apps/papers/admin/components/category-style";
 import { DocumentExpiryBadge } from "./document-expiry-badge";
+import type { IconName } from "@027apps/core/icons";
 
 /**
  * PWA document detail facts: category with its group and style, optional
@@ -42,10 +42,10 @@ export function DocumentDetailFacts({
 }: {
   categoryLabel: string;
   categoryColor?: DocumentCategoryColor;
-  categoryIcon?: DocumentCategoryIcon;
+  categoryIcon?: IconName;
   groupLabel: string;
   groupColor?: DocumentCategoryColor;
-  groupIcon?: DocumentCategoryIcon;
+  groupIcon?: IconName;
   title?: string | null;
   subject?: string | null;
   issuer?: string | null;

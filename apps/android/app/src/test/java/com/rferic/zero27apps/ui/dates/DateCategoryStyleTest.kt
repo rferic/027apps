@@ -61,7 +61,7 @@ class DateCategoryStyleTest {
             .toList()
         assertEquals("6 groups + 18 categories + source", 25, styles.size)
         val knownIcons = dateCategoryIconNames()
-        assertEquals(22, knownIcons.size)
+        assertTrue("registry should expose more than the 22 Dates icons", knownIcons.size >= 22)
         val globals = globalsCss()
         for ((color, icon) in styles) {
             assertTrue("unknown icon $icon", icon in knownIcons)
@@ -69,9 +69,9 @@ class DateCategoryStyleTest {
             assertTrue("missing dates tone $color", globals.contains(".dates-tone-$color "))
         }
         for (icon in knownIcons) {
-            assertEquals("date-$icon", dateCategoryIcon(icon).name)
+            assertEquals("app-icon-$icon", dateCategoryIcon(icon).name)
         }
-        assertEquals("date-folder", dateCategoryIcon("unknown", group = true).name)
-        assertEquals("date-tag", dateCategoryIcon("unknown").name)
+        assertEquals("app-icon-folder", dateCategoryIcon("unknown", group = true).name)
+        assertEquals("app-icon-tag", dateCategoryIcon("unknown").name)
     }
 }

@@ -1,32 +1,48 @@
 package com.rferic.zero27apps.ui.screens
 
 import androidx.compose.ui.graphics.vector.addPathNodes
+import com.rferic.zero27apps.ui.icons.AppIcons
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The app mirrors every catalogue icon key in the shared palette. */
+/** Finances icons resolve through the shared registry (AppIcons). */
 class FinancesIconsTest {
-    @Test
-    fun `mirrors the curated catalogue icon palette`() {
-        assertEquals(74, FinancesIcons.paths.size)
-        for (key in listOf(
-            "house", "utensils", "shopping-cart", "piggy-bank", "shield-house",
-            "hand-heart", "money-bag", "book-open", "clipboard", "piggy-bank",
-        )) {
-            assertTrue("missing icon $key", FinancesIcons.has(key))
-            assertTrue(FinancesIcons.pathsFor(key).isNotEmpty())
-        }
-        assertEquals(FinancesIcons.paths[FinancesIcons.fallback], FinancesIcons.pathsFor("unknown-icon"))
+    private fun repoFile(vararg candidates: String): File =
+        candidates.map { File(it) }.firstOrNull { it.isFile }
+            ?: error("file not found from ${File(".").absolutePath}: ${candidates.toList()}")
+
+    private fun registryEntries(): Map<String, String> {
+        val text = repoFile(
+            "../../../packages/core/src/icons/registry.json",
+            "../../../../packages/core/src/icons/registry.json",
+            "../packages/core/src/icons/registry.json",
+            "packages/core/src/icons/registry.json",
+        ).readText()
+        return Regex("\"name\":\\s*\"([a-z0-9-]+)\",\\s*\"path\":\\s*\"([^\"]+)\"")
+            .findAll(text)
+            .associate { it.groupValues[1] to it.groupValues[2] }
     }
 
     @Test
-    fun `every mirrored SVG path parses on the shared 24px grid`() {
-        for ((key, pathList) in FinancesIcons.paths) {
-            assertTrue("$key has no paths", pathList.isNotEmpty())
-            for (path in pathList) {
-                assertTrue("$key: $path", addPathNodes(path).isNotEmpty())
-            }
+    fun `aliases the shared palette and falls back to shapes`() {
+        assertEquals(AppIcons.fallback, FinancesIcons.fallback)
+        for (key in listOf(
+            "house", "utensils", "shopping-cart", "piggy-bank", "shield-house",
+            "hand-heart", "money-bag", "book-open", "clipboard", "pill", "paw",
+        )) {
+            assertTrue("missing icon $key", FinancesIcons.has(key))
+            assertEquals(AppIcons.pathFor(key), FinancesIcons.pathFor(key))
+        }
+        assertEquals(AppIcons.paths[AppIcons.fallback], FinancesIcons.pathFor("unknown-icon"))
+    }
+
+    @Test
+    fun `every registry path parses on the shared 24px grid`() {
+        for ((key, path) in registryEntries()) {
+            assertEquals(path, AppIcons.pathFor(key))
+            assertTrue("$key: invalid path data", addPathNodes(path).isNotEmpty())
         }
     }
 

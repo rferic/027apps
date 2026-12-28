@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/manifest.js";
+import { ICON_NAMES } from "@027apps/core/icons";
 
 /**
  * The Dates package contract: valid manifest, exact digests, safe SQL, the
@@ -17,7 +18,6 @@ import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/man
 import {
   EVENT_CATEGORIES,
   EVENT_CATEGORY_COLORS,
-  EVENT_CATEGORY_ICONS,
   EVENT_CATEGORY_KEYS,
   EVENT_GROUPS,
   localizedCatalogue,
@@ -725,7 +725,7 @@ describe("dates manifest", () => {
     ]);
     for (const row of [...EVENT_GROUPS, ...EVENT_CATEGORIES]) {
       expect(EVENT_CATEGORY_COLORS, row.key).toContain(row.color);
-      expect(EVENT_CATEGORY_ICONS, row.key).toContain(row.icon);
+      expect(ICON_NAMES, row.key).toContain(row.icon);
       for (const locale of LOCALES) {
         expect(
           row.labels[locale as keyof typeof row.labels].trim().length,

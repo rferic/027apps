@@ -1,5 +1,6 @@
 import { FINANCES_COLOR_SLOTS } from "@027apps/finances/catalogue.js";
-import { financesIconPaths } from "@027apps/finances/icons.js";
+import { FINANCES_FALLBACK_ICON, isFinancesIconKey } from "@027apps/finances/icons.js";
+import { Icon } from "@/components/ui/icon";
 
 /** One single-tone catalogue icon; decorative next to its visible label. */
 export function FinancesIcon({
@@ -11,26 +12,14 @@ export function FinancesIcon({
   size?: number;
   className?: string;
 }) {
-  const paths = financesIconPaths(icon);
+  const resolved = isFinancesIconKey(icon) ? icon : FINANCES_FALLBACK_ICON;
   return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
+    <Icon
+      name={resolved}
+      size={size}
+      className={className}
       data-icon={icon ?? "fallback"}
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`shrink-0 ${className}`}
-    >
-      {paths.map((path, index) => (
-        <path key={index} d={path} />
-      ))}
-    </svg>
+    />
   );
 }
 

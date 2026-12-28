@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import type {
   DocumentCategoryColor,
-  DocumentCategoryIcon,
 } from "../../src/catalogue.generated";
 import { CategoryChip } from "./category-style";
+import type { IconName } from "@027apps/core/icons";
 
 export interface PaperViewTabsLabels {
   all: string;
@@ -87,7 +87,7 @@ export interface PaperFolderListItem {
   key: string;
   label: string;
   color: DocumentCategoryColor;
-  icon: DocumentCategoryIcon;
+  icon: IconName;
   count: number;
 }
 

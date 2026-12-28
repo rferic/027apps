@@ -180,6 +180,11 @@ Ejemplo completo:
   `GET /api/v1/modules/{key}/icon` (público y cacheable) y el listado de módulos expone
   `branding: { color, icon }` para que la app pinte cada módulo con su color y su logo; al
   entrar en un módulo, ese color tiñe botones, enlaces y el degradado de fondo.
+- Los iconos de categoría y glifos propios de un módulo son nombres de la **paleta compartida**
+  (`@027apps/core/icons`, fuente en `packages/core/src/icons/registry.json`), nunca listas de paths
+  locales; `pnpm icons:check` falla si un catálogo referencia un icono fuera del registro o si queda
+  un mapa de iconos en el módulo. El `branding.icon` sigue siendo el SVG propio del módulo
+  (`assets/icon.svg`).
 - Cada tool MCP declara `name`, `kind` (`read`|`write`), `description` en inglés y `scopes`;
   opcionalmente `audience` (`user`|`admin`, por defecto `user`), `exposure` (`default` u
   `optional`, por defecto `default`) y `examples` (preguntas reales; una lista vacía equivale a no
