@@ -1,14 +1,13 @@
+import type { IconName } from "@027apps/core/icons";
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_COLORS,
-  DOCUMENT_CATEGORY_ICONS,
   DOCUMENT_EXPIRY_LABELS,
   DOCUMENT_GROUPS,
   DOCUMENT_LOCALES,
   DOCUMENT_STATES,
   type DocumentCategory,
   type DocumentCategoryColor,
-  type DocumentCategoryIcon,
   type DocumentGroup,
   type DocumentLabelSet,
   type DocumentLocale,
@@ -17,14 +16,12 @@ import {
 export {
   DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_COLORS,
-  DOCUMENT_CATEGORY_ICONS,
   DOCUMENT_EXPIRY_LABELS,
   DOCUMENT_GROUPS,
   DOCUMENT_LOCALES,
   DOCUMENT_STATES,
   type DocumentCategory,
   type DocumentCategoryColor,
-  type DocumentCategoryIcon,
   type DocumentGroup,
   type DocumentLabelSet,
   type DocumentLocale,
@@ -35,7 +32,7 @@ export interface LocalizedDocumentGroup {
   label: string;
   sort_order: number;
   color: DocumentCategoryColor;
-  icon: DocumentCategoryIcon;
+  icon: IconName;
 }
 
 export interface LocalizedDocumentCategory {
@@ -45,7 +42,7 @@ export interface LocalizedDocumentCategory {
   sort_order: number;
   is_fallback: boolean;
   color: DocumentCategoryColor;
-  icon: DocumentCategoryIcon;
+  icon: IconName;
 }
 
 export interface LocalizedDocumentCatalogue {

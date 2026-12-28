@@ -176,18 +176,19 @@ first so demo data does not block the uninstall.
   sky, internal slate, income lime, otros red, trabajo indigo), with distinct
   light and dark tokens in panel/PWA CSS (`--module-*`, `.fin-slot-*`) and
   Android (`FinancesIcons.kt`). Envelopes keep their own eight-token check.
-  Every group and leaf carries a stable icon key from a curated 74-icon
-  single-tone palette (24px grid, `currentColor`,
-  `@027apps/finances/icons.js`, generated from `scripts/icon-palette.mjs`).
+  Every group and leaf carries a stable icon key from the shared icon registry
+  (`packages/core/src/icons/registry.json`, exposed as `@027apps/core/icons`;
+  `@027apps/finances/icons.js` keeps the Finances helpers as thin aliases).
   The spec §5.1 table is the curated source; `scripts/generate-catalogue.mjs`
-  regenerates the TS catalogue, the icon map, the locale files (preserving UI
-  copy), the 1.13.0 shopping migration and down, and manifest digests. The
-  applied 1.0.0 seed, 1.7.0 icon/colour migration and 1.8.0 palette migration
-  are frozen and only their digests are verified. The eight 1.13.0 shopping
-  leaves reuse existing palette icons, so `icons.generated.ts` and Android
-  `FinancesIcons.kt` are unchanged. Panel and PWA share the icon component;
-  Android mirrors the same keys, paths and 14 slot colours in
-  `FinancesIcons.kt`. The API returns `group.color_slot`, `group.icon` and
+  validates every icon key against the registry and regenerates the TS
+  catalogue, the locale files (preserving UI copy), the 1.13.0 shopping
+  migration and down, and manifest digests. The applied 1.0.0 seed, 1.7.0
+  icon/colour migration and 1.8.0 palette migration are frozen and only their
+  digests are verified. The eight 1.13.0 shopping leaves reuse existing
+  registry icons. Panel and PWA paint the shared `Icon` component, and Android
+  mirrors the same names and paths through the generated `AppIcons.kt`
+  (`FinancesIcons.kt` aliases it and keeps the 14 slot colours). The API
+  returns `group.color_slot`, `group.icon` and
   `leaf.icon` in `/catalogue` and `/categories`; panel, PWA and Android show
   icons/colours in pickers, movements and reports (the full category list
   screen lives in the panel; PWA/Android show them in pickers and report).

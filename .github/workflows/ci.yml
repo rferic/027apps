@@ -30,6 +30,7 @@ jobs:
       - run: pnpm --filter admin test
       - run: pnpm i18n:check
       - run: pnpm check:landing
+      - run: pnpm icons:check
       - run: pnpm --filter @027apps/core test
       - run: pnpm --filter admin build
       - run: pnpm check:openapi

@@ -9,10 +9,10 @@
  * such as `Home` (home screen vs household).
  */
 
+import type { IconName } from "@027apps/core/icons";
 import {
   EVENT_CATEGORIES,
   EVENT_CATEGORY_COLORS,
-  EVENT_CATEGORY_ICONS,
   EVENT_CATEGORY_KEYS,
   EVENT_GOOGLE_LABELS,
   EVENT_GROUP_KEYS,
@@ -22,7 +22,6 @@ import {
   EVENT_SOURCE_CATEGORY,
   type EventCategory,
   type EventCategoryColor,
-  type EventCategoryIcon,
   type EventCategoryKey,
   type EventGroup,
   type EventGroupKey,
@@ -35,7 +34,6 @@ import {
 export {
   EVENT_CATEGORIES,
   EVENT_CATEGORY_COLORS,
-  EVENT_CATEGORY_ICONS,
   EVENT_CATEGORY_KEYS,
   EVENT_GOOGLE_LABELS,
   EVENT_GROUP_KEYS,
@@ -45,7 +43,6 @@ export {
   EVENT_SOURCE_CATEGORY,
   type EventCategory,
   type EventCategoryColor,
-  type EventCategoryIcon,
   type EventCategoryKey,
   type EventGroup,
   type EventGroupKey,
@@ -60,9 +57,9 @@ export interface EventCategoryView {
   key: EventKind;
   group_key: EventGroupKey | null;
   color: EventCategoryColor;
-  icon: EventCategoryIcon;
+  icon: IconName;
   group_color: EventCategoryColor | null;
-  group_icon: EventCategoryIcon | null;
+  group_icon: IconName | null;
 }
 
 export interface LocalizedEventGroup {
@@ -70,7 +67,7 @@ export interface LocalizedEventGroup {
   label: string;
   sort_order: number;
   color: EventCategoryColor;
-  icon: EventCategoryIcon;
+  icon: IconName;
 }
 
 export interface LocalizedEventCategory {
@@ -79,14 +76,14 @@ export interface LocalizedEventCategory {
   label: string;
   sort_order: number;
   color: EventCategoryColor;
-  icon: EventCategoryIcon;
+  icon: IconName;
 }
 
 export interface LocalizedEventSource {
   key: "source";
   label: string;
   color: EventCategoryColor;
-  icon: EventCategoryIcon;
+  icon: IconName;
 }
 
 export interface LocalizedEventCatalogue {

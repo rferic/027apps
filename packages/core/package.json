@@ -48,7 +48,9 @@
     "./push/*.js": "./src/push/*.ts",
     "./maintenance/*.js": "./src/maintenance/*.ts",
     "./openapi/*.js": "./src/openapi/*.ts",
-    "./backups/*.js": "./src/backups/*.ts"
+    "./backups/*.js": "./src/backups/*.ts",
+    "./icons": "./src/icons/index.ts",
+    "./icons.js": "./src/icons/index.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
