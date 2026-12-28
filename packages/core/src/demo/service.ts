@@ -268,6 +268,29 @@ export async function seedDemo(
       }
 
       const owner = userIds.get(DEMO_USERS[0].email) ?? null;
+      // The demo accounts can open every active module without a manual
+      // grant: the category carries the grant and user_modules materialises it
+      // for its current members (same contract as assigning it in the panel).
+      await db.query(
+        `insert into public.user_category_modules
+           (user_category_id, module_key, assigned_by)
+         select $1, m.key, $2
+           from public.module_registry m
+          where m.state = 'active'
+         on conflict (user_category_id, module_key) do nothing`,
+        [categoryId, owner],
+      );
+      for (const user of DEMO_USERS) {
+        await db.query(
+          `insert into public.user_modules (user_id, module_key, granted_by)
+           select $1, m.key, $2
+             from public.module_registry m
+            where m.state = 'active'
+           on conflict (user_id, module_key) do update
+             set revoked_at = null, granted_by = excluded.granted_by`,
+          [userIds.get(user.email), owner],
+        );
+      }
       const { rows: invitation } = await db.query(
         `insert into public.invitations
            (email, name, user_category_id, token_hash, expires_at, created_by)
@@ -340,6 +363,11 @@ export async function clearDemo(deps: DemoDeps): Promise<DemoStatus> {
       sha256(DEMO_INVITATION.token).slice("sha256:".length),
     ]);
     await db.query("delete from public.user_categories where slug = $1", [DEMO_CATEGORY.slug]);
+    // The seeded grants point granted_by at the demo owner: drop them before
+    // deleting the profiles so no row keeps a reference to the departing users.
+    await db.query("delete from public.user_modules where user_id = any($1::uuid[])", [
+      userIds.length > 0 ? userIds : [],
+    ]);
     await db.query("delete from public.profiles where id = any($1::uuid[])", [
       userIds.length > 0 ? userIds : [],
     ]);

@@ -36,13 +36,20 @@ el selector de tema de la cabecera decide qué versión se pinta (y se recuerda 
 | `papers-detail` | Papers · detalle | Metadatos, número enmascarado, archivos locales e historial de renovaciones (Cycle 2027 de Annual policy) |
 | `papers-expiry` | Papers · caducidad y alertas | Pasaporte por vencer con avisos de 60/30/7 días, evento enlazado y su archivo cifrado en el móvil |
 | `papers-qr` | Papers · QR de adjuntos cifrados | QR detectado en `passport-qr-code.png` (adjunto local cifrado): web link `example.test` y acciones Open link, Open file, Show full-screen QR y Copy content |
+| `routines-today` | Routines · hoy (Android) | Progreso 1 de 4, secciones Now / Later con Laundry vencida, Baby bath pendiente y la medicación de las 20:00 |
+| `routines-detail` | Routines · ficha de rutina (Android) | Participantes con selector y búsqueda, y el historial con una corrección auditada |
+| `routines-form` | Routines · nueva rutina (Android) | Formulario en hoja con título, horas, días, inicio y fin opcional |
+| `routines-alarm` | Routines · alarma a pantalla completa (Android) | Pantalla completa real de `AlarmManager` con el icono A1 ámbar, título, categoría, notas y acciones Done / Not done / Snooze / Close |
+| `panel-routines-today` | Routines · hoy (panel) | Panel de 1440 × 900 con las secciones y acciones por toma |
+| `panel-routines-detail` | Routines · detalle (panel) | Ficha con metadatos, participantes e historial con correcciones |
+| `panel-routines-form` | Routines · nueva rutina (panel) | Formulario completo con horas, días, categoría, avisos y participantes |
 
-Cada fila existe en `-light.png` y `-dark.png`; 27 parejas (54 PNG) en esta carpeta, algunas no
+Cada fila existe en `-light.png` y `-dark.png`; 34 parejas (68 PNG) en esta carpeta, algunas no
 usadas por la landing (`owe-no-members`, `todo-config`, `admin-categories`, `admin-modules`). La
 landing usa 23 parejas de esta carpeta (`home`, OweNo ×4, NotNow ×4, Finanzas ×4, `admin-people`,
 Dates ×4 y Papers ×5) más las 2 parejas del panel (`panel-overview`, `panel-members`, guardadas en
 `apps/admin/public/showcase/` y capturadas con Playwright a 1440 × 900). En total,
-`apps/admin/public/showcase/` sirve 27 pantallas y 54 PNG (incluye `admin-categories` y
+`apps/admin/public/showcase/` sirve 34 pantallas y 68 PNG (incluye `admin-categories` y
 `admin-modules`, que ya no se pintan en la landing tras integrar Categorías y Módulos en la fila
 de Members).
 
@@ -61,6 +68,14 @@ Annual policy desde la app (Cycle 2027, nueva caducidad 1 de julio de 2028). Par
 adjuntos cifrados se añadió `passport-qr-code.png` al pasaporte desde `Choose file` con el móvil
 bloqueado con PIN: el archivo se guarda cifrado solo en la app y el visor muestra el QR detectado
 y su contenido (`https://example.test/papers/passport-demo-7f3a9c2e`).
+
+Las capturas de Routines de T08 se tomaron en inglés con los datos de demo neutros
+(`Demo · Laundry`, `Demo · Baby bath`, `Demo · Morning and evening medication`; Ana, Luis y Marta
+Demo) en el emulador Pixel 6 (`admin21`, 1080 × 2400, claro y oscuro) y en el panel local a
+1440 × 900 (claro y oscuro). La alarma se disparó de verdad con `AlarmManager` y la pantalla
+apagada usando una rutina temporal neutra (`Demo · Vitamin D`) que se borró después; el icono de
+la pantalla de alarma es el A1 ámbar del módulo. Siguen en el showcase pero la ficha de la landing
+continúa `in-development` hasta que se cierre la prueba en dispositivo físico.
 
 ## Cómo se generan
 

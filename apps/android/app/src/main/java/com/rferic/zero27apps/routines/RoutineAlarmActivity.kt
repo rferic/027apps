@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.rferic.zero27apps.prefs.PrefsStringStore
 import com.rferic.zero27apps.ui.routines.RoutineAlarmContent
+import com.rferic.zero27apps.ui.theme.ModuleTheme
 import com.rferic.zero27apps.ui.theme.ThemePreference
 import com.rferic.zero27apps.ui.theme.Zero27AppsTheme
 import java.util.Locale
@@ -50,20 +51,24 @@ class RoutineAlarmActivity : ComponentActivity() {
         setContent {
             Zero27AppsTheme(preference = ThemePreference.SYSTEM) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                    RoutineAlarmContent(
-                        routine = routine,
-                        date = date,
-                        time = time,
-                        locale = locale,
-                        masked = masked,
-                        myName = snapshot.meName,
-                        categoryLabel = routine?.let { snapshot.categoryLabel(it.category) },
-                        canSnooze = canSnooze,
-                        onDone = { act(QueuedRoutineAction.RESOLVE, routineId, date, time, "done") },
-                        onSkipped = { act(QueuedRoutineAction.RESOLVE, routineId, date, time, "skipped") },
-                        onSnooze = { act(QueuedRoutineAction.SNOOZE, routineId, date, time, null) },
-                        onDismiss = { finish() },
-                    )
+                    // The alarm is part of Routines: the module's amber accent
+                    // drives the brand icon, links and action button.
+                    ModuleTheme(colorName = "amber") {
+                        RoutineAlarmContent(
+                            routine = routine,
+                            date = date,
+                            time = time,
+                            locale = locale,
+                            masked = masked,
+                            myName = snapshot.meName,
+                            categoryLabel = routine?.let { snapshot.categoryLabel(it.category) },
+                            canSnooze = canSnooze,
+                            onDone = { act(QueuedRoutineAction.RESOLVE, routineId, date, time, "done") },
+                            onSkipped = { act(QueuedRoutineAction.RESOLVE, routineId, date, time, "skipped") },
+                            onSnooze = { act(QueuedRoutineAction.SNOOZE, routineId, date, time, null) },
+                            onDismiss = { finish() },
+                        )
+                    }
                 }
             }
         }

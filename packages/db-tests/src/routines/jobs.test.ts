@@ -209,6 +209,46 @@ describe("routines job_tick", () => {
     });
   });
 
+  it("does not send retroactive take notices to someone added after the take was notified", async () => {
+    await inRollback(async (c) => {
+      await setup(c);
+      const ana = await createTestUser(c, { email: `jt-add-a-${uniq()}@test.local`, displayName: "Ana" });
+      const luis = await createTestUser(c, { email: `jt-add-l-${uniq()}@test.local`, displayName: "Luis" });
+      const { rows: nowRows } = await query(
+        c,
+        "select to_char(now() at time zone 'UTC', 'HH24:MI') as time",
+      );
+      const currentTime = String(nowRows[0]!.time);
+      const routineId = await insertRoutine(c, {
+        title: "Medication",
+        times: [currentTime],
+        createdBy: ana.id,
+      });
+      await addParticipant(c, routineId, ana.id, { isCreator: true });
+
+      // The tick notifies Ana and stamps the take as notified.
+      const first = await runTick(c);
+      expect(first.notices.map((notice) => notice.subject_id)).toEqual([ana.id]);
+
+      // Luis joins mid-day: the already-notified take does not ring again.
+      await addParticipant(c, routineId, luis.id, { alarmMode: "notification" });
+      const second = await runTick(c);
+      expect(second.notices).toEqual([]);
+
+      // A take notified after he joined does reach both people.
+      const otherTime = currentTime === "23:59" ? "23:58" : "23:59";
+      await query(
+        c,
+        `insert into module_routines.routine_occurrences
+           (routine_id, occurrence_date, scheduled_time, scheduled_at, state)
+         values ($1, (now() at time zone 'UTC')::date, $2::time, now() - interval '1 minute', 'pending')`,
+        [routineId, otherTime],
+      );
+      const third = await runTick(c);
+      expect(third.notices.map((notice) => notice.subject_id).sort()).toEqual([ana.id, luis.id].sort());
+    });
+  });
+
   it("expires pending takes past missed_after_minutes and writes an auto_missed history row once", async () => {
     await inRollback(async (c) => {
       await setup(c);

@@ -266,6 +266,11 @@ begin
      and r.start_date <= d.local_date
      and (r.end_date is null or d.local_date <= r.end_date)
      and extract(isodow from d.local_date)::smallint = any(r.weekdays)
+     and exists (
+       select 1 from module_routines.routine_participants p
+        where p.routine_id = r.id
+          and p.user_id is not null
+     )
   on conflict (routine_id, occurrence_date, scheduled_time) do nothing;
 
   -- 2. Expire pending takes whose grace window passed, auditing each one.

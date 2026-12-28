@@ -316,6 +316,37 @@ describe("demo data", () => {
       expect(invitations[0].email).toBe(DEMO_INVITATION.email);
       expect(invitations[0].used_at).toBeNull();
 
+      // The demo accounts can open every active module: the Demo family
+      // category holds the grant and each demo user has the matching
+      // user_modules row, so seeding demo data needs no manual grant.
+      const { rows: active } = await query(
+        c,
+        "select key from public.module_registry where state = 'active' order by key",
+      );
+      const activeKeys = active.map((row) => String(row.key));
+      const { rows: categoryGrants } = await query(
+        c,
+        `select m.module_key from public.user_category_modules m
+           join public.user_categories c on c.id = m.user_category_id
+          where c.slug = $1 order by m.module_key`,
+        [DEMO_CATEGORY.slug],
+      );
+      expect(categoryGrants.map((row) => row.module_key)).toEqual(activeKeys);
+      const { rows: memberGrants } = await query(
+        c,
+        `select u.email, array_agg(g.module_key order by g.module_key) as modules
+           from auth.users u
+           join public.profiles p on p.id = u.id
+           left join public.user_modules g on g.user_id = u.id and g.revoked_at is null
+          where u.email like 'demo.%@example.test'
+          group by u.email order by u.email`,
+      );
+      expect(memberGrants.map((row) => row.modules)).toEqual([
+        activeKeys,
+        activeKeys,
+        activeKeys,
+      ]);
+
       const cleared = await clearDemo(deps);
       expect(cleared.seeded).toBe(false);
       expect(cleared.members).toBe(0);

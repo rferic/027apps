@@ -9,11 +9,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.RefreshResult
@@ -207,6 +209,15 @@ class RoutinesScreenTest {
         waitForText("1 de 3 hechas")
         compose.onNodeWithTag("routines-permission-card").assertExists()
         compose.onNodeWithTag("routines-permission-notifications").assertExists()
+    }
+
+    @Test
+    fun `the routine sheet scrolls down to the alarm, participants and history sections`() {
+        render(Harness(), startAction = "new_routine", onConsumed = {})
+        waitForText("Nueva rutina")
+        compose.onNodeWithTag("routine-form").performScrollToNode(hasText("Notas"))
+        compose.onNodeWithTag("routine-form").performScrollToNode(hasText("Aviso por defecto"))
+        compose.onNodeWithTag("routine-save").assertExists()
     }
 
     @Test
