@@ -98,7 +98,10 @@ las decisiones de producto.
   (no es un secreto real). Segunda ejecución (run 52262865884): `verify-local.sh` avanza hasta el
   final del camino feliz de Finanzas y falla en la aserción obsoleta «catálogo 60 hojas» (el
   catálogo actual tiene 69 hojas tras el sprint 29); corregida a 69 en el script y en
-  `pre-delivery-verification.md`. Tercera ejecución en el PR.
+  `pre-delivery-verification.md`. Tercera ejecución (run 52264222758, commit `9f908a04`): **todos
+  los jobs en verde** — `admin`, `android`, `supabase` (incluido `verify-local.sh`: «All local
+  checks passed»), `guard-secrets`, `commitlint`, `ai-docs` y Vercel; `release` omitido por no ser
+  tag. La rama queda en verde en ese commit.
 
 ## Pendientes
 
