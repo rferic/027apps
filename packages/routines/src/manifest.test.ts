@@ -3,13 +3,13 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { ICON_NAMES, iconPath } from "@027apps/core/icons";
 import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/manifest.js";
 import {
   ROUTINE_CATEGORIES,
   ROUTINE_CATEGORY_COLORS,
   ROUTINE_CATEGORY_ICONS,
   ROUTINE_CATEGORY_KEYS,
-  ROUTINE_ICON_PATHS,
   ROUTINE_LOCALES,
   ROUTINE_PALETTE_ICONS,
   categoryLabel,
@@ -472,8 +472,9 @@ describe("routines manifest", () => {
       const path = readFileSync(resolve(ROOT, "src/catalogue.ts"), "utf8");
       expect(path).toContain(row.key);
     }
-    for (const [name, path] of Object.entries(ROUTINE_ICON_PATHS)) {
-      expect(ROUTINE_PALETTE_ICONS, name).toContain(name);
+    for (const name of ROUTINE_PALETTE_ICONS) {
+      expect(ICON_NAMES, name).toContain(name);
+      const path = iconPath(name);
       expect(path.startsWith("M"), name).toBe(true);
       expect(path, name).not.toContain("currentColor");
       expect(path.length, name).toBeGreaterThan(10);
@@ -499,12 +500,11 @@ describe("routines manifest", () => {
     expect(categoryStyleFor("other")).toEqual({ key: "other", color: "slate", icon: "tag" });
   });
 
-  it("validates catalogue icon names against the shared T01 registry when it exists", () => {
-    const registryPath = resolve(ROOT, "../core/src/icons/registry.json");
-    if (!existsSync(registryPath)) return;
-    const registry = JSON.parse(readFileSync(registryPath, "utf8")) as { name: string }[];
-    const names = new Set(registry.map((entry) => entry.name));
-    for (const icon of ROUTINE_PALETTE_ICONS) expect(names, icon).toContain(icon);
+  it("resolves every catalogue icon name from the shared registry", () => {
+    for (const icon of ROUTINE_PALETTE_ICONS) {
+      expect(ICON_NAMES, icon).toContain(icon);
+      expect(iconPath(icon), icon).toMatch(/^M/);
+    }
   });
 
   it("ships all nine locales with the same keys, real translations and Routines untranslated", () => {

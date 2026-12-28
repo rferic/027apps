@@ -41,10 +41,10 @@ row.
   `droplet`), `home` (indigo, `home`), `food` (emerald, `utensils`),
   `exercise` (amber, `dumbbell`), `pets` (teal, `paw`), `other` (slate,
   `tag`) — with labels in the nine locales. The SQL check constraint mirrors
-  the keys. Icon names belong to the shared icon palette (T01); until the
-  registry lands, `ROUTINE_ICON_PATHS` in `src/catalogue.ts` holds the same
-  `name` + single SVG path shape, ready to be lifted into
-  `packages/core/src/icons/registry.json`.
+  the keys. Icon names belong to the shared icon palette
+  (`@027apps/core/icons`, canonical registry in
+  `packages/core/src/icons/registry.json`), so the category and module icons
+  resolve to the same SVG paths in panel, PWA and Android.
 - **Occurrence domain** (`src/domain/`): `scheduledInstant(date, time, tz)`
   with the explicit DST rules (gap → first valid instant, overlap → the first
   occurrence), the shared DST case table in `src/domain/dst-cases.json`,
