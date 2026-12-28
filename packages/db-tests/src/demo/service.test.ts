@@ -334,7 +334,12 @@ describe("demo data", () => {
       expect(categoryGrants.map((row) => row.module_key)).toEqual(activeKeys);
       const { rows: memberGrants } = await query(
         c,
-        `select u.email, array_agg(g.module_key order by g.module_key) as modules
+        `select u.email,
+                coalesce(
+                  array_agg(g.module_key order by g.module_key)
+                    filter (where g.module_key is not null),
+                  array[]::text[]
+                ) as modules
            from auth.users u
            join public.profiles p on p.id = u.id
            left join public.user_modules g on g.user_id = u.id and g.revoked_at is null
