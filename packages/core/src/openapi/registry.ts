@@ -116,6 +116,7 @@ import {
   moduleJobRunListSchema,
   moduleJobRunResponseSchema,
   moduleListSchema,
+  modulePackageListSchema,
   moduleReorderResponseSchema,
   moduleResponseSchema,
   moduleSettingListSchema,
@@ -1189,6 +1190,14 @@ export const OPERATIONS: readonly OpenApiOperation[] = [
     query: moduleLocaleQuery,
     request: moduleReorder,
     response: moduleReorderResponseSchema,
+    auth: "session",
+  },
+  {
+    method: "get",
+    path: "/modules/packages",
+    summary: "Packages present on the server with their branding and install state (admins).",
+    scopes: ["modules:manage"],
+    response: modulePackageListSchema,
     auth: "session",
   },
   {

@@ -14,6 +14,7 @@ import {
   type ModuleAdminScreen,
   type ModuleManifest,
 } from "./manifest";
+import type { ModulePackage, ModulePackageReason } from "./packages";
 
 /**
  * Module installer and lifecycle (module-system spec §4/§5). Install applies
@@ -1028,6 +1029,70 @@ export async function listModules(
     modules.map(async (row) => toModuleView(row, await readBranding(deps, String(row.key)), locale)),
   );
   return { modules: withBranding, total: Number(rows[0]?.total ?? 0) };
+}
+
+/**
+ * One package on the server crossed with its install state, as the app's module
+ * picker reads it. `key` is the folder (the install identity), never the manifest
+ * key of a mismatched package; `branding` and `digest` stay out of the HTTP body.
+ */
+export type ModulePackageView = {
+  key: string;
+  name: string;
+  version: string;
+  description: string;
+  branding: { color: string; icon: string | null };
+  valid: boolean;
+  reason: ModulePackageReason | null;
+  installed: boolean;
+  state: ModuleState | null;
+  update_available: boolean;
+};
+
+/**
+ * The packages present on the server, crossed with `module_registry` so the
+ * picker can mark what is installed and whether a newer package (or a changed
+ * manifest at the same version) is available. Admins only: the door already
+ * holds `modules:manage`, and this repeats the role check so the use case stays
+ * safe when it is called outside the API.
+ */
+export async function listModulePackages(
+  deps: ModulesDeps,
+  caller: Caller,
+  packages: ModulePackage[],
+): Promise<ModulePackageView[]> {
+  if (!isAdmin(caller)) throw new DomainError("insufficient_scope");
+
+  const { rows } = await deps.db.query(
+    "select key, version, state, manifest_digest from public.module_registry",
+  );
+  const installedByKey = new Map(rows.map((row) => [String(row.key), row]));
+
+  return packages.map((pkg) => {
+    const row = installedByKey.get(pkg.id);
+    const installed = row !== undefined;
+    const state = installed ? (String(row.state) as ModuleState) : null;
+    let updateAvailable = false;
+    if (pkg.valid && row) {
+      const installedVersion = String(row.version);
+      const versionOrder = compareVersions(pkg.version, installedVersion);
+      updateAvailable =
+        versionOrder > 0 ||
+        (versionOrder === 0 && pkg.digest !== String(row.manifest_digest ?? ""));
+    }
+    return {
+      key: pkg.id,
+      name: pkg.name,
+      version: pkg.version,
+      description: pkg.description,
+      branding: pkg.branding,
+      valid: pkg.valid,
+      reason: pkg.reason ?? null,
+      installed,
+      state,
+      update_available: updateAvailable,
+    };
+  });
 }
 
 /**

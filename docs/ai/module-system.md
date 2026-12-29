@@ -479,6 +479,12 @@ versión y el botón desaparezcan. La ficha `/panel/modules/{key}` ofrece la mis
 un `409 not_newer` de una página obsoleta se trata como ya actualizado y refresca, no como un
 conflicto.
 
+El catálogo de paquetes instalables (los directorios de `packages/` con `manifest.json`) lo
+descubre un único caso de uso del Core y se comparte entre las dos superficies: el panel lo llama
+en servidor para su página de instalación y la app Android lo consume a través de
+`GET /api/v1/modules/packages` (admin, `modules:manage`) para ofrecer un selector de módulo en
+lugar de teclear la clave.
+
 ### Orden del catálogo
 
 El orden del catálogo es **global para la instancia** y es exactamente el que pinta la app en su

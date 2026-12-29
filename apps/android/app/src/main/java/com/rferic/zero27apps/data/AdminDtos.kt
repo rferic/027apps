@@ -172,6 +172,28 @@ data class ModuleSettingResponseDto(val setting: AdminModuleSettingDto)
 @Serializable
 data class AdminModuleReorderResponseDto(val modules: List<AdminModuleDto> = emptyList())
 
+/**
+ * One package the server has on disk, installable or not. `key` is both the
+ * package identity and the value used in `POST /modules/{key}/install` /
+ * `/activate` / `/upgrade`. `state` is null when the package is not installed.
+ */
+@Serializable
+data class AdminModulePackageDto(
+    val key: String,
+    val name: String,
+    val version: String = "0.0.0",
+    val description: String = "",
+    val branding: ModuleBrandingDto = ModuleBrandingDto(),
+    val valid: Boolean = true,
+    val reason: String? = null,
+    val installed: Boolean = false,
+    val state: String? = null,
+    @SerialName("update_available") val updateAvailable: Boolean = false,
+)
+
+@Serializable
+data class AdminModulePackageListDto(val packages: List<AdminModulePackageDto> = emptyList())
+
 // --- Administración: categorías y accesos (sprint 21) -----------------------
 
 @Serializable

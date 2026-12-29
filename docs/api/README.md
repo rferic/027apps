@@ -2,7 +2,7 @@
 
 Public guide for integrating with a 027Apps instance. This document is the **human entry point**; the normative contract is the generated **OpenAPI** document.
 
-> **Status (2026-12-22): partial — 297 operations documented (239 canonical, 58 deprecated aliases).** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
+> **Status (2026-12-29): partial — 330 operations documented (272 canonical, 58 deprecated aliases).** The OpenAPI document is generated from the same zod schemas that validate requests and responses, and today it covers the Core routes in `apps/admin/src/app/api/v1/**`. Sections or endpoints marked **Previsto** describe the v1 target and are **not implemented yet**; the rest reflects the code that runs. If something here disagrees with the OpenAPI, **the OpenAPI wins**.
 
 ## Contents
 
@@ -225,6 +225,7 @@ An instance has a **catalogue of modules** (e.g. Split Expenses). A module is in
 | `GET /api/v1/modules/{key}/grants` | **implemented** | Who has the module: active `users` (`id` + `display_name`) and assigned `categories` (`id` + `name`); admins only (`modules:manage`), empty arrays when there are no grants |
 | `GET /api/v1/me/modules` | **implemented** | **Your** modules: active public plus the granted ones; admins see every module. Paginated like the catalogue |
 | `PATCH /api/v1/modules/order` | **implemented** | Rewrites the instance catalogue **order** (admin, `modules:manage`): body `{ "keys": [...] }` naming every module exactly once, returns `{ modules }` already reordered. The order is global and it is what the app's home renders; a new install lands last |
+| `GET /api/v1/modules/packages` | **implemented** | The packages present on the server, with `branding`, `valid`, `reason`, `installed`, `state` and `update_available` (admin, `modules:manage`); the app's install screen reads it to offer a module picker instead of typing a key |
 
 **Module documentation is part of the module contract.** Each module ships, inside its package:
 
@@ -243,7 +244,7 @@ The CI **fails** if a declared capability is not documented, and checks that eve
 
 ### Core endpoints (at a glance)
 
-The table reflects the **297 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet. The 58 `deprecated` operations are the `/api/v1/todo` aliases of NotNow's `/api/v1/notnow` routes: they are served by an internal rewrite, not a redirect, and exist only for the Android app already in production.
+The table reflects the **330 operations currently documented** (the authoritative list and shapes are in §11). Endpoints marked **previsto** belong to the v1 target and are not implemented yet. The 58 `deprecated` operations are the `/api/v1/todo` aliases of NotNow's `/api/v1/notnow` routes: they are served by an internal rewrite, not a redirect, and exist only for the Android app already in production.
 
 | Area | Endpoints | Notes |
 |---|---|---|
@@ -251,7 +252,7 @@ The table reflects the **297 operations currently documented** (the authoritativ
 | Setup | `GET /setup/environment`, `POST /setup/super-admin`, `POST /setup/test-email` | public while uninstalled (environment/super-admin); test-email is **session-only** super_admin |
 | Users (admin) | `GET /users`, `GET/PATCH /users/{id}`, `DELETE /users/{id}`, `POST /users/{id}/restore`, `DELETE /users/{id}/purge` | list defaults to `state=active`; `category` filters by category and every user carries `categories`; soft-deactivate and restore (**super-admin**); purge is **irreversible, super-admin only, and requires a deactivated profile**; root protected; restore is idempotent |
 | Categories (admin) | `/user-categories`, `/{id}/members`, `/{id}/modules` | assign module ∈ category materializes access |
-| Modules (admin) | `GET /modules`, `GET /modules/{key}`, `GET /modules/{key}/grants`, `GET/PATCH /modules/{key}/settings`, `POST /modules/{key}/install\|activate\|deactivate\|upgrade`, `POST /modules/{key}/uninstall`, `PATCH /modules/{key}`, `PATCH /modules/order` | install requires reviewing the schema changes; **uninstall is super-admin**; `upgrade` applies a newer package over the installed one without touching data or settings and never downgrades; `manifest_digest` is part of the module representation; grants need `modules:manage` (never `modules:read`, which delegated keys hold); `order` rewrites the global catalogue order the app's home follows |
+| Modules (admin) | `GET /modules`, `GET /modules/packages`, `GET /modules/{key}`, `GET /modules/{key}/grants`, `GET/PATCH /modules/{key}/settings`, `POST /modules/{key}/install\|activate\|deactivate\|upgrade`, `POST /modules/{key}/uninstall`, `PATCH /modules/{key}`, `PATCH /modules/order` | install requires reviewing the schema changes; **uninstall is super-admin**; `upgrade` applies a newer package over the installed one without touching data or settings and never downgrades; `manifest_digest` is part of the module representation; grants need `modules:manage` (never `modules:read`, which delegated keys hold); `packages` lists the server packages with their install state for the app's picker; `order` rewrites the global catalogue order the app's home follows |
 | Module jobs | `GET /modules/{key}/jobs`, `POST /modules/{key}/jobs/{job}/run` | last runs of the module's scheduled jobs, and **run now** (`modules:manage`); the dispatcher itself is the platform cron |
 | Module docs | `GET /modules/{key}/docs/{doc}` | **previsto** |
 | You | `GET/PATCH /me` (**implemented**), `GET /me/modules` (**implemented**), `GET /me/dashboard` (**implemented**), `GET /me/oauth-grants` (**implemented**), `DELETE /me/oauth-grants/{clientId}` (**implemented**) | `/me` returns the caller's profile, now with `theme`; `PATCH /me` edits only `display_name`, `locale` and `theme` (never `role` or `timezone`); `/me/modules` lists what the caller can open; `/me/dashboard?surface=app\|panel` composes the module widgets the caller can use; `/me/oauth-grants` lists the assistants the member approved (client name, modules and access, approval date) and its `DELETE` disconnects one (idempotent, never another member's); both are **session-only** |
@@ -503,7 +504,7 @@ administration. The API-key path is unchanged.
 
 - The **OpenAPI document is generated** from the same schemas that validate requests and responses — it cannot drift from the implementation (delta 2026-10-27 in the API spec). Generation uses zod 4's native `z.toJSONSchema()`; the registry in `packages/core/src/openapi/registry.ts` maps each route handler to its shared schemas and scopes.
 - Each instance **serves it** at `GET /api/v1/openapi.json` (no auth needed to read the schema; the API itself still requires credentials).
-- A copy is committed to the repository at `docs/api/openapi.json` for review (**297 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
+- A copy is committed to the repository at `docs/api/openapi.json` for review (**330 operations** today); CI fails if it is out of date or if a route handler has no operation (and also if a `route.ts` exports no HTTP method).
 - Every operation publishes the credentials it actually accepts: `session` routes list `sessionAuth` and `apiKeyAuth`; `/setup/test-email` and `/maintenance/status` are `sessionAuth` only; `/maintenance/run` is `apiKeyAuth` only.
 - A browsable rendering is available in the admin panel at `/docs/api` (Scalar, bundled locally so the CSP needs no CDN; the client/agent/MCP toolbars are disabled).
 

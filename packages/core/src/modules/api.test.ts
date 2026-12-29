@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Caller, DoorDeps } from "../api/types";
 import type { RateLimitStorage } from "../api/rate-limit-storage";
+import type { ModulePackage } from "./packages.js";
 import {
   modulesRoute,
   moduleGrantsRoute,
   moduleIconRoute,
   moduleJobRunsRoute,
+  modulePackagesRoute,
   moduleUpdateSchema,
   myModulesRoute,
   reorderModulesRoute,
@@ -677,5 +679,232 @@ describe("reorder modules route", () => {
       new Request("http://local/api/v1/modules/order", patch({ keys: ["Not A Key"] })),
     );
     expect(malformed.status).toBe(400);
+  });
+});
+
+describe("module packages route", () => {
+  const PACKAGES: ModulePackage[] = [
+    {
+      id: "finances",
+      key: "finances",
+      name: "Finances",
+      version: "1.1.0",
+      description: "Accounts and movements",
+      valid: true,
+      branding: { color: "emerald", icon: "assets/icon.svg" },
+      digest: "sha256:111",
+    },
+    {
+      id: "todo",
+      key: "todo",
+      name: "Todo",
+      version: "1.0.0",
+      description: "Tasks",
+      valid: true,
+      branding: { color: "teal", icon: "assets/icon.svg" },
+      digest: "sha256:222",
+    },
+    {
+      id: "broken",
+      key: "broken",
+      name: "broken",
+      version: "broken",
+      description: "broken",
+      valid: false,
+      reason: "invalid_manifest",
+      branding: { color: "emerald", icon: null },
+    },
+  ];
+
+  function packagesDeps(
+    who: Caller,
+    registry: Record<string, unknown>[],
+    packages: ModulePackage[] = PACKAGES,
+  ): ModulesRouteDeps {
+    const door: DoorDeps = { rateLimitStorage: countingStorage(), logger: () => {} };
+    return {
+      door,
+      auth: async () => who,
+      manifest: async () => null,
+      packages: async () => [...packages],
+      modules: {
+        db: {
+          async query(sql: string) {
+            if (sql.includes("from public.module_registry")) return { rows: registry };
+            return { rows: [] };
+          },
+        },
+      },
+    };
+  }
+
+  async function list(deps: ModulesRouteDeps) {
+    const res = await modulePackagesRoute(deps)(new Request("http://local/api/v1/modules/packages"));
+    return { status: res.status, body: (await res.json()) as { packages: Record<string, unknown>[] } };
+  }
+
+  it("crosses the packages with the registry: installed active, update and not installed", async () => {
+    const deps = packagesDeps(admin, [
+      { key: "finances", version: "1.0.0", state: "active", manifest_digest: "sha256:old" },
+    ]);
+
+    const { status, body } = await list(deps);
+
+    expect(status).toBe(200);
+    expect(body.packages).toEqual([
+      {
+        key: "finances",
+        name: "Finances",
+        version: "1.1.0",
+        description: "Accounts and movements",
+        branding: { color: "emerald", icon: "assets/icon.svg" },
+        valid: true,
+        reason: null,
+        installed: true,
+        state: "active",
+        update_available: true,
+      },
+      {
+        key: "todo",
+        name: "Todo",
+        version: "1.0.0",
+        description: "Tasks",
+        branding: { color: "teal", icon: "assets/icon.svg" },
+        valid: true,
+        reason: null,
+        installed: false,
+        state: null,
+        update_available: false,
+      },
+      {
+        key: "broken",
+        name: "broken",
+        version: "broken",
+        description: "broken",
+        branding: { color: "emerald", icon: null },
+        valid: false,
+        reason: "invalid_manifest",
+        installed: false,
+        state: null,
+        update_available: false,
+      },
+    ]);
+  });
+
+  it("flags an update when the same version has a different manifest digest", async () => {
+    const deps = packagesDeps(admin, [
+      { key: "todo", version: "1.0.0", state: "installed", manifest_digest: "sha256:different" },
+    ]);
+
+    const { body } = await list(deps);
+
+    const todo = body.packages.find((pkg) => pkg.key === "todo");
+    expect(todo?.update_available).toBe(true);
+    expect(todo?.state).toBe("installed");
+  });
+
+  it("does not flag an update for an installed package at the same version and digest", async () => {
+    const deps = packagesDeps(admin, [
+      { key: "todo", version: "1.0.0", state: "installed", manifest_digest: "sha256:222" },
+    ]);
+
+    const { body } = await list(deps);
+
+    const todo = body.packages.find((pkg) => pkg.key === "todo");
+    expect(todo?.update_available).toBe(false);
+  });
+
+  it("does not flag an update when the package version is lower than the installed one", async () => {
+    const deps = packagesDeps(admin, [
+      { key: "finances", version: "2.0.0", state: "active", manifest_digest: "sha256:old" },
+    ]);
+
+    const { body } = await list(deps);
+
+    const finances = body.packages.find((pkg) => pkg.key === "finances");
+    expect(finances?.installed).toBe(true);
+    expect(finances?.update_available).toBe(false);
+  });
+
+  it("keeps a key_mismatch package whose folder is not installed as not installed, even when its claimed key is", async () => {
+    const mismatched: ModulePackage = {
+      id: "inventory",
+      // The manifest key claims an already-installed module; the folder is the
+      // install identity, so this package must read as not installed.
+      key: "finances",
+      name: "Inventory",
+      version: "1.0.0",
+      description: "Stock",
+      valid: false,
+      reason: "key_mismatch",
+      branding: { color: "emerald", icon: null },
+    };
+    const deps = packagesDeps(
+      admin,
+      [{ key: "finances", version: "1.1.0", state: "active", manifest_digest: "sha256:111" }],
+      [mismatched],
+    );
+
+    const { body } = await list(deps);
+
+    expect(body.packages).toEqual([
+      {
+        key: "inventory",
+        name: "Inventory",
+        version: "1.0.0",
+        description: "Stock",
+        branding: { color: "emerald", icon: null },
+        valid: false,
+        reason: "key_mismatch",
+        installed: false,
+        state: null,
+        update_available: false,
+      },
+    ]);
+  });
+
+  it.each(["installed", "active"] as const)(
+    "reports an invalid package whose folder is installed with its %s row state, never an update",
+    async (state) => {
+      const deps = packagesDeps(admin, [
+        { key: "broken", version: "1.0.0", state, manifest_digest: "sha256:xyz" },
+      ]);
+
+      const { body } = await list(deps);
+
+      const broken = body.packages.find((pkg) => pkg.key === "broken");
+      expect(broken).toMatchObject({ installed: true, state, update_available: false });
+    },
+  );
+
+  it("answers 403 insufficient_scope for a plain user", async () => {
+    const user: Caller = { kind: "session", userId: "user-1", role: "user" };
+    const { status, body } = await list(packagesDeps(user, []));
+
+    expect(status).toBe(403);
+    expect((body as unknown as { error: { code: string } }).error.code).toBe("insufficient_scope");
+  });
+
+  it("answers 403 for a delegated key that only holds modules:read", async () => {
+    const delegated: Caller = {
+      kind: "delegated",
+      keyId: "key-1",
+      userId: "user-1",
+      scopes: ["modules:read"],
+      roleCap: "user",
+    };
+    const { status } = await list(packagesDeps(delegated, []));
+
+    expect(status).toBe(403);
+  });
+
+  it("answers 500 internal when the packages loader is not wired", async () => {
+    const deps = packagesDeps(admin, []);
+    delete deps.packages;
+
+    const res = await modulePackagesRoute(deps)(new Request("http://local/api/v1/modules/packages"));
+
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("internal");
   });
 });

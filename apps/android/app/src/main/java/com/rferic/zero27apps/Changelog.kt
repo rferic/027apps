@@ -21,6 +21,21 @@ object Changelog {
 
     val entries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.27.47",
+            date = "2026-12-29",
+            notes = mapOf(
+                "en" to listOf("Installing a module no longer asks you to type its key: you now choose from the list of available modules, each with its icon and description, and after installing you are offered to activate it (or update it if it was already installed)."),
+                "es" to listOf("Instalar un módulo ya no te pide teclear su clave: ahora eliges de la lista de módulos disponibles, cada uno con su icono y su descripción, y tras instalarlo se te ofrece activarlo (o actualizarlo si ya estaba instalado)."),
+                "ca" to listOf("Instal·lar un mòdul ja no et demana teclejar-ne la clau: ara tries de la llista de mòduls disponibles, cadascun amb la seva icona i la seva descripció, i després d'instal·lar-lo se t'ofereix activar-lo (o actualitzar-lo si ja estava instal·lat)."),
+                "gl" to listOf("Instalar un módulo xa non che pide escribir a súa clave: agora escolles da lista de módulos dispoñibles, cada un coa súa icona e a súa descrición, e despois de instalalo ofréceseche activalo (ou actualizalo se xa estaba instalado)."),
+                "eu" to listOf("Modulu bat instalatzeak ez dizu jada bere gakoa idazteko eskatzen: orain erabilgarri dauden moduluen zerrendatik aukeratzen duzu, bakoitza bere ikonoa eta deskribapenarekin, eta instalatu ondoren aktibatzea eskaintzen zaizu (edo eguneratzea jada instalatuta bazegoen)."),
+                "pt" to listOf("Instalar um módulo já não lhe pede para escrever a sua chave: agora escolhe a partir da lista de módulos disponíveis, cada um com o seu ícone e a sua descrição, e depois de instalar é-lhe oferecido ativá-lo (ou atualizá-lo se já estava instalado)."),
+                "fr" to listOf("Installer un module ne vous demande plus de saisir sa clé : vous choisissez désormais dans la liste des modules disponibles, chacun avec son icône et sa description, et après l'installation il vous est proposé de l'activer (ou de le mettre à jour s'il était déjà installé)."),
+                "it" to listOf("Installare un modulo non chiede più di digitare la sua chiave: ora scegli dalla lista dei moduli disponibili, ciascuno con la sua icona e la sua descrizione, e dopo l'installazione ti viene offerto di attivarlo (o di aggiornarlo se era già installato)."),
+                "de" to listOf("Beim Installieren eines Moduls musst du seinen Schlüssel nicht mehr eintippen: Du wählst jetzt aus der Liste der verfügbaren Module, jedes mit seinem Symbol und seiner Beschreibung, und nach der Installation wird dir angeboten, es zu aktivieren (oder zu aktualisieren, falls es bereits installiert war)."),
+            ),
+        ),
+        ChangelogEntry(
             version = "0.27.46",
             date = "2026-12-28",
             notes = mapOf(

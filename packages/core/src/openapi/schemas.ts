@@ -9,6 +9,7 @@ import type { DeviceView } from "../devices/service";
 import type {
   ModuleDetail,
   ModuleGrants,
+  ModulePackageView,
   ModuleSettingView,
   ModuleView,
 } from "../modules/service";
@@ -838,6 +839,35 @@ export const moduleResponseSchema = component(
 export const moduleReorderResponseSchema = component(
   "ModuleReorderResponse",
   z.object({ modules: z.array(moduleSchema) }).strict(),
+);
+
+/** One installable package on the server, crossed with its install state. */
+export const modulePackageSchema = component(
+  "ModulePackage",
+  z
+    .object({
+      key: z.string(),
+      name: z.string(),
+      version: z.string(),
+      description: z.string(),
+      branding: z
+        .object({
+          color: z.string(),
+          icon: z.string().nullable(),
+        })
+        .strict(),
+      valid: z.boolean(),
+      reason: z.enum(["invalid_manifest", "key_mismatch"]).nullable(),
+      installed: z.boolean(),
+      state: z.enum(["installed", "active", "disabled"]).nullable(),
+      update_available: z.boolean(),
+    })
+    .strict() satisfies z.ZodType<ModulePackageView>,
+);
+
+export const modulePackageListSchema = component(
+  "ModulePackageList",
+  z.object({ packages: z.array(modulePackageSchema) }).strict(),
 );
 
 export const moduleDetailResponseSchema = component(

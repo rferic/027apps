@@ -1487,9 +1487,17 @@ class ApiClient(
     suspend fun adminDeactivateModule(key: String): AdminModuleDto =
         read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/deactivate")).module
 
+    /** The packages present on the server, installable or not, for the picker. */
+    suspend fun adminModulePackages(): List<AdminModulePackageDto> =
+        read<AdminModulePackageListDto>(request(HttpMethod.Get, "/api/v1/modules/packages")).packages
+
     /** Applies the trusted packaged manifest; the server owns the catalogue. */
     suspend fun adminInstallModule(key: String): AdminModuleDto =
         read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/install")).module
+
+    /** Pulls the newer packaged manifest/digest already on the server. */
+    suspend fun adminUpgradeModule(key: String): AdminModuleDto =
+        read<AdminModuleResponse>(request(HttpMethod.Post, "/api/v1/modules/$key/upgrade")).module
 
     suspend fun adminReorderModules(keys: List<String>): List<AdminModuleDto> =
         read<AdminModuleReorderResponseDto>(request(HttpMethod.Patch, "/api/v1/modules/order", AdminModuleReorder(keys))).modules
