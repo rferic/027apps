@@ -983,6 +983,85 @@ class ApiClientTest {
         assertEquals(HttpMethod.Delete, seenMethod)
         assertEquals("/api/v1/me/oauth-grants/claude-desktop", seenPath)
     }
+
+    @Test
+    fun `parses the installable packages the picker lists`() = runTest {
+        val engine = ok(
+            """
+            {"packages":[
+              {"key":"finanzas","name":"Finanzas","version":"0.1.0",
+               "description":"Control de gastos","branding":{"color":"emerald","icon":"assets/icon.svg"},
+               "valid":true,"reason":null,"installed":true,"state":"active","update_available":false},
+              {"key":"broken","name":"Broken","valid":false,"reason":"key_mismatch",
+               "installed":false,"state":null,"update_available":false},
+              {"key":"new","name":"New","installed":false,"state":null,"update_available":false}
+            ]}
+            """,
+        )
+        val packages = client(engine).adminModulePackages()
+
+        assertEquals(3, packages.size)
+        val finanzas = packages[0]
+        assertEquals("finanzas", finanzas.key)
+        assertEquals("Finanzas", finanzas.name)
+        assertEquals("0.1.0", finanzas.version)
+        assertEquals("Control de gastos", finanzas.description)
+        assertEquals("emerald", finanzas.branding.color)
+        assertEquals("assets/icon.svg", finanzas.branding.icon)
+        assertEquals(true, finanzas.valid)
+        assertEquals(null, finanzas.reason)
+        assertEquals(true, finanzas.installed)
+        assertEquals("active", finanzas.state)
+        assertEquals(false, finanzas.updateAvailable)
+
+        assertEquals(false, packages[1].valid)
+        assertEquals("key_mismatch", packages[1].reason)
+        assertEquals(false, packages[2].installed)
+    }
+
+    @Test
+    fun `installing, upgrading and activating hit their module routes`() = runTest {
+        val engine = MockEngine { request ->
+            respond(
+                content = """{"module":{"key":"finanzas","name":"Finanzas","state":"active"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = client(engine)
+
+        api.adminInstallModule("finanzas")
+        api.adminUpgradeModule("finanzas")
+        api.adminActivateModule("finanzas")
+
+        assertEquals(3, engine.requestHistory.size)
+        assertEquals(
+            listOf(
+                Triple(HttpMethod.Post, "/api/v1/modules/finanzas/install", "finanzas"),
+                Triple(HttpMethod.Post, "/api/v1/modules/finanzas/upgrade", "finanzas"),
+                Triple(HttpMethod.Post, "/api/v1/modules/finanzas/activate", "finanzas"),
+            ),
+            engine.requestHistory.map {
+                Triple(it.method, it.url.encodedPath, "finanzas")
+            },
+        )
+    }
+
+    @Test
+    fun `the package list is read from the packages route`() = runTest {
+        var seenPath = ""
+        val engine = MockEngine { request ->
+            seenPath = request.url.encodedPath
+            respond(
+                content = """{"packages":[]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        assertEquals(emptyList<AdminModulePackageDto>(), client(engine).adminModulePackages())
+        assertEquals("/api/v1/modules/packages", seenPath)
+    }
 }
 
 /** The debug log must never carry a credential: only ids and tokens are redacted. */

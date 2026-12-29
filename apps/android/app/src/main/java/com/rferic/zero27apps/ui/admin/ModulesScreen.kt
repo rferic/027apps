@@ -48,12 +48,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rferic.zero27apps.data.AdminModuleDto
 import com.rferic.zero27apps.data.AdminModuleJobRunDto
+import com.rferic.zero27apps.data.AdminModulePackageDto
 import com.rferic.zero27apps.data.AdminModuleScreenDto
 import com.rferic.zero27apps.data.AdminModuleSettingDto
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.ui.components.AppAlertDialog
+import com.rferic.zero27apps.ui.components.AppSheet
 import com.rferic.zero27apps.ui.components.DialogConfirmButton
 import com.rferic.zero27apps.ui.components.DialogDismissButton
+import com.rferic.zero27apps.ui.components.DockAction
+import com.rferic.zero27apps.ui.components.DockActionButton
+import com.rferic.zero27apps.ui.components.DockActionStyle
 import com.rferic.zero27apps.ui.components.LoadingState
 import com.rferic.zero27apps.ui.components.ModuleLogo
 import com.rferic.zero27apps.ui.components.SelectableText
@@ -180,13 +185,11 @@ fun ModulesScreen(
     }
 
     if (installing) {
-        InstallModuleDialog(
+        ModuleInstallSheet(
             api = api,
+            iconHeaders = iconHeaders,
             onDismiss = { installing = false },
-            onInstalled = {
-                installing = false
-                scope.launch { reload() }
-            },
+            onChanged = { scope.launch { reload() } },
         )
     }
 }
@@ -557,46 +560,250 @@ private fun SettingSelect(
     }
 }
 
+/**
+ * The install action is a picker, not a key prompt: the server owns the
+ * catalogue, so the sheet lists the packages already on the server and lets the
+ * administrator choose one. Invalid packages stay disabled with their reason.
+ */
 @Composable
-private fun InstallModuleDialog(
+private fun ModuleInstallSheet(
     api: ApiClient,
+    iconHeaders: Map<String, String>,
     onDismiss: () -> Unit,
-    onInstalled: (AdminModuleDto) -> Unit,
+    onChanged: () -> Unit,
 ) {
+    val palette = LocalPalette.current
     val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
-    var key by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
 
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.adminInstall) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = key, onValueChange = { key = it }, singleLine = true, label = { Text(strings.adminInstallKey) })
-                failure?.let { Text(it, color = LocalPalette.current.destructive, fontSize = 11.sp) }
+    var packages by remember { mutableStateOf<List<AdminModulePackageDto>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busyKey by remember { mutableStateOf<String?>(null) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    var offerActivate by remember { mutableStateOf<AdminModulePackageDto?>(null) }
+    var offerError by remember { mutableStateOf<String?>(null) }
+
+    suspend fun loadPackages() {
+        loading = true
+        error = null
+        runCatching { api.adminModulePackages() }
+            .onSuccess { packages = Modules.sortedPackages(it) }
+            .onFailure { error = adminMessage(it, strings) }
+        loading = false
+    }
+
+    LaunchedEffect(Unit) { loadPackages() }
+
+    AppSheet(
+        onDismissRequest = { if (busyKey == null) onDismiss() },
+        title = strings.adminInstallModule,
+        subtitle = strings.adminInstallHint,
+        dismissEnabled = busyKey == null,
+    ) {
+        when {
+            error != null -> {
+                SelectableText(error!!, color = palette.destructive, fontSize = 12.sp)
+                TextButton(
+                    onClick = { scope.launch { loadPackages() } },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                ) { Text(strings.tryAgain) }
             }
-        },
-        confirmButton = {
-            DialogConfirmButton(
-                label = strings.adminInstall,
-                enabled = key.isNotBlank() && !busy,
-                onClick = {
-                    busy = true
-                    failure = null
-                    scope.launch {
-                        runCatching { api.adminInstallModule(key.trim()) }
-                            .onSuccess(onInstalled)
-                            .onFailure { failure = adminMessage(it, strings) }
-                        busy = false
-                    }
-                },
+            loading -> LoadingState(loading = true, empty = strings.adminInstallEmpty)
+            packages.isEmpty() -> SelectableText(
+                strings.adminInstallEmpty,
+                fontSize = 12.sp,
+                color = palette.mutedForeground,
             )
-        },
-        dismissButton = { DialogDismissButton(strings.cancel, onClick = onDismiss) },
-    )
+            else -> {
+                if (actionError != null) {
+                    SelectableText(actionError!!, color = palette.destructive, fontSize = 12.sp)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (pkg in packages) {
+                        PackageRow(
+                            pkg = pkg,
+                            logoUrl = Modules.logoUrl(pkg.branding, api.moduleIconUrl(pkg.key)),
+                            iconHeaders = iconHeaders,
+                            busy = busyKey != null,
+                            busyThis = busyKey == pkg.key,
+                            onClick = { action ->
+                                if (busyKey == null) {
+                                    busyKey = pkg.key
+                                    actionError = null
+                                    scope.launch {
+                                        runCatching {
+                                            when (action) {
+                                                Modules.PackageAction.INSTALL -> api.adminInstallModule(pkg.key)
+                                                Modules.PackageAction.UPDATE -> api.adminUpgradeModule(pkg.key)
+                                                Modules.PackageAction.ACTIVATE -> api.adminActivateModule(pkg.key)
+                                                Modules.PackageAction.NONE -> null
+                                            }
+                                        }.onSuccess {
+                                            loadPackages()
+                                            onChanged()
+                                            if (action == Modules.PackageAction.INSTALL) {
+                                                offerError = null
+                                                offerActivate = pkg
+                                            }
+                                        }.onFailure { actionError = adminMessage(it, strings) }
+                                        busyKey = null
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val offer = offerActivate
+    if (offer != null) {
+        AppAlertDialog(
+            onDismissRequest = { if (busyKey == null) offerActivate = null },
+            title = { SelectableText(offer.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SelectableText(strings.adminInstalledActivate)
+                    offerError?.let { SelectableText(it, color = palette.destructive, fontSize = 11.sp) }
+                }
+            },
+            confirmButton = {
+                DialogConfirmButton(
+                    label = strings.adminActivate,
+                    enabled = busyKey == null,
+                    testTag = "module-activate-confirm",
+                    onClick = {
+                        if (busyKey == null) {
+                            busyKey = offer.key
+                            offerError = null
+                            scope.launch {
+                                runCatching { api.adminActivateModule(offer.key) }
+                                    .onSuccess {
+                                        offerActivate = null
+                                        loadPackages()
+                                        onChanged()
+                                    }
+                                    .onFailure { offerError = adminMessage(it, strings) }
+                                busyKey = null
+                            }
+                        }
+                    },
+                )
+            },
+            dismissButton = {
+                DialogDismissButton(
+                    strings.close,
+                    enabled = busyKey == null,
+                    testTag = "module-activate-dismiss",
+                    onClick = { offerActivate = null },
+                )
+            },
+        )
+    }
 }
+
+@Composable
+private fun PackageRow(
+    pkg: AdminModulePackageDto,
+    logoUrl: String?,
+    iconHeaders: Map<String, String>,
+    busy: Boolean,
+    busyThis: Boolean,
+    onClick: (Modules.PackageAction) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val strings = LocalStrings.current
+    val action = Modules.packageAction(pkg)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            ModuleLogo(logoUrl, iconHeaders, 40.dp, pkg.name)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(pkg.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("v${pkg.version}", fontSize = 11.sp, color = palette.mutedForeground)
+                if (pkg.description.isNotBlank()) {
+                    Text(pkg.description, fontSize = 12.sp, color = palette.mutedForeground)
+                }
+            }
+            if (pkg.installed) {
+                Text(
+                    moduleStateLabel(pkg.state ?: "installed", strings),
+                    fontSize = 10.sp,
+                    color = palette.mutedForeground,
+                )
+            }
+        }
+
+        if (!pkg.valid) {
+            SelectableText(
+                packageReasonText(pkg.reason, strings),
+                fontSize = 11.sp,
+                color = palette.destructive,
+            )
+        }
+
+        when (action) {
+            Modules.PackageAction.INSTALL -> DockActionButton(
+                DockAction(
+                    label = if (busyThis) strings.adminInstalling else strings.adminInstall,
+                    onClick = { onClick(action) },
+                    enabled = !busy,
+                    style = DockActionStyle.Secondary,
+                    testTag = "package-install-${pkg.key}",
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Modules.PackageAction.UPDATE -> DockActionButton(
+                DockAction(
+                    label = if (busyThis) strings.adminUpdating else "${strings.adminUpdate} v${pkg.version}",
+                    onClick = { onClick(action) },
+                    enabled = !busy,
+                    style = DockActionStyle.Secondary,
+                    testTag = "package-update-${pkg.key}",
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Modules.PackageAction.ACTIVATE -> DockActionButton(
+                DockAction(
+                    label = strings.adminActivate,
+                    onClick = { onClick(action) },
+                    enabled = !busy,
+                    style = DockActionStyle.Secondary,
+                    testTag = "package-activate-${pkg.key}",
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Modules.PackageAction.NONE -> if (!pkg.valid) {
+                DockActionButton(
+                    DockAction(
+                        label = strings.adminInstall,
+                        onClick = {},
+                        enabled = false,
+                        style = DockActionStyle.Secondary,
+                        testTag = "package-disabled-${pkg.key}",
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+private fun packageReasonText(reason: String?, strings: Strings): String =
+    when (Modules.packageReasonKey(reason)) {
+        "adminInstallKeyMismatch" -> strings.adminInstallKeyMismatch
+        else -> strings.adminInstallInvalidManifest
+    }
 
 private fun moduleStateLabel(state: String, strings: Strings): String = when (Modules.stateKey(state)) {
     "adminStateActive" -> strings.adminStateActive

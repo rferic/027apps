@@ -113,4 +113,38 @@ object Modules {
         "skipped" -> "adminJobSkipped"
         else -> "adminJobOk"
     }
+
+    /** What the install sheet may offer for one package. */
+    enum class PackageAction { INSTALL, UPDATE, ACTIVATE, NONE }
+
+    /**
+     * The single action a package row offers. Invalid packages are never
+     * installable; an installed package offers an update first, then activation
+     * while it is not active, and nothing once it is active and up to date.
+     */
+    fun packageAction(pkg: com.rferic.zero27apps.data.AdminModulePackageDto): PackageAction = when {
+        !pkg.valid -> PackageAction.NONE
+        !pkg.installed -> PackageAction.INSTALL
+        pkg.updateAvailable -> PackageAction.UPDATE
+        pkg.state != "active" -> PackageAction.ACTIVATE
+        else -> PackageAction.NONE
+    }
+
+    /** The localized reason key a package row shows when the server rejects it. */
+    fun packageReasonKey(reason: String?): String =
+        if (reason == "key_mismatch") "adminInstallKeyMismatch" else "adminInstallInvalidManifest"
+
+    /**
+     * Installable packages first, then installed ones with an update or pending
+     * activation, then everything else; each group stays ordered by `key`.
+     */
+    fun sortedPackages(packages: List<com.rferic.zero27apps.data.AdminModulePackageDto>) =
+        packages.sortedWith(compareBy({ packageGroup(it) }, { it.key }))
+
+    private fun packageGroup(pkg: com.rferic.zero27apps.data.AdminModulePackageDto): Int = when {
+        !pkg.valid -> 2
+        !pkg.installed -> 0
+        pkg.updateAvailable || pkg.state != "active" -> 1
+        else -> 2
+    }
 }

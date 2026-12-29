@@ -385,6 +385,9 @@ async function main() {
   await probe("modules.list", "user", "GET", "/api/v1/modules", allowed(200));
   await probe("modules.list", "admin", "GET", "/api/v1/modules", allowed(200));
   await probe("modules.list", "super", "GET", "/api/v1/modules", allowed(200));
+  await probe("modules.packages", "user", "GET", "/api/v1/modules/packages", forbidden);
+  await probe("modules.packages", "admin", "GET", "/api/v1/modules/packages", allowed(200));
+  await probe("modules.packages", "super", "GET", "/api/v1/modules/packages", allowed(200));
   // A plain user sees a module only when it is active and public (or granted);
   // `modules:read` is a user scope on purpose, the app lists its own modules.
   const publicModule = (catalogue.json?.modules ?? []).find((module) => module.is_public === true && module.state === "active");

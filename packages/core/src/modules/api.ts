@@ -14,6 +14,7 @@ import {
   installModule,
   isModuleLocale,
   listModuleGrants,
+  listModulePackages,
   listModules,
   MODULE_LOCALES,
   MCP_TOOL_NAME,
@@ -29,6 +30,7 @@ import {
   type ModulesDeps,
 } from "./service";
 import { validateManifest } from "./manifest";
+import type { ModulePackage } from "./packages";
 import { listModuleJobRuns, runModuleJobNow } from "./jobs";
 import { getDashboardWidgets } from "./widgets";
 
@@ -42,6 +44,8 @@ export interface ModulesRouteDeps {
   modules: ModulesDeps;
   /** Loads the packaged manifest by module key, or null when it does not exist. */
   manifest: (key: string) => Promise<unknown | null>;
+  /** Packages present on the server, with branding and digest, for the install picker. */
+  packages?: () => Promise<ModulePackage[]>;
   cors?: CorsOptions;
   rateLimits?: { read?: number; write?: number };
 }
@@ -189,6 +193,17 @@ export function moduleRoute(deps: ModulesRouteDeps) {
         await requestLocale(deps, ctx),
       ),
     }));
+}
+
+/** GET /api/v1/modules/packages — the server packages with install state (admins). */
+export function modulePackagesRoute(deps: ModulesRouteDeps) {
+  return (req: Request): Promise<Response> =>
+    withDoor(req, readOptions(deps, ["modules:manage"]), deps.door, async (ctx) => {
+      if (!deps.packages) throw new DomainError("internal", "module packages are not available");
+      return {
+        packages: await listModulePackages(deps.modules, ctx.caller, await deps.packages()),
+      };
+    });
 }
 
 export function updateModuleRoute(deps: ModulesRouteDeps) {

@@ -1,5 +1,6 @@
 package com.rferic.zero27apps.ui.admin
 
+import com.rferic.zero27apps.data.AdminModulePackageDto
 import com.rferic.zero27apps.data.AdminModuleSettingDto
 import com.rferic.zero27apps.data.AdminModuleSettingOptionDto
 import com.rferic.zero27apps.data.ModuleBrandingDto
@@ -155,6 +156,69 @@ class ModulesStateTest {
         assertEquals("adminJobError", Modules.jobStatusKey("error"))
         assertEquals("adminJobSkipped", Modules.jobStatusKey("skipped"))
     }
+
+    @Test
+    fun `a package offers the one action its state allows`() {
+        assertEquals(
+            Modules.PackageAction.NONE,
+            Modules.packageAction(pkg(key = "bad", valid = false, installed = false)),
+        )
+        assertEquals(
+            Modules.PackageAction.INSTALL,
+            Modules.packageAction(pkg(key = "new", installed = false)),
+        )
+        assertEquals(
+            Modules.PackageAction.UPDATE,
+            Modules.packageAction(pkg(key = "old", installed = true, state = "active", updateAvailable = true)),
+        )
+        assertEquals(
+            Modules.PackageAction.ACTIVATE,
+            Modules.packageAction(pkg(key = "off", installed = true, state = "installed")),
+        )
+        assertEquals(
+            Modules.PackageAction.NONE,
+            Modules.packageAction(pkg(key = "done", installed = true, state = "active")),
+        )
+    }
+
+    @Test
+    fun `a package reason maps to its translated key`() {
+        assertEquals("adminInstallKeyMismatch", Modules.packageReasonKey("key_mismatch"))
+        assertEquals("adminInstallInvalidManifest", Modules.packageReasonKey("invalid_manifest"))
+        assertEquals("adminInstallInvalidManifest", Modules.packageReasonKey(null))
+    }
+
+    @Test
+    fun `the picker lists installable first, then pending action, then the rest by key`() {
+        val input = listOf(
+            pkg(key = "done", installed = true, state = "active"),
+            pkg(key = "new-b", installed = false),
+            pkg(key = "bad", valid = false),
+            pkg(key = "old", installed = true, state = "active", updateAvailable = true),
+            pkg(key = "off", installed = true, state = "installed"),
+            pkg(key = "new-a", installed = false),
+        )
+
+        assertEquals(
+            listOf("new-a", "new-b", "off", "old", "bad", "done"),
+            Modules.sortedPackages(input).map { it.key },
+        )
+    }
+
+    private fun pkg(
+        key: String,
+        installed: Boolean = false,
+        state: String? = null,
+        valid: Boolean = true,
+        updateAvailable: Boolean = false,
+    ) = AdminModulePackageDto(
+        key = key,
+        name = key,
+        valid = valid,
+        installed = installed,
+        state = state,
+        updateAvailable = updateAvailable,
+    )
 
     private fun setting(
         key: String,

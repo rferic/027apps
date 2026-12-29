@@ -62,11 +62,19 @@ fun AppSheet(
     secondaryLabel: String? = null,
     onSecondary: (() -> Unit)? = null,
     secondaryStyle: DockActionStyle = DockActionStyle.Text,
+    /** When false the sheet ignores scrim taps, drags and back while a write is in flight. */
+    dismissEnabled: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val palette = LocalPalette.current
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // The sheet state remembers the first lambda; read the live value so the
+    // lock follows the in-flight flag across recompositions.
+    val latestDismissEnabled = rememberUpdatedState(dismissEnabled)
+    val state = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { value -> value != SheetValue.Hidden || latestDismissEnabled.value },
+    )
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = state,

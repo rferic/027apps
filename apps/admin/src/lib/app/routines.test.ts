@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RoutinesDomainError } from "@027apps/routines/domain/errors.js";
 import type { RoutineDetailView } from "@027apps/routines/service.js";
 
@@ -101,6 +101,10 @@ beforeEach(() => {
   mocks.participantCandidates.mockResolvedValue({ candidates: [{ id: "u-2", displayName: "Luis" }] });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("routines access", () => {
   it("asks the module scopes for the caller's session", async () => {
     await expect(hasRoutinesAccess(USER)).resolves.toBe(true);
@@ -158,6 +162,9 @@ describe("routines data loaders", () => {
   });
 
   it("gives candidates only to the creator on edit and to everyone on create", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-28T10:00:00.000Z"));
+
     const creator = await loadRoutineFormContext(USER, ROUTINE_ID);
     expect(creator?.canManageParticipants).toBe(true);
     expect(creator?.candidates).toHaveLength(1);
