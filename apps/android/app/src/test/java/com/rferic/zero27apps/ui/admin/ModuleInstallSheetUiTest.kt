@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import com.rferic.zero27apps.data.ApiClient
 import com.rferic.zero27apps.data.RefreshResult
 import com.rferic.zero27apps.ui.i18n.AppStrings
@@ -27,6 +28,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -56,6 +58,8 @@ class ModuleInstallSheetUiTest {
     private fun api(
         packagesBody: String,
         packagesStatus: HttpStatusCode = HttpStatusCode.OK,
+        packagesNetworkError: Boolean = false,
+        activateFailure: Boolean = false,
     ): Pair<ApiClient, List<HttpRequestData>> {
         val recorded = mutableListOf<HttpRequestData>()
         val engine = MockEngine.create {
@@ -63,9 +67,14 @@ class ModuleInstallSheetUiTest {
             addHandler { request ->
                 recorded += request
                 val path = request.url.encodedPath
+                if (path == "/api/v1/modules/packages" && packagesNetworkError) {
+                    throw IOException("offline")
+                }
                 val (status, body) = when {
                     path == "/api/v1/modules" -> HttpStatusCode.OK to MODULES
                     path == "/api/v1/modules/packages" -> packagesStatus to packagesBody
+                    path.endsWith("/activate") && activateFailure ->
+                        HttpStatusCode.Forbidden to """{"error":{"code":"insufficient_scope","message":"No scope"}}"""
                     path.endsWith("/install") || path.endsWith("/activate") || path.endsWith("/upgrade") ->
                         HttpStatusCode.OK to MODULE_RESPONSE
                     else -> HttpStatusCode.OK to "{}"
@@ -171,7 +180,7 @@ class ModuleInstallSheetUiTest {
         compose.onNodeWithTag("package-install-new").performClick()
         awaitText("El módulo está instalado. ¿Quieres activarlo ahora?")
 
-        compose.onNodeWithText("Activar").performClick()
+        compose.onNodeWithTag("module-activate-confirm").performClick()
         compose.waitForIdle()
 
         val posts = recorded.filter { it.method == HttpMethod.Post }.map { it.url.encodedPath }
@@ -221,6 +230,54 @@ class ModuleInstallSheetUiTest {
     }
 
     @Test
+    fun `a network failure shows the localized connection message and a retry`() {
+        val (api, _) = api("", packagesNetworkError = true)
+        openSheet(api)
+
+        assertTrue(
+            exists("No se puede conectar con la instancia. Comprueba la conexión e inténtalo de nuevo."),
+        )
+        assertTrue(exists("Reintentar"))
+    }
+
+    @Test
+    fun `an installed inactive package offers activate`() {
+        val (api, recorded) = api(PACKAGES)
+        openSheet(api)
+
+        compose.onNodeWithTag("package-activate-off").performClick()
+        compose.waitForIdle()
+
+        val posts = recorded.filter { it.method == HttpMethod.Post }.map { it.url.encodedPath }
+        assertTrue(posts.contains("/api/v1/modules/off/activate"))
+    }
+
+    @Test
+    fun `an active package up to date offers no action`() {
+        val (api, _) = api(PACKAGES)
+        openSheet(api)
+
+        assertTrue(exists("Listo"))
+        compose.onNodeWithTag("package-install-done").assertDoesNotExist()
+        compose.onNodeWithTag("package-update-done").assertDoesNotExist()
+        compose.onNodeWithTag("package-activate-done").assertDoesNotExist()
+        compose.onNodeWithTag("package-disabled-done").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an activation failure stays in the offer dialog with its message`() {
+        val (api, _) = api(PACKAGES, activateFailure = true)
+        openSheet(api)
+
+        compose.onNodeWithTag("package-install-new").performClick()
+        awaitText("El módulo está instalado. ¿Quieres activarlo ahora?")
+        compose.onNodeWithTag("module-activate-confirm").performClick()
+        awaitText("No tienes acceso")
+
+        assertTrue(exists("El módulo está instalado. ¿Quieres activarlo ahora?"))
+    }
+
+    @Test
     fun `a double tap sends one install request`() {
         val gate = CompletableDeferred<Unit>()
         val (api, recorded) = gatedApi(gate)
@@ -250,7 +307,12 @@ class ModuleInstallSheetUiTest {
         compose.onNodeWithTag("package-install-new").performClick()
         compose.waitForIdle()
 
-        // The sheet is still present while the mutation is in flight.
+        // The sheet is still present while the mutation is in flight, even if the
+        // administrator tries to swipe it away.
+        compose.onNodeWithText("Instalar un módulo").performTouchInput {
+            swipeDown(startY = top + 1f, endY = bottom + 1200f, durationMillis = 300)
+        }
+        compose.waitForIdle()
         assertTrue(exists("Instalar un módulo"))
 
         gate.complete(Unit)
@@ -275,6 +337,12 @@ class ModuleInstallSheetUiTest {
               {"key":"old","name":"Viejo","version":"0.2.0","description":"",
                "branding":{"color":"graphite","icon":null},"valid":true,"reason":null,
                "installed":true,"state":"active","update_available":true},
+              {"key":"off","name":"Apagado","version":"1.0.0","description":"",
+               "branding":{"color":"emerald","icon":null},"valid":true,"reason":null,
+               "installed":true,"state":"installed","update_available":false},
+              {"key":"done","name":"Listo","version":"1.0.0","description":"",
+               "branding":{"color":"emerald","icon":null},"valid":true,"reason":null,
+               "installed":true,"state":"active","update_available":false},
               {"key":"bad","name":"Roto","version":"0.1.0","description":"",
                "branding":{"color":"graphite","icon":null},"valid":false,"reason":"key_mismatch",
                "installed":false,"state":null,"update_available":false}

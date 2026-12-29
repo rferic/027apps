@@ -599,6 +599,7 @@ private fun ModuleInstallSheet(
         onDismissRequest = { if (busyKey == null) onDismiss() },
         title = strings.adminInstallModule,
         subtitle = strings.adminInstallHint,
+        dismissEnabled = busyKey == null,
     ) {
         when {
             error != null -> {
@@ -672,6 +673,7 @@ private fun ModuleInstallSheet(
                 DialogConfirmButton(
                     label = strings.adminActivate,
                     enabled = busyKey == null,
+                    testTag = "module-activate-confirm",
                     onClick = {
                         if (busyKey == null) {
                             busyKey = offer.key
@@ -694,6 +696,7 @@ private fun ModuleInstallSheet(
                 DialogDismissButton(
                     strings.close,
                     enabled = busyKey == null,
+                    testTag = "module-activate-dismiss",
                     onClick = { offerActivate = null },
                 )
             },
@@ -797,7 +800,10 @@ private fun PackageRow(
 }
 
 private fun packageReasonText(reason: String?, strings: Strings): String =
-    if (reason == "key_mismatch") strings.adminInstallKeyMismatch else strings.adminInstallInvalidManifest
+    when (Modules.packageReasonKey(reason)) {
+        "adminInstallKeyMismatch" -> strings.adminInstallKeyMismatch
+        else -> strings.adminInstallInvalidManifest
+    }
 
 private fun moduleStateLabel(state: String, strings: Strings): String = when (Modules.stateKey(state)) {
     "adminStateActive" -> strings.adminStateActive

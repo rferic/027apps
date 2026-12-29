@@ -2,6 +2,7 @@ package com.rferic.zero27apps.ui.admin
 
 import com.rferic.zero27apps.data.ApiException
 import com.rferic.zero27apps.ui.i18n.AppStrings
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -26,6 +27,14 @@ class AdminMessageTest {
         assertEquals(
             strings.adminNotAvailable,
             adminMessage(ApiException("not_available", 403), strings),
+        )
+    }
+
+    @Test
+    fun `a network failure reads as the localized connection message`() {
+        assertEquals(
+            strings.failureNetwork,
+            adminMessage(ApiException.networkFailure(IOException("offline")), strings),
         )
     }
 

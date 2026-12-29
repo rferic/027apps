@@ -5,6 +5,7 @@ import type { Caller } from "@027apps/core/api/types.js";
 
 const state = vi.hoisted(() => ({
   caller: { kind: "session", userId: "admin-1", role: "admin" } as unknown,
+  packages: [] as Record<string, unknown>[],
 }));
 
 vi.mock("@/lib/modules-route-deps", () => {
@@ -28,18 +29,7 @@ vi.mock("@/lib/modules-route-deps", () => {
       },
       auth: async () => state.caller as Caller,
       manifest: async () => null,
-      packages: async () => [
-        {
-          id: "finances",
-          key: "finances",
-          name: "Finances",
-          version: "1.1.0",
-          description: "Accounts and movements",
-          valid: true,
-          branding: { color: "emerald", icon: "assets/icon.svg" },
-          digest: "sha256:111",
-        },
-      ],
+      packages: async () => state.packages,
       modules: { db },
     }),
   };
@@ -47,8 +37,21 @@ vi.mock("@/lib/modules-route-deps", () => {
 
 import { GET } from "./route";
 
+/** The default package: what the server normally ships under `packages/`. */
+const FINANCES_PACKAGE = {
+  id: "finances",
+  key: "finances",
+  name: "Finances",
+  version: "1.1.0",
+  description: "Accounts and movements",
+  valid: true,
+  branding: { color: "emerald", icon: "assets/icon.svg" },
+  digest: "sha256:111",
+};
+
 beforeEach(() => {
   state.caller = { kind: "session", userId: "admin-1", role: "admin" };
+  state.packages = [FINANCES_PACKAGE];
 });
 
 describe("GET /api/v1/modules/packages", () => {
@@ -71,6 +74,16 @@ describe("GET /api/v1/modules/packages", () => {
         update_available: true,
       },
     ]);
+  });
+
+  it("answers an empty catalogue when the server has no packages", async () => {
+    state.packages = [];
+
+    const res = await GET(new Request("http://panel.internal/api/v1/modules/packages"));
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { packages: unknown[] };
+    expect(body.packages).toEqual([]);
   });
 
   it("answers 403 for a session that is not an administrator", async () => {

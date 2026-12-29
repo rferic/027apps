@@ -194,6 +194,7 @@ internal fun adminInvitationStatusLabel(status: String, strings: Strings): Strin
  */
 internal fun adminMessage(error: Throwable, strings: Strings): String = when (error) {
     is ApiException -> when {
+        error.network || error.code == "network_error" -> strings.failureNetwork
         error.status == 403 && error.code == "insufficient_scope" -> strings.adminNoAccess
         error.code == "not_available" -> strings.adminNotAvailable
         else -> error.code
