@@ -21,6 +21,7 @@ export default async function ModuleWorkspaceRoutePage({
   // `/panel/<key>/settings` route serves it, and this guard keeps the dynamic
   // route from ever rendering a module page there.
   if (route === "settings") redirect(`/panel/${encodeURIComponent(module)}/settings`);
+  if (module === "routines" && route === "today") redirect("/panel/routines");
   return (
     <ModulePageHost
       moduleKey={module}

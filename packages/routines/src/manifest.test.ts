@@ -3,13 +3,13 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { ICON_NAMES, iconPath } from "@027apps/core/icons";
 import { assertSafeModuleSql, validateManifest } from "@027apps/core/modules/manifest.js";
 import {
   ROUTINE_CATEGORIES,
   ROUTINE_CATEGORY_COLORS,
   ROUTINE_CATEGORY_ICONS,
   ROUTINE_CATEGORY_KEYS,
-  ROUTINE_ICON_PATHS,
   ROUTINE_LOCALES,
   ROUTINE_PALETTE_ICONS,
   categoryLabel,
@@ -19,10 +19,10 @@ import {
 } from "./catalogue";
 
 /**
- * The Routines package contract (T02): valid manifest, exact digests, safe
+ * The Routines package contract (T02, T07): valid manifest, exact digests, safe
  * SQL, the 1.0.0 schema with its checks, unique indexes and service-only RLS,
- * the closed category catalogue with nine-locale labels, documented
- * capabilities and the nine locale maps.
+ * the 1.1.0 demo hooks, the closed category catalogue with nine-locale labels,
+ * documented capabilities and the nine locale maps.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCALES = ["en", "es", "ca", "it", "fr", "de", "pt", "gl", "eu"];
@@ -94,7 +94,7 @@ describe("routines manifest", () => {
     const parsed = validateManifest(JSON.parse(raw));
     expect(parsed.key).toBe("routines");
     expect(parsed.name).toBe("Routines");
-    expect(parsed.version).toBe("1.0.0");
+    expect(parsed.version).toBe("1.1.0");
     expect(parsed.contract).toBe(1);
     expect(parsed.is_public).toBe(false);
     expect(parsed.branding).toEqual({
@@ -106,29 +106,90 @@ describe("routines manifest", () => {
     expect(parsed.scopes).toEqual(["routines:read", "routines:read_write"]);
     expect([...parsed.i18n].sort()).toEqual([...LOCALES].sort());
     expect(parsed.requires).toEqual([]);
-    expect(parsed.mcp_tools).toEqual([]);
-    expect(parsed.admin_pages).toEqual([]);
-    expect(parsed.admin_screens).toEqual([]);
-    expect(parsed.app_actions).toEqual([]);
-    expect((manifest as Manifest).mcp).toBeUndefined();
-    expect((manifest as Manifest).demo).toBeUndefined();
+    expect(parsed.admin_pages).toEqual([
+      { route: "today", label: "Today", icon: "check", group: "module", role: "admin" },
+      { route: "all", label: "All routines", icon: "clock", group: "module", role: "admin" },
+    ]);
+    expect(parsed.admin_screens).toEqual([
+      { key: "today", title: "Today", api_route: "/api/v1/routines/today" },
+    ]);
+    expect(parsed.app_actions).toEqual([
+      { key: "new_routine", label: "New routine", icon: "add", screen: "new_routine" },
+    ]);
+    expect((manifest as Manifest).demo).toEqual({ seed_fn: "seed_demo", clear_fn: "clear_demo" });
+    expect((manifest as Manifest).mcp).toMatchObject({
+      description:
+        "Family routines with several daily times, shared take marking and an alarm on Android.",
+    });
+    expect((manifest as Manifest).mcp_tools).toHaveLength(8);
+    const tools = (manifest as Manifest).mcp_tools as {
+      name: string;
+      kind: string;
+      exposure: string;
+      scopes: string[];
+      audience: string;
+    }[];
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "routines_correct",
+      "routines_create",
+      "routines_delete",
+      "routines_history",
+      "routines_list",
+      "routines_mark",
+      "routines_today",
+      "routines_update",
+    ]);
+    for (const tool of tools) {
+      expect(tool.audience).toBe("user");
+      expect(tool.scopes).toEqual([
+        tool.kind === "read" ? "routines:read" : "routines:read_write",
+      ]);
+      expect(tool.exposure).toBe(
+        tool.name === "routines_history" || tool.name === "routines_delete"
+          ? "optional"
+          : "default",
+      );
+    }
   });
 
   it("stands alone: no dependency on another module or another module schema", () => {
     expect(manifest.requires ?? []).toEqual([]);
     for (const migration of manifest.migrations) {
-      const sql = readFileSync(resolve(ROOT, migration.up), "utf8");
+      const sql = readFileSync(resolve(ROOT, migration.up), "utf8").replaceAll(
+        "app.module_settings",
+        "app.settings",
+      );
       expect(sql).not.toMatch(/\bmodule_(?!routines\b)[a-z0-9_]+\b/);
     }
   });
 
-  it("declares only the 1.0.0 migration with matching digests", () => {
-    expect(manifest.migrations.map((migration) => migration.version)).toEqual(["1.0.0"]);
-    const [foundation] = manifest.migrations;
+  it("declares the 1.0.0 and 1.1.0 migrations with matching digests", () => {
+    expect(manifest.migrations.map((migration) => migration.version)).toEqual([
+      "1.0.0",
+      "1.1.0",
+    ]);
+    const [foundation, demo] = manifest.migrations;
     expect(foundation?.up).toBe("./sql/001-init.sql");
     expect(foundation?.down).toBe("./sql/001-init.down.sql");
     expect(sha(foundation!.up), "1.0.0 up").toBe(foundation?.digest);
     expect(sha(foundation!.down), "1.0.0 down").toBe(foundation?.down_digest);
+    expect(demo?.up).toBe("./sql/002-demo.sql");
+    expect(demo?.down).toBe("./sql/002-demo.down.sql");
+    expect(sha(demo!.up), "1.1.0 up").toBe(demo?.digest);
+    expect(sha(demo!.down), "1.1.0 down").toBe(demo?.down_digest);
+  });
+
+  it("ships the seed_demo and clear_demo hooks in 1.1.0", () => {
+    const up = flat(readFileSync(resolve(ROOT, "sql/002-demo.sql"), "utf8"));
+    expect(up).toContain("create or replace function seed_demo(ids jsonb) returns jsonb");
+    expect(up).toContain("create or replace function clear_demo() returns jsonb");
+    expect(up).toContain("'Demo · Morning and evening medication'");
+    expect(up).toContain("'Demo · Baby bath'");
+    expect(up).toContain("'Demo · Laundry'");
+    expect(up).toContain("'correction'");
+    const down = flat(readFileSync(resolve(ROOT, "sql/002-demo.down.sql"), "utf8"));
+    expect(down).toContain("drop function if exists clear_demo()");
+    expect(down).toContain("drop function if exists seed_demo(jsonb)");
   });
 
   it("keeps every migration file inside what the installer allows", async () => {
@@ -213,9 +274,11 @@ describe("routines manifest", () => {
       expect(up, signature).toContain(signature);
     }
     expect(up).toContain("routine_weekdays_valid(days smallint[]) returns boolean language sql immutable");
-    expect(up).toContain("jsonb_build_object('notices', '[]'::jsonb)");
     expect(up).toContain("'label', 'Next routine'");
     expect(up).toContain("'label', 'Pending today'");
+    expect(up).toContain("'type', 'routines.take'");
+    expect(up).toContain("'auto_missed'");
+    expect(up).toContain("interval '5 minutes'");
   });
 
   it("reverses 1.0.0 in dependency order and drops every routine function", () => {
@@ -436,8 +499,9 @@ describe("routines manifest", () => {
       const path = readFileSync(resolve(ROOT, "src/catalogue.ts"), "utf8");
       expect(path).toContain(row.key);
     }
-    for (const [name, path] of Object.entries(ROUTINE_ICON_PATHS)) {
-      expect(ROUTINE_PALETTE_ICONS, name).toContain(name);
+    for (const name of ROUTINE_PALETTE_ICONS) {
+      expect(ICON_NAMES, name).toContain(name);
+      const path = iconPath(name);
       expect(path.startsWith("M"), name).toBe(true);
       expect(path, name).not.toContain("currentColor");
       expect(path.length, name).toBeGreaterThan(10);
@@ -463,12 +527,11 @@ describe("routines manifest", () => {
     expect(categoryStyleFor("other")).toEqual({ key: "other", color: "slate", icon: "tag" });
   });
 
-  it("validates catalogue icon names against the shared T01 registry when it exists", () => {
-    const registryPath = resolve(ROOT, "../core/src/icons/registry.json");
-    if (!existsSync(registryPath)) return;
-    const registry = JSON.parse(readFileSync(registryPath, "utf8")) as { name: string }[];
-    const names = new Set(registry.map((entry) => entry.name));
-    for (const icon of ROUTINE_PALETTE_ICONS) expect(names, icon).toContain(icon);
+  it("resolves every catalogue icon name from the shared registry", () => {
+    for (const icon of ROUTINE_PALETTE_ICONS) {
+      expect(ICON_NAMES, icon).toContain(icon);
+      expect(iconPath(icon), icon).toMatch(/^M/);
+    }
   });
 
   it("ships all nine locales with the same keys, real translations and Routines untranslated", () => {

@@ -2,7 +2,7 @@
 
 The landings (`/` and `/self-host`) use real screens from the Android app and the panel. No
 hand-built UI mock is left in the hero, the modules, the desktop panels or the Android section.
-Twenty-seven screens, each in light and dark (54 PNG):
+Thirty-four screens, each in light and dark (68 PNG):
 
 | Landing capture | Where it appears | Source |
 |---|---|---|
@@ -35,7 +35,7 @@ Twenty-seven screens, each in light and dark (54 PNG):
 | `panel-overview-*` | Self-host landing, the desktop panel hero | Captured from the local panel with Playwright (1440 × 900, local superadmin) |
 
 The phone captures are resized to 540 × 1200 and the panel to 1200 × 750, all quantized to 256
-colours and stripped of metadata with ImageMagick. The 54 files weigh about 3.0 MB and stay
+colours and stripped of metadata with ImageMagick. The 68 files weigh about 3.1 MB and stay
 legible at the size the landing paints them (250 px hero, 96 px secondary, 560 px panel).
 
 Every capture is in English, with impersonal demo data: Alex Carter, Mia Turner, Noah Bennett and
@@ -106,3 +106,45 @@ done
 `ThemeImage` renders both images of every pair and the landing's theme class chooses one, exactly
 like the brand wordmark; the capture is never tinted or darkened with a filter. The landing is dark
 today, so the dark set is what visitors see.
+
+## Routines captures (T08)
+
+Routines has real captures taken in T08, staged here ready for its landing card. The landing card
+stays `in-development` with no images (never mockups) until the owner's physical-device test closes.
+
+| Landing capture | Where it appears | Source |
+|---|---|---|
+| `routines-today-*` | Routines hero (when available) | `docs/mockups/showcase` (real Android app, emulator `admin21`) |
+| `routines-detail-*` | Routines secondary (routine sheet and history) | `docs/mockups/showcase` (real Android app) |
+| `routines-form-*` | Routines secondary (new routine form) | `docs/mockups/showcase` (real Android app) |
+| `routines-alarm-*` | Routines secondary (full-screen alarm) | `docs/mockups/showcase` (real Android app) |
+| `panel-routines-today-*` | Panel reference | Captured from the local panel with Playwright (1440 × 900) |
+| `panel-routines-detail-*` | Panel reference | Captured from the local panel with Playwright (1440 × 900) |
+| `panel-routines-form-*` | Panel reference | Captured from the local panel with Playwright (1440 × 900) |
+
+The phone pairs are resized to 540 × 1200 and the panel pairs to 1200 × 750, all quantized to 256
+colours and stripped of metadata with ImageMagick, like the rest of the set. They were captured in
+English with the neutral demo dataset (Ana Demo, Luis Demo, Marta Demo; `Demo · Laundry`,
+`Demo · Baby bath` and `Demo · Morning and evening medication`) on the 0.27.x debug app against the
+local stack, light and dark. The full-screen alarm was triggered by the real `AlarmManager`
+schedule with the app in the background and the screen off, using a temporary neutral routine
+(`Demo · Vitamin D`) that was removed afterwards; its notes and title are therefore demo data.
+No owner or family data appears. The panel pairs were captured at 1440 × 900 signed in as the
+local demo account temporarily promoted to superadmin for the capture and restored afterwards.
+
+```bash
+for base in routines-today routines-detail routines-form routines-alarm; do
+  for theme in light dark; do
+    magick "docs/mockups/showcase/${base}-${theme}.png" \
+      -resize 540x1200 -strip -colors 256 -define png:compression-level=9 \
+      "apps/admin/public/showcase/${base}-${theme}.png"
+  done
+done
+for base in panel-routines-today panel-routines-detail panel-routines-form; do
+  for theme in light dark; do
+    magick "docs/mockups/showcase/${base}-${theme}.png" \
+      -resize 1200x750 -strip -colors 256 -define png:compression-level=9 \
+      "apps/admin/public/showcase/${base}-${theme}.png"
+  done
+done
+```

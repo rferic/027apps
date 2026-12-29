@@ -3,7 +3,6 @@ import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import {
   localizedCatalogue,
   type DocumentCategoryColor,
-  type DocumentCategoryIcon,
 } from "../../src/catalogue";
 import { dueSoon, projectExpiry } from "../../src/expiry";
 import { instanceToday, listDocumentSummaries } from "../../src/service";
@@ -21,12 +20,13 @@ import {
   singleParam,
   type Translate,
 } from "../components/helpers";
+import type { IconName } from "@027apps/core/icons";
 
 interface OverviewItem {
   id: string;
   categoryLabel: string;
   categoryColor: DocumentCategoryColor;
-  categoryIcon: DocumentCategoryIcon;
+  categoryIcon: IconName;
   title: string | null;
   subject: string | null;
   issuer: string | null;

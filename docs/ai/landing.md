@@ -112,7 +112,7 @@ Cada módulo declara uno:
 **Regla:** nada `planned` se presenta como disponible. Las tres páginas muestran capturas reales
 (declaradas como tales en su README); la app publicada no se presenta como «en desarrollo».
 
-## Catálogo actual (2026-12-21)
+## Catálogo actual (2026-12-28)
 
 | Módulo | App | Panel | Estado |
 |---|---|---|---|
@@ -121,6 +121,7 @@ Cada módulo declara uno:
 | Finanzas (`finances`) | Sí: grupos y cuentas bancarias; extractos CSV/XLSX/PDF interpretados por IA con parser determinista de respaldo; revisión por concepto en memoria (paso 1 bloqueantes, paso 2 confirmaciones y paso 3 opcional de movimientos sueltos) con edición en modal y progreso bloqueante a pantalla completa, ocultación de movimientos ya importados, comprobación del extracto y confirmación explícita; categorías y atributos automáticos con confianza por fila; reglas aprendidas, conceptos variables y reclasificación en lote de los movimientos filtrados; Movimientos con filtros y corrección; informe con porcentaje por categoría, evolución mensual de 12 meses, coste anual por sobre, desglose por atributos y exportación CSV; presupuestos mensuales por grupo de categorías con avisos al 80 %/100 %; borrado de los datos importados de un grupo; miembros (owner) | Cuentas, miembros, importaciones, importar, movimientos, reglas y conceptos variables, informe con filtros, presupuestos mensuales, desglose por categoría, coste anual y CSV; ajustes genéricos y widget. Sin selector de conectores: Ajustes → IA es del Core | app `available` (sin widgets ni FCM en la PWA), panel `available`; MCP `available` (tres tools de solo lectura: `finances_list_accounts`, `finances_list_movements`, `finances_report`) |
 | Dates (`dates`) | Sí: calendario familiar con cumpleaños y aniversarios anuales, eventos de todo el día, a una hora o en rango, catálogo de 6 grupos y 18 categorías con color e icono, recordatorios push configurables, participantes con acceso y widget `dates.next`; capturas reales del emulador Android (próximos, calendario de diciembre y enero con evento enlazado, detalle de evento) | Calendario con leyenda de categorías, próximos, formulario con selector agrupado, las tres formas de tiempo, recordatorios y participantes; widget `dates.upcoming`, ajustes y demo | app `available` (código Android T11; el APK firmado pendiente de publicar con Dates), panel `available`; PWA `available`; MCP `available` (cuatro tools: `dates_list_upcoming`, `dates_create`, `dates_update`, `dates_delete`) |
 | Papers (`papers`) | Sí: catálogo cerrado de 10 grupos y 39 categorías y documentos estrictamente privados de su propietario (sin visibilidad compartida ni titulares), vencimiento opcional con bandas 60/30/7, bloque «por vencer», interruptor de alertas opt-in a través de Dates y archivos locales cifrados solo en la app Android; capturas reales del emulador Android (lista con «por vencer», navegador por categoría, historial de renovaciones, vencimiento con alertas y QR de adjuntos cifrados) | Resumen, documentos, detalle, widget `papers.metric` y controles de metadatos (sin archivos) | app `available` (código Android con archivos cifrados locales y export/import; APK firmado pendiente de publicar con Papers), panel `available`; PWA `available`; MCP `available` (cinco tools: `papers_list`, `papers_get`, `papers_create`, `papers_update` y `papers_delete` opcional) |
+| Routines (`routines`) | Sí: rutinas con varias horas al día y días de la semana, marcado compartido, historial con correcciones auditadas y alarma en Android; capturas reales listas en showcase (Android y panel) | Hoy, Todas, Detalle, Ajustes, widget | `in-development` (código en panel, PWA, Android y MCP; capturas reales tomadas en T08; sigue `in-development` hasta completar la prueba en dispositivo físico) |
 | Categorías | Sí: lista, crear, renombrar y borrar, con miembros y sus módulos | Grupos y permisos | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Miembros | Sí, en Administración: invitaciones, roles, analíticas de acceso, solicitudes de cupo | Roles, invitaciones, niveles, cuota, solicitudes, árbol | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
 | Módulos | Sí, en Administración: catálogo, activar/desactivar, ajustes y tareas | Activar y conceder | app `available` (Administración, 2026-12-06; APK 0.24.0 publicado), panel `available` |
@@ -198,11 +199,26 @@ de renovaciones (Annual policy), un pasaporte por vencer con alertas opt-in enla
 visor del QR de un adjunto cifrado local (`passport-qr-code.png`). El QR de adjuntos vive solo en
 la app Android (la PWA conserva metadatos) y la ficha ya lo incluye.
 
-Los cinco módulos implementados —OweNo, NotNow, Finanzas, Dates y Papers— se presentan con **su propio logo**, no
+Routines es **`in-development`** en el código de esta rama (panel, PWA, Android y MCP): su ficha de la
+app declara solo lo entregado —rutinas con varias horas al día y días de la semana, marcado
+compartido hecho/no hecho para todos con posponer y cerrar aviso personales, historial con
+correcciones auditadas y alarma en Android con push web *best-effort*, más panel, PWA, app Android,
+widgets y herramientas MCP con `routines:read`/`routines:read_write`—. La tarjeta de `/self-host`
+resume «Shared routines with several daily times, take history and Android alarms.». Su ficha se
+presenta con el logo A1 teñido con `--module-amber` y el aviso «In development». No se presenta
+`available` ni promete alarma en la PWA, widget nativo Android ni recurrencia fuera de los días de
+la semana; pasará a `available` cuando T08 cierre (prueba en dispositivo físico). La
+demo `1.1.0` siembra rutinas neutras en inglés y, desde T08, concede a las cuentas demo el acceso a
+los módulos activos. Las capturas reales de T08 ya están en `docs/mockups/showcase/` y
+`apps/admin/public/showcase/` (`routines-today`, `routines-detail`, `routines-form`,
+`routines-alarm` y `panel-routines-*`), listas para añadir el bloque `showcase` al pasar a
+`available`.
+
+Los seis módulos —OweNo, NotNow, Finanzas, Dates, Papers y Routines— se presentan con **su propio logo**, no
 con un icono de línea genérico: `packages/<key>/assets/logo.svg` o, cuando el paquete solo trae su
-icono de branding, `assets/icon.svg` (Finanzas, Dates y Papers), leído en servidor y teñido con el
+icono de branding, `assets/icon.svg` (Finanzas, Dates, Papers y Routines), leído en servidor y teñido con el
 slot de color del manifest (`--module-emerald`, `--module-indigo`, `--module-graphite`,
-`--module-fuchsia` y `--module-cyan`). La fila de la app lo lleva
+`--module-fuchsia`, `--module-cyan` y `--module-amber`). La fila de la app lo lleva
 delante del índice y la tarjeta de `/self-host` dentro de su recuadro. `ModuleLogo` vive en
 `apps/admin/src/components/landing/module-logo.tsx`; si el fichero falta, la página no muestra logo
 en vez de romperse.
@@ -221,13 +237,17 @@ presupuestos mensuales por grupo con avisos al 80 %/100 %; y superficies panel, 
 y MCP de solo lectura. No promete sincronización bancaria automática. La tarjeta de `/self-host`
 resume «Shared groups, AI-read statements, rules, reports and monthly budgets.».
 
-La app muestra **cinco módulos y el núcleo**: el índice de la sección es «01–06 / WHAT'S INSIDE»
-(las cinco filas de módulos y la de Members) y una nota aclara que categorías, miembros y gestión
-de módulos son el núcleo, no módulos. La barra de pestañas del hero lista «Overview, OweNo, NotNow,
-Finances, Dates, Papers, Members»; las pestañas y filas sueltas de Categories y Modules se
+La app muestra **seis módulos y el núcleo**: el índice de la sección es «01–07 / WHAT'S INSIDE»
+(las seis filas de módulos y la de Members) y una nota aclara que categorías, miembros y gestión
+de módulos son el núcleo, no módulos. Routines aparece como la sexta fila, en desarrollo: su ficha
+lleva el logo A1 teñido con `--module-amber`, su copy y sus características, y el aviso «In
+development»; sin pestaña de héroe todavía (sus capturas reales ya están en showcase, pendientes de
+activar al cerrar T08). La barra de pestañas del hero lista «Overview, OweNo, NotNow, Finances,
+Dates, Papers, Members» —siguen siendo siete mientras Routines siga en desarrollo—; las pestañas y filas sueltas de
+Categories y Modules se
 retiraron, y sus capacidades (categorías con sus miembros y permisos, módulos que se activan y
 desactivan con solo los activos en la app) se integran como dos viñetas compactas en la fila de
-Members.
+Members (que pasa a ser la fila 07).
 
 La app **administra la instancia** desde la sección Administración (Ajustes → Administración),
 visible solo para `admin` y `super_admin`: personas y roles, invitaciones, módulos, accesos y
@@ -303,6 +323,9 @@ añadir o cambiar copy de una ficha: `pnpm i18n:scan`, traduce la clave en los 8
 - Se cuantizan a 256 colores, con dimensiones fijas y `alt` traducido. Un módulo nuevo añade sus
   capturas con su ficha; un cambio de estilo o de juego de capturas se hace a la vez en app,
   panel y `/self-host`. Nunca una captura real junto a una maqueta.
+- **Routines**: capturas reales ya tomadas en T08 (emulador Android y panel, claro/oscuro) y
+  guardadas en el showcase; su ficha sigue `in-development` sin imágenes hasta que se cierre la
+  prueba en dispositivo físico y se pase a `available`.
 
 ## Lo que no va en la landing
 
@@ -318,3 +341,6 @@ añadir o cambiar copy de una ficha: `pnpm i18n:scan`, traduce la clave en los 8
   Es la puerta de cierre del sprint 22 y hasta entonces la tabla dice «verificación pendiente».
 - Push web (tarea 12) y consumo del proveedor (tarea 15): siguen `planned` y no se anuncian.
 - Revisión nativa de las traducciones (hoy generadas y revisadas en bloque).
+- Routines: prueba manual en dispositivo físico Android; paso de la ficha a `available` con las
+  capturas reales ya guardadas; la revisión nativa de sus traducciones sigue pendiente, como la
+  del resto. La auditoría de seguridad ya está mergeada (#656).

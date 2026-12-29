@@ -216,43 +216,257 @@ create table routine_history (
 
 create index routine_history_routine on routine_history (routine_id, created_at desc);
 
--- Job tick: materialize today, expire pending takes, notify due takes. The
--- signature is fixed in 1.0.0; T04 fills the body.
+-- Job tick (spec §8.3): materialize today's expected takes, expire pending
+-- takes past the grace window and emit the routines.take notices for the PWA.
+-- One transaction, idempotent on repeat, batch capped at 400 notices counting
+-- recipients. Settings arrive in app.module_settings; the fallback is 60 min.
 create function job_tick() returns jsonb
-language sql
-stable
+language plpgsql
 as $$
-  select jsonb_build_object('notices', '[]'::jsonb);
+declare
+  raw_settings text;
+  settings jsonb := '{}'::jsonb;
+  missed_after int := 60;
+  due record;
+  uid uuid;
+  recipients uuid[];
+  claimed_notices int := 0;
+  max_notices constant int := 400;
+  notices jsonb := '[]'::jsonb;
+begin
+  raw_settings := current_setting('app.module_settings', true);
+  if raw_settings is not null and raw_settings <> '' then
+    begin
+      settings := raw_settings::jsonb;
+    exception when others then
+      settings := '{}'::jsonb;
+    end;
+  end if;
+  if coalesce(settings ->> 'routines.missed_after_minutes', '') ~ '^[0-9]{1,3}$' then
+    missed_after := (settings ->> 'routines.missed_after_minutes')::int;
+  end if;
+  if missed_after < 30 or missed_after > 240 then
+    missed_after := 60;
+  end if;
+
+  -- 1. Materialize today's expected takes for every active routine.
+  insert into module_routines.routine_occurrences
+    (routine_id, occurrence_date, scheduled_time, scheduled_at, state)
+  select r.id,
+         d.local_date,
+         t.time_of_day,
+         module_routines.routine_scheduled_at(d.local_date, t.time_of_day, r.tz),
+         'pending'
+    from module_routines.routines r
+    join module_routines.routine_times t on t.routine_id = r.id
+    cross join lateral (
+      select (now() at time zone r.tz)::date as local_date
+    ) d
+   where r.paused_at is null
+     and r.start_date <= d.local_date
+     and (r.end_date is null or d.local_date <= r.end_date)
+     and extract(isodow from d.local_date)::smallint = any(r.weekdays)
+     and exists (
+       select 1 from module_routines.routine_participants p
+        where p.routine_id = r.id
+          and p.user_id is not null
+     )
+  on conflict (routine_id, occurrence_date, scheduled_time) do nothing;
+
+  -- 2. Expire pending takes whose grace window passed, auditing each one.
+  with expired as (
+    update module_routines.routine_occurrences
+       set state = 'missed',
+           resolved_at = scheduled_at + make_interval(mins => missed_after),
+           resolved_by = null,
+           updated_at = now()
+     where state = 'pending'
+       and scheduled_at + make_interval(mins => missed_after) <= now()
+    returning id, routine_id, occurrence_date, scheduled_time
+  )
+  insert into module_routines.routine_history
+    (routine_id, occurrence_id, occurrence_date, scheduled_time,
+     from_state, to_state, actor_id, source, note)
+  select routine_id, id, occurrence_date, scheduled_time,
+         null, 'missed', null, 'auto_missed', null
+    from expired;
+
+  -- 3. Emit the PWA take notice for occurrences due in this 5-minute tick.
+  for due in
+    select o.id,
+           o.routine_id,
+           o.occurrence_date,
+           o.scheduled_time,
+           o.scheduled_at,
+           r.title,
+           r.category,
+           r.default_alarm_mode
+      from module_routines.routine_occurrences o
+      join module_routines.routines r on r.id = o.routine_id
+     where o.state = 'pending'
+       and o.take_notified_at is null
+       and o.scheduled_at <= now()
+       and o.scheduled_at >= now() - interval '5 minutes'
+       and r.paused_at is null
+     order by o.scheduled_at asc, o.id asc
+  loop
+    recipients := array(
+      select distinct p.user_id
+        from module_routines.routine_participants p
+       where p.routine_id = due.routine_id
+         and p.user_id is not null
+         and (
+           case
+             when p.alarm_mode = 'inherit' then due.default_alarm_mode
+             else p.alarm_mode
+           end
+         ) <> 'none'
+       order by p.user_id
+    );
+
+    if claimed_notices + coalesce(array_length(recipients, 1), 0) > max_notices then
+      exit;
+    end if;
+
+    update module_routines.routine_occurrences
+       set take_notified_at = now(),
+           updated_at = now()
+     where id = due.id and take_notified_at is null;
+
+    foreach uid in array recipients loop
+      notices := notices || jsonb_build_object(
+        'type', 'routines.take',
+        'target', 'user',
+        'subject_id', uid,
+        'resource', jsonb_build_object(
+          'routine_id', due.routine_id,
+          'title', due.title,
+          'time', to_char(due.scheduled_time, 'HH24:MI'),
+          'date', to_char(due.occurrence_date, 'YYYY-MM-DD'),
+          'scheduled_at', to_char(due.scheduled_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+          'category', due.category
+        ),
+        'notify', jsonb_build_array('push')
+      );
+      claimed_notices := claimed_notices + 1;
+    end loop;
+  end loop;
+
+  return jsonb_build_object('notices', notices);
+end;
 $$;
 
--- Dashboard widget resolvers: (user_id uuid) returns jsonb. Signatures fixed
--- in 1.0.0; T04 fills the per-user bodies.
+-- Dashboard widget resolvers: (user_id uuid) returns jsonb. All filter by the
+-- user's participation, exclude paused routines and finished ones (end_date
+-- already passed), and fall back to a safe empty payload.
 create function widget_next(user_id uuid) returns jsonb
 language sql
 stable
 as $$
-  select jsonb_build_object('value', 0, 'label', 'Next routine');
+  with mine as (
+    select r.id, r.title, r.tz, r.start_date, r.end_date, r.weekdays
+      from module_routines.routines r
+      join module_routines.routine_participants p on p.routine_id = r.id and p.user_id = $1
+     where r.paused_at is null
+  ),
+  candidates as (
+    select m.title,
+           module_routines.routine_scheduled_at(d.local_date, t.time_of_day, m.tz) as scheduled_at
+      from mine m
+      join module_routines.routine_times t on t.routine_id = m.id
+      cross join lateral (
+        select gs::date as local_date
+          from generate_series(
+            greatest((now() at time zone m.tz)::date, m.start_date),
+            greatest((now() at time zone m.tz)::date, m.start_date) + interval '6 days',
+            interval '1 day'
+          ) gs
+      ) d
+     where (m.end_date is null or d.local_date <= m.end_date)
+       and extract(isodow from d.local_date)::smallint = any(m.weekdays)
+  ),
+  next_take as (
+    select title, scheduled_at
+      from candidates
+     where scheduled_at >= now()
+     order by scheduled_at asc, title asc
+     limit 1
+  )
+  select case
+    when exists (select 1 from next_take) then
+      jsonb_build_object(
+        'value', (select greatest(ceil(extract(epoch from (scheduled_at - now())) / 60), 0)::int from next_take),
+        'label', 'Next routine',
+        'detail', '{title}',
+        'params', jsonb_build_object('title', (select title from next_take))
+      )
+    else
+      jsonb_build_object('value', 0, 'label', 'Next routine')
+  end;
 $$;
 
 create function widget_pending(user_id uuid) returns jsonb
 language sql
 stable
 as $$
-  select jsonb_build_object('value', 0, 'label', 'Pending today');
+  with mine as (
+    select r.id, r.title, r.tz, r.start_date, r.end_date, r.weekdays
+      from module_routines.routines r
+      join module_routines.routine_participants p on p.routine_id = r.id and p.user_id = $1
+     where r.paused_at is null
+  ),
+  expected as (
+    select m.id as routine_id,
+           m.title,
+           d.local_date,
+           t.time_of_day,
+           module_routines.routine_scheduled_at(d.local_date, t.time_of_day, m.tz) as scheduled_at
+      from mine m
+      join module_routines.routine_times t on t.routine_id = m.id
+      cross join lateral (
+        select (now() at time zone m.tz)::date as local_date
+      ) d
+     where m.start_date <= d.local_date
+       and (m.end_date is null or d.local_date <= m.end_date)
+       and extract(isodow from d.local_date)::smallint = any(m.weekdays)
+  ),
+  pending as (
+    select e.title, e.scheduled_at
+      from expected e
+      left join module_routines.routine_occurrences o
+        on o.routine_id = e.routine_id
+       and o.occurrence_date = e.local_date
+       and o.scheduled_time = e.time_of_day
+     where o.id is null or o.state = 'pending'
+  ),
+  next_pending as (
+    select title from pending order by scheduled_at asc, title asc limit 1
+  )
+  select case
+    when exists (select 1 from next_pending) then
+      jsonb_build_object(
+        'value', (select count(*)::int from pending),
+        'label', 'Pending today',
+        'detail', 'Next: {title}',
+        'params', jsonb_build_object('title', (select title from next_pending))
+      )
+    else
+      jsonb_build_object('value', 0, 'label', 'Pending today')
+  end;
 $$;
 
 create function widget_next_app(user_id uuid) returns jsonb
 language sql
 stable
 as $$
-  select jsonb_build_object('value', 0, 'label', 'Next routine');
+  select module_routines.widget_next(user_id);
 $$;
 
 create function widget_today_app(user_id uuid) returns jsonb
 language sql
 stable
 as $$
-  select jsonb_build_object('value', 0, 'label', 'Pending today');
+  select module_routines.widget_pending(user_id);
 $$;
 
 alter table routines enable row level security;

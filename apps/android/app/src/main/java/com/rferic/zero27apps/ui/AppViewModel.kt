@@ -616,6 +616,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 // report a perfectly good password as wrong.
                 if (instanceStore.current() != link.instance) {
                     sessionStore.clear()
+                    clearWidget()
+                    com.rferic.zero27apps.routines.RoutineSyncWorker.clear(getApplication())
                     supabase = null
                 }
                 val api = apiFor(link.instance)
@@ -829,6 +831,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { supabase?.auth?.clearSession() }
         sessionStore.clear()
         clearWidget()
+        com.rferic.zero27apps.routines.RoutineSyncWorker.clear(getApplication())
         prefs.remove(LOCATION_KEY)
         _login.value = LoginState()
         awaitLogin(if (revoked) LoginNotice.SESSION_REVOKED else null)
@@ -1015,6 +1018,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             runCatching { supabase?.auth?.signOut(SignOutScope.LOCAL) }
             sessionStore.clear()
             clearWidget()
+            com.rferic.zero27apps.routines.RoutineSyncWorker.clear(getApplication())
             prefs.remove(LOCATION_KEY)
             client?.close()
             client = null
@@ -1142,6 +1146,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 when (error.code) {
                     "unauthorized" -> {
                         sessionStore.clear()
+                        clearWidget()
+                        com.rferic.zero27apps.routines.RoutineSyncWorker.clear(getApplication())
                         _state.value = AppState.NeedsLogin(base, LoginNotice.SESSION_REVOKED)
                         return
                     }

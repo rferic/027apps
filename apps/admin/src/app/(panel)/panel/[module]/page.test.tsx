@@ -19,4 +19,14 @@ describe("module workspace", () => {
     );
     expect(html).toContain("host:owe-no/overview");
   });
+
+  it("renders Routines' today page at /panel/routines", async () => {
+    const html = renderToStaticMarkup(
+      await ModuleWorkspacePage({
+        params: Promise.resolve({ module: "routines" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(html).toContain("host:routines/today");
+  });
 });

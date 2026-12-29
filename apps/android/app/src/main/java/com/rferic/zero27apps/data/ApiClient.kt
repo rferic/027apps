@@ -1882,7 +1882,7 @@ class ApiClient(
                 val reason = details
                     ?.get("reason")
                     ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                if (code != null) ApiException(code, status, message ?: code, detail, reason = reason)
+                if (code != null) ApiException(code, status, message ?: code, detail, reason = reason, payload = details)
                 else ApiException("http_$status", status, "HTTP $status")
             }
             is kotlinx.serialization.json.JsonPrimitive ->
@@ -2016,6 +2016,254 @@ class ApiClient(
             request(HttpMethod.Get, "/api/v1/papers/$documentId/number"),
         ).number
 
+
+    // --- Routines module ----------------------------------------------------
+
+    /** The caller's routines (created or shared), including paused unless filtered. */
+    suspend fun routines(includePaused: Boolean = true): List<RoutineDto> {
+        val suffix = if (includePaused) "" else "?include_paused=false"
+        return read<RoutinesResponseDto>(request(HttpMethod.Get, "/api/v1/routines$suffix")).routines
+    }
+
+    /** Projected takes of the day (today when [date] is null) with their state. */
+    suspend fun routineToday(date: String? = null): RoutineTodayResponseDto {
+        val suffix = date?.takeIf { it.isNotBlank() }?.let { "?date=${it.encodeURLParameter()}" }.orEmpty()
+        return read(request(HttpMethod.Get, "/api/v1/routines/today$suffix"))
+    }
+
+    /** Closed category catalogue with labels translated to [locale]. */
+    suspend fun routineCategories(locale: String): RoutineCatalogueResponseDto =
+        read(
+            request(
+                HttpMethod.Get,
+                "/api/v1/routines/categories?locale=${locale.encodeURLParameter()}",
+            ),
+        )
+
+    /** People with access to the module, for the participant selector. */
+    suspend fun routineCandidates(query: String = ""): List<RoutineCandidateDto> {
+        val suffix = if (query.isBlank()) "" else "?q=${query.encodeURLParameter()}"
+        return read<RoutineCandidatesResponseDto>(
+            request(HttpMethod.Get, "/api/v1/routines/participant-candidates$suffix"),
+        ).candidates
+    }
+
+    suspend fun routineDetail(id: String): RoutineDto =
+        read<RoutineResponseDto>(request(HttpMethod.Get, "/api/v1/routines/$id")).routine
+            ?: throw ApiException("not_found", 404, "missing routine", null)
+
+    suspend fun routineHistory(
+        id: String,
+        cursor: String? = null,
+        limit: Int = 20,
+    ): RoutineHistoryResponseDto {
+        val query = buildList {
+            cursor?.takeIf { it.isNotBlank() }?.let { add("cursor=${it.encodeURLParameter()}") }
+            add("limit=$limit")
+        }.joinToString("&")
+        return read(request(HttpMethod.Get, "/api/v1/routines/$id/history?$query"))
+    }
+
+    suspend fun routineOccurrences(id: String, from: String, to: String): List<RoutineOccurrenceDto> =
+        read<RoutineOccurrencesResponseDto>(
+            request(
+                HttpMethod.Get,
+                "/api/v1/routines/$id/occurrences?from=${from.encodeURLParameter()}&to=${to.encodeURLParameter()}",
+            ),
+        ).occurrences
+
+    suspend fun routineCreate(body: kotlinx.serialization.json.JsonObject, idempotencyKey: String? = null): RoutineDto =
+        read<RoutineResponseDto>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines",
+                body,
+                headers = idempotency(idempotencyKey),
+            ),
+        ).routine ?: throw ApiException("internal", 0, "missing routine", null)
+
+    suspend fun routineUpdate(
+        id: String,
+        body: kotlinx.serialization.json.JsonObject,
+        idempotencyKey: String? = null,
+    ): RoutineDto =
+        read<RoutineResponseDto>(
+            request(
+                HttpMethod.Patch,
+                "/api/v1/routines/$id",
+                body,
+                headers = idempotency(idempotencyKey),
+            ),
+        ).routine ?: throw ApiException("internal", 0, "missing routine", null)
+
+    suspend fun routineDelete(id: String, idempotencyKey: String? = null) {
+        expectSuccess(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/routines/$id",
+                headers = idempotency(idempotencyKey),
+            ),
+        )
+    }
+
+    suspend fun routinePause(id: String, idempotencyKey: String? = null): RoutineDto =
+        read<RoutineResponseDto>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines/$id/pause",
+                emptyBody(),
+                headers = idempotency(idempotencyKey),
+            ),
+        ).routine ?: throw ApiException("internal", 0, "missing routine", null)
+
+    suspend fun routineResume(id: String, idempotencyKey: String? = null): RoutineDto =
+        read<RoutineResponseDto>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines/$id/resume",
+                emptyBody(),
+                headers = idempotency(idempotencyKey),
+            ),
+        ).routine ?: throw ApiException("internal", 0, "missing routine", null)
+
+    suspend fun routineAddParticipant(
+        id: String,
+        userId: String,
+        idempotencyKey: String? = null,
+    ): RoutineDto =
+        read<RoutineResponseDto>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines/$id/participants",
+                buildJsonObject { put("user_id", userId) },
+                headers = idempotency(idempotencyKey),
+            ),
+        ).routine ?: throw ApiException("internal", 0, "missing routine", null)
+
+    suspend fun routineRemoveParticipant(
+        id: String,
+        userId: String,
+        idempotencyKey: String? = null,
+    ): RoutineDto =
+        read<RoutineResponseDto>(
+            request(
+                HttpMethod.Delete,
+                "/api/v1/routines/$id/participants/$userId",
+                headers = idempotency(idempotencyKey),
+            ),
+        ).routine ?: throw ApiException("internal", 0, "missing routine", null)
+
+    suspend fun routineLeave(id: String, idempotencyKey: String? = null) {
+        expectSuccess(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines/$id/leave",
+                emptyBody(),
+                headers = idempotency(idempotencyKey),
+            ),
+        )
+    }
+
+    suspend fun routinePreferences(
+        id: String,
+        body: kotlinx.serialization.json.JsonObject,
+        idempotencyKey: String? = null,
+    ): RoutineDto =
+        read<RoutineResponseDto>(
+            request(
+                HttpMethod.Put,
+                "/api/v1/routines/$id/preferences",
+                body,
+                headers = idempotency(idempotencyKey),
+            ),
+        ).routine ?: throw ApiException("internal", 0, "missing routine", null)
+
+    suspend fun routineResolve(
+        id: String,
+        date: String,
+        time: String,
+        state: String,
+        markedAt: String? = null,
+        idempotencyKey: String? = null,
+    ): RoutineOccurrenceDto {
+        val body = buildJsonObject {
+            put("date", date)
+            put("time", time)
+            put("state", state)
+            if (markedAt != null) put("marked_at", markedAt)
+        }
+        return read<RoutineOccurrenceResponseDto>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines/$id/occurrences/resolve",
+                body,
+                headers = idempotency(idempotencyKey),
+            ),
+        ).occurrence ?: throw ApiException("internal", 0, "missing occurrence", null)
+    }
+
+    suspend fun routineCorrect(
+        id: String,
+        date: String,
+        time: String,
+        state: String,
+        note: String? = null,
+        idempotencyKey: String? = null,
+    ): RoutineOccurrenceDto {
+        val body = buildJsonObject {
+            put("date", date)
+            put("time", time)
+            put("state", state)
+            if (note != null) put("note", note)
+        }
+        return read<RoutineOccurrenceResponseDto>(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines/$id/occurrences/correct",
+                body,
+                headers = idempotency(idempotencyKey),
+            ),
+        ).occurrence ?: throw ApiException("internal", 0, "missing occurrence", null)
+    }
+
+    suspend fun routineSnooze(
+        id: String,
+        date: String,
+        time: String,
+        idempotencyKey: String? = null,
+    ): RoutineSnoozeResponseDto =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines/$id/occurrences/snooze",
+                occurrenceActionBody(date, time),
+                headers = idempotency(idempotencyKey),
+            ),
+        )
+
+    suspend fun routineDismiss(
+        id: String,
+        date: String,
+        time: String,
+        idempotencyKey: String? = null,
+    ): RoutineDismissResponseDto =
+        read(
+            request(
+                HttpMethod.Post,
+                "/api/v1/routines/$id/occurrences/dismiss",
+                occurrenceActionBody(date, time),
+                headers = idempotency(idempotencyKey),
+            ),
+        )
+
+    private fun occurrenceActionBody(date: String, time: String): kotlinx.serialization.json.JsonObject =
+        buildJsonObject {
+            put("date", date)
+            put("time", time)
+        }
+
+    private fun idempotency(key: String?): Map<String, String> =
+        mapOf("Idempotency-Key" to (key ?: UUID.randomUUID().toString()))
 
     override fun close() = http.close()
 }

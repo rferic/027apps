@@ -78,7 +78,7 @@ export function SelfHostLanding({ locale }: { locale: Locale }) {
             <h2 className="display">{t("What you get")}{" "}<br />
               <span className="dim">{t("from one instance.")}</span>
             </h2>
-            <span className="index">{t("01–14 / INCLUDED")}</span>
+            <span className="index">{t("01–15 / INCLUDED")}</span>
           </div>
           <div className="grid-3">
             {modules.map((module) => {

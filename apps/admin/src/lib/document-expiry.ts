@@ -3,9 +3,9 @@ import type { TranslationMap } from "@027apps/i18n/types.js";
 import {
   localizedCatalogue,
   type DocumentCategoryColor,
-  type DocumentCategoryIcon,
 } from "@027apps/papers/catalogue.js";
 import type { Translator } from "@/lib/app/types";
+import type { IconName } from "@027apps/core/icons";
 
 /** Copy of the documents list filters and order controls (panel and PWA). */
 export interface DocumentListLabels {
@@ -40,7 +40,7 @@ export interface DocumentFilterOption {
   value: string;
   label: string;
   color?: DocumentCategoryColor;
-  icon?: DocumentCategoryIcon;
+  icon?: IconName;
 }
 
 export interface DocumentCategoryFilterOption extends DocumentFilterOption {

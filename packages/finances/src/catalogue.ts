@@ -1,3 +1,4 @@
+import type { IconName } from "@027apps/core/icons";
 import {
   FINANCES_CATEGORIES,
   FINANCES_COLOR_SLOTS,
@@ -47,7 +48,7 @@ export interface LocalizedCatalogueGroup {
   label: string;
   sort_order: number;
   color_slot: FinancesColorSlot;
-  icon: string;
+  icon: IconName;
 }
 
 export interface LocalizedCatalogueCategory {
@@ -56,7 +57,7 @@ export interface LocalizedCatalogueCategory {
   direction: "expense" | "income" | "internal";
   label: string;
   sort_order: number;
-  icon: string;
+  icon: IconName;
 }
 
 export interface LocalizedCatalogue {

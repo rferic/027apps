@@ -12,7 +12,8 @@ import {
   FINANCES_ATTRIBUTE_DOMAINS,
   localizedCatalogue,
 } from "./catalogue";
-import { FINANCES_ICON_KEYS, FINANCES_ICON_PATHS, financesIconPaths, isFinancesIconKey } from "./icons";
+import { ICON_NAMES, iconPath, isIconName } from "@027apps/core/icons";
+import { FINANCES_FALLBACK_ICON, isFinancesIconKey } from "./icons";
 
 /**
  * The closed catalogue is content from the spec (§5.1): 14 groups and 69 leaves
@@ -236,7 +237,7 @@ describe("finances category catalogue", () => {
     for (const group of FINANCES_GROUPS) {
       expect(FINANCES_COLOR_SLOTS, group.key).toContain(group.color_slot);
       expect(isFinancesIconKey(group.icon), `${group.key} ${group.icon}`).toBe(true);
-      expect(financesIconPaths(group.icon).length, group.key).toBeGreaterThan(0);
+      expect(iconPath(group.icon).length, group.key).toBeGreaterThan(0);
       used.add(group.icon);
     }
     expect(new Set(FINANCES_GROUPS.map((group) => group.color_slot))).toEqual(
@@ -244,19 +245,19 @@ describe("finances category catalogue", () => {
     );
     for (const category of FINANCES_CATEGORIES) {
       expect(isFinancesIconKey(category.icon), `${category.key} ${category.icon}`).toBe(true);
-      expect(financesIconPaths(category.icon).length, category.key).toBeGreaterThan(0);
+      expect(iconPath(category.icon).length, category.key).toBeGreaterThan(0);
       used.add(category.icon);
     }
-    // The palette is curated for the catalogue: every icon shape is used and
-    // every path is a non-empty SVG path string on the shared 24px grid.
-    expect([...used].sort()).toEqual([...FINANCES_ICON_KEYS].sort());
-    for (const icon of FINANCES_ICON_KEYS) {
-      for (const path of FINANCES_ICON_PATHS[icon]!) {
-        expect(path, icon).toMatch(/^[Mm]/);
-        expect(path, icon).not.toMatch(/[<>]/);
-      }
+    // Every catalogue icon lives in the shared registry and the Finances
+    // catalogue uses 74 distinct glyphs from it.
+    expect(used.size).toBe(74);
+    for (const icon of used) {
+      expect(ICON_NAMES, icon).toContain(icon);
+      expect(isIconName(icon), icon).toBe(true);
+      expect(iconPath(icon), icon).toMatch(/^[Mm]/);
+      expect(iconPath(icon), icon).not.toMatch(/[<>]/);
     }
-    expect(financesIconPaths("does-not-exist")).toEqual(FINANCES_ICON_PATHS.shapes);
+    expect(iconPath("does-not-exist")).toBe(iconPath(FINANCES_FALLBACK_ICON));
   });
 
   it("keeps every key well formed, every leaf under a real group and every direction closed", () => {
@@ -386,19 +387,26 @@ describe("finances category catalogue", () => {
     expect(unknown.groups[0]?.label).toBe("Home");
   });
 
-  it("mirrors every icon key in the Android icon map", () => {
+  it("mirrors every catalogue icon in the generated Android icon map", () => {
     const android = readFileSync(
       resolve(
         ROOT,
-        "../../apps/android/app/src/main/java/com/rferic/zero27apps/ui/screens/FinancesIcons.kt",
+        "../../apps/android/app/src/main/java/com/rferic/zero27apps/ui/icons/AppIcons.kt",
       ),
       "utf8",
     );
-    for (const icon of FINANCES_ICON_KEYS) {
-      expect(android, icon).toContain(`"${icon}" to listOf(`);
-      for (const path of FINANCES_ICON_PATHS[icon]!) {
-        expect(android, `${icon}: ${path}`).toContain(path.replace(/\\/g, "\\\\").replace(/"/g, '\\"'));
-      }
+    const registry = JSON.parse(
+      readFileSync(resolve(ROOT, "../../packages/core/src/icons/registry.json"), "utf8"),
+    ) as { name: string; path: string }[];
+    const used = new Set([
+      ...FINANCES_GROUPS.map((group) => group.icon),
+      ...FINANCES_CATEGORIES.map((category) => category.icon),
+    ]);
+    for (const icon of used) {
+      const entry = registry.find((candidate) => candidate.name === icon);
+      expect(entry, icon).toBeDefined();
+      expect(iconPath(icon)).toBe(entry!.path);
+      expect(android, icon).toContain(`"${icon}" to "${entry!.path}"`);
     }
   });
 

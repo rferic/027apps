@@ -100,14 +100,20 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                 dark: "/showcase/home-dark.png",
                 alt: `027Apps · ${t("Home")}`,
               },
-              ...modules.map((module) => ({
-                id: module.heroTabId,
-                label: module.name,
-                logo: tabLogo(module.key),
-                light: module.showcase.hero.light,
-                dark: module.showcase.hero.dark,
-                alt: module.showcase.hero.alt,
-              })),
+              ...modules.flatMap((module) =>
+                module.showcase
+                  ? [
+                      {
+                        id: module.heroTabId,
+                        label: module.name,
+                        logo: tabLogo(module.key),
+                        light: module.showcase.hero.light,
+                        dark: module.showcase.hero.dark,
+                        alt: module.showcase.hero.alt,
+                      },
+                    ]
+                  : [],
+              ),
               {
                 id: "members",
                 label: t("Members"),
@@ -126,11 +132,11 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <h2 className="display">{t("The app,")}{" "}<br />
               <span className="dim">{t("inside.")}</span>
             </h2>
-            <span className="index">{t("01–06 / WHAT'S INSIDE")}</span>
+            <span className="index">{t("01–07 / WHAT'S INSIDE")}</span>
           </div>
           <p>
             <span className="note-pill">
-              <b>●</b>{" "}{t("Five modules today: OweNo, NotNow, Finances, Dates and Papers. Categories, members and module management are core.")}</span>
+              <b>●</b>{" "}{t("Five modules today: OweNo, NotNow, Finances, Dates and Papers, plus Routines in development. Categories, members and module management are core.")}</span>
           </p>
 
           <div className="feature-rows">
@@ -159,10 +165,18 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
                   </ul>
                 </div>
                 <div className="visual">
-                  <ModuleShowcase
-                    hero={module.showcase.hero}
-                    shots={module.showcase.shots}
-                  />
+                  {module.showcase ? (
+                    <ModuleShowcase
+                      hero={module.showcase.hero}
+                      shots={module.showcase.shots}
+                    />
+                  ) : (
+                    <p>
+                      <span className="note-pill">
+                        <b>●</b>{" "}{t("In development")}
+                      </span>
+                    </p>
+                  )}
                 </div>
               </article>
             ))}
@@ -170,7 +184,7 @@ export function AppLanding({ locale, version, platform = "desktop" }: AppLanding
             <article className="feature-row flip">
               <div className="copy">
                 <p className="eyebrow">
-                  <strong>06</strong>{" / "}{t("MEMBERS")}
+                  <strong>07</strong>{" / "}{t("MEMBERS")}
                 </p>
                 <h3>{t("A private club, not an open signup.")}</h3>
                 <p>{t("The admin invites the first people; each member can bring a few more, with a level and a live quota. Access is a rotating QR or a shareable link.")}{" "}</p>

@@ -1,10 +1,10 @@
 -- Reverse 001-init.sql. Job and widget functions go first, then the tables in
 -- dependency order, then the helper functions the checks and defaults used.
 drop function if exists job_tick();
-drop function if exists widget_next(uuid);
-drop function if exists widget_pending(uuid);
 drop function if exists widget_next_app(uuid);
 drop function if exists widget_today_app(uuid);
+drop function if exists widget_next(uuid);
+drop function if exists widget_pending(uuid);
 drop table if exists routine_history;
 drop table if exists routine_person_states;
 drop table if exists routine_occurrences;

@@ -1,20 +1,25 @@
 import {
-  FINANCES_ICON_KEYS,
-  FINANCES_ICON_PATHS,
-  type FinancesIconKey,
-} from "./icons.generated";
+  FALLBACK_ICON,
+  iconPath,
+  isIconName,
+  type IconName,
+} from "@027apps/core/icons";
 
-export { FINANCES_ICON_KEYS, FINANCES_ICON_PATHS, type FinancesIconKey };
+/**
+ * Finances catalogue icons resolve through the shared palette
+ * (`@027apps/core/icons`); this module keeps the package's small helpers as
+ * thin aliases to that registry.
+ */
+export const FINANCES_FALLBACK_ICON: IconName = FALLBACK_ICON;
 
-/** Neutral fallback used when an unknown icon key reaches a client. */
-export const FINANCES_FALLBACK_ICON = "shapes";
+export type FinancesIconKey = IconName;
 
-/** True when the stable icon key resolves to a path in the curated palette. */
+/** True when the stable icon key resolves in the shared registry. */
 export function isFinancesIconKey(icon: string | null | undefined): icon is FinancesIconKey {
-  return typeof icon === "string" && Object.hasOwn(FINANCES_ICON_PATHS, icon);
+  return isIconName(icon);
 }
 
 /** Paths for an icon key; an unknown key falls back to the neutral shape. */
 export function financesIconPaths(icon: string | null | undefined): readonly string[] {
-  return FINANCES_ICON_PATHS[icon ?? FINANCES_FALLBACK_ICON] ?? FINANCES_ICON_PATHS[FINANCES_FALLBACK_ICON]!;
+  return [iconPath(isIconName(icon) ? icon : FINANCES_FALLBACK_ICON)];
 }

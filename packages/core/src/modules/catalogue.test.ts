@@ -31,6 +31,7 @@ describe("MCP catalogue snapshot (docs/mcp/catalogue.snapshot.json)", () => {
       "finances",
       "owe-no",
       "papers",
+      "routines",
       "todo",
     ]);
     for (const module of snapshot.modules) {

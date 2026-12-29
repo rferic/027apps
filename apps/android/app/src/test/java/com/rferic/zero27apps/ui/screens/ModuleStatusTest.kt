@@ -159,6 +159,46 @@ class ModuleStatusTest {
     }
 
     @Test
+    fun `Routines shows the next routine title instead of a raw placeholder`() {
+        val routines = module("routines", "Routines")
+        val next = moduleStatus(
+            routines,
+            listOf(
+                widget(
+                    "routines.next_app",
+                    "routines",
+                    """{"value":"45","label":"Next routine","detail":"{title}","params":{"title":"Medication"}}""",
+                ),
+            ),
+            strings,
+            "es",
+        )
+        val none = moduleStatus(
+            routines,
+            listOf(widget("routines.next", "routines", """{"value":"0","label":"Next routine"}""")),
+            strings,
+            "es",
+        )
+        val pending = moduleStatus(
+            routines,
+            listOf(
+                widget(
+                    "routines.today_app",
+                    "routines",
+                    """{"value":"3","label":"Pending today","detail":"Next: {title}","params":{"title":"Laundry"}}""",
+                ),
+            ),
+            strings,
+            "es",
+        )
+
+        assertEquals("Próxima rutina: Medication", next.text)
+        assertFalse(next.text.orEmpty().contains("{title}"))
+        assertEquals("No hay próximas rutinas.", none.text)
+        assertEquals("Pendientes hoy: Laundry", pending.text)
+    }
+
+    @Test
     fun `a module without widget data keeps an empty status`() {
         val status = moduleStatus(module("todo", "NotNow"), emptyList(), strings, "es")
 

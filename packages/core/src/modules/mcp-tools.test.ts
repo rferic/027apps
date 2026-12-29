@@ -20,6 +20,7 @@ const MODULES = [
   { key: "finances", prefix: "finances_" },
   { key: "dates", prefix: "dates_" },
   { key: "papers", prefix: "papers_" },
+  { key: "routines", prefix: "routines_" },
 ] as const;
 
 /**
@@ -61,6 +62,14 @@ const CURATED: Record<string, readonly string[]> = {
   finances: ["finances_list_accounts", "finances_list_movements", "finances_report"],
   dates: ["dates_list_upcoming", "dates_create", "dates_update"],
   papers: ["papers_list", "papers_get", "papers_create", "papers_update"],
+  routines: [
+    "routines_list",
+    "routines_today",
+    "routines_create",
+    "routines_update",
+    "routines_mark",
+    "routines_correct",
+  ],
 };
 
 function load(key: string): { manifest: ModuleManifest; doc: string } {
@@ -134,6 +143,7 @@ describe("curated MCP catalogue", () => {
     expect(CURATED.finances).toHaveLength(3);
     expect(CURATED.dates).toHaveLength(3);
     expect(CURATED.papers).toHaveLength(4);
+    expect(CURATED.routines).toHaveLength(6);
   });
 
   it("keeps Papers at two reads and three writes, with delete optional and scopes matching kind", () => {
@@ -179,6 +189,34 @@ describe("curated MCP catalogue", () => {
       ]);
       expect(tool.exposure, tool.name).toBe(tool.name === "dates_delete" ? "optional" : "default");
     }
+  });
+
+  it("keeps Routines at three reads and five writes with its own scopes", () => {
+    const { manifest } = load("routines");
+    expect(manifest.mcp_tools.map((tool) => tool.name).sort()).toEqual([
+      "routines_correct",
+      "routines_create",
+      "routines_delete",
+      "routines_history",
+      "routines_list",
+      "routines_mark",
+      "routines_today",
+      "routines_update",
+    ]);
+    for (const tool of manifest.mcp_tools) {
+      expect(tool.name.startsWith("routines_"), tool.name).toBe(true);
+      expect(tool.audience, tool.name).toBe("user");
+      expect(tool.scopes, tool.name).toEqual([
+        tool.kind === "read" ? "routines:read" : "routines:read_write",
+      ]);
+      expect(tool.exposure, tool.name).toBe(
+        tool.name === "routines_history" || tool.name === "routines_delete"
+          ? "optional"
+          : "default",
+      );
+    }
+    expect(manifest.mcp_tools.filter((tool) => tool.kind === "read")).toHaveLength(3);
+    expect(manifest.mcp_tools.filter((tool) => tool.kind === "write")).toHaveLength(5);
   });
 
   it("keeps Finances read-only with finances:read on every declared tool", () => {

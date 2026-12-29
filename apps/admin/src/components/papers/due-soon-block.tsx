@@ -1,16 +1,16 @@
 import { expiryText, type ExpiryProjection } from "@027apps/papers/expiry.js";
 import type {
   DocumentCategoryColor,
-  DocumentCategoryIcon,
 } from "@027apps/papers/catalogue.js";
 import { CategoryChip } from "@027apps/papers/admin/components/category-style";
 import { DocumentExpiryBadge } from "./document-expiry-badge";
+import type { IconName } from "@027apps/core/icons";
 
 export interface DueSoonItem {
   id: string;
   categoryLabel: string;
   categoryColor?: DocumentCategoryColor;
-  categoryIcon?: DocumentCategoryIcon;
+  categoryIcon?: IconName;
   title?: string | null;
   subject?: string | null;
   expiry: ExpiryProjection;

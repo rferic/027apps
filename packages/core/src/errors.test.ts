@@ -34,6 +34,12 @@ const CODES: DomainErrorCode[] = [
   'payload_too_large',
   'currency_is_default',
   'owner_cannot_leave',
+  'owner_protected',
+  'occurrence_not_found',
+  'occurrence_open',
+  'occurrence_closed',
+  'snooze_limit_reached',
+  'routine_paused',
   'source_managed',
   'expiry_not_advanced',
   'category_not_found',
@@ -88,6 +94,12 @@ describe('httpStatusFor', () => {
     expect(httpStatusFor('payload_too_large')).toBe(413);
     expect(httpStatusFor('currency_is_default')).toBe(409);
     expect(httpStatusFor('owner_cannot_leave')).toBe(409);
+    expect(httpStatusFor('owner_protected')).toBe(409);
+    expect(httpStatusFor('occurrence_not_found')).toBe(404);
+    expect(httpStatusFor('occurrence_open')).toBe(409);
+    expect(httpStatusFor('occurrence_closed')).toBe(409);
+    expect(httpStatusFor('snooze_limit_reached')).toBe(409);
+    expect(httpStatusFor('routine_paused')).toBe(409);
     expect(httpStatusFor('source_managed')).toBe(409);
     expect(httpStatusFor('expiry_not_advanced')).toBe(400);
     expect(httpStatusFor('category_not_found')).toBe(400);

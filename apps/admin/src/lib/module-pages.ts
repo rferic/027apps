@@ -20,6 +20,7 @@ import FinancesEnvelopesPage from "@/components/finances/envelopes-page";
 import OweNoGroups from "@/components/owe-no/groups-page";
 import OweNoOverview from "@027apps/owe-no/admin/overview/page";
 import TodoOverviewPage from "@/components/todo/overview-page";
+import RoutinesTodayPanelPage, { RoutinesAllPanelPage } from "@/components/routines/panel-pages";
 
 /**
  * Static registry of module admin pages.
@@ -51,4 +52,6 @@ export const MODULE_PAGES: Record<string, ComponentType<{ context: ModulePageCon
   "owe-no/overview": OweNoOverview,
   "owe-no/groups": OweNoGroups,
   "todo/overview": TodoOverviewPage,
+  "routines/today": RoutinesTodayPanelPage,
+  "routines/all": RoutinesAllPanelPage,
 };

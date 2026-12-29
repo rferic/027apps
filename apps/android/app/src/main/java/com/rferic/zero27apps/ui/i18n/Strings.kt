@@ -1669,6 +1669,132 @@ class Strings(private val values: Map<String, String>) {
     val paperImportResultFailed: String get() = values.getValue("paperImportResultFailed")
     val migrationFilesWarning: String get() = values.getValue("migrationFilesWarning")
     val migrationFilesContinue: String get() = values.getValue("migrationFilesContinue")
+    val routinesTitle: String get() = values.getValue("routinesTitle")
+    val routinesTabToday: String get() = values.getValue("routinesTabToday")
+    val routinesTabRoutines: String get() = values.getValue("routinesTabRoutines")
+    val routinesNew: String get() = values.getValue("routinesNew")
+    val routinesEdit: String get() = values.getValue("routinesEdit")
+    val routinesNow: String get() = values.getValue("routinesNow")
+    val routinesLater: String get() = values.getValue("routinesLater")
+    val routinesDone: String get() = values.getValue("routinesDone")
+    val routinesOverdue: String get() = values.getValue("routinesOverdue")
+    val routinesSummary: String get() = values.getValue("routinesSummary")
+    val routinesStatePending: String get() = values.getValue("routinesStatePending")
+    val routinesStateDone: String get() = values.getValue("routinesStateDone")
+    val routinesStateSkipped: String get() = values.getValue("routinesStateSkipped")
+    val routinesStateMissed: String get() = values.getValue("routinesStateMissed")
+    val routinesMarkDone: String get() = values.getValue("routinesMarkDone")
+    val routinesMarkSkipped: String get() = values.getValue("routinesMarkSkipped")
+    val routinesSnooze: String get() = values.getValue("routinesSnooze")
+    val routinesDismiss: String get() = values.getValue("routinesDismiss")
+    val routinesSnoozesLeft: String get() = values.getValue("routinesSnoozesLeft")
+    val routinesAlarmGeneric: String get() = values.getValue("routinesAlarmGeneric")
+    val routinesCourtesyGeneric: String get() = values.getValue("routinesCourtesyGeneric")
+    val routinesMarkedDone: String get() = values.getValue("routinesMarkedDone")
+    val routinesMarkedSkipped: String get() = values.getValue("routinesMarkedSkipped")
+    val routinesCategoryMedication: String get() = values.getValue("routinesCategoryMedication")
+    val routinesCategoryBaby: String get() = values.getValue("routinesCategoryBaby")
+    val routinesCategoryHygiene: String get() = values.getValue("routinesCategoryHygiene")
+    val routinesCategoryHome: String get() = values.getValue("routinesCategoryHome")
+    val routinesCategoryFood: String get() = values.getValue("routinesCategoryFood")
+    val routinesCategoryExercise: String get() = values.getValue("routinesCategoryExercise")
+    val routinesCategoryPets: String get() = values.getValue("routinesCategoryPets")
+    val routinesCategoryOther: String get() = values.getValue("routinesCategoryOther")
+    val routinesPermissionNotifications: String get() = values.getValue("routinesPermissionNotifications")
+    val routinesPermissionExact: String get() = values.getValue("routinesPermissionExact")
+    val routinesPermissionFullScreen: String get() = values.getValue("routinesPermissionFullScreen")
+    val routinesPermissionOpenSettings: String get() = values.getValue("routinesPermissionOpenSettings")
+    val routinesFieldTitle: String get() = values.getValue("routinesFieldTitle")
+    val routinesFieldTimes: String get() = values.getValue("routinesFieldTimes")
+    val routinesAddTime: String get() = values.getValue("routinesAddTime")
+    val routinesRemoveTime: String get() = values.getValue("routinesRemoveTime")
+    val routinesFieldWeekdays: String get() = values.getValue("routinesFieldWeekdays")
+    val routinesWeekdayMon: String get() = values.getValue("routinesWeekdayMon")
+    val routinesWeekdayTue: String get() = values.getValue("routinesWeekdayTue")
+    val routinesWeekdayWed: String get() = values.getValue("routinesWeekdayWed")
+    val routinesWeekdayThu: String get() = values.getValue("routinesWeekdayThu")
+    val routinesWeekdayFri: String get() = values.getValue("routinesWeekdayFri")
+    val routinesWeekdaySat: String get() = values.getValue("routinesWeekdaySat")
+    val routinesWeekdaySun: String get() = values.getValue("routinesWeekdaySun")
+    val routinesFieldStart: String get() = values.getValue("routinesFieldStart")
+    val routinesFieldEnd: String get() = values.getValue("routinesFieldEnd")
+    val routinesEndHint: String get() = values.getValue("routinesEndHint")
+    val routinesFieldCategory: String get() = values.getValue("routinesFieldCategory")
+    val routinesFieldNotes: String get() = values.getValue("routinesFieldNotes")
+    val routinesFieldDefaultAlarm: String get() = values.getValue("routinesFieldDefaultAlarm")
+    val routinesAlarmFullScreen: String get() = values.getValue("routinesAlarmFullScreen")
+    val routinesAlarmNotification: String get() = values.getValue("routinesAlarmNotification")
+    val routinesAlarmNone: String get() = values.getValue("routinesAlarmNone")
+    val routinesAlarmInherit: String get() = values.getValue("routinesAlarmInherit")
+    val routinesFieldSound: String get() = values.getValue("routinesFieldSound")
+    val routinesFieldVibrate: String get() = values.getValue("routinesFieldVibrate")
+    val routinesFieldMyAlarm: String get() = values.getValue("routinesFieldMyAlarm")
+    val routinesFieldCourtesy: String get() = values.getValue("routinesFieldCourtesy")
+    val routinesFieldCourtesyHint: String get() = values.getValue("routinesFieldCourtesyHint")
+    val routinesFieldParticipants: String get() = values.getValue("routinesFieldParticipants")
+    val routinesAddParticipant: String get() = values.getValue("routinesAddParticipant")
+    val routinesParticipantSearch: String get() = values.getValue("routinesParticipantSearch")
+    val routinesNoPeople: String get() = values.getValue("routinesNoPeople")
+    val routinesRemoveParticipant: String get() = values.getValue("routinesRemoveParticipant")
+    val routinesCreatorTag: String get() = values.getValue("routinesCreatorTag")
+    val routinesYouTag: String get() = values.getValue("routinesYouTag")
+    val routinesLeave: String get() = values.getValue("routinesLeave")
+    val routinesLeaveConfirm: String get() = values.getValue("routinesLeaveConfirm")
+    val routinesLeaveDone: String get() = values.getValue("routinesLeaveDone")
+    val routinesDelete: String get() = values.getValue("routinesDelete")
+    val routinesDeleteConfirm: String get() = values.getValue("routinesDeleteConfirm")
+    val routinesPause: String get() = values.getValue("routinesPause")
+    val routinesResume: String get() = values.getValue("routinesResume")
+    val routinesSaved: String get() = values.getValue("routinesSaved")
+    val routinesDeleted: String get() = values.getValue("routinesDeleted")
+    val routinesCreated: String get() = values.getValue("routinesCreated")
+    val routinesErrorTitle: String get() = values.getValue("routinesErrorTitle")
+    val routinesErrorTitleLong: String get() = values.getValue("routinesErrorTitleLong")
+    val routinesErrorTimesEmpty: String get() = values.getValue("routinesErrorTimesEmpty")
+    val routinesErrorTimeInvalid: String get() = values.getValue("routinesErrorTimeInvalid")
+    val routinesErrorTimeDuplicate: String get() = values.getValue("routinesErrorTimeDuplicate")
+    val routinesErrorTimesTooMany: String get() = values.getValue("routinesErrorTimesTooMany")
+    val routinesErrorWeekdaysEmpty: String get() = values.getValue("routinesErrorWeekdaysEmpty")
+    val routinesErrorDates: String get() = values.getValue("routinesErrorDates")
+    val routinesErrorEndBeforeStart: String get() = values.getValue("routinesErrorEndBeforeStart")
+    val routinesErrorNotesLong: String get() = values.getValue("routinesErrorNotesLong")
+    val routinesErrorGeneric: String get() = values.getValue("routinesErrorGeneric")
+    val routinesErrorClosed: String get() = values.getValue("routinesErrorClosed")
+    val routinesErrorSnoozeLimit: String get() = values.getValue("routinesErrorSnoozeLimit")
+    val routinesOffline: String get() = values.getValue("routinesOffline")
+    val routinesHistory: String get() = values.getValue("routinesHistory")
+    val routinesHistoryEmpty: String get() = values.getValue("routinesHistoryEmpty")
+    val routinesHistoryCorrect: String get() = values.getValue("routinesHistoryCorrect")
+    val routinesCorrectTitle: String get() = values.getValue("routinesCorrectTitle")
+    val routinesCorrectConfirm: String get() = values.getValue("routinesCorrectConfirm")
+    val routinesCorrectNote: String get() = values.getValue("routinesCorrectNote")
+    val routinesSourceManual: String get() = values.getValue("routinesSourceManual")
+    val routinesSourceCorrection: String get() = values.getValue("routinesSourceCorrection")
+    val routinesSourceAutoMissed: String get() = values.getValue("routinesSourceAutoMissed")
+    val routinesSourceLateSync: String get() = values.getValue("routinesSourceLateSync")
+    val routinesSavedCorrection: String get() = values.getValue("routinesSavedCorrection")
+    val routinesEmptyToday: String get() = values.getValue("routinesEmptyToday")
+    val routinesEmptyTodayBody: String get() = values.getValue("routinesEmptyTodayBody")
+    val routinesEmptyRoutines: String get() = values.getValue("routinesEmptyRoutines")
+    val routinesEmptyRoutinesBody: String get() = values.getValue("routinesEmptyRoutinesBody")
+    val routinesAlarmSnoozed: String get() = values.getValue("routinesAlarmSnoozed")
+    val routinesAlarmActorNote: String get() = values.getValue("routinesAlarmActorNote")
+    val routinesWidgetNextTitle: String get() = values.getValue("routinesWidgetNextTitle")
+    val routinesWidgetPendingTitle: String get() = values.getValue("routinesWidgetPendingTitle")
+    val routinesWidgetNoNext: String get() = values.getValue("routinesWidgetNoNext")
+    val routinesWidgetPendingDetail: String get() = values.getValue("routinesWidgetPendingDetail")
+    val routinesChannelHigh: String get() = values.getValue("routinesChannelHigh")
+    val routinesChannelSound: String get() = values.getValue("routinesChannelSound")
+    val routinesChannelVibrate: String get() = values.getValue("routinesChannelVibrate")
+    val routinesChannelSilent: String get() = values.getValue("routinesChannelSilent")
+    val routinesChannelCourtesy: String get() = values.getValue("routinesChannelCourtesy")
+    val routinesPaused: String get() = values.getValue("routinesPaused")
+    val routinesFinished: String get() = values.getValue("routinesFinished")
+    val routinesActive: String get() = values.getValue("routinesActive")
+    val routinesTimesCount: String get() = values.getValue("routinesTimesCount")
+    val routinesDaysEvery: String get() = values.getValue("routinesDaysEvery")
+    val routinesClose: String get() = values.getValue("routinesClose")
+    val routinesRetry: String get() = values.getValue("routinesRetry")
 }
 
 object AppStrings {
@@ -2864,7 +2990,7 @@ object AppStrings {
         "modulesDatesNext" to "Next: {title}",
         "modulesDayOne" to "1 day",
         "modulesDaysMany" to "{count} days",
-        ) + financesStrings("en") + aiStrings("en"),
+        ) + financesStrings("en") + aiStrings("en") + routineStrings("en"),
     )
 
     private fun locale_es(): Strings = Strings(
@@ -4030,7 +4156,7 @@ object AppStrings {
         "modulesDatesNext" to "Próximo: {title}",
         "modulesDayOne" to "1 día",
         "modulesDaysMany" to "{count} días",
-        ) + financesStrings("es") + aiStrings("es"),
+        ) + financesStrings("es") + aiStrings("es") + routineStrings("es"),
     )
 
     private fun locale_ca(): Strings = Strings(
@@ -5196,7 +5322,7 @@ object AppStrings {
         "modulesDatesNext" to "Proper: {title}",
         "modulesDayOne" to "1 dia",
         "modulesDaysMany" to "{count} dies",
-        ) + financesStrings("ca") + aiStrings("ca"),
+        ) + financesStrings("ca") + aiStrings("ca") + routineStrings("ca"),
     )
 
     private fun locale_gl(): Strings = Strings(
@@ -6362,7 +6488,7 @@ object AppStrings {
         "modulesDatesNext" to "Próximo: {title}",
         "modulesDayOne" to "1 día",
         "modulesDaysMany" to "{count} días",
-        ) + financesStrings("gl") + aiStrings("gl"),
+        ) + financesStrings("gl") + aiStrings("gl") + routineStrings("gl"),
     )
 
     private fun locale_eu(): Strings = Strings(
@@ -7528,7 +7654,7 @@ object AppStrings {
         "modulesDatesNext" to "Hurrengoa: {title}",
         "modulesDayOne" to "1 egun",
         "modulesDaysMany" to "{count} egun",
-        ) + financesStrings("eu") + aiStrings("eu"),
+        ) + financesStrings("eu") + aiStrings("eu") + routineStrings("eu"),
     )
 
     private fun locale_fr(): Strings = Strings(
@@ -8694,7 +8820,7 @@ object AppStrings {
         "modulesDatesNext" to "Prochain : {title}",
         "modulesDayOne" to "1 jour",
         "modulesDaysMany" to "{count} jours",
-        ) + financesStrings("fr") + aiStrings("fr"),
+        ) + financesStrings("fr") + aiStrings("fr") + routineStrings("fr"),
     )
 
     private fun locale_de(): Strings = Strings(
@@ -9860,7 +9986,7 @@ object AppStrings {
         "modulesDatesNext" to "Nächstes: {title}",
         "modulesDayOne" to "1 Tag",
         "modulesDaysMany" to "{count} Tage",
-        ) + financesStrings("de") + aiStrings("de"),
+        ) + financesStrings("de") + aiStrings("de") + routineStrings("de"),
     )
 
     private fun locale_it(): Strings = Strings(
@@ -11026,7 +11152,7 @@ object AppStrings {
         "modulesDatesNext" to "Prossimo: {title}",
         "modulesDayOne" to "1 giorno",
         "modulesDaysMany" to "{count} giorni",
-        ) + financesStrings("it") + aiStrings("it"),
+        ) + financesStrings("it") + aiStrings("it") + routineStrings("it"),
     )
 
     private fun locale_pt(): Strings = Strings(
@@ -12192,7 +12318,7 @@ object AppStrings {
         "modulesDatesNext" to "Próximo: {title}",
         "modulesDayOne" to "1 dia",
         "modulesDaysMany" to "{count} dias",
-        ) + financesStrings("pt") + aiStrings("pt"),
+        ) + financesStrings("pt") + aiStrings("pt") + routineStrings("pt"),
     )
 
 }

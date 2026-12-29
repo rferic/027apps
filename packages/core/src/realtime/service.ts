@@ -399,6 +399,29 @@ export async function publishPending(
               ...(state ? { state } : {}),
               ...(seats ? { seats } : {}),
             };
+          } else if (event.type === "routines.take" || event.type === "routines.courtesy") {
+            // Routines notices carry only what a client needs to compose the
+            // notification: never notes (spec §8.3, §8.4, §13).
+            const routineId = text(resource.routine_id);
+            const title = text(resource.title);
+            const time = text(resource.time);
+            const date = text(resource.date);
+            const scheduledAt = text(resource.scheduled_at);
+            const state = text(resource.state);
+            const actorName = text(resource.actor_name);
+            const category = text(resource.category);
+            data = {
+              key,
+              module,
+              ...(routineId ? { resource_id: routineId, routine_id: routineId } : {}),
+              ...(title ? { title } : {}),
+              ...(time ? { time } : {}),
+              ...(date ? { date } : {}),
+              ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+              ...(state ? { state } : {}),
+              ...(actorName ? { actor: actorName, actor_name: actorName } : {}),
+              ...(category ? { category } : {}),
+            };
           } else if (event.type.startsWith("dates.")) {
             // Sprint 27 §7.6: the reminder push opens the event and renders
             // its title and offset locally; `resource_id` names the event.

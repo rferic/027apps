@@ -62,6 +62,12 @@ const manifests: Record<string, unknown> = {
       "utf8",
     ),
   ),
+  routines: JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL("../../../../../packages/routines/manifest.json", import.meta.url)),
+      "utf8",
+    ),
+  ),
 };
 
 const notnowManifest = manifests.todo as {

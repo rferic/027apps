@@ -17,6 +17,8 @@ class ApiException(
     val network: Boolean = false,
     /** Domain reason (`review_expired`, `last_owner`, `checksum_ack_required`…), when present. */
     val reason: String? = null,
+    /** The full `details` object of the error envelope (e.g. the 409 winner). */
+    val payload: kotlinx.serialization.json.JsonObject? = null,
 ) : Exception(message) {
     companion object {
         fun networkFailure(cause: IOException): ApiException =

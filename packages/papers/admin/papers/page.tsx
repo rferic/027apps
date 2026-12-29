@@ -4,7 +4,6 @@ import type { ModulePageContext } from "@027apps/core/modules/pages.js";
 import {
   localizedCatalogue,
   type DocumentCategoryColor,
-  type DocumentCategoryIcon,
 } from "../../src/catalogue";
 import { DocumentsDomainError } from "../../src/errors";
 import {
@@ -65,6 +64,7 @@ import {
   pageParam,
   type Translate,
 } from "../components/helpers";
+import type { IconName } from "@027apps/core/icons";
 
 export interface DocumentPanelActions {
   create?: (formData: FormData) => void | Promise<void>;
@@ -85,13 +85,13 @@ export interface DocumentsPanelPageProps {
 }
 
 interface CatalogueOptions {
-  groups: { key: string; label: string; color: DocumentCategoryColor; icon: DocumentCategoryIcon }[];
+  groups: { key: string; label: string; color: DocumentCategoryColor; icon: IconName }[];
   categories: {
     key: string;
     label: string;
     group_key: string;
     color: DocumentCategoryColor;
-    icon: DocumentCategoryIcon;
+    icon: IconName;
   }[];
 }
 

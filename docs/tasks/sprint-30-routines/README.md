@@ -2,7 +2,7 @@
 id: sprint-30-routines
 titulo: Rutinas (Routines): un módulo de rutinas diarias con varias tomas al día, alarma Android, tomas compartidas, historial y paleta de iconos compartida
 area: core + web + app + docs
-estado: en definición · documento creado 2026-12-28 · pendiente de arranque (T01–T08 en `pendiente`)
+estado: implementación completa · T01–T08 en `test` · cierre de T08 pendiente solo de prueba en dispositivo físico; auditoría de seguridad mergeada (#656)
 spec: docs/tasks/sprint-30-routines/spec.md
 plan: docs/tasks/sprint-30-routines/spec.md
 ---
@@ -101,23 +101,26 @@ los valores por defecto de ajustes (10 min, 3 veces, 60 min, 12 horas); la palet
 
 ## Tareas
 
-Todas en estado `pendiente`. El detalle de cada una (objetivo, alcance, archivos y criterios de
-hecho) está debajo de la tabla. La aceptación de producto está en la [spec](spec.md) §14.
+El estado de cada tarea está en la columna **Estado** de la tabla (o en el
+`**Estado:**` de su sección). El detalle de cada una (objetivo, alcance,
+archivos y criterios de hecho) está debajo de la tabla. La aceptación de
+producto está en la [spec](spec.md) §14. Ninguna tarea se marca `finalizada`
+mientras dependa de T08.
 
 | # | ID | Tarea | Área | Estado |
 |---|---|---|---|---|
-| T01 | `sprint-30-task-01` | Paleta de iconos compartida y migración de Fechas, Papeles y Finanzas | core + web + app | pendiente |
-| T02 | `sprint-30-task-02` | Paquete, manifest, migración `1.0.0`, RLS service-only y catálogo de categorías | core + db | pendiente |
-| T03 | `sprint-30-task-03` | Motor de ocurrencias y estados: dominio, DST, idempotencia y concurrencia | core + domain | pendiente |
-| T04 | `sprint-30-task-04` | Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP | core + web | pendiente |
-| T05 | `sprint-30-task-05` | App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget | app | pendiente |
-| T06 | `sprint-30-task-06` | Panel y PWA: listas, marcar, editar, compartir, widget y push web | web | pendiente |
-| T07 | `sprint-30-task-07` | Branding (logo A1 ámbar), i18n, demo, landing y docs | web + docs | pendiente |
-| T08 | `sprint-30-task-08` | QA/E2E, prueba en dispositivo físico, auditoría de seguridad y cierre | qa + seguridad | pendiente |
+| T01 | `sprint-30-task-01` | Paleta de iconos compartida y migración de Fechas, Papeles y Finanzas | core + web + app | test |
+| T02 | `sprint-30-task-02` | Paquete, manifest, migración `1.0.0`, RLS service-only y catálogo de categorías | core + db | test |
+| T03 | `sprint-30-task-03` | Motor de ocurrencias y estados: dominio, DST, idempotencia y concurrencia | core + domain | test |
+| T04 | `sprint-30-task-04` | Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP | core + web | test |
+| T05 | `sprint-30-task-05` | App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget | app | test |
+| T06 | `sprint-30-task-06` | Panel y PWA: listas, marcar, editar, compartir, widget y push web | web | test |
+| T07 | `sprint-30-task-07` | Branding (logo A1 ámbar), i18n, demo, landing y docs | web + docs | test |
+| T08 | `sprint-30-task-08` | QA/E2E, prueba en dispositivo físico, auditoría de seguridad y cierre | qa + seguridad | test |
 
 ### T01 — Paleta de iconos compartida y migración de Fechas, Papeles y Finanzas
 
-- **ID:** `sprint-30-task-01` · **Estado:** `pendiente` · **Depende de:** nada (puede ir en paralelo
+- **ID:** `sprint-30-task-01` · **Estado:** `test` · **Depende de:** nada (puede ir en paralelo
   con T02).
 - **Objetivo:** un único registro de iconos (`nombre` + `path` SVG, `viewBox` 24, `currentColor`) para
   Android, PWA y panel; Rutinas lo estrena y Fechas, Papeles y Finanzas (y cualquier otra lista de
@@ -156,7 +159,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T02 — Paquete, manifest, migración `1.0.0`, RLS service-only y catálogo de categorías
 
-- **ID:** `sprint-30-task-02` · **Estado:** `pendiente` · **Depende de:** nada (en paralelo con T01);
+- **ID:** `sprint-30-task-02` · **Estado:** `test` · **Depende de:** nada (en paralelo con T01);
   puede consumir los iconos de T01 cuando estén.
 - **Objetivo:** que el módulo `routines` instale, active y desinstale limpio con todo su esquema:
   tablas, checks, índices, RLS service-only, catálogo de categorías, ajustes, traducciones y
@@ -195,7 +198,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T03 — Motor de ocurrencias y estados: dominio, DST, idempotencia y concurrencia
 
-- **ID:** `sprint-30-task-03` · **Estado:** `pendiente` · **Depende de:** T02.
+- **ID:** `sprint-30-task-03` · **Estado:** `test` · **Depende de:** T02.
 - **Objetivo:** el dominio puro del módulo (`packages/routines/src/domain/`), con TDD: proyección de
   tomas, instantes con DST, estados y transiciones, validaciones, correcciones, pausa y reproyección,
   todo probado sin base de datos.
@@ -232,7 +235,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T04 — Servicio, API v1, job `tick`, outbox, Web Push, OpenAPI y MCP
 
-- **ID:** `sprint-30-task-04` · **Estado:** `pendiente` · **Depende de:** T03.
+- **ID:** `sprint-30-task-04` · **Estado:** `test` · **Depende de:** T03.
 - **Objetivo:** exponer el módulo: servicio del módulo con el registro y la pertenencia, todos los
   endpoints de §9.1 con scopes, zod, idempotencia y errores; el job `tick` que materializa, vence y
   notifica; el push `routines.take` (PWA) y el de cortesía; OpenAPI y las ocho tools MCP.
@@ -290,7 +293,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T05 — App Android: snapshot local, alarmas, receptores, acciones, offline, UI, historial, compartir y widget
 
-- **ID:** `sprint-30-task-05` · **Estado:** `pendiente` · **Depende de:** T04.
+- **ID:** `sprint-30-task-05` · **Estado:** `test` · **Depende de:** T04.
 - **Objetivo:** la app nativa de Rutinas con alarma local fiable, interfaz completa y todo lo que
   el propietario decidió para Android (D2, D5, D6, D7, D9, D11).
 - **Alcance:**
@@ -348,7 +351,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T06 — Panel y PWA: listas, marcar, editar, compartir, widget y push web
 
-- **ID:** `sprint-30-task-06` · **Estado:** `pendiente` · **Depende de:** T04 (y T01 para los
+- **ID:** `sprint-30-task-06` · **Estado:** `test` · **Depende de:** T04 (y T01 para los
   iconos).
 - **Objetivo:** las superficies web del módulo: panel (Hoy, Todas, Detalle/edición con historial,
   Ajustes, widget) y PWA (`/app/routines` y `/app/routines/[id]`, widget, push web), con la misma
@@ -396,7 +399,7 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
 
 ### T07 — Branding (logo A1 ámbar), i18n, demo, landing y docs
 
-- **ID:** `sprint-30-task-07` · **Estado:** `pendiente` · **Depende de:** T04–T06.
+- **ID:** `sprint-30-task-07` · **Estado:** `test` · **Depende de:** T04–T06.
 - **Objetivo:** que el módulo se presente bien en la instancia y en la web pública: logo e icono
   definitivos (A1 ámbar), los nueve idiomas revisados y completos, demo idempotente, landing con
   Rutinas en su estado real, y la documentación del paquete y de `docs/ai/landing.md` al día.
@@ -437,9 +440,31 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
   - [ ] `pnpm lint && pnpm tsc && pnpm test` en verde.
   - Superficies: panel (logo/ficha/capturas) · Android (icono A1, cadenas) · PWA (cadenas).
 
+**Nota de estado (T07):** la implementación y los docs de T07 están entregados
+y en estado `test` (no `finalizada`, porque dependen de T08). Entregado:
+branding A1 ámbar (`assets/icon.svg` + icono de paleta `routines-cycle`, sin
+hex libre); i18n en 9 idiomas revisada (`pnpm i18n:check` verde), con la
+**revisión nativa pendiente** en T08; demo `1.1.0` (`seed_demo`/`clear_demo` en
+el manifest, idempotente, `clear_demo` borra solo lo suyo por títulos exactos
+en cascada) con su prueba en `packages/db-tests/src/demo`; retirada la marca
+`027apps.devOnly` y subido el manifest a `1.1.0` con la migración de demo; la
+ficha de landing queda en `in-development` (no `available`) con 3–5
+características reales, el logo A1 ámbar y aviso «In development», **sin
+capturas ni maquetas**, y sin prometer alarma en la PWA, widget nativo Android
+ni recurrencia fuera de la semana; `docs/ai/landing.md` y los docs del paquete
+(`README.md`, `docs/{api,mcp,settings,events}.md`) revisados contra el código.
+
+Pendiente de T08 (no bloqueado en T07): QA/E2E, prueba en dispositivo físico
+Android, auditoría de seguridad por agente distinto; capturas reales de
+emulador y panel y el paso de la ficha a `available` cuando T08 cierre. Hasta
+entonces, **ninguna tarea se marca `finalizada`**. En T08 se tomaron ya las
+capturas reales (Android y panel) y se guardaron en el showcase; la auditoría
+se mergeó en #656 y solo queda pendiente la prueba física para activar la
+ficha.
+
 ### T08 — QA/E2E, prueba en dispositivo físico, auditoría de seguridad y cierre
 
-- **ID:** `sprint-30-task-08` · **Estado:** `pendiente` · **Depende de:** T05–T07.
+- **ID:** `sprint-30-task-08` · **Estado:** `test` · **Depende de:** T05–T07.
 - **Objetivo:** la puerta final: pruebas end-to-end y de regresión, prueba real en un dispositivo
   Android, auditoría de seguridad/QA por un agente distinto del autor, verificación local y cierre
   del sprint con la evidencia.
@@ -479,6 +504,103 @@ hecho) está debajo de la tabla. La aceptación de producto está en la [spec](s
         la orden del usuario.
   - Superficies: panel, Android y PWA verificadas; i18n en los 9 idiomas; contrato/OpenAPI;
         landing revisada — checklist de paridad completo.
+
+**Nota de estado (T08):** QA/E2E, verificación local, capturas reales y cierre documental
+ejecutados en la rama `sprint-30-t08-qa-closing` (PR contra `sprint/30-routines`). Estado `test`, no
+`finalizada`: falta la **prueba manual en un dispositivo físico Android** (lista de comprobación
+más abajo). La auditoría de seguridad/QA del agente distinto ya está mergeada en
+`docs/tasks/sprint-30-routines/security-audit.md` (#656). Evidencia:
+
+- **E2E de navegador** (`apps/admin/e2e/routines.spec.ts`, Playwright contra el panel y la PWA
+  reales): alta con dos horas y participante compartido, marcar hecha, corrección auditada con
+  nota, pausa y borrado en el panel; la PWA recibe la rutina compartida, la marca el miembro, el
+  creador ve quién la cerró, un miembro crea su propia rutina desde `/app/routines/new` y un
+  usuario sin concesión ve el estado de módulo no disponible (la API responde 403). 5/5 en verde.
+- **Regresiones nuevas (fallo primero → verde):**
+  - `ModuleStatus.kt` de Android mostraba `{title}` literal en la fila Rutinas de Módulos al no
+    tener rama propia; prueba `ModuleStatusTest` «Routines shows the next routine title instead of
+    a raw placeholder».
+  - La ficha de rutina en Android (`RoutinesForm.kt`) no tenía `verticalScroll`: el formulario se
+    recortaba en el alto del sheet y no se llegaba a notas, aviso, participantes ni historial;
+    prueba `RoutinesScreenTest` «the routine sheet scrolls down to the alarm, participants and
+    history sections».
+  - La pantalla de alarma Android usaba el acento global y la letra «R» en vez del icono A1
+    ámbar; ahora usa `ModuleTheme("amber")` y `AppIcon("routines-cycle")`.
+  - Android R18: `RoutineSync.perform` no limpiaba la cola/snapshot al cambiar de cuenta ni
+    `signOut`/cambio de instancia cancelaba alarmas y snapshot; se añadieron
+    `RoutineSync.forUser`, `RoutineSync.clear` y `RoutineSnapshotStore.clear`, con pruebas en
+    `RoutineOfflineQueueTest`, y se llama desde `AppViewModel.endSession` y `changeInstance`.
+  - `job_tick()` materializaba tomas de rutinas huérfanas (sin participantes con `user_id`), en
+    contra de R14; se añadió la condición `exists` en `sql/001-init.sql` (digest del manifest al
+    día) y una prueba en `packages/db-tests/src/routines/service.test.ts`; también cubre el
+    `on delete set null` de participantes e historial al borrar cuentas.
+  - `job_tick()` no reenvía avisos retroactivos a un participante añadido después de notificar la
+    toma (R6); prueba nueva en `packages/db-tests/src/routines/jobs.test.ts`.
+  - Demo: `seedDemo` no concedía acceso a los módulos a las cuentas demo (Ana, Luis y Marta no
+    podían abrir Rutinas ni el resto), y `clearDemo` dejaba `user_modules.granted_by` apuntando a
+    perfiles borrados; ahora siembra la categoría «Demo family» con los módulos activos y
+    materializa las concesiones, y las borra antes de los perfiles. Prueba de regresión en
+    `packages/db-tests/src/demo/service.test.ts` (el resto de esa suite sobre la instancia local
+    poblada falla por los módulos activos del propietario, como documenta
+    `docs/flows/pre-delivery-verification.md`; en CI con base limpia pasa).
+  - `scripts/verify-local.sh`: los greps de error de página daban falso positivo con cadenas de
+    traducción que contienen «does not exist» (todas las páginas del panel fallaban) y el catálogo
+    de Finanzas ya tiene 69 hojas, no 60. Corregido; se añadió el camino feliz de Rutinas
+    (instalar/activar si falta, crear con dos horas, idempotencia de `Idempotency-Key`, hoy,
+    resolver, 409 de doble marcado, posponer, cerrar aviso, historial, pausa, reanudar y borrar) y
+    limpieza de sus restos. Salida real: todas las comprobaciones en verde.
+- **Verificación local (salida leída):** `scripts/verify-local.sh` en verde contra
+  `http://127.0.0.1:3003`; `pnpm check:openapi`, `pnpm i18n:check`, `pnpm check:landing`,
+  `pnpm mcp:catalogue:check` y `pnpm icons:check` en verde; `pnpm --filter @027apps/core test`
+  1235/1235; `pnpm --filter @027apps/routines test` 151/151; `pnpm --filter db-tests exec vitest
+  run src/routines src/demo/routines.test.ts` en verde (más la prueba nueva de demo aislada);
+  `pnpm --filter admin build` y `./gradlew :app:testDebugUnitTest` (194 ficheros, 1330 tests;
+  más `assembleDebug`) en verde; `pnpm lint` (0 errores, 21 avisos) y `pnpm tsc` en verde. `pnpm test`: todos los paquetes
+  y `apps/admin` en verde (core 1235/1235, routines 151/151, admin 3816/3816, etc.); la suite
+  global de `packages/db-tests` da 623/651 (28 fallos en 14 ficheros) en esta instancia local
+  poblada por datos/módulos activos preexistentes y por variables de Supabase de pruebas no
+  definidas (`supabaseUrl is required`, `SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set`),
+  como avisa `docs/flows/pre-delivery-verification.md`; `src/routines` (17/17) y
+  `src/demo/routines.test.ts` pasan, y la prueba nueva de demo pasa aislada. No es un fallo de
+  Rutinas. Android se queda en `0.27.46` (2746) y la entrada de `Changelog.kt` en los nueve
+  idiomas fusiona las notas de QA con las de la auditoría (#656).
+- **Capturas reales** (inglés, datos neutros de demo, claro y oscuro): Android en emulador Pixel 6
+  (`admin21`, 1080×2400) `routines-today`, `routines-detail`, `routines-form` y `routines-alarm`
+  (alarma a pantalla completa real disparada por `AlarmManager` con la app en segundo plano y
+  pantalla apagada); panel en 1440×900 `panel-routines-today`, `panel-routines-detail` y
+  `panel-routines-form`. Originales en `docs/mockups/showcase/` y copias cuantizadas en
+  `apps/admin/public/showcase/`. La landing sigue `in-development` (sin bloque `showcase`) hasta
+  que se complete la prueba física; las imágenes ya están listas para activarla.
+- **Dispositivo físico Android — pendiente de verificación por el propietario.** Lista de
+  comprobación manual (marcar al hacerla en teléfono real, con la versión publicada):
+  - [ ] Crear una rutina con dos horas y días; se ve en Hoy y en Rutinas.
+  - [ ] Alarma exacta con el teléfono bloqueado: pantalla completa tipo alarma (con permiso) y
+        notificación/heads-up si se deniega pantalla completa.
+  - [ ] Acciones desde la notificación/alarma sin abrir la app: Hecha, No hecha, Posponer 10 min
+        (tres veces, la cuarta deshabilitada con tope) y Cerrar aviso (queda pendiente).
+  - [ ] A los 60 min sin atender la toma pasa a vencida (`missed`).
+  - [ ] Rutina compartida entre dos cuentas: marcar en una, ver quién la marcó en la otra y
+        recibir/omitir el push de cortesía según preferencia.
+  - [ ] Pausa/reanudación conserva lo resuelto y no crea tomas pasadas de hoy.
+  - [ ] Historial y corrección con confirmación y nota quedan auditados.
+  - [ ] Modo avión: la alarma suena; marcar sin red y sincronizar deja el estado y el actor
+        correctos (o explica el 409 si otra persona la cerró).
+  - [ ] Reinicio del teléfono: se reprogaman las alarmas.
+  - [ ] Cambio de hora/zona: se reprogaman (la rutina conserva su `tz`).
+  - [ ] Permiso denegado (notificaciones/alarmas exactas/pantalla completa): la lista sigue
+        funcionando, la tarjeta explica qué se pierde y el botón lleva a Ajustes.
+  - [ ] Privacidad activa: la notificación y la pantalla de alarma muestran texto genérico sin
+        título, categoría ni notas.
+- **Auditoría de seguridad/QA:** `docs/tasks/sprint-30-routines/security-audit.md` ya está
+  mergeada en `sprint/30-routines` (#656), sin hallazgos altos ni medios abiertos: cerró R18 en
+  Android y el cursor de historial; los dos bajos diferidos restantes (R17, recuperación de avisos
+  tras el tope de 400, y `snooze`/`dismiss` en fechas pasadas) siguen documentados como pendientes
+  de un sprint posterior. El bajo de la rutina huérfana (R14) queda cubierto por el arreglo de esta
+  rama. En este rebase la R18 de la auditoría y la de esta rama se fusionaron en una sola API
+  (`RoutineSync.forUser`/`RoutineSyncWorker.clear` + `RoutineSnapshotStore.clear`), con sus tests.
+- **Landing:** se mantiene `in-development` (no se anuncia `available`) hasta que el propietario
+  complete la prueba física; `docs/ai/landing.md` y los README de showcase recogen las capturas ya
+  tomadas.
 
 ## Reglas del sprint
 

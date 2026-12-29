@@ -174,6 +174,7 @@ describe("loadAppModules", () => {
 
     expect(actionHref(action("new_task", "new_task"))).toBe("/app/todo/new");
     expect(actionHref(action("new_event", "new_event", "dates"))).toBe("/app/dates/new");
+    expect(actionHref(action("new_routine", "new_routine", "routines"))).toBe("/app/routines/new");
     expect(actionHref(action("new_document", "new_document", "papers"))).toBe(
       "/app/papers/new",
     );
@@ -196,6 +197,7 @@ describe("loadAppModules", () => {
           "New task": "Nueva tarea",
           "New event": "Nuevo evento",
           "New document": "Nuevo documento",
+          "New routine": "Nueva rutina",
         } as Record<string, string>
       )[text] ?? text;
     const action = (key: string, label: string) => ({
@@ -208,6 +210,7 @@ describe("loadAppModules", () => {
 
     expect(actionLabel(action("new_event", "New event"), tr)).toBe("Nuevo evento");
     expect(actionLabel(action("new_document", "New document"), tr)).toBe("Nuevo documento");
+    expect(actionLabel(action("new_routine", "New routine"), tr)).toBe("Nueva rutina");
     expect(actionLabel(action("other", "Other"), tr)).toBe("Other");
   });
 
