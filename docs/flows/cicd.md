@@ -34,7 +34,7 @@ Definición completa del flujo de integración y entrega de 027Apps. Se define e
 | `restore-target.yml` | `workflow_dispatch` | restaura un snapshot en la base destino que indica el panel: lee la URL cifrada una vez, restaura, cuenta filas por tabla y reporta el diff |
 | `restore-drill.yml` | `schedule` trimestral (1 ene/abr/jul/oct, 05:00) y `workflow_dispatch` | reclama una fila `drill`, restaura el snapshot en un Postgres 17 desechable, verifica tablas/ajustes, publica el resultado en el summary y lo reporta a `backup_runs` |
 | *(Dependabot)* | `.github/dependabot.yml`: semanal, agrupado (npm, actions, gradle), `target-branch: staging` y **sin auto-merge** | PRs de dependencias contra `staging`, nunca contra `main`; una security update no espera a la semana |
-| Vercel (app externa) | PR → preview; `staging` → alias de rama protegido (`027apps-git-staging-eric-rf.vercel.app`, plan B); `main` → `027apps.ericrf.com` | deploy de `apps/admin` |
+| Vercel (app externa) | PR → preview (omitido si el diff no afecta a la web, ver [Cuándo se salta un preview](#cuándo-se-salta-un-preview-ignorecommand)); `staging` → alias de rama protegido (`027apps-git-staging-eric-rf.vercel.app`, plan B); `main` → `027apps.ericrf.com` | deploy de `apps/admin` |
 
 `ci.yml` usa `concurrency` por ref: un push nuevo a un PR cancela la ejecución anterior; en `staging`, `main` y tags nunca se cancela.
 
@@ -103,6 +103,18 @@ Reglas de manejo de secretos:
    ```
 
    El secreto se genera en Vercel → Project → Settings → Deployment Protection → *Protection Bypass for Automation*. No se versiona: el valor va por propiedad de Gradle o `VERCEL_PROTECTION_BYPASS` en el entorno. Un release nunca lo incluye (`BuildConfig.DEBUG`). Producción (`027apps.ericrf.com`) es pública.
+
+### Cuándo se salta un preview (`ignoreCommand`)
+
+`apps/admin/vercel.json` declara `ignoreCommand: "node scripts/vercel-ignore-build.mjs"` (el cwd es el root directory `apps/admin`). Exit 0 salta el build; exit 1 lo construye. Evita gastar Function Storage de Hobby (10 GB) en previews que no cambian nada de la web: un push a `apps/android` o a `docs` ya no despliega ~836 funciones serverless.
+
+- **Nunca salta** en `VERCEL_ENV=production` ni en las ramas `main` o `staging`.
+- **Construye** si el diff toca `apps/admin/**`, `packages/**`, `supabase/**`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json` (raíz), `vercel.json` o cualquier ruta no clasificada (ante la duda, construir).
+- **Salta** si el diff solo toca `apps/android/**`, `docs/**`, `odd/**`, `.github/**` o ficheros markdown.
+- **Dependabot** (`VERCEL_GIT_COMMIT_AUTHOR_LOGIN=dependabot[bot]`): salta salvo que el diff toque `apps/admin/package.json`, `pnpm-lock.yaml` o `apps/admin/src/**`; los bumps de Gradle o Actions no generan preview.
+- **Diff**: usa `VERCEL_GIT_PREVIOUS_SHA` si existe en el clon; si no, el merge-base con `origin/staging`/`origin/main` (o `staging`/`main`); si no, `HEAD^`; si no se puede calcular, construye.
+
+La decisión vive en la función pura `decideBuild(env, changedFiles)` de `apps/admin/scripts/vercel-ignore-build.mjs`; los casos (incluidos los códigos de salida del CLI) están cubiertos en `apps/admin/scripts/vercel-ignore-build.test.mjs`.
 
 ### Trabajos de módulo (cron)
 
