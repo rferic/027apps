@@ -44,6 +44,7 @@ y [`docs/superpowers/specs/2026-10-26-backups.md`](superpowers/specs/2026-10-26-
   `staging.027apps.ericrf.com` **no se asigna** porque la protección de Hobby no cubre dominios
   custom. Los PRs generan previews contra `027apps-dev`. Todos con deploy automático al
   mergear.
+- **Preview selectivo**: `apps/admin/vercel.json` declara `ignoreCommand` (`node scripts/vercel-ignore-build.mjs`). Los previews de cambios que no afectan a la web (`apps/android/**`, `docs/**`, `odd/**`, `.github/**`, markdown, y los bumps de Gradle/Actions de Dependabot) se saltan; `main`, `staging` y `production` construyen siempre. Criterio completo en [`flows/cicd.md`](flows/cicd.md#cuándo-se-salta-un-preview-ignorecommand).
 - **Production Branch**: `main` (desde el 2026-11-10). La rama placeholder `production` se
   **borró** de GitHub. Producción sirve `https://027apps.ericrf.com` con las variables de scope
   Production.
